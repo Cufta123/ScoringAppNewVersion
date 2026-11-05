@@ -13,7 +13,8 @@ test.setTimeout(180000);
 
 test('full advanced-settings -> 7 rounds -> final series', async () => {
   const { app, window } = await launchApp();
-  window.on('pageerror', (e) => console.log('### PAGEERROR', e.message));
+  const pageErrors: string[] = [];
+  window.on('pageerror', (e) => pageErrors.push(e.message));
 
   async function scoreHeat(label: string) {
     await dismissToasts(window);
@@ -54,10 +55,6 @@ test('full advanced-settings -> 7 rounds -> final series', async () => {
   await window.getByPlaceholder('e.g. 4,8,16,24').fill('3,6,9');
   await window.getByRole('button', { name: /Create Event/i }).click();
   await expect(window.getByText(name)).toBeVisible();
-  console.log(
-    '### event created; labels:',
-    await window.locator('.event-row', { hasText: name }).innerText(),
-  );
 
   await openEvent(window, name);
   const countries = ['CRO', 'ITA', 'GER', 'FRA', 'ESP', 'GBR', 'USA', 'AUS'];
@@ -74,7 +71,6 @@ test('full advanced-settings -> 7 rounds -> final series', async () => {
   await createHeats(window, 2);
 
   for (let r = 1; r <= 7; r++) {
-    console.log('### ROUND', r);
     if (r > 1) {
       await dismissToasts(window);
       await window.getByRole('button', { name: /^Create Round \d+/ }).click();
@@ -89,7 +85,6 @@ test('full advanced-settings -> 7 rounds -> final series', async () => {
     await scoreHeat(`Heat A${r}`);
     await scoreHeat(`Heat B${r}`);
   }
-  console.log('### 7 rounds done');
 
   // ── verify custom discard profile correlates on the leaderboard ──
   await dismissToasts(window);
@@ -104,7 +99,8 @@ test('full advanced-settings -> 7 rounds -> final series', async () => {
   await expect(window.getByText('Q7')).toBeVisible();
   const firstRow = window.locator('.leaderboard tbody tr').first();
   const excluded = firstRow.getByText(/^\(\d+(\.\d+)?\)$/);
-  console.log('### excluded cells in row 1:', await excluded.count());
+  // Discards 3,6,9: seven races sailed, so two are excluded.
+  await expect(excluded).toHaveCount(2);
 
   // back to scoring to start the final series
   await window
@@ -140,6 +136,6 @@ test('full advanced-settings -> 7 rounds -> final series', async () => {
   await expect(
     window.locator('.heat-column', { hasText: 'Silver' }),
   ).toBeVisible();
-  console.log('### FINAL SERIES STARTED OK');
+  expect(pageErrors).toEqual([]);
   await app.close();
 });

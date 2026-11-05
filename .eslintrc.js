@@ -269,6 +269,11 @@ module.exports = {
         'no-nested-ternary': 'off',
         'no-restricted-syntax': 'off',
         'jest/no-conditional-expect': 'off',
+        // Shared checks named expect* / waitFor* assert inside (expect()).
+        'jest/expect-expect': [
+          'warn',
+          { assertFunctionNames: ['expect', 'expect*', 'waitFor*'] },
+        ],
         'react/prop-types': 'off',
         'react/jsx-props-no-spreading': 'off',
         'func-names': 'off',
