@@ -16,8 +16,8 @@ const config: Config = {
     '^regatta-core$': '<rootDir>/packages/regatta-core/src/index.ts',
     '^regatta-core/(.*)$': '<rootDir>/packages/regatta-core/$1',
   },
-  // No setupFiles – we do not require a pre-built Electron bundle for unit tests
-  setupFiles: [],
+  // No build check: unit tests do not need a pre-built Electron bundle.
+  setupFiles: ['<rootDir>/src/__tests__/helpers/jsdomGlobals.ts'],
   testEnvironment: 'node',
   testPathIgnorePatterns: [
     'release/app/dist',
