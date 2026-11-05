@@ -73,7 +73,7 @@ keep in step.
   - [x] Every read carries the library's excluded scores (`race_excluded`); the screens mark them and take the library's totals; the exports count discards from them
   - [x] The edit preview is the library's: each edit is saved as Save saves it, read back and rolled back (`previewLeaderboardEdit`, `libraryWrite.previewOnEvent`), and those rows replace the draft. Before, the draft kept the places from before the edit (29 of 30 random sessions); `leaderboardEdit.wysiwyg` now checks the whole draft against the leaderboard after Save, qualifying and Final
   - [x] The compare panel shows the library's SHRS steps (5.7(ii)(3))
-- [ ] Phase 6: cleanup
+- [x] Phase 6: cleanup
   - [x] The old engine removed (calculate\*BoatScores, leaderboardRecompute, refreshStandings, the old explanations, overall, fleet split, next round, seeding, `shared/scoring/series|overall|ranking`, `shared/fleetAssignment`) and unused helpers
   - [x] Migration 10 drops `Leaderboard` / `FinalLeaderboard`; backups no longer carry them
   - [x] The old engine's rule scenarios ported to `packages/regatta-core/test/ported` (209 tests; the library was right in every case where they disagreed)
