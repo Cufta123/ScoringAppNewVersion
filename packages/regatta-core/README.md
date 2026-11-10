@@ -36,17 +36,17 @@ Everything a program shows about the rules comes from here, so a screen
 never needs a second copy of one (the ScoringApp's ESLint config forbids
 it):
 
-| What                         | Exports                                                                                             |
-| ---------------------------- | --------------------------------------------------------------------------------------------------- |
-| A result corrected in place  | `applyRaceColumnEdit`, `scoreRaceColumn`, `holdsPlace`, `keepsProvidedPoints`, `slotOf`             |
-| Points                       | `noPlacePoints`, `penaltyPoints`, `toTenth`, `redressAverage`, `sumPoints`, `exactPoints`           |
-| Codes, in order              | `NO_PLACE_CODES`, `PENALTY_CODES`, `COMMITTEE_CODES`, `REDRESS_CODES`, `RESULT_CODES`               |
-| Discards (SHRS 5.4)          | `discardCount`, `excludedScores`, `NOT_EXCLUDABLE`                                                  |
-| Order (SHRS 3, 5.3)          | `compareBoats`, `sameBoat`, `inRecordingOrder`, `codeRank`                                          |
-| Heats and fleets (SHRS 2, 4) | `MAX_HEAT_SIZE`, `MAX_HEATS`, `fewestHeats`, `movementImbalanceExpected`, `fleetName`, `fleetIndex` |
-| What next                    | `nextStep` (on an event), `nextInRound` (on a screen's own heats)                                   |
-| What may be done now         | `eventStatus` (each action: `ok` or the reason, and `offered`), `undoLastRace`, `undoLatestRound`   |
-| The same log, other boat ids | `renameBoats`, `boatsNamed`                                                                         |
+| What                         | Exports                                                                                                                                                                                                          |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A result corrected in place  | `applyRaceColumnEdit`, `scoreRaceColumn`, `holdsPlace`, `keepsProvidedPoints`, `slotOf`                                                                                                                          |
+| Points                       | `noPlacePoints`, `penaltyPoints`, `toTenth`, `redressAverage`, `sumPoints`, `exactPoints`                                                                                                                        |
+| Codes, in order              | `NO_PLACE_CODES`, `PENALTY_CODES`, `COMMITTEE_CODES`, `REDRESS_CODES`, `RESULT_CODES`; printed as RRS A10 names them: `scoringAbbreviation` (T1 is SCP, RDG1-3 are RDG); older codes: `currentCode` (DGM is DNE) |
+| Discards (SHRS 5.4)          | `discardCount`, `excludedScores`, `NOT_EXCLUDABLE`                                                                                                                                                               |
+| Order (SHRS 3, 5.3)          | `compareBoats`, `sameBoat`, `inRecordingOrder`, `codeRank`                                                                                                                                                       |
+| Heats and fleets (SHRS 2, 4) | `MAX_HEAT_SIZE`, `MAX_HEATS`, `fewestHeats`, `movementImbalanceExpected`, `fleetName` (Gold, Silver, Bronze, Copper, Iron), `fleetIndex`, `canonicalHeatId` ("Fleet 5" of older logs is Iron)                    |
+| What next                    | `nextStep` (on an event), `nextInRound` (on a screen's own heats)                                                                                                                                                |
+| What may be done now         | `eventStatus` (each action: `ok` or the reason, and `offered`), `undoLastRace`, `undoLatestRound`                                                                                                                |
+| The same log, other boat ids | `renameBoats`, `boatsNamed`                                                                                                                                                                                      |
 
 `eventStatus(state)` is where the event stands and what the race office
 may do now, for a screen: the series (`entries`, `qualifying`, `final`),
@@ -156,7 +156,7 @@ The event **is** its decision log (`Decision` in `src/types.ts`):
 | `boatMoved`           | race office       | a boat to another heat of the round, before either races     |
 | `raceScored`          | race office       | a heat's next race, named: the finishing **order** and codes |
 | `raceCorrected`       | race office       | the whole sheet again                                        |
-| `protestDecided`      | protest committee | DSQ / DNE / DGM / DPI / RDG1-3 for one boat, or cleared      |
+| `protestDecided`      | protest committee | DSQ / DNE / DPI / RDG1-3 for one boat, or cleared            |
 | `roundCreated`        | race office       | the next round (Heat Movement Table or pre-assignment)       |
 | `finalSeriesStarted`  | race office       | the fleet split (4.1-4.3)                                    |
 
@@ -211,7 +211,7 @@ Two app bugs it found are fixed in the app since (ScoringApp `d967d31` and
 Still different:
 
 3. **Who decided a DSQ.** The app does not record who entered a DSQ, so it
-   treats every DSQ, DNE or DGM saved on the leaderboard as a protest
+   treats every DSQ or DNE saved on the leaderboard as a protest
    decision for 3.1(5). The library knows: `raceCorrected` is the race office,
    `protestDecided` is the protest committee.
 

@@ -555,13 +555,25 @@ Observed rule implementation details (all in regatta-core):
 
 - Supported statuses: `FINISHED` and `RESULT_CODES` — penalties that keep the
   place (`ZFP`, `SCP`, `T1`), no-place codes (`DNF`, `RET`, `NSC`, `OCS`,
-  `DNS`, `DNC`, `WTH`, `UFD`, `BFD`, `DSQ`, `DNE`, `DGM`), and the committee's
-  (`DPI`, `RDG1`, `RDG2`, `RDG3`). Stored `RAF` is read as `RET`.
+  `DNS`, `DNC`, `WTH`, `UFD`, `BFD`, `DSQ`, `DNE`), and the committee's
+  (`DPI`, `RDG1`, `RDG2`, `RDG3`). Codes of older rule books are read as
+  today's and never offered or shown: stored `RAF` is `RET`
+  (`normalizeScoreStatus`), stored `DGM` is `DNE` (regatta-core `currentCode`;
+  replay reads a stored decision through `currentDecision`).
+- **What is printed is the RRS A10 abbreviation** ("These scoring
+  abbreviations shall be used"): regatta-core's `scoringAbbreviation`. `T1`
+  (the post-race penalty, "a 30% Scoring Penalty", T1(b)) prints **SCP**;
+  `RDG1` / `RDG2` / `RDG3` print **RDG**. `T1` stays the code in the log, the
+  tables and the IPC rows. Leaderboard cells, the exports and their legend,
+  the explanation dialog and the history sentences print the abbreviation;
+  where no points are shown beside it (menus, tooltips, the finish list, the
+  glossary) the post-race penalty is "SCP 30%" (`workingCode` in
+  `renderer/constants/penaltyLabels.ts`).
 - Exclusion count logic (`discardCount`, standard profile):
   - `<4` races: 0 exclusions
   - `4-7`: 1 exclusion
   - `>=8`: `2 + floor((races - 8) / 8)`
-- Some statuses are non-excludable (`NOT_EXCLUDABLE`: `DNE`, `DGM`).
+- Some statuses are non-excludable (`NOT_EXCLUDABLE`: `DNE`).
 - Tie-break logic has dedicated handling for shared-race and multi-heat scenarios.
 
 When changing scoring logic, change it in `packages/regatta-core` and update
@@ -617,7 +629,7 @@ Qualifying assignment (`rules/seeding.ts`)
   committee's `protestDecided`. An ordinary race-office correction
   (`raceCorrected`) does change them. The leaderboard save marks each cell
   the user typed in (`edited`); `libraryCorrection` decides from it which
-  changes are the committee's (RDG, DPI always; DSQ / DNE / DGM when typed
+  changes are the committee's (RDG, DPI always; DSQ / DNE when typed
   or already the committee's) and which the race office's.
 - 3.2 — **Pre-assignment**: equal size/ability, published before racing.
   (`shrs_qualifying_assignment_mode` = `progressive` | `pre-assigned`.)
@@ -637,8 +649,14 @@ Qualifying assignment (`rules/seeding.ts`)
 
 Final Series (`rules/fleets.ts`, `standings/final.ts`)
 
-- 4.1 — Fleet naming and precedence are `fleetName` / `fleetIndex`; fleets past
-  Copper are named "Fleet 5"… and rank 5th… (never a shared catch-all rank).
+- 4.1 — Fleet naming and precedence are `fleetName` / `fleetIndex`: Gold,
+  Silver, Bronze, Copper, **Iron** (IOM Class Championship Regulations 14.1,
+  the names "shall be used" when SHRS is), then "Fleet 6"… each with its own
+  rank (never a shared catch-all rank). The fifth fleet was "Fleet 5" before
+  Nov 2026: a stored decision or heat that still says so is read as Iron
+  (`canonicalHeatId`, `currentDecision`, `coreHeatId`); the projection renames
+  a stored "Final Fleet 5" heat in place on the next write, keeping its row
+  and race ids. Stored decisions are never rewritten.
 - 4.1 — Same number of fleets as qualifying heats (may shrink if withdrawals
   allow). Fleets `Gold, Silver, Bronze, Copper`; sizes as equal as possible with
   `Gold >= Silver >= Bronze >= Copper`.
@@ -686,7 +704,7 @@ Scoring (`event/score.ts`, `rules/points.ts`, `standings/series.ts`)
   place (`compareRecorded`, `inRecordingOrder`, `PENALTY_CODES`).
 - 5.4 — **Discards** (per series, Qualifying and Final counted independently):
   0 below 4 completed races, 1 at 4–7, 2 at 8–15, then +1 per additional 8.
-  Non-excludable: `DNE`, `DGM` (RRS 90.3(b)). Configurable per event before the
+  Non-excludable: `DNE` (RRS 90.3(b)). Configurable per event before the
   first warning signal (stored as `shared/discardProfile.ts` reads it); an explicitly **empty**
   threshold list means **never discard**. The count is series-wide — fleet-wide
   in the Final Series, since 5.1 scores each fleet separately.
@@ -698,7 +716,7 @@ Scoring (`event/score.ts`, `rules/points.ts`, `standings/series.ts`)
   scores are the bug. Use the same capped count for a boat's total AND her A8.1
   tie-break vector.
 - 5.5 — Overall event score = Qualifying + Final series scores. Lowest in Gold
-  wins; fleets rank `Gold > Silver > Bronze > Copper > Fleet 5 > …` regardless
+  wins; fleets rank `Gold > Silver > Bronze > Copper > Iron > …` regardless
   of raw points (`fleetIndex`).
 - 5.6 — Redress averages computed separately per series: an RDG2 average covers
   ONLY races in the same series as the redressed cell — never a Q+F pool.

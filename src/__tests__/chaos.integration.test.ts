@@ -52,6 +52,8 @@ import {
   tenth,
 } from './fixtures/scoringOracle';
 import { checkEventLog, eventToLog } from '../main/functions/eventLog';
+import { currentEvent } from '../main/functions/libraryWrite';
+import projectEvent from '../main/functions/projectEvent';
 /* eslint-enable import/first, import/order */
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -445,7 +447,25 @@ describe('chaos: random race-office sessions keep the data whole', () => {
           const history = await call('readEventHistory', eventId);
           const action = pick(history as any[]);
           if (action?.action_id != null) {
+            // An undo of one result never moves a boat to another heat or
+            // fleet: the lists made since are published.
+            const heatBoats = () =>
+              JSON.stringify(
+                db
+                  .prepare(
+                    `SELECT h.heat_name, hb.boat_id FROM Heats h
+                     JOIN Heat_Boat hb ON hb.heat_id = h.heat_id
+                     WHERE h.event_id = ? ORDER BY h.heat_name, hb.boat_id`,
+                  )
+                  .all(eventId),
+              );
+            const published = heatBoats();
             await call('revertHistoryAction', eventId, action.action_id);
+            if (heatBoats() !== published) {
+              unexpected.push(
+                `seed ${seed}: undoing "${action.channel}" from the history changed the heats`,
+              );
+            }
           }
         },
       ],
@@ -615,6 +635,39 @@ describe('chaos: random race-office sessions keep the data whole', () => {
           `${context}: reading the standings: ${(error as Error).stack}`,
         );
         return;
+      }
+      // The tables are the stored log's projection: writing the replayed
+      // log into them again changes no row.
+      try {
+        const mark = db
+          .prepare('SELECT COALESCE(MAX(change_id), 0) AS id FROM ChangeLog')
+          .get().id;
+        db.exec('SAVEPOINT projection_check');
+        try {
+          projectEvent(eventId, currentEvent(eventId).state);
+          const rewritten = db
+            .prepare(
+              'SELECT table_name, op, row_key, old_row, new_row FROM ChangeLog WHERE change_id > ?',
+            )
+            .all(mark) as any[];
+          if (rewritten.length > 0) {
+            unexpected.push(
+              `${context}: the tables are not the log's projection: ${rewritten
+                .slice(0, 3)
+                .map(
+                  (row) =>
+                    `${row.table_name} ${row.op} ${row.row_key}: ${row.old_row} -> ${row.new_row}`,
+                )
+                .join(' | ')}`,
+            );
+          }
+        } finally {
+          db.exec('ROLLBACK TO projection_check; RELEASE projection_check');
+        }
+      } catch (error) {
+        unexpected.push(
+          `${context}: projecting the stored log: ${(error as Error).message}`,
+        );
       }
       // The tables as a regatta-core decision log (the switch's migration
       // and read path) replay to the same heats and points.

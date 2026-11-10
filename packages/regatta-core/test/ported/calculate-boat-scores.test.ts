@@ -173,8 +173,9 @@ describe('SHRS 5.4 discards in a series', () => {
     expect(b.total).toBe(3);
   });
 
-  it('RRS 90.3(b): DNE and DGM are never excluded, the next worst is', () => {
-    // 4 boats, DNF = 5. x: DNE, DGM (both by the protest committee), 3, 1.
+  it('RRS 90.3(b): a DNE is never excluded, the next worst is (DGM of an older record is DNE)', () => {
+    // 4 boats, DNF = 5. x: DNE, and DGM as an older record stored it (both
+    // by the protest committee), 3, 1.
     const state = stateOf([
       ...['x', 'f1', 'f2', 'f3'].map((id, i) =>
         enter(id, 'CRO', String(i + 1)),
@@ -185,12 +186,12 @@ describe('SHRS 5.4 discards in a series', () => {
       sheet('A1', 3, 'f1', 'f2', 'x', 'f3'),
       sheet('A1', 4, 'x', 'f1', 'f2', 'f3'),
       protest('A1', 1, 'x', { kind: 'DNE' }),
-      protest('A1', 2, 'x', { kind: 'DGM' }),
+      protest('A1', 2, 'x', { kind: 'DGM' } as never),
     ]);
     const x = standing(state, 'x');
     expect(x.scores.map((s) => [s.code, s.points, s.excluded])).toEqual([
       ['DNE', 5, false],
-      ['DGM', 5, false],
+      ['DNE', 5, false],
       [undefined, 3, true],
       [undefined, 1, false],
     ]);

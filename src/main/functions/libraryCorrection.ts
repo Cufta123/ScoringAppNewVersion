@@ -9,7 +9,7 @@
  * scores what the screen showed.
  *
  * Who decided (SHRS 3.1(5)): RDG and DPI are always the committee's. A DSQ,
- * DNE or DGM is the committee's when it already was, or when the officer
+ * or DNE is the committee's when it already was, or when the officer
  * typed it in this save; otherwise it is the race office's code (an
  * umpire's DSQ, 3.1(iii)), as the old app read it.
  */
@@ -190,7 +190,7 @@ export function correctionDecisions(
         outcome = { kind: row.status, points: row.points };
         break;
       default:
-        outcome = { kind: row.status as 'DSQ' | 'DNE' | 'DGM' };
+        outcome = { kind: row.status as 'DSQ' | 'DNE' };
     }
     decided.set(row.boat, outcome);
     if (!sameOutcome(outcome, before)) {
@@ -232,7 +232,7 @@ export function correctionDecisions(
     const result = expected.get(boat)!;
     if (decided.has(boat)) {
       const { kind } = decided.get(boat)!;
-      if (['DSQ', 'DNE', 'DGM'].includes(kind)) return true;
+      if (['DSQ', 'DNE'].includes(kind)) return true;
       return (
         (cell.heldPlace ?? null) === (line.code ? null : (result.place ?? null))
       );

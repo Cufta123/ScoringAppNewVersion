@@ -1,5 +1,5 @@
 import React from 'react';
-import { sumPoints } from 'regatta-core';
+import { scoringAbbreviation, sumPoints } from 'regatta-core';
 import ScoreCell from './ScoreCell';
 import ComparePanel from './ComparePanel';
 import {
@@ -305,7 +305,7 @@ function QualifyingTable({
                       text =
                         pending.status === 'FINISHED'
                           ? String(pending.position)
-                          : pending.status;
+                          : scoringAbbreviation(pending.status);
                     }
                     return (
                       <td

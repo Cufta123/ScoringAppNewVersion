@@ -20,8 +20,8 @@ export function discardCount(
   return 2 + Math.floor((completedRaces - second) / every);
 }
 
-/** RRS 90.3(b): a DNE or DGM is never excluded. */
-export const NOT_EXCLUDABLE: ReadonlySet<string> = new Set(['DNE', 'DGM']);
+/** RRS 90.3(b): a DNE is never excluded. */
+export const NOT_EXCLUDABLE: ReadonlySet<string> = new Set(['DNE']);
 
 export interface Discardable {
   points: number;

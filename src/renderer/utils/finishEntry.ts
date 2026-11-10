@@ -1,4 +1,5 @@
 import { holdsPlace } from 'regatta-core';
+import { workingCode } from '../constants/penaltyLabels';
 import {
   getOrderedBoatNumbers,
   normalizeBoatNumber,
@@ -279,8 +280,8 @@ export function formatPlaceDisplay(
   const placeText = `${place}${placeSuffix}`;
   if (penalty) {
     return holdsPlace(penalty) && place
-      ? `${placeText}${sep}${penalty}`
-      : penalty;
+      ? `${placeText}${sep}${workingCode(penalty)}`
+      : workingCode(penalty);
   }
   return place ? placeText : emptyFallback;
 }

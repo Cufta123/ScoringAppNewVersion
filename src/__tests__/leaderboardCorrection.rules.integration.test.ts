@@ -323,16 +323,13 @@ describe('a leaderboard correction, by the rules (real Save)', () => {
       expect(shown[2]).toEqual([5, 5, 'DSQ']);
     });
 
-    it.each(['RET', 'DNE', 'DGM'])(
-      'applies to %s as well as DSQ',
-      async (status) => {
-        await race(finishers(3));
-        await correct(1, 1, status);
-        const shown = await readRace();
-        expect(shown[2]).toEqual([1, 1, 'FINISHED']);
-        expect(shown[3]).toEqual([2, 2, 'FINISHED']);
-      },
-    );
+    it.each(['RET', 'DNE'])('applies to %s as well as DSQ', async (status) => {
+      await race(finishers(3));
+      await correct(1, 1, status);
+      const shown = await readRace();
+      expect(shown[2]).toEqual([1, 1, 'FINISHED']);
+      expect(shown[3]).toEqual([2, 2, 'FINISHED']);
+    });
 
     it('does not promote when the boat never finished', async () => {
       // A boat already DNS has no finishing place to vacate.
@@ -539,7 +536,7 @@ describe('a leaderboard correction, by the rules (real Save)', () => {
   });
 
   describe('a code with no finishing place moves the boats behind up', () => {
-    // RRS A6.1 for DSQ/RET/DNE/DGM, and the same for every other code with
+    // RRS A6.1 for DSQ/RET/DNE, and the same for every other code with
     // no finishing place: a boat that did not start or finish never held the
     // place, so the result equals entering her with that code in the first
     // place.
@@ -547,7 +544,6 @@ describe('a leaderboard correction, by the rules (real Save)', () => {
       'DSQ',
       'RET',
       'DNE',
-      'DGM',
       'DNF',
       'DNS',
       'OCS',
@@ -718,14 +714,29 @@ describe('RRS A6.2: a redressed boat keeps her place in the order', () => {
     expect(shown[5]).toEqual([4, 4, 'FINISHED']);
   });
 
-  it('taking the redress away gives her a place back in the order', async () => {
+  // RRS A6.2: the redress changed no other boat's score, so taking it away
+  // at the place she kept changes none either: the race is as it was
+  // sailed, the dead heat too. (Review part 3, F2: this used to leave her
+  // on 3rd alone and the boat she was level with on 4th, 4 points instead
+  // of 3.5. The screen sends her kept place when "Finish" is chosen.)
+  it('taking the redress away at the place she kept gives the race back as sailed', async () => {
+    await race(tiedRace());
+    const asSailed = await readRace();
+    await correct(3, 4, 'RDG3');
+    await correct(3, 3, 'FINISHED');
+    expect(await readRace()).toEqual(asSailed);
+    expect((await heldPlaces())[3]).toBeNull();
+  });
+
+  it('taking the redress away with another place typed moves her there', async () => {
     await race(tiedRace());
     await correct(3, 4, 'RDG3');
-    // A typed place moves her in, the boats from there make room (a dead
-    // heat is entered with the tie control, not by typing a place).
-    await correct(3, 3, 'FINISHED');
+    // A typed place moves her in, the boats from there make room.
+    await correct(3, 1, 'FINISHED');
     const shown = await readRace();
-    expect(shown[3]).toEqual([3, 3, 'FINISHED']);
+    expect(shown[3]).toEqual([1, 1, 'FINISHED']);
+    expect(shown[1]).toEqual([2, 2, 'FINISHED']);
+    expect(shown[2]).toEqual([3, 3, 'FINISHED']);
     expect(shown[4]).toEqual([4, 4, 'FINISHED']);
     expect(shown[5]).toEqual([5, 5, 'FINISHED']);
     expect((await heldPlaces())[3]).toBeNull();

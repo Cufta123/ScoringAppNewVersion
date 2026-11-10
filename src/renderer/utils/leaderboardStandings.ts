@@ -61,7 +61,13 @@ export function buildStandings({
       total_points_combined,
       qualifying_points:
         overallEntry?.qualifying_points ?? eventEntry?.computed_total ?? 0,
-      overall_rank: overallEntry?.overall_rank,
+      // SHRS 1.5: until a final race is sailed the overall read is the
+      // qualifying ranking, whose rank is `place`.
+      overall_rank:
+        overallEntry?.overall_rank ??
+        (typeof overallEntry?.place === 'number'
+          ? overallEntry.place
+          : undefined),
     };
   });
 

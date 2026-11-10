@@ -21,6 +21,7 @@ import {
 } from './ties';
 import {
   largestHeat,
+  qualifyingRoundOf,
   raceKey,
   type EventState,
   type Heat,
@@ -169,13 +170,17 @@ function buildQualifying(state: EventState) {
   const { largest, counted, pending, completed } = scoredRaces(state);
   const noPlace = noPlacePoints(largest);
   const discards = discardCount(completed, state.settings.discards.qualifying);
+  const roundOf = qualifyingRoundOf(state);
   // Boat order first: boats sharing a place are listed this way (SHRS 5.3).
   const entries: Entry[] = [...state.boats]
     .sort(compareBoats)
     .filter((boat) => counted.get(boat.id)!.length > 0)
     .map((boat) => {
       const races = counted.get(boat.id)!;
-      const series = total(settleRedress(races, races, noPlace), discards);
+      const series = total(
+        settleRedress(races, races, noPlace, roundOf),
+        discards,
+      );
       return {
         boat: boat.id,
         ...series,
@@ -189,18 +194,24 @@ function buildQualifying(state: EventState) {
     noPlace,
     counted,
     pending,
+    roundOf,
   };
 }
 
 export function qualifyingStandings(state: EventState): QualifyingStandings {
-  const { entries, compare, completed, noPlace, counted, pending } =
+  const { entries, compare, completed, noPlace, counted, pending, roundOf } =
     buildQualifying(state);
   const ranked = rankByTotal(entries, (entry) => entry.total, compare, plainA8);
 
   const pendingByBoat: Record<BoatId, Score[]> = {};
   pending.forEach((races, boat) => {
     if (races.length > 0) {
-      pendingByBoat[boat] = settleRedress(races, counted.get(boat)!, noPlace);
+      pendingByBoat[boat] = settleRedress(
+        races,
+        counted.get(boat)!,
+        noPlace,
+        roundOf,
+      );
     }
   });
 

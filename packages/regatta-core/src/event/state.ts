@@ -13,6 +13,7 @@ import type {
   Settings,
 } from '../types';
 import { compareBoats } from '../rules/seeding';
+import { canonicalHeatId } from '../rules/fleets';
 
 export interface Race {
   ref: RaceRef;
@@ -52,7 +53,8 @@ export function allHeats(state: EventState): Heat[] {
 }
 
 export function findHeat(state: EventState, id: HeatId): Heat | undefined {
-  return allHeats(state).find((heat) => heat.id === id);
+  const wanted = canonicalHeatId(id);
+  return allHeats(state).find((heat) => heat.id === wanted);
 }
 
 export function findRace(state: EventState, ref: RaceRef): Race | undefined {
@@ -73,6 +75,17 @@ export function largestHeat(heats: readonly Heat[]): number {
 }
 
 export const raceKey = (ref: RaceRef) => `${ref.heat}#${ref.race}`;
+
+/** The qualifying round of a heat, by its id (undefined for a final fleet). */
+export function qualifyingRoundOf(
+  state: EventState,
+): (heat: HeatId) => number | undefined {
+  const rounds = new Map<HeatId, number>();
+  state.rounds.forEach((round) =>
+    round.forEach((heat) => rounds.set(heat.id, heat.round)),
+  );
+  return (heat) => rounds.get(heat);
+}
 
 /**
  * Boats sorted by national letters and sail number (SHRS 3, 3.1(iv), 5.3).

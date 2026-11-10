@@ -18,7 +18,12 @@ import {
 import { discardCount, NOT_EXCLUDABLE } from './rules/discards';
 import { exact, noPlacePoints, sum, toTenth } from './rules/points';
 import { bestFirst } from './rules/ranking';
-import { findRace, largestHeat, raceKey, type EventState } from './event/state';
+import {
+  findRace,
+  largestHeat,
+  qualifyingRoundOf,
+  type EventState,
+} from './event/state';
 import {
   qualifyingStandings,
   qualifyingVerdict,
@@ -29,7 +34,12 @@ import {
   overallEntries,
   overallStandings,
 } from './standings/final';
-import { kept, type Score, type Standing } from './standings/series';
+import {
+  isScoreOfRace,
+  kept,
+  type Score,
+  type Standing,
+} from './standings/series';
 import {
   fleetVerdict,
   multiHeatVerdict,
@@ -94,7 +104,6 @@ const NAMES: Record<string, string> = {
   RET: 'retired',
   DSQ: 'disqualified',
   DNE: 'disqualified, not excludable',
-  DGM: 'disqualified for gross misconduct',
   WTH: 'withdrawn from the series',
 };
 
@@ -181,16 +190,15 @@ function racePoints(
 
   if (AVERAGED.has(code)) {
     const outcome = decisionFor(state, boat, score);
-    const chosen =
-      outcome?.kind === 'RDG2'
-        ? new Set(outcome.races.map((ref: RaceRef) => raceKey(ref)))
-        : null;
+    const chosen: RaceRef[] | null =
+      outcome?.kind === 'RDG2' ? outcome.races : null;
+    const roundOf = qualifyingRoundOf(state);
     const basis = scores.filter(
       (other) =>
         other !== score &&
         !AVERAGED.has(other.code ?? '') &&
         (chosen === null ||
-          (other.ref !== null && chosen.has(raceKey(other.ref)))),
+          chosen.some((ref) => isScoreOfRace(other, ref, roundOf))),
     );
     const which =
       code === 'RDG1'
@@ -219,7 +227,7 @@ function racePoints(
       text: `She had no heat in this race, so DNC: one more than the ${plural(largest, 'boat')} in the largest heat = ${points}.`,
     };
   }
-  const byCommittee = ['DSQ', 'DNE', 'DGM'].includes(code)
+  const byCommittee = ['DSQ', 'DNE'].includes(code)
     ? decisionFor(state, boat, score)?.kind === code
     : false;
   return {
@@ -266,7 +274,7 @@ function explainSeries(
       : `${plural(completedRaces, 'race')} completed in this series, so ${plural(seriesCount, 'worst score')} ${seriesCount === 1 ? 'is' : 'are'} excluded.`;
   text += ` ${describeDiscards(profile)}`;
   if (count < seriesCount) {
-    text += ` She keeps at least one score, and DNE / DGM are never excluded, so ${plural(count, 'score')} ${count === 1 ? 'is' : 'are'} excluded.`;
+    text += ` She keeps at least one score, and a DNE is never excluded, so ${plural(count, 'score')} ${count === 1 ? 'is' : 'are'} excluded.`;
   }
 
   return {

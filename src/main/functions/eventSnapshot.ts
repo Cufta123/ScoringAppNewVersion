@@ -8,7 +8,8 @@ import {
   type SnapshotPeople,
   type SnapshotRow,
 } from '../../shared/eventSnapshot';
-import { loadLog, reconvertEventLog } from './decisionStore';
+import { hasLogStore, loadLog, reconvertEventLog } from './decisionStore';
+import projectEvent from './projectEvent';
 import { logError } from '../errorLog';
 import { isAcceptableLogo } from './exportLogo';
 import { replaceEventLog } from './libraryWrite';
@@ -224,6 +225,20 @@ function useFileLog(eventId: number, log: Decision[], done: string) {
 }
 
 /**
+ * A version 2 file's tables, just written, become the event's log, and the
+ * tables are then written from that log, as the start-up conversion does:
+ * what the screens read (places, codes, points) is what the rules give,
+ * not what an older version of the app had stored. A log the rules refuse
+ * is left for its report. Run inside the transaction that wrote the tables.
+ */
+function convertWrittenTables(eventId: number) {
+  reconvertEventLog(eventId);
+  if (!hasLogStore()) return;
+  const result = replay(loadLog(eventId));
+  if (result.ok) projectEvent(eventId, result.state);
+}
+
+/**
  * The export logo travels with the event: the snapshot holds the whole
  * Events row (`SELECT *`), picture included, so a restored or imported
  * event looks the same in its documents. A snapshot from before the logo
@@ -335,7 +350,7 @@ export function restoreEventSnapshot(
     return;
   }
 
-  const tx = db.transaction(() => {
+  const writeTables = () => {
     // Before the races they reference: foreign keys are enforced and nothing
     // cascades, so leaving these behind aborts the restore outright rather
     // than orphaning a row (deleteEvent had the same gap).
@@ -466,12 +481,16 @@ export function restoreEventSnapshot(
     });
     // Standings (Leaderboard / FinalLeaderboard in files from older
     // versions) are not data: they are worked out from the results.
-  });
+  };
 
-  tx();
-  // The tables are the backup's now: the event's log is converted from
-  // them again (the decisions before stay in the history, withdrawn).
-  reconvertEventLog(Number(event_id));
+  // The tables become the backup's and the event's log is converted from
+  // them again (the decisions before stay in the history, withdrawn), in
+  // one transaction: a file whose results cannot be converted restores
+  // nothing, instead of leaving the backup's tables under the event's log.
+  db.transaction(() => {
+    writeTables();
+    convertWrittenTables(Number(event_id));
+  })();
 }
 
 const NOT_A_BACKUP =
@@ -742,7 +761,7 @@ export function importEventSnapshot(snapshot: EventSnapshotInput): {
 
     // Entering the boats started the event's log before its heats and
     // results were copied in: convert it from the copied tables.
-    reconvertEventLog(eventId);
+    convertWrittenTables(eventId);
     result = { eventId, eventName };
   })();
 

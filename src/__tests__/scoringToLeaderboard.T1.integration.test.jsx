@@ -210,7 +210,7 @@ describe('T1 integration: scoring flow to leaderboard display', () => {
     };
   });
 
-  it('submits T1 from ScoringInputComponent and shows T1 in leaderboard', async () => {
+  it('submits T1 from ScoringInputComponent and shows it as SCP in the leaderboard (RRS A10)', async () => {
     const { unmount } = render(
       <MemoryRouter
         initialEntries={[
@@ -275,6 +275,8 @@ describe('T1 integration: scoring flow to leaderboard display', () => {
     );
 
     await screen.findByText('Qualifying Series');
-    expect(screen.getByText('T1')).toBeInTheDocument();
+    // A post-race penalty is recorded under the A10 abbreviation SCP.
+    expect(screen.getByText('SCP')).toBeInTheDocument();
+    expect(screen.queryByText('T1')).not.toBeInTheDocument();
   });
 });

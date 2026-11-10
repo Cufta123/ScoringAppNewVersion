@@ -15,16 +15,24 @@ const sailKey = (boat: Boat) =>
   boat.sail.trim().toUpperCase().replace(/\s+/g, ' ');
 
 /**
+ * The alphabet the order is read in. Named, never the computer's own: left
+ * to the computer, a Czech or Slovak one sorts CHI after HUN ("ch" is a
+ * letter there), an Estonian one CZE before CUB, and the same log would give
+ * other heats, tie orders and fleets on another computer.
+ */
+const ALPHABET = 'en';
+
+/**
  * SHRS 3 preamble, 3.1(4), 5.3: national letters alphabetically, then sail
  * number numerically (9 before 10).
  */
 export function compareBoats(a: Boat, b: Boat): number {
   return (
-    natKey(a).localeCompare(natKey(b)) ||
-    sailKey(a).localeCompare(sailKey(b), undefined, { numeric: true }) ||
+    natKey(a).localeCompare(natKey(b), ALPHABET) ||
+    sailKey(a).localeCompare(sailKey(b), ALPHABET, { numeric: true }) ||
     // "012" and "12" are two boats (sameBoat) but equal numbers: keep a
     // fixed order between them.
-    sailKey(a).localeCompare(sailKey(b))
+    sailKey(a).localeCompare(sailKey(b), ALPHABET)
   );
 }
 
@@ -70,7 +78,7 @@ const CODE_RANK = new Map<string, number>(
 
 /**
  * SHRS 5.3: where a no-place code is recorded among the codes (0 = DNF).
- * Codes 5.3 does not name come after DGM, in no order of their own.
+ * Codes 5.3 does not name come after DNE, in no order of their own.
  */
 export function codeRank(code: string): number {
   return CODE_RANK.get(code) ?? NO_PLACE_CODES.length;

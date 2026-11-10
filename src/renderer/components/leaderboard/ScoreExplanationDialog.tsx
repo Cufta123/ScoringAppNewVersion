@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { exactPoints as roundPoints } from 'regatta-core';
+import { exactPoints as roundPoints, scoringAbbreviation } from 'regatta-core';
 import { queries } from '../../api/queries';
 import useDialogFocus from '../../hooks/useDialogFocus';
 import type {
@@ -38,10 +38,12 @@ function ReasonText({ reason }: { reason: Reason }) {
 
 const resultOf = (race: ExplainedRace) => {
   if (race.status === 'FINISHED') return String(race.position);
+  // The code as RRS A10 records it (a post-race penalty: SCP; redress: RDG).
+  const code = scoringAbbreviation(race.status);
   if (['ZFP', 'SCP', 'T1'].includes(race.status)) {
-    return `${race.position} ${race.status}`;
+    return `${race.position} ${code}`;
   }
-  return race.status;
+  return code;
 };
 
 function SeriesSection({

@@ -13,8 +13,10 @@ import {
   PENALTY_CODES,
   REDRESS_CODES,
   RESULT_CODES,
+  canonicalHeatId,
   codeRank,
   compareBoats,
+  currentCode,
   discardCount,
   exactPoints,
   excludedScores,
@@ -27,12 +29,56 @@ import {
   noPlacePoints,
   penaltyPoints,
   redressAverage,
+  scoringAbbreviation,
   sumPoints,
   toTenth,
 } from '../src';
 
+describe('RRS A10: the abbreviation a result is recorded under', () => {
+  it('a post-race penalty (T1) is a Scoring Penalty: SCP', () => {
+    expect(scoringAbbreviation('T1')).toBe('SCP');
+    expect(scoringAbbreviation('SCP')).toBe('SCP');
+    expect(scoringAbbreviation('ZFP')).toBe('ZFP');
+  });
+
+  it('every kind of redress is RDG', () => {
+    expect(['RDG1', 'RDG2', 'RDG3'].map(scoringAbbreviation)).toEqual([
+      'RDG',
+      'RDG',
+      'RDG',
+    ]);
+  });
+
+  it('DGM of an older rule book is DNE', () => {
+    expect(currentCode('DGM')).toBe('DNE');
+    expect(scoringAbbreviation('DGM')).toBe('DNE');
+  });
+
+  it('every other code is its own abbreviation, all of them in A10 or SHRS 5.3', () => {
+    const A10 = [
+      'DNC',
+      'DNS',
+      'OCS',
+      'ZFP',
+      'UFD',
+      'BFD',
+      'SCP',
+      'NSC',
+      'DNF',
+      'RET',
+      'DSQ',
+      'DNE',
+      'RDG',
+      'DPI',
+    ];
+    const printed = new Set(RESULT_CODES.map(scoringAbbreviation));
+    // WTH is SHRS 5.3's own ("DNC - withdrawn from series").
+    expect([...printed].sort()).toEqual([...A10, 'WTH'].sort());
+  });
+});
+
 describe('codes', () => {
-  it('SHRS 5.3 lists the no-place codes in recording order, DGM last', () => {
+  it('SHRS 5.3 lists the no-place codes in recording order (RRS A10 codes and WTH)', () => {
     expect(NO_PLACE_CODES).toEqual([
       'DNF',
       'RET',
@@ -45,8 +91,9 @@ describe('codes', () => {
       'BFD',
       'DSQ',
       'DNE',
-      'DGM',
     ]);
+    // DGM left RRS Appendix A in 2017: it is DNE.
+    expect(NO_PLACE_CODES).not.toContain('DGM');
   });
 
   it('every result code once: penalties, no-place codes, committee scores', () => {
@@ -54,7 +101,8 @@ describe('codes', () => {
     expect([...COMMITTEE_CODES]).toEqual(['DPI', 'RDG1', 'RDG2', 'RDG3']);
     expect([...REDRESS_CODES]).toEqual(['RDG1', 'RDG2', 'RDG3']);
     expect(new Set(RESULT_CODES).size).toBe(RESULT_CODES.length);
-    expect(RESULT_CODES).toHaveLength(19);
+    expect(RESULT_CODES).toHaveLength(18);
+    expect(RESULT_CODES).not.toContain('DGM');
     // RAF is not a 2025-2028 code (A10).
     expect(RESULT_CODES).not.toContain('RAF');
   });
@@ -96,9 +144,9 @@ describe('SHRS 5.3 recording order', () => {
         codeRank(NO_PLACE_CODES[i + 1]),
       );
     }
-    expect(codeRank('DGM')).toBeLessThan(codeRank('DPI'));
+    expect(codeRank('DNE')).toBeLessThan(codeRank('DPI'));
     expect(codeRank('XYZ')).toBe(codeRank('DPI'));
-    expect(order(['1', '2'], { 1: 'DPI', 2: 'DGM' })).toEqual(['2', '1']);
+    expect(order(['1', '2'], { 1: 'DPI', 2: 'DNE' })).toEqual(['2', '1']);
   });
 });
 
@@ -178,21 +226,34 @@ describe('the note under the Heat Movement Tables', () => {
 });
 
 describe('SHRS 4.1 / 5.5: fleet names and precedence', () => {
-  it('Gold, Silver, Bronze, Copper, then Fleet 5, Fleet 6', () => {
+  // IOM Class Championship Regulations 14.1: Gold – Silver – Bronze –
+  // Copper – Iron.
+  it('Gold, Silver, Bronze, Copper, Iron, then Fleet 6', () => {
     expect([0, 1, 2, 3, 4, 5].map(fleetName)).toEqual([
       'Gold',
       'Silver',
       'Bronze',
       'Copper',
-      'Fleet 5',
+      'Iron',
       'Fleet 6',
     ]);
+  });
+
+  it('"Fleet 5", as the fifth fleet was stored before, is Iron', () => {
+    expect(fleetIndex('Fleet 5')).toBe(fleetIndex('Iron'));
+    expect(canonicalHeatId('Fleet 5')).toBe('Iron');
+    expect(canonicalHeatId(' fleet 5 ')).toBe('Iron');
+    // Every other id stays as it is.
+    expect(canonicalHeatId('Fleet 6')).toBe('Fleet 6');
+    expect(canonicalHeatId('Iron')).toBe('Iron');
+    expect(canonicalHeatId('Gold')).toBe('Gold');
+    expect(canonicalHeatId('A5')).toBe('A5');
   });
 
   it('a fleet name back to its place in precedence', () => {
     for (let i = 0; i < 12; i += 1) expect(fleetIndex(fleetName(i))).toBe(i);
     expect(fleetIndex(' fleet 7 ')).toBe(6);
-    expect(fleetIndex('Fleet 6')).toBeGreaterThan(fleetIndex('Fleet 5'));
+    expect(fleetIndex('Fleet 6')).toBeGreaterThan(fleetIndex('Iron'));
   });
 
   it('-1 for a name 4.1 does not give', () => {
@@ -315,7 +376,7 @@ describe('SHRS 5.4 discards', () => {
     expect(discardCount(40, { kind: 'none' })).toBe(0);
   });
 
-  it('the worst scores, the earliest of equal worst, never DNE / DGM', () => {
+  it('the worst scores, the earliest of equal worst, never DNE', () => {
     const scores = [
       { points: 5, order: 1 },
       { points: 9, order: 2 },
@@ -324,7 +385,7 @@ describe('SHRS 5.4 discards', () => {
     ];
     expect(excludedScores(scores, 1)).toEqual(new Set([1]));
     expect(excludedScores(scores, 2)).toEqual(new Set([1, 2]));
-    expect([...NOT_EXCLUDABLE].sort()).toEqual(['DGM', 'DNE']);
+    expect([...NOT_EXCLUDABLE].sort()).toEqual(['DNE']);
   });
 
   it('a boat always keeps one score', () => {

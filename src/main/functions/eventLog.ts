@@ -13,7 +13,7 @@
  *   place she kept (held_place, A6.2), and a boat the committee
  *   disqualified put back at her place before the decision, from the SHRS
  *   3.1(5) freeze (RaceAssignmentSnapshots).
- * - DSQ / DNE / DGM with a frozen row are protest decisions (the app froze
+ * - DSQ / DNE with a frozen row are protest decisions (the app froze
  *   the order for them); without one they are the race office's code (an
  *   umpire's DSQ, SHRS 3.1(iii)). RDG and DPI are always the committee's.
  * - Boats level on a stored place tied at the finish (RRS A7); an RDG / DPI
@@ -31,6 +31,8 @@
  */
 import {
   MAX_HEAT_SIZE,
+  canonicalHeatId,
+  currentCode,
   fleetIndex,
   noPlacePoints,
   replay,
@@ -77,7 +79,7 @@ interface ScoreRow {
 
 /** "Heat A1" -> "A1", "Final Gold" -> "Gold". */
 export const coreHeatId = (name: string) =>
-  name.replace(/^(Heat|Final)\s+/, '');
+  canonicalHeatId(name.replace(/^(Heat|Final)\s+/, ''));
 
 const id = (boatId: number) => String(boatId);
 
@@ -307,7 +309,7 @@ export function eventToLog(eventId: number): EventLog {
       case 'DPI':
         return { kind: 'DPI', points: Number(row.points) };
       default:
-        return { kind: status as 'DSQ' | 'DNE' | 'DGM' };
+        return { kind: currentCode(status) as 'DSQ' | 'DNE' };
     }
   }
 
@@ -373,7 +375,7 @@ export function eventToLog(eventId: number): EventLog {
         position: Number(row.position),
         points: Number(row.points),
         heldPlace: row.held_place,
-        // A DSQ / DNE / DGM is the committee's only with a freeze (else an
+        // A DSQ / DNE is the committee's only with a freeze (else an
         // umpire's, on the sheet); RDG / DPI always are.
         ...(ice &&
         (COMMITTEE_DSQ.has(status) || REDRESS.has(status) || status === 'DPI')

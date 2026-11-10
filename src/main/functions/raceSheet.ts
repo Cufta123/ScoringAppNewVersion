@@ -30,7 +30,7 @@ import {
 const PENALTIES = new Set<string>(PENALTY_CODES);
 const NO_PLACE = new Set<string>(NO_PLACE_CODES);
 /** The codes a protest committee's disqualification carries (RRS 64). */
-export const COMMITTEE_DSQ = new Set(['DSQ', 'DNE', 'DGM']);
+export const COMMITTEE_DSQ = new Set(['DSQ', 'DNE']);
 export const REDRESS = new Set<string>(REDRESS_CODES);
 const finisher = holdsPlace;
 
@@ -326,7 +326,7 @@ export function sheetFromRows(
 /**
  * The sheet from a whole-race freeze (every boat's sheet row kept beside the
  * results when the protest committee decided something in the race): the
- * places as they were, boats on one place tied. A DSQ / DNE / DGM is the
+ * places as they were, boats on one place tied. A DSQ / DNE is the
  * committee's when her sheet row was something else, an RDG / DPI always.
  */
 export function sheetFromFrozen(rows: SheetRow[]): Sheet {

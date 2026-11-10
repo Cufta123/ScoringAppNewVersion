@@ -9,6 +9,7 @@
  */
 import type { Decision, HeatId, RaceRef } from '../types';
 import { closedHeat, replay } from './replay';
+import { canonicalHeatId } from '../rules/fleets';
 import { currentRound, findHeat, type EventState, type Heat } from './state';
 
 export type Verdict = { ok: true } | { ok: false; reason: string };
@@ -106,8 +107,10 @@ export function undoLastRace(log: readonly Decision[], heatId: HeatId): Undone {
     heat: heatId,
     race: findHeat(before.state, heatId)!.races.length,
   };
+  // The log may still name the fifth fleet as it was stored ("Fleet 5").
+  const heat = canonicalHeatId(ref.heat);
   const same = (other: RaceRef) =>
-    other.heat === ref.heat && other.race === ref.race;
+    canonicalHeatId(other.heat) === heat && other.race === ref.race;
   return finish(
     log
       .filter(

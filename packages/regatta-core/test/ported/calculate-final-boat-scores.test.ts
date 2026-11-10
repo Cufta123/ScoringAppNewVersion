@@ -158,22 +158,23 @@ describe('SHRS 5.4 in the Final Series', () => {
     expect(standing(log, 'Silver', 's1').total).toBe(7);
   });
 
-  it('RRS 90.3(b): DNE and DGM are never excluded, so the next worst is', () => {
-    // Fleet of 4: DNE and DGM score 5. Four races, one discard: the 4 goes.
+  it('RRS 90.3(b): a DNE is never excluded, so the next worst is (DGM of an older record is DNE)', () => {
+    // Fleet of 4: DNE, and DGM as an older record stored it, score 5. Four
+    // races, one discard: the 4 goes.
     const boats = named('g', 4);
     const log = [
       ...finalEvent([boats]),
       pointsRace('Gold', 1, boats, { g1: 1 }),
       protest('Gold', 1, 'g1', { kind: 'DNE' }),
       pointsRace('Gold', 2, boats, { g1: 1 }),
-      protest('Gold', 2, 'g1', { kind: 'DGM' }),
+      protest('Gold', 2, 'g1', { kind: 'DGM' } as never),
       pointsRace('Gold', 3, boats, { g1: 4 }),
       pointsRace('Gold', 4, boats, { g1: 1 }),
     ];
     const g1 = standing(log, 'Gold', 'g1');
     expect(g1.scores.map((s) => [s.code, s.points, s.excluded])).toEqual([
       ['DNE', 5, false],
-      ['DGM', 5, false],
+      ['DNE', 5, false],
       [undefined, 4, true],
       [undefined, 1, false],
     ]);

@@ -23,6 +23,7 @@ export type PlacementGroup =
   | 'Silver'
   | 'Bronze'
   | 'Copper'
+  | 'Iron'
   | 'General'
   | string;
 

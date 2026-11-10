@@ -1,5 +1,10 @@
 import { db } from '../database/DBManager';
-import { actionHasDecisions, reconvertEventLog } from './decisionStore';
+import {
+  actionHasDecisions,
+  conversionAction,
+  decisionsOfAction,
+  reconvertEventLog,
+} from './decisionStore';
 import { undoActionOnLog } from './logHistory';
 import {
   laterActionOn,
@@ -99,7 +104,22 @@ export default function revertHistoryAction(
   if (reason) throw new Error(reason);
 
   // An action of the decision-log era is undone on the log (logHistory).
-  if (actionHasDecisions(event_id, action_id)) {
+  // The log it wrote to must be the one in force: once the tables were
+  // converted to a log again (a row-based undo or go-back since), every
+  // decision of an earlier action is withdrawn and the new log carries its
+  // effect without its name, so undoing it there would change nothing and
+  // still report success. Such an action is undone row by row, like one
+  // from before the event had a log. The converting action itself made no
+  // decision of its own (unless it was an ordinary call that converted the
+  // event on the way).
+  const converted = conversionAction(event_id);
+  const onLog =
+    actionHasDecisions(event_id, action_id) &&
+    (converted == null ||
+      action_id > converted ||
+      (action_id === converted &&
+        decisionsOfAction(event_id, action_id).added.length > 0));
+  if (onLog) {
     const logMark = lastChangeId();
     return db.transaction(() => {
       undoActionOnLog(event_id, action_id);

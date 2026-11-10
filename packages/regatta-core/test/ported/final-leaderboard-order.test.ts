@@ -32,19 +32,19 @@ describe('SHRS 5.5 with six fleets', () => {
     return sheet(fleet, n, ...crew);
   };
 
-  it('splits into Gold, Silver, Bronze, Copper, Fleet 5, Fleet 6', () => {
+  it('splits into Gold, Silver, Bronze, Copper, Iron, Fleet 6', () => {
     expect(fleets.map((f) => [f.id, f.boats.length])).toEqual([
       ['Gold', 2],
       ['Silver', 2],
       ['Bronze', 2],
       ['Copper', 2],
-      ['Fleet 5', 2],
+      ['Iron', 2],
       ['Fleet 6', 2],
     ]);
   });
 
-  it('SHRS 5.5: every fleet ranks before the next whatever the points, Fleet 5 before Fleet 6', () => {
-    // Fleets may sail different numbers of races (4.5): Gold sails 3, Fleet 5
+  it('SHRS 5.5: every fleet ranks before the next whatever the points, Iron before Fleet 6', () => {
+    // Fleets may sail different numbers of races (4.5): Gold sails 3, Iron
     // sails 2, Fleet 6 sails 1, so Gold's last boat has the most points and
     // Fleet 6's winner the fewest.
     const state = stateOf([
@@ -52,18 +52,19 @@ describe('SHRS 5.5 with six fleets', () => {
       race('Gold', 1),
       race('Gold', 2),
       race('Gold', 3),
-      race('Fleet 5', 1),
-      race('Fleet 5', 2),
+      race('Iron', 1),
+      race('Iron', 2),
       race('Fleet 6', 1),
     ]);
     const overall = overallStandings(state);
     expect(overall.map((s) => s.fleet)).toEqual(
-      ['Gold', 'Silver', 'Bronze', 'Copper', 'Fleet 5', 'Fleet 6'].flatMap(
-        (f) => [f, f],
-      ),
+      ['Gold', 'Silver', 'Bronze', 'Copper', 'Iron', 'Fleet 6'].flatMap((f) => [
+        f,
+        f,
+      ]),
     );
     const lastGold = overall[1];
-    const fleet5 = overall.filter((s) => s.fleet === 'Fleet 5');
+    const fleet5 = overall.filter((s) => s.fleet === 'Iron');
     const fleet6Winner = overall.find((s) => s.fleet === 'Fleet 6')!;
     expect(lastGold.total).toBe(7);
     expect(fleet6Winner.total).toBe(3);

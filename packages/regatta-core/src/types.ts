@@ -18,8 +18,9 @@ export interface Boat {
 }
 
 /**
- * Codes for a boat that has no finishing place, in SHRS 5.3 recording order
- * (DGM is not named in 5.3 and goes last).
+ * Codes for a boat that has no finishing place, in SHRS 5.3 recording
+ * order: the scoring abbreviations of RRS A10 (2025-2028), and WTH, which
+ * SHRS 5.3 adds.
  */
 export const NO_PLACE_CODES = [
   'DNF',
@@ -33,7 +34,6 @@ export const NO_PLACE_CODES = [
   'BFD',
   'DSQ',
   'DNE',
-  'DGM',
 ] as const;
 export type NoPlaceCode = (typeof NO_PLACE_CODES)[number];
 
@@ -57,6 +57,35 @@ export const RESULT_CODES = [
   ...NO_PLACE_CODES,
   ...COMMITTEE_CODES,
 ] as const;
+
+/**
+ * Codes of older rule books, and what they are now. DGM (a disqualification
+ * for gross misconduct, not excludable) left RRS Appendix A in 2017: it is
+ * DNE, "Disqualification that is not excludable" (A10). An event stored
+ * with the old code is read with the new one; the old one is never given
+ * or shown.
+ */
+const SUPERSEDED_CODES: Readonly<Record<string, string>> = { DGM: 'DNE' };
+
+/** The code as the rules name it today (DGM is DNE). */
+export function currentCode(code: string): string {
+  return SUPERSEDED_CODES[code] ?? code;
+}
+
+/**
+ * The scoring abbreviation a result is recorded and published under. RRS
+ * A10: "These scoring abbreviations shall be used". The codes here tell
+ * apart cases that A10 records under one abbreviation:
+ *  - T1, the post-race penalty, "is a 30% Scoring Penalty" (RRS T1(b)):
+ *    SCP, "Scoring Penalty imposed";
+ *  - RDG1, RDG2, RDG3, the three ways of RRS A9: RDG, "Redress given".
+ */
+export function scoringAbbreviation(code: string): string {
+  const now = currentCode(code);
+  if (now === 'T1') return 'SCP';
+  if ((REDRESS_CODES as readonly string[]).includes(now)) return 'RDG';
+  return now;
+}
 
 /**
  * One boat's line on the race office's result sheet. The sheet lists the
@@ -85,7 +114,7 @@ export interface RaceRef {
 /** What a protest committee decided about one boat in one race. */
 export type ProtestOutcome =
   /** Disqualified: out of the finishing order, boats behind move up (A6.1). */
-  | { kind: 'DSQ' | 'DNE' | 'DGM' }
+  | { kind: 'DSQ' | 'DNE' }
   /** Discretionary penalty: the committee sets her score (RRS A10). */
   | { kind: 'DPI'; points: number }
   /** Redress, average of her other races in the series (RRS A9(a)). */

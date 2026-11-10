@@ -29,7 +29,7 @@ export interface BoatResult {
   pending?: { races: RaceRef[] | 'all' };
 }
 
-const OUT_OF_ORDER = new Set(['DSQ', 'DNE', 'DGM']);
+const OUT_OF_ORDER = new Set(['DSQ', 'DNE']);
 
 export function scoreRace(race: Race, largest: number): BoatResult[] {
   const dnf = noPlacePoints(largest);
@@ -88,7 +88,6 @@ export function scoreRace(race: Race, largest: number): BoatResult[] {
     switch (outcome.kind) {
       case 'DSQ':
       case 'DNE':
-      case 'DGM':
         results.set(boat, { boat, code: outcome.kind, points: dnf });
         break;
       case 'DPI':

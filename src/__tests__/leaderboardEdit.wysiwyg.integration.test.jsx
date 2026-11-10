@@ -13,6 +13,7 @@
  * corrected finish had been entered on the scoring screen in the first place.
  */
 import '@testing-library/jest-dom';
+import { NO_PLACE_CODES, PENALTY_CODES } from 'regatta-core';
 import { act, renderHook, waitFor } from './helpers/renderWithQuery';
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
@@ -54,7 +55,11 @@ jest.mock('../renderer/utils/userFeedback', () => ({
 
 /* eslint-disable import/first */
 import useLeaderboard from '../renderer/hooks/useLeaderboard';
-import { reportError } from '../renderer/utils/userFeedback';
+import {
+  DEFAULT_RESULTS_OPTIONS,
+  buildResultsModel,
+} from '../renderer/exports/resultsModel';
+import { reportError, reportWarning } from '../renderer/utils/userFeedback';
 import { realEvent } from './fixtures/realEvent';
 import {
   oraclePoints,
@@ -71,6 +76,8 @@ const { migrate } = require('../main/database/schema');
 const call = (channel, ...args) => handlerRegistry[channel]({}, ...args);
 
 const CODES = ['DNF', 'DSQ', 'OCS', 'BFD', 'RET', 'DNS', 'UFD', 'NSC'];
+/** The sail of the boat entered after round 1 (`lateEntry`). */
+const LATE_SAIL = 7;
 
 let db;
 let outcomesByRace;
@@ -98,7 +105,7 @@ beforeAll(() => {
 afterAll(() => jest.restoreAllMocks());
 
 /** A scored event: `rounds` complete rounds over `heats` heats. */
-async function scoredEvent(rand, { boats, heats, rounds }) {
+async function scoredEvent(rand, { boats, heats, rounds, lateEntry = false }) {
   db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys = ON');
   migrate(db);
@@ -131,6 +138,20 @@ async function scoredEvent(rand, { boats, heats, rounds }) {
     if (round < rounds) {
       // eslint-disable-next-line no-await-in-loop
       await call('createNewHeatsBasedOnLeaderboard', eventId);
+      if (lateEntry && round === 1) {
+        // A boat entered after round 1: she has no heat there (DNC, RRS
+        // A5.1) and sails from round 2 on.
+        // eslint-disable-next-line no-await-in-loop
+        await event.enterBoats(eventId, [LATE_SAIL]);
+        // eslint-disable-next-line no-await-in-loop
+        await call(
+          'insertHeatBoat',
+          event.heatId(eventId, 'Heat A2'),
+          db
+            .prepare('SELECT boat_id FROM Boats WHERE sail_number = ?')
+            .get(LATE_SAIL).boat_id,
+        );
+      }
     }
   }
   return eventId;
@@ -623,4 +644,799 @@ describe('SHRS 3.1.5: the edit screen tells the main process which cells were ty
       db.close();
     },
   );
+});
+
+// ── Review part 3: the committee's edits, every code, a late entry ──────────
+
+/** The refusals the library's preview gave since the last call. */
+const refusals = () => {
+  const reasons = reportWarning.mock.calls
+    .filter(([, title]) => title === 'This change cannot be saved')
+    .map(([reason]) => reason);
+  reportWarning.mockClear();
+  return reasons;
+};
+
+/**
+ * One random edit made the way the edit screen makes it (ScoreCell): a place
+ * or points typed, any code or penalty chosen, redress (RDG1, RDG3, and RDG2
+ * through its race picker) and DPI. `noHeat(entry, raceIndex)` says the cell
+ * is the DNC of a boat that had no heat in that race, where only redress may
+ * be given (parity R12).
+ */
+async function richEdit(rand, result, noHeat = () => false, previewed = true) {
+  const rows = result.current.editableLeaderboard.filter(
+    (row) => row.races.length > 0,
+  );
+  const entry = rows[Math.floor(rand() * rows.length)];
+  const raceIndex = Math.floor(rand() * entry.races.length);
+  const raceId = String(entry.race_ids[raceIndex]);
+  const boatsInRace = rows.filter(
+    (row) => String(row.race_ids[raceIndex]) === raceId,
+  ).length;
+  const status = entry.race_statuses[raceIndex] || 'FINISHED';
+  const pick = (list) => list[Math.floor(rand() * list.length)];
+  const change = (value, newStatus) =>
+    act(() => {
+      result.current.handleRaceChange(
+        entry.boat_id,
+        raceIndex,
+        value,
+        newStatus,
+      );
+    });
+  const points = () => String((1 + Math.floor(rand() * 150)) / 10);
+  const rdg2 = () => {
+    const others = entry.races.map((_, i) => i).filter((i) => i !== raceIndex);
+    if (others.length === 0) return change(null, 'RDG1');
+    const chosen = others.filter(() => rand() < 0.5);
+    if (chosen.length === 0) chosen.push(pick(others));
+    act(() => {
+      result.current.setRdg2Picker({
+        boatId: entry.boat_id,
+        raceIndex,
+        selectedIndices: new Set(chosen),
+        anchorRect: null,
+      });
+    });
+    return act(() => {
+      result.current.confirmRdg2();
+    });
+  };
+
+  const r = rand();
+  let did;
+  if (noHeat(entry, raceIndex)) {
+    if (r < 0.3) did = ['RDG1', change(null, 'RDG1')];
+    else if (r < 0.6) did = ['RDG2', rdg2()];
+    else if (r < 0.9) {
+      change(null, 'RDG3');
+      did = ['RDG3 typed', change(points(), 'RDG3')];
+    } else did = ['DNC', change(null, 'DNC')];
+  } else if (r < 0.3) {
+    // Typed into the number field: points for RDG3 / DPI, a place for a
+    // finish or ZFP / SCP / T1; a locked cell (a code, RDG1/2) takes a code.
+    if (status === 'RDG3' || status === 'DPI') {
+      did = [`${status} typed`, change(points(), status)];
+    } else if (status === 'FINISHED' || PENALTY_CODES.includes(status)) {
+      did = [
+        'place',
+        change(String(1 + Math.floor(rand() * boatsInRace)), status),
+      ];
+    } else did = ['code', change(null, pick(NO_PLACE_CODES))];
+  } else if (r < 0.5) did = ['code', change(null, pick(NO_PLACE_CODES))];
+  else if (r < 0.6) did = ['penalty', change(null, pick(PENALTY_CODES))];
+  else if (r < 0.7) did = ['finish', change(null, 'FINISHED')];
+  else if (r < 0.85) {
+    const code = pick(['RDG3', 'DPI']);
+    change(null, code);
+    did = [`${code} typed`, change(points(), code)];
+  } else if (r < 0.93) did = ['RDG1', change(null, 'RDG1')];
+  else did = ['RDG2', rdg2()];
+  if (previewed) await settle();
+  return { kind: did[0], entry, raceIndex, status, raceId };
+}
+
+/**
+ * Random edits; a change the rules refuse is thrown away with the whole
+ * draft (Cancel Editing), as the race officer would. Returns the refusals.
+ */
+async function editAndSave(seed, rand, result, noHeat) {
+  reportWarning.mockClear();
+  reportError.mockClear();
+  const refused = [];
+  const edits = 2 + Math.floor(rand() * 7);
+  for (let k = 0; k < edits; k += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    const edit = await richEdit(rand, result, noHeat);
+    const reasons = refusals();
+    if (reasons.length > 0) {
+      refused.push({ kind: edit.kind, was: edit.status, reasons });
+      // eslint-disable-next-line no-await-in-loop
+      await act(async () => {
+        await result.current.toggleEditMode();
+      });
+      // eslint-disable-next-line no-await-in-loop
+      await act(async () => {
+        await result.current.toggleEditMode();
+      });
+    }
+  }
+  const draft = result.current.editableLeaderboard.map(shownRow);
+  await act(async () => {
+    await result.current.handleSave();
+  });
+  expect({ seed, errors: reportError.mock.calls }).toEqual({
+    seed,
+    errors: [],
+  });
+  await waitFor(() => expect(result.current.editMode).toBe(false));
+  expectDraftSaved(seed, draft, result.current.leaderboard);
+  return refused;
+}
+
+describe('redress, DPI, every code, a late entry: the draft is the leaderboard Save gives', () => {
+  const SEEDS = Array.from(
+    { length: Number(process.env.EDIT_SEEDS || 30) },
+    (_, i) => i + 1,
+  );
+
+  it.each(SEEDS)('qualifying, seed %i', async (seed) => {
+    const rand = prng(seed * 31337);
+    const eventId = await scoredEvent(rand, {
+      boats: 8 + Math.floor(rand() * 12),
+      heats: 2 + Math.floor(rand() * 2),
+      rounds: 2 + Math.floor(rand() * 3),
+      lateEntry: true,
+    });
+    const { result, unmount } = await openEditor(eventId);
+    const late = result.current.editableLeaderboard.find(
+      (row) => Number(row.boat_number) === LATE_SAIL,
+    );
+    expect(late.race_statuses[0]).toBe('DNC');
+    const refused = await editAndSave(
+      seed,
+      rand,
+      result,
+      (entry, raceIndex) => entry.boat_id === late.boat_id && raceIndex === 0,
+    );
+    expect({ seed, refused }).toEqual({ seed, refused: [] });
+
+    // A second Save of the same screen changes nothing.
+    await act(async () => {
+      await result.current.toggleEditMode();
+    });
+    const before = result.current.leaderboard.map(shownRow);
+    await act(async () => {
+      await result.current.handleSave();
+    });
+    expect(result.current.leaderboard.map(shownRow)).toEqual(before);
+
+    // A later session, on top of the committee's decisions saved above.
+    await act(async () => {
+      await result.current.toggleEditMode();
+    });
+    expect(result.current.editMode).toBe(true);
+    const refusedLater = await editAndSave(
+      seed,
+      rand,
+      result,
+      (entry, raceIndex) => entry.boat_id === late.boat_id && raceIndex === 0,
+    );
+    expect({ seed, refusedLater }).toEqual({ seed, refusedLater: [] });
+    unmount();
+    db.close();
+  });
+
+  it.each(SEEDS)('final fleets, seed %i', async (seed) => {
+    const rand = prng(seed * 27449);
+    const eventId = await scoredEvent(rand, {
+      boats: 8 + Math.floor(rand() * 12),
+      heats: 2 + Math.floor(rand() * 2),
+      rounds: 2 + Math.floor(rand() * 2),
+    });
+    await call('startFinalSeriesAtomic', eventId, false, false);
+    const fleets = db
+      .prepare(
+        "SELECT heat_id, heat_name FROM Heats WHERE event_id = ? AND heat_type = 'Final'",
+      )
+      .all(eventId);
+    for (const [index, heat] of fleets.entries()) {
+      // Gold always races; another fleet may not have raced yet (R10).
+      const races =
+        index === 0 ? 1 + Math.floor(rand() * 4) : Math.floor(rand() * 5);
+      for (let r = 0; r < races; r += 1) {
+        const heatSails = db
+          .prepare(
+            'SELECT b.sail_number FROM Heat_Boat hb JOIN Boats b ON b.boat_id = hb.boat_id WHERE hb.heat_id = ?',
+          )
+          .all(heat.heat_id)
+          .map((row) => Number(row.sail_number));
+        // eslint-disable-next-line no-await-in-loop
+        await call('submitHeatRaceScoresAtomic', {
+          heat_id: heat.heat_id,
+          placeNumbers: payloadFor(
+            randomOutcome(rand, heat.heat_name, heatSails),
+            heatSails,
+          ),
+        });
+      }
+    }
+    const { result, unmount } = await openEditor(eventId);
+    await waitFor(() => expect(result.current.finalSeriesStarted).toBe(true));
+    await waitFor(() =>
+      expect(
+        result.current.leaderboard.some((row) => row.races.length > 0),
+      ).toBe(true),
+    );
+    if (!result.current.editMode) {
+      await act(async () => {
+        await result.current.toggleEditMode();
+      });
+    }
+    const refused = await editAndSave(seed, rand, result);
+    expect({ seed, refused }).toEqual({ seed, refused: [] });
+
+    // A later session, on top of the committee's decisions saved above.
+    await act(async () => {
+      await result.current.toggleEditMode();
+    });
+    expect(result.current.editMode).toBe(true);
+    const refusedLater = await editAndSave(seed, rand, result);
+    expect({ seed, refusedLater }).toEqual({ seed, refusedLater: [] });
+    unmount();
+    db.close();
+  });
+});
+
+describe('Save pressed before the preview answers: the races shown are the races saved', () => {
+  const SEEDS = Array.from(
+    { length: Number(process.env.EDIT_SEEDS || 30) },
+    (_, i) => i + 1,
+  );
+  // RDG1 / RDG2 are averages the library works out: until its preview
+  // answers, the cell shows the points from before (by design), so only
+  // the code and the kept place are compared there.
+  const average = (status) => status === 'RDG1' || status === 'RDG2';
+  const comparable = (race) =>
+    Object.fromEntries(
+      Object.entries(race).map(([boat, cell]) => [
+        boat,
+        average(cell.status) ? { status: cell.status, held: cell.held } : cell,
+      ]),
+    );
+  const heldOf = (value) =>
+    value == null || value === '' ? null : Number(value);
+  const shownWithHeld = (rows, raceId) => {
+    const shown = shownRace(rows, raceId);
+    rows.forEach((entry) => {
+      const i = (entry.race_ids || []).findIndex(
+        (id) => String(id) === String(raceId),
+      );
+      if (i === -1) return;
+      shown[entry.boat_id].held = heldOf(entry.race_held_places?.[i]);
+    });
+    return shown;
+  };
+  const savedWithHeld = (raceId) => {
+    const saved = savedRace(raceId);
+    db.prepare('SELECT boat_id, held_place FROM Scores WHERE race_id = ?')
+      .all(raceId)
+      .forEach((row) => {
+        saved[row.boat_id].held = heldOf(row.held_place);
+      });
+    return saved;
+  };
+
+  it.each(SEEDS)('seed %i', async (seed) => {
+    const rand = prng(seed * 48611);
+    const eventId = await scoredEvent(rand, {
+      boats: 8 + Math.floor(rand() * 12),
+      heats: 2 + Math.floor(rand() * 2),
+      rounds: 2 + Math.floor(rand() * 2),
+      lateEntry: true,
+    });
+    const { result, unmount } = await openEditor(eventId);
+    const late = result.current.editableLeaderboard.find(
+      (row) => Number(row.boat_number) === LATE_SAIL,
+    );
+    reportError.mockClear();
+    const touched = new Set();
+    const edits = 1 + Math.floor(rand() * 6);
+    for (let k = 0; k < edits; k += 1) {
+      // eslint-disable-next-line no-await-in-loop
+      const edit = await richEdit(
+        rand,
+        result,
+        (entry, raceIndex) => entry.boat_id === late.boat_id && raceIndex === 0,
+        false,
+      );
+      touched.add(edit.raceId);
+    }
+    const shown = [...touched].map((raceId) => ({
+      raceId,
+      boats: shownWithHeld(result.current.editableLeaderboard, raceId),
+    }));
+    await act(async () => {
+      await result.current.handleSave();
+    });
+    expect({ seed, errors: reportError.mock.calls }).toEqual({
+      seed,
+      errors: [],
+    });
+    shown.forEach(({ raceId, boats }) => {
+      expect({
+        seed,
+        raceId,
+        race: comparable(savedWithHeld(raceId)),
+      }).toEqual({ seed, raceId, race: comparable(boats) });
+    });
+    unmount();
+    db.close();
+  });
+});
+
+// ── Review part 3: targeted cases ───────────────────────────────────────────
+
+/**
+ * Six boats in two heats, every heat finishing in sail order; a seventh
+ * boat (sail 7) enters after round 1 and sails from round 2 on.
+ */
+async function eventWithLateEntry(rounds) {
+  db = new DatabaseSync(':memory:');
+  db.exec('PRAGMA foreign_keys = ON');
+  migrate(db);
+  mockDbHolder.current = db;
+  const event = realEvent(db, call);
+  const eventId = await event.createEvent('Late entry');
+  await event.enterBoats(eventId, [10, 13, 16, 19, 22, 25]);
+  await call('createInitialHeatsAtomic', eventId, 2);
+  for (let round = 1; round <= rounds; round += 1) {
+    await event.scoreHeat(eventId, `Heat A${round}`);
+    await event.scoreHeat(eventId, `Heat B${round}`);
+    if (round < rounds) {
+      await call('createNewHeatsBasedOnLeaderboard', eventId);
+      if (round === 1) {
+        await event.enterBoats(eventId, [LATE_SAIL]);
+        await call(
+          'insertHeatBoat',
+          event.heatId(eventId, 'Heat A2'),
+          db
+            .prepare('SELECT boat_id FROM Boats WHERE sail_number = ?')
+            .get(LATE_SAIL).boat_id,
+        );
+      }
+    }
+  }
+  return eventId;
+}
+
+describe('RDG2 from the race picker (RRS A9)', () => {
+  // Review part 3, F1 (part 1, F2): the picker offers the column of a
+  // round in which the boat had no heat, and the legend says it is
+  // averaged. The library used to leave it out without a word. RRS A9
+  // averages her points in the races chosen, and her DNC is her score in
+  // that race (A2.2, A5; E1.2(c): a race is all the heats of its round).
+  it('averages a chosen race in which the boat had no heat (her DNC)', async () => {
+    const eventId = await eventWithLateEntry(3);
+    const { result, unmount } = await openEditor(eventId);
+    const late = () =>
+      result.current.editableLeaderboard.find(
+        (row) => Number(row.boat_number) === LATE_SAIL,
+      );
+    // Round 1: no heat, DNC. The picker offers that column like any other.
+    expect(late().race_statuses).toEqual(['DNC', 'FINISHED', 'FINISHED']);
+    const dnc = Number(late().race_points[0]);
+    const second = Number(late().race_points[1]);
+
+    act(() => {
+      result.current.setRdg2Picker({
+        boatId: late().boat_id,
+        raceIndex: 2,
+        selectedIndices: new Set([0, 1]),
+        anchorRect: null,
+      });
+    });
+    act(() => {
+      result.current.confirmRdg2();
+    });
+    await settle();
+
+    // The legend on screen says Q1 and Q2 are averaged.
+    expect(result.current.rdgMeta[`${late().boat_id}-2`]).toEqual({
+      type: 'RDG2',
+      selectedRaceLabels: ['Q1', 'Q2'],
+    });
+    expect(late().race_statuses[2]).toBe('RDG2');
+    expect(Number(late().race_points[2])).toBe(tenth((dnc + second) / 2));
+    unmount();
+    db.close();
+  });
+});
+
+describe('taking redress away again', () => {
+  it.each(['RDG3', 'DPI'])(
+    '"Finish" after %s gives the race back as it was sailed (RRS A6.2: redress moved no boat)',
+    async (code) => {
+      const eventId = await eventWithLateEntry(1);
+      const { result, unmount } = await openEditor(eventId);
+      // The boat that finished 2nd of 3 in her heat.
+      const row = () =>
+        result.current.editableLeaderboard.find(
+          (entry) => entry.races[0] === '2',
+        );
+      const boatId = row().boat_id;
+      const raceId = row().race_ids[0];
+      const asSailed = savedRace(raceId);
+      expect(asSailed[boatId]).toEqual({
+        position: 2,
+        status: 'FINISHED',
+        points: 2,
+      });
+
+      // The committee gives her 1 point (she keeps her 2nd place, A6.2).
+      const hers = () =>
+        result.current.editableLeaderboard.find(
+          (entry) => entry.boat_id === boatId,
+        );
+      act(() => {
+        result.current.handleRaceChange(boatId, 0, null, code);
+      });
+      act(() => {
+        result.current.handleRaceChange(boatId, 0, '1', code);
+      });
+      await settle();
+      await act(async () => {
+        await result.current.handleSave();
+      });
+      await waitFor(() => expect(result.current.editMode).toBe(false));
+      expect(savedRace(raceId)[boatId]).toEqual({
+        position: 1,
+        status: code,
+        points: 1,
+      });
+      expect(hers().race_held_places[0]).toBe('2');
+
+      // The decision is taken back: the race officer picks "Finish" for the
+      // cell and types nothing.
+      await act(async () => {
+        await result.current.toggleEditMode();
+      });
+      act(() => {
+        result.current.handleRaceChange(boatId, 0, null, 'FINISHED');
+      });
+      // At once on screen, before the library's preview answers.
+      expect(hers().races[0]).toBe('2');
+      await settle();
+      await act(async () => {
+        await result.current.handleSave();
+      });
+      await waitFor(() => expect(result.current.editMode).toBe(false));
+      expect(savedRace(raceId)).toEqual(asSailed);
+      unmount();
+      db.close();
+    },
+  );
+});
+
+describe('redress given and taken away again, random races (dead heats, penalties, codes)', () => {
+  const SEEDS = Array.from(
+    { length: Number(process.env.EDIT_SEEDS || 30) },
+    (_, i) => i + 1,
+  );
+  it.each(SEEDS)(
+    'the race is stored as it was sailed, seed %i',
+    async (seed) => {
+      const rand = prng(seed * 92821);
+      const eventId = await scoredEvent(rand, {
+        boats: 8 + Math.floor(rand() * 12),
+        heats: 2,
+        rounds: 1 + Math.floor(rand() * 2),
+      });
+      const { result, unmount } = await openEditor(eventId);
+      // A boat that finished without a penalty, in a dead heat when there is one.
+      const tiedPoints = (row, i) =>
+        Number(row.race_points[i]) !==
+        Number(row.races[i].replace(/[()]/g, ''));
+      const candidates = result.current.editableLeaderboard.flatMap((row) =>
+        row.race_statuses.flatMap((status, i) =>
+          status === 'FINISHED' ? [{ row, i, tied: tiedPoints(row, i) }] : [],
+        ),
+      );
+      const tied = candidates.filter((c) => c.tied);
+      const pool = tied.length > 0 && rand() < 0.7 ? tied : candidates;
+      const { row, i } = pool[Math.floor(rand() * pool.length)];
+      const boatId = row.boat_id;
+      const raceId = row.race_ids[i];
+      const asSailed = savedRace(raceId);
+      const code = rand() < 0.5 ? 'RDG3' : 'DPI';
+      const points = String((1 + Math.floor(rand() * 150)) / 10);
+
+      act(() => {
+        result.current.handleRaceChange(boatId, i, null, code);
+      });
+      act(() => {
+        result.current.handleRaceChange(boatId, i, points, code);
+      });
+      await settle();
+      await act(async () => {
+        await result.current.handleSave();
+      });
+      await waitFor(() => expect(result.current.editMode).toBe(false));
+      // RRS A6.2: only her score changed.
+      const redressed = savedRace(raceId);
+      expect({ seed, race: { ...redressed, [boatId]: null } }).toEqual({
+        seed,
+        race: { ...asSailed, [boatId]: null },
+      });
+      expect(redressed[boatId].status).toBe(code);
+
+      await act(async () => {
+        await result.current.toggleEditMode();
+      });
+      act(() => {
+        result.current.handleRaceChange(boatId, i, null, 'FINISHED');
+      });
+      // On screen at once, before the library's preview answers.
+      expect({
+        seed,
+        race: shownRace(result.current.editableLeaderboard, raceId),
+      }).toEqual({ seed, race: asSailed });
+      await settle();
+      await act(async () => {
+        await result.current.handleSave();
+      });
+      await waitFor(() => expect(result.current.editMode).toBe(false));
+      expect({ seed, race: savedRace(raceId) }).toEqual({
+        seed,
+        race: asSailed,
+      });
+      // Only the committee's decision went: the race office's sheet was not
+      // corrected (SHRS 3.1(5)).
+      const decisions = db
+        .prepare('SELECT body FROM Decisions WHERE event_id = ? ORDER BY seq')
+        .all(eventId)
+        .map((d) => JSON.parse(d.body).type);
+      expect({ seed, corrected: decisions.includes('raceCorrected') }).toEqual({
+        seed,
+        corrected: false,
+      });
+      unmount();
+      db.close();
+    },
+  );
+});
+
+describe('the results sheet of the Final Series on its own', () => {
+  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])(
+    'ranks each fleet as the library ranks its final series, seed %i',
+    async (seed) => {
+      const rand = prng(seed * 60013);
+      const eventId = await scoredEvent(rand, {
+        boats: 10 + Math.floor(rand() * 10),
+        heats: 2,
+        rounds: 3,
+      });
+      await call('startFinalSeriesAtomic', eventId, false, false);
+      const fleets = db
+        .prepare(
+          "SELECT heat_id, heat_name FROM Heats WHERE event_id = ? AND heat_type = 'Final'",
+        )
+        .all(eventId);
+      for (const heat of fleets) {
+        for (let r = 0; r < 2; r += 1) {
+          const heatSails = db
+            .prepare(
+              'SELECT b.sail_number FROM Heat_Boat hb JOIN Boats b ON b.boat_id = hb.boat_id WHERE hb.heat_id = ?',
+            )
+            .all(heat.heat_id)
+            .map((row) => Number(row.sail_number));
+          // eslint-disable-next-line no-await-in-loop
+          await call('submitHeatRaceScoresAtomic', {
+            heat_id: heat.heat_id,
+            placeNumbers: payloadFor(
+              randomOutcome(rand, heat.heat_name, heatSails),
+              heatSails,
+            ),
+          });
+        }
+      }
+      const { result, unmount } = renderHook(() => useLeaderboard(eventId));
+      await waitFor(() => expect(result.current.finalSeriesStarted).toBe(true));
+      await waitFor(() =>
+        expect(result.current.leaderboard.length).toBeGreaterThan(0),
+      );
+
+      const model = buildResultsModel(
+        {
+          finalSeriesStarted: true,
+          leaderboard: result.current.leaderboard,
+          eventLeaderboard: result.current.eventLeaderboard,
+          clubs: {},
+        },
+        { ...DEFAULT_RESULTS_OPTIONS, series: 'final' },
+      );
+      // The library's final standings: each boat's place in her fleet and
+      // her final series points.
+      const library = new Map(
+        (await call('readFinalLeaderboard', eventId)).map((row) => [
+          `${row.placement_group} ${row.boat_number}`,
+          { rank: row.place, net: row.total_points_final },
+        ]),
+      );
+      let differsFromOverall = false;
+      model.sections.forEach((section) => {
+        section.rows.forEach((row, index) => {
+          expect({
+            seed,
+            fleet: section.fleet,
+            sail: row.sail,
+            rank: row.rank,
+            net: row.net,
+          }).toEqual({
+            seed,
+            fleet: section.fleet,
+            sail: row.sail,
+            ...library.get(`${section.fleet} ${row.sail}`),
+          });
+          // Printed in the order of the ranks.
+          if (index > 0) {
+            expect(row.rank).toBeGreaterThanOrEqual(
+              section.rows[index - 1].rank,
+            );
+          }
+        });
+        const screenOrder = result.current.leaderboard
+          .filter((entry) => entry.placement_group === section.fleet)
+          .map((entry) => String(entry.boat_number));
+        if (screenOrder.join() !== section.rows.map((r) => r.sail).join()) {
+          differsFromOverall = true;
+        }
+      });
+      // The case under test: the final series alone orders some fleet
+      // differently from the overall standings.
+      expect(differsFromOverall).toBe(true);
+      unmount();
+      db.close();
+    },
+  );
+});
+
+describe('the results sheet after the fleet split, before any final race (SHRS 1.5)', () => {
+  it.each([1, 2, 3, 4, 5])(
+    'ranks every boat by her qualifying place, shared places shared, seed %i',
+    async (seed) => {
+      const rand = prng(seed * 15731);
+      const eventId = await scoredEvent(rand, {
+        boats: 10 + Math.floor(rand() * 10),
+        heats: 2,
+        rounds: 2,
+      });
+      await call('startFinalSeriesAtomic', eventId, false, false);
+      const { result, unmount } = renderHook(() => useLeaderboard(eventId));
+      await waitFor(() => expect(result.current.finalSeriesStarted).toBe(true));
+      await waitFor(() =>
+        expect(result.current.leaderboard.length).toBeGreaterThan(0),
+      );
+      const qualifying = new Map(
+        (await call('readLeaderboard', eventId)).map((row) => [
+          String(row.boat_number),
+          { rank: row.place, net: row.total_points_event },
+        ]),
+      );
+      const model = buildResultsModel(
+        {
+          finalSeriesStarted: true,
+          leaderboard: result.current.leaderboard,
+          eventLeaderboard: result.current.eventLeaderboard,
+          clubs: {},
+        },
+        DEFAULT_RESULTS_OPTIONS,
+      );
+      expect(model.sections.map((section) => section.fleet)).toEqual([
+        'Gold',
+        'Silver',
+      ]);
+      model.sections.forEach((section) => {
+        expect({
+          seed,
+          fleet: section.fleet,
+          rows: section.rows.map(({ sail, rank, net }) => ({
+            sail,
+            rank,
+            net,
+          })),
+        }).toEqual({
+          seed,
+          fleet: section.fleet,
+          rows: section.rows.map(({ sail }) => ({
+            sail,
+            ...qualifying.get(sail),
+          })),
+        });
+      });
+      unmount();
+      db.close();
+    },
+  );
+});
+
+describe('a place typed wrongly and typed back, in a dead heat', () => {
+  const SEEDS = Array.from(
+    { length: Number(process.env.EDIT_SEEDS || 30) },
+    (_, i) => i + 1,
+  );
+  // The cell applies each valid keystroke. Typing 4 by mistake over a 3 and
+  // then 3 again (or "10" as "1", "0" over a 10) must leave the race as it
+  // was: the boat she finished level with still shares the place (RRS A7).
+  it.each(SEEDS)('changes nothing, seed %i', async (seed) => {
+    const rand = prng(seed * 35317);
+    let eventId;
+    let hook;
+    let tied = [];
+    // Events until one has a dead heat.
+    for (let attempt = 0; attempt < 20 && tied.length === 0; attempt += 1) {
+      if (hook) {
+        hook.unmount();
+        db.close();
+      }
+      // eslint-disable-next-line no-await-in-loop
+      eventId = await scoredEvent(rand, {
+        boats: 12 + Math.floor(rand() * 12),
+        heats: 2,
+        rounds: 2,
+      });
+      // eslint-disable-next-line no-await-in-loop
+      hook = await openEditor(eventId);
+      tied = hook.result.current.editableLeaderboard.flatMap((row) =>
+        row.race_statuses.flatMap((status, i) =>
+          status === 'FINISHED' &&
+          Number(row.race_points[i]) !==
+            Number(row.races[i].replace(/[()]/g, ''))
+            ? [{ row, i }]
+            : [],
+        ),
+      );
+    }
+    expect(tied.length).toBeGreaterThan(0);
+    const { result, unmount } = hook;
+    const { row, i } = tied[Math.floor(rand() * tied.length)];
+    const raceId = row.race_ids[i];
+    const own = Number(row.races[i].replace(/[()]/g, ''));
+    const boats = Object.keys(savedRace(raceId)).length;
+    const asSailed = savedRace(raceId);
+    const before = result.current.editableLeaderboard.map(shownRow);
+    let wrong = 1 + Math.floor(rand() * boats);
+    if (wrong === own) wrong = (own % boats) + 1;
+
+    reportError.mockClear();
+    act(() => {
+      result.current.handleRaceChange(
+        row.boat_id,
+        i,
+        String(wrong),
+        'FINISHED',
+      );
+    });
+    if (rand() < 0.5) await settle();
+    act(() => {
+      result.current.handleRaceChange(row.boat_id, i, String(own), 'FINISHED');
+    });
+    await settle();
+
+    expect({
+      seed,
+      wrong,
+      race: shownRace(result.current.editableLeaderboard, raceId),
+    }).toEqual({ seed, wrong, race: asSailed });
+    expect(result.current.editableLeaderboard.map(shownRow)).toEqual(before);
+    expect(result.current.hasUnsavedChanges).toBe(false);
+    await act(async () => {
+      await result.current.handleSave();
+    });
+    expect(reportError).not.toHaveBeenCalled();
+    expect({ seed, race: savedRace(raceId) }).toEqual({ seed, race: asSailed });
+    unmount();
+    db.close();
+  });
 });

@@ -245,6 +245,69 @@ describe('moving events to the new scoring at start-up', () => {
     const report = await call('readConversionReport', eventId);
     expect(report.refused).toEqual(expect.any(String));
   });
+  it('an old event the rules cannot read does not stop a sailor of it being corrected for another event', async () => {
+    // eslint-disable-next-line global-require
+    require('../main/ipcHandlers/SailorHandler');
+    asBeforeTheSwitch();
+    // The old records put one boat in both heats of the round.
+    const boat = db
+      .prepare('SELECT boat_id FROM Heat_Boat WHERE heat_id = ?')
+      .get(heatId('Heat A1')).boat_id;
+    db.prepare('INSERT INTO Heat_Boat (heat_id, boat_id) VALUES (?, ?)').run(
+      heatId('Heat B1'),
+      boat,
+    );
+    convertEventsAtStartup();
+    expect((await call('readConversionReport', eventId)).refused).toEqual(
+      expect.any(String),
+    );
+
+    // This season she is entered in a new event, with a mistyped sail number.
+    const club = db
+      .prepare("INSERT INTO Clubs (club_name, country) VALUES ('JK', 'CRO')")
+      .run().lastInsertRowid;
+    const sailor = db
+      .prepare(
+        "INSERT INTO Sailors (name, surname, birthday, category_id, club_id) VALUES ('Ana', 'Anic', '', 1, ?)",
+      )
+      .run(club).lastInsertRowid;
+    db.prepare('UPDATE Boats SET sailor_id = ? WHERE boat_id = ?').run(
+      sailor,
+      boat,
+    );
+    const next = Number(
+      (await call('insertEvent', 'Next', 'Zadar', '2027-06-01', '2027-06-02'))
+        .lastInsertRowid,
+    );
+    await call('associateBoatWithEvent', boat, next);
+    const category = db
+      .prepare('SELECT category_name FROM Categories WHERE category_id = 1')
+      .get().category_name;
+
+    await call('updateSailor', {
+      name: 'Ana',
+      surname: 'Anic',
+      category_name: category,
+      club_name: 'JK',
+      originalClubName: 'JK',
+      boat_id: boat,
+      sail_number: 77,
+      country: 'CRO',
+      model: 'IOM',
+    });
+    expect(
+      db.prepare('SELECT sail_number FROM Boats WHERE boat_id = ?').get(boat)
+        .sail_number,
+    ).toBe(77);
+    // eslint-disable-next-line global-require
+    const { currentEvent } = require('../main/functions/libraryWrite');
+    expect(
+      currentEvent(next).state.boats.find(
+        (b: { id: string }) => b.id === String(boat),
+      ).sail,
+    ).toBe('77');
+  });
+
   it('leaves out a final fleet with no boats and no races (older records), and says so', async () => {
     asBeforeTheSwitch();
     db.prepare(

@@ -42,16 +42,46 @@ export interface ScoredRace {
 const sameRef = (a: RaceRef | null, b: RaceRef) =>
   a !== null && a.heat === b.heat && a.race === b.race;
 
+/** The qualifying round a heat belongs to (undefined for a final fleet). */
+export type RoundOfHeat = (heat: string) => number | undefined;
+
+/**
+ * Is `score` the boat's score in the race the committee named with `ref`?
+ *
+ * RRS A9 averages "her points in" races, and in radio sailing a race
+ * consists of one or more heats (RRS E1.2(c)): in the Qualifying Series
+ * every heat of a round sails the same race. So a race named by any heat
+ * of its round is that race, and her score in it is hers whether she
+ * sailed it in that heat, in another heat, or had no heat and is DNC
+ * (RRS A5, A2.2: she is scored for the whole series). In the Final Series
+ * each fleet's race is its own (SHRS 4.4), so only the race itself matches.
+ */
+export function isScoreOfRace(
+  score: Pick<ScoredRace, 'ref' | 'round' | 'raceNumber'>,
+  ref: RaceRef,
+  roundOf?: RoundOfHeat,
+): boolean {
+  if (sameRef(score.ref, ref)) return true;
+  const round = roundOf?.(ref.heat);
+  return (
+    round !== undefined &&
+    round > 0 &&
+    score.round === round &&
+    score.raceNumber === ref.race
+  );
+}
+
 /**
  * Fill in average redress (RRS A9, SHRS 5.6): the average of her other
  * races in `pool` (the counted races of the same series), or of the races
- * the committee chose. With nothing to average she scores as a boat with no
- * place until there is.
+ * the committee chose (`roundOf`: see `isScoreOfRace`). With nothing to
+ * average she scores as a boat with no place until there is.
  */
 export function settleRedress(
   races: ScoredRace[],
   pool: ScoredRace[],
   noPlace: number,
+  roundOf?: RoundOfHeat,
 ): Score[] {
   return races.map(({ result, ...race }) => {
     let { points } = result;
@@ -60,7 +90,8 @@ export function settleRedress(
       const others = pool.filter(
         (other) =>
           other.race !== race.race &&
-          (chosen === 'all' || chosen.some((ref) => sameRef(other.ref, ref))),
+          (chosen === 'all' ||
+            chosen.some((ref) => isScoreOfRace(other, ref, roundOf))),
       );
       points =
         redressAverage(

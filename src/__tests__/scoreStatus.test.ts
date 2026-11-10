@@ -53,7 +53,6 @@ describe('normalizeScoreStatus', () => {
     'NSC',
     'WTH',
     'DNE',
-    'DGM',
     'DPI',
     'RDG1',
     'RDG2',
@@ -62,5 +61,12 @@ describe('normalizeScoreStatus', () => {
     expect(normalizeScoreStatus(status)).toBe(status);
     expect(normalizeScoreStatus(status.toLowerCase())).toBe(status);
     expect(normalizeScoreStatus(`  ${status}  `)).toBe(status);
+  });
+
+  // DGM left RRS Appendix A in 2017: a stored or sent DGM is DNE (A10,
+  // "Disqualification that is not excludable").
+  it('reads DGM, a code of an older rule book, as DNE', () => {
+    expect(normalizeScoreStatus('DGM')).toBe('DNE');
+    expect(normalizeScoreStatus(' dgm ')).toBe('DNE');
   });
 });

@@ -7,23 +7,44 @@ import { NOT_EXCLUDABLE } from './discards';
 
 export const MAX_HEAT_SIZE = 20;
 
-const NAMED = ['Gold', 'Silver', 'Bronze', 'Copper'];
+/**
+ * SHRS 4.1 names Gold, Silver, Bronze and Copper. The fifth is Iron: IOM
+ * Class Championship Regulations 14.1, "If the SHRS Racing system is used
+ * following names for fleet division shall be used. Gold – Silver – Bronze
+ * – Copper – Iron".
+ */
+const NAMED = ['Gold', 'Silver', 'Bronze', 'Copper', 'Iron'];
 
-/** SHRS 4.1: Gold, Silver, Bronze, Copper, then "Fleet 5", "Fleet 6", … */
+const numberedFleet = (name: string): number | null => {
+  const numbered = name.match(/^Fleet\s+(\d+)$/i);
+  return numbered ? Number(numbered[1]) - 1 : null;
+};
+
+/** Gold, Silver, Bronze, Copper, Iron, then "Fleet 6", "Fleet 7", … */
 export function fleetName(index: number): string {
   return NAMED[index] ?? `Fleet ${index + 1}`;
 }
 
 /**
- * The fleet's place in SHRS 5.5 precedence (0 = Gold), from its 4.1 name
- * ("Gold", …, "Fleet 5", …); -1 for a name 4.1 does not give.
+ * The fleet's place in SHRS 5.5 precedence (0 = Gold), from its name
+ * ("Gold", …, "Iron", "Fleet 6", …; also "Fleet 5", as the fifth fleet was
+ * named before it was Iron); -1 for a name that is no fleet's.
  */
 export function fleetIndex(name: string): number {
   const trimmed = String(name ?? '').trim();
   const named = NAMED.indexOf(trimmed);
   if (named !== -1) return named;
-  const numbered = trimmed.match(/^Fleet\s+(\d+)$/i);
-  return numbered ? Number(numbered[1]) - 1 : -1;
+  return numberedFleet(trimmed) ?? -1;
+}
+
+/**
+ * A heat's id as it is written today. Events stored before the fifth fleet
+ * was named Iron call it "Fleet 5" in their decisions; they are read as
+ * Iron. Every other id is returned as it is.
+ */
+export function canonicalHeatId(id: string): string {
+  const index = numberedFleet(String(id ?? '').trim());
+  return index !== null && NAMED[index] !== undefined ? NAMED[index] : id;
 }
 
 /** SHRS 4.3: only when 6 or 7 qualifying races are completed. */

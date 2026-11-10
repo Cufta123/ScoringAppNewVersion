@@ -1,6 +1,9 @@
 import React, { useRef } from 'react';
 import useDialogFocus from '../../hooks/useDialogFocus';
-import { PENALTY_DESCRIPTIONS } from '../../constants/penaltyLabels';
+import {
+  PENALTY_DESCRIPTIONS,
+  workingCode,
+} from '../../constants/penaltyLabels';
 
 interface HelpModalProps {
   open: boolean;
@@ -24,7 +27,6 @@ const GLOSSARY_CODES = [
   'BFD',
   'DSQ',
   'DNE',
-  'DGM',
   'DPI',
   'RDG1',
   'RDG2',
@@ -165,7 +167,7 @@ function HelpModal({ open, onClose }: HelpModalProps) {
             <dl className="help-glossary">
               {GLOSSARY_CODES.map((code) => (
                 <div className="help-glossary-row" key={code}>
-                  <dt>{code}</dt>
+                  <dt>{workingCode(code)}</dt>
                   <dd>{PENALTY_DESCRIPTIONS[code]}</dd>
                 </div>
               ))}

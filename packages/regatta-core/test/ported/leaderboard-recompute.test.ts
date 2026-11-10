@@ -17,7 +17,7 @@ const scoreOf = (log: Decision[], boat: string) =>
     .scores[0];
 
 describe('SHRS 5.2: no place = the largest heat + 1', () => {
-  it('every no-place code scores the largest heat + 1 (12 boats: 13)', () => {
+  it('every no-place code scores the largest heat + 1 (11 boats: 12)', () => {
     const codes = [
       'DNF',
       'DSQ',
@@ -29,10 +29,9 @@ describe('SHRS 5.2: no place = the largest heat + 1', () => {
       'NSC',
       'WTH',
       'DNE',
-      'DGM',
     ];
     const log: Decision[] = [
-      ...boats(12),
+      ...boats(11),
       { type: 'heatsCreated', heatCount: 1 },
       sheet('A1', 1, 'b1', ...codes.map((code, i) => `b${i + 2}:${code}`)),
     ];
@@ -41,8 +40,8 @@ describe('SHRS 5.2: no place = the largest heat + 1', () => {
       standings
         .filter((s) => s.boat !== 'b1')
         .map((s) => [s.scores[0].code, s.scores[0].points]),
-    ).toEqual(expect.arrayContaining(codes.map((code) => [code, 13])));
-    expect(standings).toHaveLength(12);
+    ).toEqual(expect.arrayContaining(codes.map((code) => [code, 12])));
+    expect(standings).toHaveLength(11);
   });
 
   describe('an earlier race follows a heat that grows later (late entries)', () => {

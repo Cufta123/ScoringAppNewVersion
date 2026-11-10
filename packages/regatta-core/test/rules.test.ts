@@ -133,13 +133,13 @@ describe('SHRS 3 seeding and the Heat Movement Table', () => {
 });
 
 describe('SHRS 4 fleets', () => {
-  it('names Gold, Silver, Bronze, Copper, then Fleet 5', () => {
+  it('names Gold, Silver, Bronze, Copper, then Iron (IOM CCR 14.1)', () => {
     expect([0, 1, 2, 3, 4].map(fleetName)).toEqual([
       'Gold',
       'Silver',
       'Bronze',
       'Copper',
-      'Fleet 5',
+      'Iron',
     ]);
   });
 

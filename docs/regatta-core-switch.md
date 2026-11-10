@@ -145,7 +145,8 @@ is followed:
 - **Code lists** (leaderboard menu, scoring-screen menu, export legend, the
   refusal message for an unknown code) are in the library's order: ZFP, SCP,
   T1, then SHRS 5.3 (DNF, RET, NSC, OCS, DNS, DNC, WTH, UFD, BFD, DSQ, DNE),
-  DGM, DPI, RDG1-3. RAF is no longer listed anywhere (read as RET, A10).
+  DPI, RDG1-3. RAF and DGM are no longer listed anywhere (read as RET and
+  DNE, A10).
 - The leaderboard no longer reads the event's discard settings: nothing in
   the renderer counts discards.
 

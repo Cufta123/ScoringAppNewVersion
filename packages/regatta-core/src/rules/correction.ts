@@ -201,11 +201,12 @@ export function applyRaceColumnEdit(
 
   let next = cells.map((cell) => ({ ...cell }));
 
-  // Same place, another place-keeping code (FINISHED <-> ZFP/SCP/T1): only
-  // her own score changes, and a dead heat she is part of stays.
+  // Same place, another place-keeping code (FINISHED <-> ZFP/SCP/T1), or
+  // redress / DPI taken away from a boat that goes back to the place she
+  // kept (RRS A6.2): only her own score changes, and a dead heat she is
+  // part of stays.
   if (
     hadPlace &&
-    holdsPlace(previousStatus) &&
     takesPlace &&
     Math.round(edit.newPosition) === previousPosition
   ) {

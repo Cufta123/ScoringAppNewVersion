@@ -175,11 +175,36 @@ describe('RRS A6.2 / A10: redress and DPI move no one', () => {
     expect(after[5]).toEqual([4, 4, 'FINISHED']);
   });
 
-  it('taking the redress away gives her a place back in the order', () => {
+  // RRS A6.2: the redress changed no other boat's score, so taking it away
+  // changes none either. The race is as it was sailed, the dead heat too.
+  // (Review part 3: this used to put her on 3rd alone and the boat she was
+  // level with on 4th, 4 points instead of 3.5.)
+  it.each(['RDG3', 'DPI'])(
+    'taking %s away at the place she kept gives the race back as sailed',
+    (status) => {
+      const redressed = correct(tiedRace(), 3, 4, status);
+      const cells = correct(redressed, 3, 3, 'FINISHED');
+      expect(shown(cells)).toEqual(shown(tiedRace()));
+      expect(cells[2].heldPlace).toBeUndefined();
+    },
+  );
+
+  it('taking the redress away with a penalty at the place she kept: only her score changes', () => {
     const redressed = correct(tiedRace(), 3, 4, 'RDG3');
-    const cells = correct(redressed, 3, 3, 'FINISHED');
+    const after = shown(correct(redressed, 3, 3, 'ZFP'));
+    // 3.5 shared + 20% of the DNF score (6): 4.7.
+    expect(after[3]).toEqual([3, 4.7, 'ZFP']);
+    expect(after[4]).toEqual([3, 3.5, 'FINISHED']);
+    expect(after[5]).toEqual([5, 5, 'FINISHED']);
+  });
+
+  it('taking the redress away with another place moves her there', () => {
+    const redressed = correct(tiedRace(), 3, 4, 'RDG3');
+    const cells = correct(redressed, 3, 1, 'FINISHED');
     const after = shown(cells);
-    expect(after[3]).toEqual([3, 3, 'FINISHED']);
+    expect(after[3]).toEqual([1, 1, 'FINISHED']);
+    expect(after[1]).toEqual([2, 2, 'FINISHED']);
+    expect(after[2]).toEqual([3, 3, 'FINISHED']);
     expect(after[4]).toEqual([4, 4, 'FINISHED']);
     expect(after[5]).toEqual([5, 5, 'FINISHED']);
     expect(cells[2].heldPlace).toBeUndefined();
@@ -427,5 +452,76 @@ describe('every correction leaves a race the rules can hold', () => {
         expect(wrong).toEqual([]);
       }
     }
+  });
+});
+
+// The edit screen applies a place as it is typed, digit by digit: "12" is
+// first "1" (she moves to 1st), then "12". For a place other than her own
+// the race ends up exactly as if she had been moved there at once: no other
+// boat keeps a trace of the first digit. (Her own place typed again is the
+// exception, see below.)
+describe('a two-digit place typed digit by digit', () => {
+  const prng = (seed: number) => {
+    let s = seed % 4294967296;
+    return () => {
+      s = (s * 1664525 + 1013904223) % 4294967296;
+      return s / 4294967296;
+    };
+  };
+  const view = (cells: RaceCell[]) =>
+    cells.map((c) => [c.position, c.points, c.status, c.heldPlace ?? null]);
+
+  it.each(Array.from({ length: 300 }, (_, i) => i + 1))('seed %i', (seed) => {
+    const rand = prng(seed * 7907);
+    const boats = 10 + Math.floor(rand() * 11);
+    // A sheet with dead heats, penalties and codes.
+    const lines: Line[] = [];
+    let place = 0;
+    let crossed = 0;
+    for (let i = 0; i < boats; i += 1) {
+      const r = rand();
+      if (r < 0.15) {
+        lines.push(['DNF', 'OCS', 'DSQ', 'DNS'][Math.floor(rand() * 4)]);
+      } else {
+        crossed += 1;
+        if (!(crossed > 1 && rand() < 0.15)) place = crossed;
+        lines.push(r < 0.25 ? [place, 'ZFP'] : place);
+      }
+    }
+    let cells = race(lines, 20);
+    // Redress for some finishers (they keep their place, RRS A6.2).
+    for (let i = 0; i < boats; i += 1) {
+      if (holdsPlace(cells[i].status) && rand() < 0.12) {
+        cells = correct(cells, i + 1, 2.5, rand() < 0.5 ? 'RDG3' : 'DPI', 20);
+      }
+    }
+    const typeable = cells
+      .map((cell, i) => ({ cell, boat: i + 1 }))
+      .filter(({ cell }) => holdsPlace(cell.status));
+    if (typeable.length === 0) return;
+    const { cell, boat } = typeable[Math.floor(rand() * typeable.length)];
+    const target = 10 + Math.floor(rand() * (boats - 9));
+    // Her own place again changes nothing when applied at once, but not
+    // after she has been moved away: the screen applies what is typed in
+    // one cell to the race as it was before the typing (useLeaderboardEdit).
+    if (target === cell.position) return;
+    const firstDigit = Math.floor(target / 10);
+
+    const atOnce = correct(cells, boat, target, cell.status, 20);
+    const first = correct(cells, boat, firstDigit, cell.status, 20);
+    const typed = correct(first, boat, target, cell.status, 20);
+    expect({ seed, race: view(typed) }).toEqual({ seed, race: view(atOnce) });
+  });
+
+  it('her own place in a dead heat, typed again after a move away, would break the dead heat', () => {
+    // 3 and 4 level on 3rd. Boat 3 is moved to 4th and back to 3rd, one
+    // correction on top of the other: she is 3rd alone, boat 4 is 4th.
+    const sailed = race([1, 2, 3, 3, 5]);
+    const moved = correct(sailed, 3, 4, 'FINISHED');
+    const back = correct(moved, 3, 3, 'FINISHED');
+    expect(shown(back)[3]).toEqual([3, 3, 'FINISHED']);
+    expect(shown(back)[4]).toEqual([4, 4, 'FINISHED']);
+    // Her own place applied to the race as sailed changes nothing.
+    expect(shown(correct(sailed, 3, 3, 'FINISHED'))).toEqual(shown(sailed));
   });
 });

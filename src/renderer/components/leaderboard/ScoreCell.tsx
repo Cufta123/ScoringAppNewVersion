@@ -1,5 +1,5 @@
 import React from 'react';
-import { PENALTY_CODES } from 'regatta-core';
+import { PENALTY_CODES, scoringAbbreviation } from 'regatta-core';
 import {
   RESULT_CODES,
   RDG_TYPES,
@@ -148,11 +148,13 @@ function ScoreCell({
     // bare "BFD" on the printed standings never has to be recalled from memory.
     const statusTitle =
       isPenalty || isRdgCell ? penaltyLabel(raceStatus) : undefined;
-    // "ZFP 5.2", "(DSQ 11)": the discard brackets stay around both.
+    // "ZFP 5.2", "(DSQ 11)": the discard brackets stay around both. The
+    // code is the RRS A10 abbreviation (a post-race penalty prints SCP).
+    const printedCode = scoringAbbreviation(raceStatus);
     const cellText =
       penaltyPoints == null
         ? displayText
-        : `${isExcluded ? '(' : ''}${raceStatus} ${penaltyPoints}${isExcluded ? ')' : ''}`;
+        : `${isExcluded ? '(' : ''}${printedCode} ${penaltyPoints}${isExcluded ? ')' : ''}`;
     return (
       <td
         title={statusTitle}
@@ -180,7 +182,7 @@ function ScoreCell({
           ) : (
             <>
               {isExcluded ? '(' : ''}
-              {raceStatus}
+              {printedCode}
               <span className="penalty-points"> {penaltyPoints}</span>
               {isExcluded ? ')' : ''}
             </>

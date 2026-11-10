@@ -91,8 +91,8 @@ export interface Counts {
 const HR_PENALTY_DESCRIPTIONS: Record<string, string> = {
   FINISHED: 'Završio',
   ZFP: 'Kazna 20% (pravilo 30.2), zadržava plasman',
-  SCP: 'Kazna bodovanja, zadržava plasman',
-  T1: 'Kazna nakon utrke 30%, zadržava plasman',
+  SCP: 'Kazna bodovanja 20%, zadržava plasman',
+  T1: 'Kazna nakon utrke 30% (pravilo T1), zadržava plasman',
   DNS: 'Nije startao',
   DNF: 'Nije završio',
   RET: 'Odustao',
@@ -105,7 +105,6 @@ const HR_PENALTY_DESCRIPTIONS: Record<string, string> = {
   BFD: 'Diskvalifikacija prema pravilu 30.4 (crna zastava)',
   DSQ: 'Diskvalificiran',
   DNE: 'Diskvalifikacija koja se ne odbacuje',
-  DGM: 'Diskvalifikacija zbog grubog nesportskog ponašanja',
   DPI: 'Diskrecijska kazna (bodove određuje žiri)',
   RDG1: 'Dodijeljena zadovoljština: prosjek svih utrka',
   RDG2: 'Dodijeljena zadovoljština: prosjek odabranih utrka',
@@ -315,7 +314,7 @@ export const defaultSignatureLabels = (
 };
 
 /**
- * "Gold Fleet" / "Gold flota". A name that already says "fleet" ("Fleet 5") is
+ * "Gold Fleet" / "Gold flota". A name that already says "fleet" ("Fleet 6") is
  * left as it is.
  */
 export const fleetLabel = (fleet: string, language: ExportLanguage): string =>

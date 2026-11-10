@@ -3,6 +3,7 @@
  * the "10 races sailed, 1 discard" line, the status label and the legend.
  * Shared by the HTML, text and Markdown documents so they say the same thing.
  */
+import { scoringAbbreviation } from 'regatta-core';
 import { countsFor, penaltyDescription, stringsFor } from './i18n';
 import type { RaceCount, ResultsModel, ResultsSeries } from './resultsModel';
 import type { CommonDocumentOptions, ExportLanguage } from './types';
@@ -109,7 +110,9 @@ export const legendItems = (
     const meaning = penaltyDescription(code, language);
     if (!meaning) return;
     items.push({
-      term: code,
+      // As the cells print it: the RRS A10 abbreviation (SCP for a
+      // post-race penalty, RDG for every kind of redress).
+      term: scoringAbbreviation(code),
       meaning,
       kind: code.startsWith('RDG') ? 'redress' : 'penalty',
     });

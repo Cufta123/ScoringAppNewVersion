@@ -419,6 +419,111 @@ describe('undoing a change from the history (real handlers)', () => {
     ).toHaveLength(4);
   });
 
+  /** Every heat of the event with its boats: what an undo must not change. */
+  const heatBoats = (eventId: number) =>
+    db
+      .prepare(
+        `SELECT h.heat_name, hb.boat_id FROM Heats h
+         JOIN Heat_Boat hb ON hb.heat_id = h.heat_id
+         WHERE h.event_id = ? ORDER BY h.heat_name, hb.boat_id`,
+      )
+      .all(eventId)
+      .map((row: any) => `${row.heat_name}:${row.boat_id}`);
+
+  it('never re-draws the next round: a correction the round was built on is not undone from here', async () => {
+    const eventId = await createEvent('Kup');
+    await enterBoats(db, eventId, [1, 2, 3, 4, 5, 6, 7, 8]);
+    await call('createInitialHeatsAtomic', eventId, 2);
+    const raceA = await scoreHeat(db, eventId, 'Heat A1');
+    await scoreHeat(db, eventId, 'Heat B1');
+    // The race office corrects heat A1: its winner finished last.
+    const sails = sailsIn(db, heatId(db, eventId, 'Heat A1'));
+    await editResult(eventId, raceA, sails[0], sails.length, 'FINISHED');
+    const correction = await newest(eventId);
+    // Round 2 is built from the corrected results and published.
+    await call('createNewHeatsBasedOnLeaderboard', eventId);
+    const published = heatBoats(eventId);
+    const before = state();
+
+    const refusal = await call(
+      'revertHistoryAction',
+      eventId,
+      correction.action_id,
+    ).then(
+      () => null,
+      (error: Error) => error.message,
+    );
+    // The published heats stay, and the undo says why it did nothing.
+    expect(heatBoats(eventId)).toEqual(published);
+    expect(refusal).toMatch(/Cannot undo/);
+    expect(state()).toEqual(before);
+  });
+
+  it('never re-splits the final fleets: a decision the split was made on is not undone from here', async () => {
+    const eventId = await createEvent('Kup');
+    await enterBoats(db, eventId, [1, 2, 3, 4, 5, 6, 7, 8]);
+    await call('createInitialHeatsAtomic', eventId, 2);
+    const raceA = await scoreHeat(db, eventId, 'Heat A1');
+    await scoreHeat(db, eventId, 'Heat B1');
+    // The protest committee disqualifies the winner of heat A1.
+    const [winner] = sailsIn(db, heatId(db, eventId, 'Heat A1'));
+    await editResult(eventId, raceA, winner, 1, 'DSQ');
+    const decision = await newest(eventId);
+    await call('startFinalSeriesAtomic', eventId, true, false);
+    const published = heatBoats(eventId);
+    expect(published.some((row: string) => row.startsWith('Final '))).toBe(
+      true,
+    );
+
+    const refusal = await call(
+      'revertHistoryAction',
+      eventId,
+      decision.action_id,
+    ).then(
+      () => null,
+      (error: Error) => error.message,
+    );
+    // The published fleets stay, and the undo says why it did nothing.
+    expect(heatBoats(eventId)).toEqual(published);
+    expect(refusal).toMatch(/Cannot undo/);
+  });
+
+  it('an undo is never a silent no-op: a change made after the move to the new scoring is still undone once an older change was undone', async () => {
+    const { eventId, raceA, winner } = await scoredEvent();
+    const raceB = db
+      .prepare('SELECT race_id FROM Races WHERE heat_id = ?')
+      .get(heatId(db, eventId, 'Heat B1')).race_id;
+    const [winnerB] = sailsIn(db, heatId(db, eventId, 'Heat B1'));
+    // A protest decision made with the old app, before the event had a log...
+    await editResult(eventId, raceB, winnerB, 1, 'DSQ');
+    const old = await newest(eventId);
+    db.prepare('DELETE FROM Decisions WHERE event_id = ?').run(eventId);
+    db.prepare('DELETE FROM EventLogs WHERE event_id = ?').run(eventId);
+    // eslint-disable-next-line global-require
+    require('../main/functions/startupConversion').default();
+    // ...and one made since, in another race.
+    const beforeNew = state();
+    await editResult(eventId, raceA, winner, 1, 'DSQ');
+    const recent = await newest(eventId);
+    expect(recent.action_id).not.toBe(old.action_id);
+
+    // The old one is undone (row by row, and the log converted again).
+    await call('revertHistoryAction', eventId, old.action_id);
+    const statusOf = (raceId: number, boatId: number) =>
+      db
+        .prepare('SELECT status FROM Scores WHERE race_id = ? AND boat_id = ?')
+        .get(raceId, boatId).status;
+    expect(statusOf(raceB, winnerB)).toBe('FINISHED');
+    expect(statusOf(raceA, winner)).toBe('DSQ');
+
+    // Undoing the recent one must take her DSQ away, or say why it cannot.
+    await call('revertHistoryAction', eventId, recent.action_id);
+    expect(statusOf(raceA, winner)).toBe('FINISHED');
+    expect(
+      state().standings.find((row: any) => row.boat_id === winner),
+    ).toEqual(beforeNew.standings.find((row: any) => row.boat_id === winner));
+  });
+
   it('scoring a whole race is undone on the scoring page, not here', async () => {
     const { eventId } = await scoredEvent();
     const scored = (await history(eventId)).find(

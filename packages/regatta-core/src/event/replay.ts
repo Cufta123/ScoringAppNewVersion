@@ -11,6 +11,7 @@ import {
   DEFAULT_SETTINGS,
   NO_PLACE_CODES,
   PENALTY_CODES,
+  currentCode,
   type DiscardProfile,
   type ProtestOutcome,
   type Boat,
@@ -20,7 +21,12 @@ import {
   type RaceRef,
   type Settings,
 } from '../types';
-import { MAX_HEAT_SIZE, fleetName, splitIntoFleets } from '../rules/fleets';
+import {
+  MAX_HEAT_SIZE,
+  canonicalHeatId,
+  fleetName,
+  splitIntoFleets,
+} from '../rules/fleets';
 import {
   compareBoats,
   compareRecorded,
@@ -181,10 +187,20 @@ function checkOutcome(outcome: ProtestOutcome) {
   switch (outcome.kind) {
     case 'DSQ':
     case 'DNE':
-    case 'DGM':
     case 'RDG1':
-    case 'RDG2':
     case 'cleared':
+      return;
+    case 'RDG2':
+      if (
+        !Array.isArray(outcome.races) ||
+        !outcome.races.every(
+          (ref) => ref && isText(ref.heat) && isCount(ref.race),
+        )
+      ) {
+        refuse(
+          'RDG2 needs the list of races to average (a heat and a race each).',
+        );
+      }
       return;
     case 'DPI':
     case 'RDG3':
@@ -274,8 +290,11 @@ function changeBoat(
 
 function remove(state: EventState, id: BoatId) {
   if (!boatById(state, id)) refuse(`${id} is not entered.`);
+  // Raced = on a race's sheet (every boat of a heat is, when it is scored).
+  // A late entry put into a heat after its race is on none (parity R2, R3).
   const sailed = [...state.rounds.flat(), ...(state.fleets ?? [])].some(
-    (heat) => heat.boats.includes(id) && heat.races.length > 0,
+    (heat) =>
+      heat.races.some((race) => race.lines.some((line) => line.boat === id)),
   );
   if (sailed) {
     refuse(
@@ -664,6 +683,12 @@ function decideProtest(
         `${label(state, decision.boat)} had no heat in this race: only redress can change her DNC.`,
       );
     }
+    // One decision per boat and race: one filed under another heat of the
+    // round before is replaced (or cleared) by this one.
+    state.rounds[heat.round - 1].forEach((other) => {
+      const filed = other.races[decision.race.race - 1];
+      if (filed && filed !== race) delete filed.protests[decision.boat];
+    });
   }
   if (outcome.kind === 'RDG2') {
     const { series } = findHeat(state, decision.race.heat)!;
@@ -779,11 +804,78 @@ export function tryDecision(
 }
 
 /** The event after every decision in `log`, or the first refusal. */
+/**
+ * A decision as it is written today. An event stored by an earlier version
+ * may name the fifth fleet "Fleet 5" (now Iron, `canonicalHeatId`) and give
+ * the code DGM (now DNE, `currentCode`): it is read with today's names, so
+ * the event and everything worked out from it only ever hold those. The
+ * stored decision is not changed.
+ */
+export function currentDecision(decision: Decision): Decision {
+  const ref = (race: RaceRef): RaceRef => {
+    const heat = canonicalHeatId(race.heat);
+    return heat === race.heat ? race : { ...race, heat };
+  };
+  const lines = (sheet: RaceLine[]): RaceLine[] =>
+    Array.isArray(sheet) &&
+    sheet.some((line) => line?.code && currentCode(line.code) !== line.code)
+      ? sheet.map((line) =>
+          line?.code
+            ? { ...line, code: currentCode(line.code) as RaceLine['code'] }
+            : line,
+        )
+      : sheet;
+  switch (decision.type) {
+    case 'boatAssigned': {
+      const heat = canonicalHeatId(decision.heat);
+      return heat === decision.heat ? decision : { ...decision, heat };
+    }
+    case 'boatMoved': {
+      const from = canonicalHeatId(decision.from);
+      const to = canonicalHeatId(decision.to);
+      return from === decision.from && to === decision.to
+        ? decision
+        : { ...decision, from, to };
+    }
+    case 'raceScored':
+    case 'raceCorrected': {
+      if (!decision.race) return decision;
+      const race = ref(decision.race);
+      const sheet = lines(decision.lines);
+      return race === decision.race && sheet === decision.lines
+        ? decision
+        : { ...decision, race, lines: sheet };
+    }
+    case 'protestDecided': {
+      if (!decision.race || !decision.outcome) return decision;
+      const race = ref(decision.race);
+      let { outcome } = decision;
+      const kind = currentCode(outcome.kind);
+      if (kind !== outcome.kind) {
+        outcome = { ...outcome, kind } as ProtestOutcome;
+      } else if (outcome.kind === 'RDG2' && Array.isArray(outcome.races)) {
+        const stored = outcome.races;
+        const races = stored.map((chosen) =>
+          chosen && typeof chosen.heat === 'string' ? ref(chosen) : chosen,
+        );
+        if (races.some((chosen, i) => chosen !== stored[i])) {
+          outcome = { ...outcome, races };
+        }
+      }
+      return race === decision.race && outcome === decision.outcome
+        ? decision
+        : { ...decision, race, outcome };
+    }
+    default:
+      return decision;
+  }
+}
+
 export function replay(log: readonly Decision[]): ReplayResult {
   const state = emptyEvent();
   for (let at = 0; at < log.length; at += 1) {
     try {
-      applyDecision(state, log[at]);
+      applyDecision(state, currentDecision(log[at]));
     } catch (error) {
       if (!(error instanceof Refusal)) throw error;
       // A refused decision may have half-applied: the event before it is

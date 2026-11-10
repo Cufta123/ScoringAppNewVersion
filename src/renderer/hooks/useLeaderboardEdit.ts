@@ -79,6 +79,19 @@ export default function useLeaderboardEdit(
   // both pass `if (saving) return`; a ref set before any await closes that.
   const savingRef = useRef(false);
 
+  // What is typed into one cell is ONE correction, however many keystrokes it
+  // takes (the cell applies each valid keystroke): every value typed there
+  // is applied to the race as it was before the typing in that cell began,
+  // not on top of the keystroke before. Otherwise "4" typed by mistake over
+  // a 3 and then "3" again (or "10" typed as "1", "0") takes the boat out of
+  // a dead heat and puts her back in front of the boat she was level with:
+  // 3 and 4 points instead of 3.5 each, in a cell that looks unchanged.
+  // Any other edit (another cell, a code, RDG2) ends the typing.
+  const typingBaseRef = useRef<{
+    key: string;
+    rows: LeaderboardEntry[];
+  } | null>(null);
+
   const savedRows = finalSeriesStarted ? leaderboard : eventLeaderboard;
 
   const hasUnsavedChanges = useMemo(() => {
@@ -188,6 +201,7 @@ export default function useLeaderboardEdit(
 
     // Late preview answers are for the edit being left (or not started).
     resetPreview();
+    typingBaseRef.current = null;
     session.showRows(savedRows);
     // Leaving a stale edit: the saved standings (read again already) show.
     if (editMode) editIsStaleRef.current = false;
@@ -205,7 +219,18 @@ export default function useLeaderboardEdit(
     newRaceValue: string | number | null,
     newStatus = 'FINISHED',
   ) => {
-    const cloned = cloneEntries(editableLeaderboard);
+    // A typed value: the race as it was before the typing in this cell
+    // began (see typingBaseRef). A status chosen: the race as it is now.
+    const cellKey = `${boatId}-${raceIndex}`;
+    let base = editableLeaderboard;
+    if (newRaceValue == null || newStatus === 'RDG2') {
+      typingBaseRef.current = null;
+    } else if (typingBaseRef.current?.key === cellKey) {
+      base = typingBaseRef.current.rows;
+    } else {
+      typingBaseRef.current = { key: cellKey, rows: editableLeaderboard };
+    }
+    const cloned = cloneEntries(base);
     const targetEntry = cloned.find((e) => e.boat_id === boatId);
     if (!targetEntry) return;
 
@@ -267,6 +292,7 @@ export default function useLeaderboardEdit(
   const confirmRdg2 = () => {
     if (!rdg2Picker) return;
     const { boatId, raceIndex, selectedIndices } = rdg2Picker;
+    typingBaseRef.current = null;
     const cloned = cloneEntries(editableLeaderboard);
     const entry = cloned.find((e) => e.boat_id === boatId);
     if (!entry) {
@@ -353,6 +379,7 @@ export default function useLeaderboardEdit(
     }
     savingRef.current = true;
     resetPreview();
+    typingBaseRef.current = null;
     try {
       if (!editableLeaderboard || !leaderboard) {
         throw new Error('Leaderboard data is not initialized');

@@ -12,11 +12,12 @@
  * Round trip: projecting a state and converting the tables back with
  * eventToLog gives a log that replays to the same heats and results
  * (checked in the tests). For that, the projection writes what the
- * conversion reads: a committee DSQ / DNE / DGM with her place before the
+ * conversion reads: a committee DSQ / DNE with her place before the
  * decision in RaceAssignmentSnapshots, an RDG / DPI with the place she kept
  * in held_place, and a DNC for a boat with no heat in a counted race.
  */
 import {
+  canonicalHeatId,
   finalStandings,
   noPlacePoints,
   qualifyingStandings,
@@ -96,7 +97,7 @@ function cellsOf(
     const decided = race.protests[result.boat];
     const points = settled.get(result.boat) ?? result.points;
     const sheetStatus = line.code ?? line.penalty ?? 'FINISHED';
-    if (decided && ['DSQ', 'DNE', 'DGM'].includes(decided.kind)) {
+    if (decided && ['DSQ', 'DNE'].includes(decided.kind)) {
       cells.set(result.boat, {
         position: noPlace,
         points,
@@ -229,6 +230,23 @@ export default function projectEvent(eventId: number, state: EventState) {
   };
 
   const wantedNames = new Set(heats.map(heatName));
+  // A heat stored under a name of an earlier version (the fifth fleet was
+  // "Final Fleet 5" before it was Iron) keeps its row, races and results:
+  // only its name changes.
+  [...stored.entries()].forEach(([name, heatId]) => {
+    const final = name.match(/^Final\s+(.*)$/);
+    if (!final) return;
+    const current = `Final ${canonicalHeatId(final[1])}`;
+    if (current === name || stored.has(current) || !wantedNames.has(current)) {
+      return;
+    }
+    db.prepare('UPDATE Heats SET heat_name = ? WHERE heat_id = ?').run(
+      current,
+      heatId,
+    );
+    stored.delete(name);
+    stored.set(current, heatId);
+  });
   stored.forEach((heatId, name) => {
     if (wantedNames.has(name)) return;
     deleteRaces(

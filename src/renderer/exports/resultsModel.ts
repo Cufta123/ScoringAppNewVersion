@@ -8,7 +8,7 @@
  * mid-edit export must not leak unsaved values. The caller passes the saved
  * rows in; nothing here can see the draft.
  */
-import { sumPoints } from 'regatta-core';
+import { scoringAbbreviation, sumPoints } from 'regatta-core';
 import {
   FLEET_COLORS,
   RESULT_CODES,
@@ -170,7 +170,8 @@ const buildCell = (
   const points = options.showPenaltyPoints
     ? getPenaltyPointsText(entry, raceIndex, status)
     : null;
-  if (points !== null) core = `${status} ${points}`;
+  // The abbreviation RRS A10 records it under (a post-race penalty: SCP).
+  if (points !== null) core = `${scoringAbbreviation(status)} ${points}`;
 
   let kind: ResultCellKind = 'place';
   if (RDG_TYPES.includes(status)) kind = 'redress';
@@ -275,7 +276,23 @@ export const buildResultsModel = (
     );
     const byBoat = new Map(eventLeaderboard.map((e) => [e.boat_id, e]));
 
-    fleets.forEach(([fleet, entries]) => {
+    const both = series === 'both';
+    fleets.forEach(([fleet, screenOrder]) => {
+      // The rows come in the overall order (qualifying + final, SHRS 5.5),
+      // as the screen shows them. The Final Series on its own is ranked by
+      // its own scores (SHRS 5.1): the fleet's final standings, whose place
+      // each row carries.
+      const entries = both
+        ? screenOrder
+        : screenOrder
+            .map((entry, index) => ({ entry, index }))
+            .sort(
+              (a, b) =>
+                (a.entry.place ?? Number.MAX_SAFE_INTEGER) -
+                  (b.entry.place ?? Number.MAX_SAFE_INTEGER) ||
+                a.index - b.index,
+            )
+            .map(({ entry }) => entry);
       const rows = entries.map<ResultRow>((entry, index) => {
         const qualifying = byBoat.get(entry.boat_id);
         const qualifyingGross = showQualifying
@@ -290,9 +307,10 @@ export const buildResultsModel = (
             cells.push(buildCell(entry, i, options));
           }
         }
-        const both = series === 'both';
         return {
-          rank: both ? (entry.overall_rank ?? index + 1) : index + 1,
+          rank: both
+            ? (entry.overall_rank ?? index + 1)
+            : (entry.place ?? index + 1),
           ...identity(entry, clubs),
           total: grossOf(qualifyingGross, grossPointValues(entry)),
           net: both

@@ -77,6 +77,19 @@ export function resolveEditedCell(
       : parseFloat(String(value));
 
   if (holdsPlace(status)) {
+    // "Finish" (or ZFP / SCP / T1) chosen for a boat with redress or DPI,
+    // nothing typed: her cell holds the committee's points, not a place.
+    // She goes back to the place she kept (RRS A6.2: the decision moved no
+    // boat, so taking it away moves none), or behind the last boat when she
+    // kept none.
+    if (
+      value == null &&
+      keepsProvidedPoints(entry.race_statuses?.[raceIndex] || 'FINISHED')
+    ) {
+      const kept = Number(entry.race_held_places?.[raceIndex] || NaN);
+      const place = Number.isFinite(kept) ? kept : Number.MAX_SAFE_INTEGER;
+      return { position: place, points: place };
+    }
     if (Number.isNaN(input) || input < 0) return null;
     return { position: input, points: input };
   }

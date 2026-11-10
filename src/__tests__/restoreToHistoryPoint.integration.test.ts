@@ -541,6 +541,78 @@ describe('going back refuses, and changes nothing, when it cannot be exact', () 
     expect(await stateOf(eventId)).toEqual(before);
   });
 
+  it('a boat\u2019s corrected sail number is not taken back: the event keeps the boat as the app has her', async () => {
+    // eslint-disable-next-line global-require
+    require('../main/ipcHandlers/SailorHandler');
+    const eventId = await newEvent('Renamed', 3);
+    const boat = db
+      .prepare(
+        'SELECT boat_id FROM Boat_Event WHERE event_id = ? ORDER BY boat_id LIMIT 1',
+      )
+      .get(eventId).boat_id;
+    const club = db
+      .prepare("INSERT INTO Clubs (club_name, country) VALUES ('JK', 'CRO')")
+      .run().lastInsertRowid;
+    const sailor = db
+      .prepare(
+        "INSERT INTO Sailors (name, surname, birthday, category_id, club_id) VALUES ('Ana', 'Anic', '', 1, ?)",
+      )
+      .run(club).lastInsertRowid;
+    db.prepare('UPDATE Boats SET sailor_id = ? WHERE boat_id = ?').run(
+      sailor,
+      boat,
+    );
+    const entered = latestActionOf(eventId)!;
+    // Her sail number was mistyped as 100: it is corrected to 7 (a change
+    // of the boat everywhere, which the event history does not list).
+    const category = db
+      .prepare('SELECT category_name FROM Categories WHERE category_id = 1')
+      .get().category_name;
+    await call('updateSailor', {
+      name: 'Ana',
+      surname: 'Anic',
+      category_name: category,
+      club_name: 'JK',
+      originalClubName: 'JK',
+      boat_id: boat,
+      sail_number: 7,
+      country: 'CRO',
+      model: 'IOM',
+    });
+    await call('createInitialHeatsAtomic', eventId, 1);
+
+    // The heats are taken back; the boat stays CRO 7 in the app.
+    await call('restoreEventToHistoryPoint', eventId, entered);
+    expect(
+      db.prepare('SELECT sail_number FROM Boats WHERE boat_id = ?').get(boat)
+        .sail_number,
+    ).toBe(7);
+    // The event's own record of her (which orders seeding and SHRS's ties)
+    // must be the same boat, not CRO 100 again.
+    // eslint-disable-next-line global-require
+    const { currentEvent } = require('../main/functions/libraryWrite');
+    const inLog = currentEvent(eventId).state.boats.find(
+      (b: { id: string }) => b.id === String(boat),
+    );
+    expect(inLog.sail).toBe('7');
+    // And another boat can now be entered as CRO 100.
+    const other = Number(
+      db
+        .prepare(
+          "INSERT INTO Boats (sail_number, country, model) VALUES (100, 'CRO', 'IOM')",
+        )
+        .run().lastInsertRowid,
+    );
+    await call('associateBoatWithEvent', other, eventId);
+    expect(
+      db
+        .prepare(
+          'SELECT COUNT(*) AS n FROM Boat_Event WHERE event_id = ? AND boat_id = ?',
+        )
+        .get(eventId, other).n,
+    ).toBe(1);
+  });
+
   it('the newest entry, an entry of another event, an unknown entry', async () => {
     const a = await newEvent('A', 3);
     const b = await newEvent('B', 3);
@@ -556,6 +628,145 @@ describe('going back refuses, and changes nothing, when it cannot be exact', () 
       'This point is no longer in the history of this event.',
     );
   });
+
+  it('back to before the move to the new scoring, and back again: the event is exactly as it was each time', async () => {
+    const eventId = await newEvent('Converted', 8);
+    await call('createInitialHeatsAtomic', eventId, 2);
+    const scoreAll = async (type: string) => {
+      for (const heat of db
+        .prepare(
+          `SELECT h.heat_id FROM Heats h WHERE h.event_id = ? AND h.heat_type = ?
+             AND h.heat_id NOT IN (SELECT heat_id FROM Races)`,
+        )
+        .all(eventId, type)) {
+        const sails = db
+          .prepare(
+            'SELECT b.sail_number FROM Heat_Boat hb JOIN Boats b ON b.boat_id = hb.boat_id WHERE hb.heat_id = ?',
+          )
+          .all(heat.heat_id)
+          .map((r: any) => Number(r.sail_number));
+        // eslint-disable-next-line no-await-in-loop
+        await call('submitHeatRaceScoresAtomic', {
+          heat_id: heat.heat_id,
+          placeNumbers: sails.map((sail: number, i: number) => ({
+            boatNumber: sail,
+            place: i + 1,
+            status: 'FINISHED',
+          })),
+        });
+      }
+    };
+    await scoreAll('Qualifying');
+    // A protest decision with the old app: the last entry before the move.
+    const race = db
+      .prepare(
+        `SELECT r.race_id FROM Races r JOIN Heats h ON h.heat_id = r.heat_id
+         WHERE h.event_id = ? ORDER BY r.race_id LIMIT 1`,
+      )
+      .get(eventId).race_id;
+    const winner = db
+      .prepare('SELECT boat_id FROM Scores WHERE race_id = ? AND position = 1')
+      .get(race).boat_id;
+    await call('saveLeaderboardRaceResultsAtomic', eventId, [
+      {
+        raceId: race,
+        cells: [{ boatId: winner, position: 1, status: 'DSQ' }],
+      },
+    ]);
+    const beforeMove = latestActionOf(eventId)!;
+    const atBeforeMove = await stateOf(eventId);
+
+    // The event as the old app left it, moved at the next start.
+    db.prepare('DELETE FROM Decisions WHERE event_id = ?').run(eventId);
+    db.prepare('DELETE FROM EventLogs WHERE event_id = ?').run(eventId);
+    // eslint-disable-next-line global-require
+    require('../main/functions/startupConversion').default();
+
+    // Racing goes on: the next round, a correction, the Final Series.
+    await call('createNewHeatsBasedOnLeaderboard', eventId);
+    await scoreAll('Qualifying');
+    await call('startFinalSeriesAtomic', eventId, true, false);
+    await scoreAll('Final');
+    const afterRacing = latestActionOf(eventId)!;
+    const atAfterRacing = await stateOf(eventId);
+
+    await call('restoreEventToHistoryPoint', eventId, beforeMove);
+    expect(await stateOf(eventId)).toEqual(atBeforeMove);
+    expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+
+    // "Undo going back".
+    await call('restoreEventToHistoryPoint', eventId, afterRacing);
+    expect(await stateOf(eventId)).toEqual(atAfterRacing);
+
+    // And the event still works: a result can be corrected.
+    const finalRace = db
+      .prepare(
+        `SELECT r.race_id FROM Races r JOIN Heats h ON h.heat_id = r.heat_id
+         WHERE h.event_id = ? AND h.heat_name = 'Final Gold'`,
+      )
+      .get(eventId).race_id;
+    const goldWinner = db
+      .prepare('SELECT boat_id FROM Scores WHERE race_id = ? AND position = 1')
+      .get(finalRace).boat_id;
+    await call('saveLeaderboardRaceResultsAtomic', eventId, [
+      {
+        raceId: finalRace,
+        cells: [{ boatId: goldWinner, position: 1, status: 'DNF' }],
+      },
+    ]);
+    expect(
+      db
+        .prepare('SELECT status FROM Scores WHERE race_id = ? AND boat_id = ?')
+        .get(finalRace, goldWinner).status,
+    ).toBe('DNF');
+  });
+
+  // Not fixed (docs/review/fable-part-2.md, finding 7): going back to a
+  // point before the move puts the old app's stored rows back and converts
+  // them to a log again, but does not write the tables from that log, as
+  // the start-up conversion does. Until the next write the tables are not
+  // what the log replays to.
+  it.failing(
+    'back to before the move to the new scoring: the tables are what the converted log replays to',
+    async () => {
+      const eventId = await newEvent('Old points', 4);
+      await call('createInitialHeatsAtomic', eventId, 1);
+      await scoreHeatOnce(eventId);
+      const scored = latestActionOf(eventId)!;
+      // The old app stored 3 points for the boat that finished 2nd (written
+      // behind the journal's back, as its own writes were before the journal).
+      db.exec('DROP TRIGGER journal_Scores_update');
+      db.prepare('UPDATE Scores SET points = 3 WHERE position = 2').run();
+      // eslint-disable-next-line global-require
+      require('../main/database/journal').installJournalTriggers(db);
+      db.prepare('DELETE FROM Decisions WHERE event_id = ?').run(eventId);
+      db.prepare('DELETE FROM EventLogs WHERE event_id = ?').run(eventId);
+      // eslint-disable-next-line global-require
+      require('../main/functions/startupConversion').default();
+      const points = () =>
+        db.prepare('SELECT points FROM Scores WHERE position = 2').get().points;
+      // The move wrote the tables from the rules.
+      expect(points()).toBe(2);
+
+      await call('restoreEventToHistoryPoint', eventId, scored);
+      // eslint-disable-next-line global-require
+      const { currentEvent } = require('../main/functions/libraryWrite');
+      // eslint-disable-next-line global-require
+      const projectEvent = require('../main/functions/projectEvent').default;
+      const mark = db
+        .prepare('SELECT COALESCE(MAX(change_id), 0) AS id FROM ChangeLog')
+        .get().id;
+      projectEvent(eventId, currentEvent(eventId).state);
+      // Writing the replayed log into the tables changes no row.
+      expect(
+        db
+          .prepare(
+            'SELECT table_name, old_row, new_row FROM ChangeLog WHERE change_id > ?',
+          )
+          .all(mark),
+      ).toEqual([]);
+    },
+  );
 
   it('back to before the final series: the fleets and their standings are gone', async () => {
     const eventId = await newEvent('Finals', 8);

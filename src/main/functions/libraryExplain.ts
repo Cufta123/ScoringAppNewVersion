@@ -12,6 +12,7 @@
  * scored.
  */
 import {
+  currentCode,
   explainScore,
   explainTie,
   finalStandings,
@@ -161,7 +162,7 @@ function seriesBlock(
       race_id: raceId,
       race_number: row?.race_number ?? score.raceNumber,
       label: race.label,
-      status: row?.status ?? race.code ?? 'FINISHED',
+      status: currentCode(row?.status ?? race.code ?? 'FINISHED'),
       position: Number(row?.position ?? race.place ?? 0),
       points: race.points,
       rdg_race_ids: parseRedressRaceIds(row?.rdg_race_ids),

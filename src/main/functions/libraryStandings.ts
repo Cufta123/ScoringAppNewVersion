@@ -9,6 +9,7 @@
  * race office and the committee entered), which the library scores.
  */
 import {
+  currentCode,
   finalStandings,
   overallStandings,
   qualifyingStandings,
@@ -153,7 +154,8 @@ function raceColumns(
     return {
       race_id: cell?.race_id ?? raceId ?? '',
       position: cell?.position ?? '',
-      status: cell?.status ?? 'DNC',
+      // As stored; a code of an older rule book as it is today (DGM: DNE).
+      status: currentCode(cell?.status ?? 'DNC'),
       held_place: cell?.held_place ?? '',
       points: score.points,
       excluded: score.excluded ? 1 : 0,
@@ -194,7 +196,7 @@ export function qualifyingRows(eventId: number): QualifyingLeaderboardRow[] {
         race_id: raceId,
         position: Number(cell?.position ?? 0),
         points: score.points,
-        status: cell?.status ?? 'DNS',
+        status: currentCode(cell?.status ?? 'DNS'),
         heat_name: `Heat ${score.ref!.heat}`,
         race_number: score.ref!.race,
       };

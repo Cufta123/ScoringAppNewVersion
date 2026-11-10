@@ -443,8 +443,7 @@
         "UFD",
         "BFD",
         "DSQ",
-        "DNE",
-        "DGM"
+        "DNE"
       ]
     },
     "PenaltyCode": {
@@ -458,7 +457,7 @@
           "properties": {
             "kind": {
               "type": "string",
-              "enum": ["DSQ", "DNE", "DGM"]
+              "enum": ["DSQ", "DNE"]
             }
           },
           "required": ["kind"],

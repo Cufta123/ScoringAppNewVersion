@@ -586,6 +586,77 @@ describe('a backup file with the decision log (schemaVersion 3)', () => {
       expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
     });
 
+    it('a file whose results cannot be read restores nothing: the tables stay the event\u2019s log', async () => {
+      await score(eventId, 'Final Silver');
+      const before = await standings(eventId);
+      const scoresBefore = all(
+        'SELECT race_id, boat_id, position, points, status FROM Scores ORDER BY race_id, boat_id',
+      );
+      const { log: _log, ...file } = backup.contents;
+      const scores = file.tables.Scores.map((row: any, i: number) =>
+        i === 0 ? { ...row, status: 'XYZ' } : row,
+      );
+      pickFile(
+        writeFile(`v2-unreadable-${Date.now()}.json`, {
+          ...file,
+          schemaVersion: 2,
+          tables: { ...file.tables, Scores: scores },
+        }),
+      );
+      await expect(
+        call('restoreEventSnapshotFromFile', eventId),
+      ).rejects.toThrow();
+      // Refused as a whole: the results on screen are still the event's.
+      expect(
+        all(
+          'SELECT race_id, boat_id, position, points, status FROM Scores ORDER BY race_id, boat_id',
+        ),
+      ).toEqual(scoresBefore);
+      expect(await standings(eventId)).toEqual(before);
+    });
+
+    it('a restore from it can be gone back from: the event is as it was before the restore', async () => {
+      await score(eventId, 'Final Silver');
+      const before = await standings(eventId);
+      const point = one(
+        'SELECT MAX(action_id) AS id FROM ChangeLog WHERE event_id = ?',
+        eventId,
+      ).id;
+      pickFile(v2());
+      await call('restoreEventSnapshotFromFile', eventId);
+      expect(await standings(eventId)).toEqual(atBackup);
+
+      await call('restoreEventToHistoryPoint', eventId, point);
+      expect(await standings(eventId)).toEqual(before);
+      expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+    });
+
+    it('an old app\u2019s file: the tables are written from the rules, like at start-up', async () => {
+      // The old app stored 3 points for a boat that finished 2nd.
+      const { log: _log, ...file } = backup.contents;
+      const second = file.tables.Scores.find(
+        (row: any) => row.position === 2 && row.status === 'FINISHED',
+      ) as any;
+      pickFile(
+        writeFile(`v2-old-app-${Date.now()}.json`, {
+          ...file,
+          schemaVersion: 2,
+          tables: {
+            ...file.tables,
+            Scores: file.tables.Scores.map((row: any) =>
+              row === second ? { ...row, points: 3 } : row,
+            ),
+          },
+        }),
+      );
+      await call('restoreEventSnapshotFromFile', eventId);
+      // What the screens and exports read is what the log replays to.
+      expect(
+        one('SELECT points FROM Scores WHERE score_id = ?', second.score_id)
+          .points,
+      ).toBe(2);
+    });
+
     it('imports as a new event', async () => {
       const file = v2();
       freshDb();

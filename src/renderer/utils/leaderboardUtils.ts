@@ -2,6 +2,7 @@ import {
   REDRESS_CODES,
   RESULT_CODES as CORE_RESULT_CODES,
   fleetIndex,
+  scoringAbbreviation,
   sumPoints,
 } from 'regatta-core';
 import IOC_NATIONS from '../constants/iocNations';
@@ -206,10 +207,11 @@ export const getRaceCellDisplay = (
     displayText = `DPI (${race})`;
     displayColor = 'var(--danger, #e63946)';
   } else if (isPenalty && isExcluded) {
-    displayText = `(${raceStatus})`;
+    // The abbreviation RRS A10 records it under (a post-race penalty: SCP).
+    displayText = `(${scoringAbbreviation(raceStatus)})`;
     displayColor = 'var(--text-muted, #5A7389)';
   } else if (isPenalty) {
-    displayText = raceStatus;
+    displayText = scoringAbbreviation(raceStatus);
     displayColor = 'var(--danger, #e63946)';
   } else if (isExcluded) {
     displayText = race;
@@ -253,6 +255,7 @@ export const FLEET_COLORS: Record<string, { border: string; thead: string }> = {
   Silver: { border: '#7a8a94', thead: '#5c6870' },
   Bronze: { border: '#9a6020', thead: '#86521a' },
   Copper: { border: '#8a5020', thead: '#7a461a' },
+  Iron: { border: '#5d6670', thead: '#4a525b' },
   General: { border: '#6b7c93', thead: '#566575' },
 };
 
@@ -260,7 +263,7 @@ export const FLEET_COLORS: Record<string, { border: string; thead: string }> = {
  * SHRS 5.5 fleet precedence for display grouping: Gold, Silver, Bronze, Copper
  * "and so on", then the single-fleet "General" bucket, then anything we cannot
  * order. Uses regatta-core's `fleetIndex` so the 5th and later fleets
- * ("Fleet 5", …) get real, distinct precedence (RULE-m2).
+ * (Iron, "Fleet 6", …) get real, distinct precedence (RULE-m2).
  */
 const GENERAL_GROUP_RANK = Number.MAX_SAFE_INTEGER - 1;
 

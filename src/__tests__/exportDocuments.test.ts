@@ -297,6 +297,43 @@ describe('results HTML document', () => {
     expect(without).not.toContain('class="legend"');
   });
 
+  // RRS A10: a post-race penalty (the library's T1) is recorded as SCP, and
+  // every kind of redress as RDG.
+  it('prints the RRS A10 abbreviation in the cells and in the legend', () => {
+    const sheet = model(
+      qualifyingInput([
+        entry(1, [
+          ['3', 'T1', '6.3'],
+          ['2.5', 'RDG1', '2.5'],
+        ]),
+        entry(2, [
+          ['1', 'SCP', '3.2'],
+          ['2', 'FINISHED', '2'],
+        ]),
+      ]),
+    );
+    expect(sheet.sections[0].rows[0].cells.map((cell) => cell.text)).toEqual([
+      'SCP 6.3',
+      'RDG (2.5)',
+    ]);
+    expect(sheet.sections[0].rows[1].cells[0].text).toBe('SCP 3.2');
+    const { html } = buildResultsDocument(sheet, common(), context(), 'auto');
+    expect(html).not.toContain('>T1<');
+    expect(html).not.toContain('T1 6.3');
+    expect(html).not.toContain('>RDG1<');
+    // Two kinds of scoring penalty, both SCP, each with its meaning.
+    expect(html.match(/class="code penalty">SCP</g)).toHaveLength(2);
+    expect(html).toContain('Post-race penalty, RRS T1');
+    expect(html).toContain('Scoring penalty 20%');
+    expect(html).toContain('class="code redress">RDG<');
+    const text = buildResultsText(sheet, common(), context());
+    expect(text).toContain('SCP 6.3');
+    expect(text).not.toContain('T1 6.3');
+    // "T1" appears only as the rule's number in the legend's wording.
+    expect(text.match(/\bT1\b/g)).toHaveLength(1);
+    expect(text).toMatch(/SCP\W+Post-race penalty, RRS T1/);
+  });
+
   it('shows penalty points next to the code only when asked', () => {
     const on = buildResultsModel(
       qualifyingInput(rows),

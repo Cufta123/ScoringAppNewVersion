@@ -1,5 +1,6 @@
 import { db } from '../database/DBManager';
-import { applyToEvent } from '../functions/libraryWrite';
+import { applyToEvent, currentEvent } from '../functions/libraryWrite';
+import { logError } from '../errorLog';
 import { subgroupToCategoryName } from '../../shared/subgroups';
 import handle from './handle';
 import retryWhenBusy from '../functions/retryWhenBusy';
@@ -152,7 +153,21 @@ handle('updateSailor', async (event, sailorData) => {
       db
         .prepare('SELECT event_id FROM Boat_Event WHERE boat_id = ?')
         .all(boat_id) as { event_id: number }[]
-    ).forEach(({ event_id }) =>
+    ).forEach(({ event_id }) => {
+      // An event whose results cannot be worked out as they stand (older
+      // records the rules cannot read, a conversion that fails) says so on
+      // its own pages. It must not refuse the correction of a sailor for
+      // every other event she is entered in: it is left as it is. (A change
+      // the rules refuse in an event that does work is still refused.)
+      try {
+        currentEvent(Number(event_id));
+      } catch (error) {
+        logError(
+          `Boat ${boat_id}'s details not recorded in event ${event_id}`,
+          error,
+        );
+        return;
+      }
       applyToEvent(Number(event_id), {
         decide: (state) => {
           const before = state.boats.find((b) => b.id === String(boat_id));
@@ -179,8 +194,8 @@ handle('updateSailor', async (event, sailorData) => {
             },
           ];
         },
-      }),
-    );
+      });
+    });
 
     return {
       sailorChanges: sailorResult.changes,

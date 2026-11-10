@@ -3,6 +3,7 @@
  * ("CRO 12, Heat A1 race 1: 4 → DNF (16 points)"). Pure, so a future viewer
  * can show the same history.
  */
+import { scoringAbbreviation } from 'regatta-core';
 
 export type JournalRow = Record<string, unknown>;
 
@@ -88,9 +89,11 @@ const plural = (n: unknown) => (Number(n) === 1 ? 'point' : 'points');
 function resultOf(row: JournalRow): string {
   const status = String(row.status ?? 'FINISHED');
   const { position, points } = row;
-  let result = status;
+  // The code as RRS A10 records it (T1: SCP; DGM of older records: DNE).
+  const code = scoringAbbreviation(status);
+  let result = code;
   if (status === 'FINISHED') result = String(position);
-  else if (SCORED_PENALTIES.includes(status)) result = `${position} ${status}`;
+  else if (SCORED_PENALTIES.includes(status)) result = `${position} ${code}`;
   return `${result} (${points} ${plural(points)})`;
 }
 

@@ -14,7 +14,7 @@
  * depended on it, replay says which and why.
  */
 export * from './types';
-export { replay, emptyEvent } from './event/replay';
+export { replay, emptyEvent, currentDecision } from './event/replay';
 export type { ReplayResult } from './event/replay';
 /** The same log with the boats given other ids (another database's). */
 export { boatsNamed, renameBoats } from './event/renameBoats';
@@ -42,7 +42,12 @@ export {
   fewestHeats,
   movementImbalanceExpected,
 } from './rules/heats';
-export { MAX_HEAT_SIZE, fleetIndex, fleetName } from './rules/fleets';
+export {
+  MAX_HEAT_SIZE,
+  canonicalHeatId,
+  fleetIndex,
+  fleetName,
+} from './rules/fleets';
 /** SHRS 3 / 5.3: boat order and recording order. */
 export {
   codeRank,
