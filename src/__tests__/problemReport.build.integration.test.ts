@@ -66,6 +66,11 @@ describe('buildProblemReport', () => {
   let db: any;
   let logDir: string;
 
+  beforeAll(() => {
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+  });
+  afterAll(() => jest.restoreAllMocks());
+
   beforeEach(() => {
     db = new DatabaseSync(':memory:');
     db.exec('PRAGMA foreign_keys = ON');

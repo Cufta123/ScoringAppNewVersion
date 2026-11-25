@@ -1,16 +1,23 @@
 /**
- * Whether the Final Series can start, and the largest heat, as the
- * Scoring page asks for them (functions/libraryEvent.ts): regatta-core's
- * eventStatus on the event's decision log, in the shape the Start Final
- * Series questions read. The scenarios of the old getFinalSeriesEligibility
- * tests, on logs.
+ * Whether the Final Series can start, as the Scoring page asks for it
+ * (`readEventStatus(...).startFinal.eligibility`, functions/libraryEvent.ts):
+ * regatta-core's eventStatus on the event's decision log, in the shape the
+ * Start Final Series questions read. The scenarios of the old
+ * getFinalSeriesEligibility tests, on logs. And the largest heat (SHRS 5.2)
+ * as the projection asks regatta-core for it.
  */
-import { replay, type Decision } from 'regatta-core';
+import { allHeats, largestHeat, replay, type Decision } from 'regatta-core';
 
 const mockLog: { current: Decision[] } = { current: [] };
-// The eligibility reads nothing but the log (the heats' ids are for
-// readEventStatus, tested on a real database in readEventStatus.integration).
-jest.mock('../main/database/DBManager', () => ({ db: {} }));
+const mockHeats: { current: { heat_id: number; heat_name: string }[] } = {
+  current: [],
+};
+// The eligibility reads nothing but the log; readEventStatus also names the
+// heats from the Heats table (tested on a real database in
+// readEventStatus.integration), served here from `mockHeats`.
+jest.mock('../main/database/DBManager', () => ({
+  db: { prepare: () => ({ all: () => mockHeats.current }) },
+}));
 jest.mock('../main/functions/libraryStandings', () => ({
   replayEvent: () => {
     // eslint-disable-next-line global-require
@@ -20,10 +27,8 @@ jest.mock('../main/functions/libraryStandings', () => ({
 }));
 
 /* eslint-disable import/first */
-import {
-  finalSeriesEligibility,
-  largestHeat,
-} from '../main/functions/libraryEvent';
+import { readEventStatus } from '../main/functions/libraryEvent';
+import { appHeatName } from '../main/functions/eventLog';
 /* eslint-enable import/first */
 
 const boats = (n: number): Decision[] =>
@@ -52,7 +57,12 @@ const rounds = (n: number): Decision[] => {
 const eligibility = (log: Decision[]) => {
   expect(replay(log).ok).toBe(true);
   mockLog.current = log;
-  return finalSeriesEligibility(1);
+  // The Heats rows the projection of this log would hold.
+  mockHeats.current = allHeats(replay(log).state).map((heat, i) => ({
+    heat_id: i + 1,
+    heat_name: appHeatName(heat),
+  }));
+  return readEventStatus(1).startFinal.eligibility;
 };
 
 it('NO_HEATS before the heats are made', () => {
@@ -131,8 +141,11 @@ it('a new round not sailed yet is refused (parity R7)', () => {
 });
 
 it('largest heat: per series (SHRS 5.2)', () => {
-  mockLog.current = [...boats(5), { type: 'heatsCreated', heatCount: 2 }];
-  expect(largestHeat(1, 'Qualifying')).toBe(3);
-  expect(largestHeat(1, 'Final')).toBe(0);
-  expect(largestHeat(1)).toBe(3);
+  const { state } = replay([
+    ...boats(5),
+    { type: 'heatsCreated', heatCount: 2 },
+  ]);
+  expect(largestHeat(state.rounds.flat())).toBe(3);
+  expect(largestHeat(state.fleets ?? [])).toBe(0);
+  expect(largestHeat(allHeats(state))).toBe(3);
 });

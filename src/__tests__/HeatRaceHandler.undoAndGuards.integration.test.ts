@@ -102,9 +102,11 @@ describe('undo, series guards and missed-round DNCs (real SQLite, FKs on)', () =
   let db: any;
 
   beforeAll(() => {
+    jest.spyOn(console, 'log').mockImplementation(() => {});
     require('../main/ipcHandlers/EventHandler');
     require('../main/ipcHandlers/HeatRaceHandler');
   });
+  afterAll(() => jest.restoreAllMocks());
 
   beforeEach(async () => {
     db = seed();

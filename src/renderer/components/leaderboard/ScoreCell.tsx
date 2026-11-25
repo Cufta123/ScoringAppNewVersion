@@ -265,7 +265,7 @@ function ScoreCell({
                 selectedIndices: new Set<number>(),
               });
             } else {
-              // LB-3: selecting any non-RDG2 status closes this cell's open RDG2
+              // Selecting any non-RDG2 status closes this cell's open RDG2
               // picker. Otherwise the picker stays open and clicking Apply
               // (confirmRdg2) would silently revert the user back to RDG2.
               if (isPickerOpen) setRdg2Picker(null);

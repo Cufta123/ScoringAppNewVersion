@@ -145,6 +145,12 @@ function remainingForEvent(db: any) {
   };
 }
 
+// The migrations' progress lines (both suites below migrate a database).
+beforeAll(() => {
+  jest.spyOn(console, 'log').mockImplementation(() => {});
+});
+afterAll(() => jest.restoreAllMocks());
+
 describe('deleteEvent', () => {
   let db: any;
 

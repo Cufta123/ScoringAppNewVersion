@@ -231,7 +231,10 @@ export default function projectEvent(eventId: number, state: EventState) {
   [...stored.entries()].forEach(([name, heatId]) => {
     const final = name.match(/^Final\s+(.*)$/);
     if (!final) return;
-    const current = `Final ${canonicalHeatId(final[1])}`;
+    const current = appHeatName({
+      id: canonicalHeatId(final[1]),
+      series: 'final',
+    });
     if (current === name || stored.has(current) || !wantedNames.has(current)) {
       return;
     }

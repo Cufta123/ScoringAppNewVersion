@@ -33,7 +33,7 @@ export function finalSeriesBlockedMessage(
     case 'LATEST_ROUND_UNSAILED':
       return unsailedLatestRoundMessage(eligibility);
     case 'NO_RACES_COMPLETED':
-      // RULE-m3: SHRS 4.2 divides fleets by the Qualifying Series ranking, so
+      // SHRS 4.2 divides fleets by the Qualifying Series ranking, so
       // there is no seeding-only start to offer.
       return 'No qualifying races have been completed yet. Final-fleet assignment is based on the Qualifying Series ranking (SHRS 4.2), so complete at least one qualifying race before starting the Final Series.';
     default: {

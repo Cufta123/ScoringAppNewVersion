@@ -375,8 +375,7 @@ export function checkedRaceColumn(
 
   const raceRows = db
     .prepare(
-      `SELECT score_id, boat_id, position, points,
-              COALESCE(status, 'FINISHED') AS status, held_place
+      `SELECT score_id, boat_id, position, points, status, held_place
        FROM Scores WHERE race_id = ? ORDER BY score_id ASC`,
     )
     .all(raceId) as {
@@ -460,8 +459,7 @@ export function rescoreRace(race_id: number) {
   if (!heat) return;
   const rows = db
     .prepare(
-      `SELECT score_id, position, points, COALESCE(status, 'FINISHED') AS status,
-              held_place
+      `SELECT score_id, position, points, status, held_place
        FROM Scores WHERE race_id = ? ORDER BY score_id ASC`,
     )
     .all(race_id) as {

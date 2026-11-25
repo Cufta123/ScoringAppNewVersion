@@ -190,6 +190,7 @@ describe('saveLeaderboardRaceResultsAtomic (real SQLite, FKs on)', () => {
   let db: any;
 
   beforeAll(() => {
+    jest.spyOn(console, 'log').mockImplementation(() => {});
     jest.spyOn(console, 'warn').mockImplementation(() => {});
     jest.spyOn(console, 'error').mockImplementation(() => {});
     require('../main/ipcHandlers/HeatRaceHandler');

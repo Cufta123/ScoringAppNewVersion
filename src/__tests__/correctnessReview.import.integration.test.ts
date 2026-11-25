@@ -41,8 +41,10 @@ describe('importSailors: a failed row leaves nothing behind', () => {
   let db: any;
 
   beforeAll(() => {
+    jest.spyOn(console, 'log').mockImplementation(() => {});
     require('../main/ipcHandlers/SailorHandler');
   });
+  afterAll(() => jest.restoreAllMocks());
 
   beforeEach(() => {
     db = new DatabaseSync(':memory:');

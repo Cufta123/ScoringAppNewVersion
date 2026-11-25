@@ -303,8 +303,8 @@ Important migration details:
   way and returns the round still being sailed as `pending_races`, shown
   greyed "Q3\*" outside every total); the DNC completion of the tables
   (`ensureDncScoresForMissedQualifyingRaces`, run before an event's tables
-  are converted to a log) still joins it. The migrations create it; a test
-  that builds its own schema must add `COUNTED_RACES_VIEW`.
+  are converted to a log) still joins it. The migrations create it, so the
+  tests that read it build their database with the real `migrate`.
 - **The event is its decision log** (`docs/regatta-core-switch.md`).
   Every write is a decision: a handler builds it, `libraryWrite.applyToEvent`
   replays the stored log with it (regatta-core refuses, in words, what the
@@ -382,7 +382,7 @@ directory:
   tie-break explanations), `libraryEvent.ts` (`readEventStatus`: regatta-core's
   `eventStatus` with the library's heats named by the app's heat ids, and
   its Final Series verdict in the Start Final Series shape
-  (`toEligibility`); largest heat),
+  (`toEligibility`)),
   `libraryCorrection.ts` (a leaderboard Save as `raceCorrected` /
   `protestDecided` decisions; SHRS 3.1(5): who decided), `logHistory.ts`
   (undo and go back on the log).

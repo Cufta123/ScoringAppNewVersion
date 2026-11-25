@@ -106,8 +106,10 @@ describe('live average-points redress (single-fleet event)', () => {
     ]);
 
   beforeAll(() => {
+    jest.spyOn(console, 'log').mockImplementation(() => {});
     require('../main/ipcHandlers/HeatRaceHandler');
   });
+  afterAll(() => jest.restoreAllMocks());
 
   beforeEach(async () => {
     db = seed();

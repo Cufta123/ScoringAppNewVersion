@@ -1,13 +1,11 @@
 /**
  * Event facts the screens ask for, worked out by regatta-core from the
- * event's decision log: the largest heat (SHRS 5.2), and where the event
- * stands with what may be done now (`eventStatus`: the round bar, the heat
- * cards' buttons, Undo round, Start Final Series and its eligibility).
+ * event's decision log: where the event stands with what may be done now
+ * (`eventStatus`: the round bar, the heat cards' buttons, Undo round, Start
+ * Final Series and its eligibility).
  */
 import {
-  allHeats,
   eventStatus,
-  largestHeat as boatsInLargest,
   type EventState,
   type FinalSeriesStatus,
   type Offer,
@@ -21,15 +19,6 @@ import type {
 } from '../../shared/eventStatus';
 import { replayEvent } from './libraryStandings';
 import { appHeatName } from './eventLog';
-
-/** SHRS 5.2: the boats in the largest heat of the series (or of both). */
-export function largestHeat(eventId: number, heatType?: string): number {
-  const { state } = replayEvent(eventId);
-  let heats = allHeats(state);
-  if (heatType === 'Final') heats = state.fleets ?? [];
-  if (heatType === 'Qualifying') heats = state.rounds.flat();
-  return boatsInLargest(heats);
-}
 
 /**
  * The library's verdict on the Final Series (SHRS 1.1, 4.1-4.3) in the
@@ -61,14 +50,6 @@ export function toEligibility(
 /** The qualifying round the eligibility talks about (the latest one). */
 const latestRound = (state: EventState) =>
   state.rounds.length > 0 ? state.rounds.length : null;
-
-/** Whether the Final Series can start: `readEventStatus`'s `startFinal`. */
-export function finalSeriesEligibility(
-  eventId: number,
-): FinalSeriesEligibility {
-  const { state } = replayEvent(eventId);
-  return toEligibility(eventStatus(state).startFinal, latestRound(state));
-}
 
 const action = (offer: Offer): StatusAction =>
   offer.ok

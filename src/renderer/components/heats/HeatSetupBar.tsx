@@ -33,7 +33,7 @@ export default function HeatSetupBar({
         >
           {/* Match the backend's 1–26 heat limit (createInitialHeatsAtomic)
                   so an event of up to 26×20=520 boats can be split without
-                  hitting a UI dead-end (RULE-M24). */}
+                  hitting a UI dead-end. */}
           {Array.from({ length: MAX_HEAT_COUNT }, (_, i) => (
             <option key={i + 1} value={i + 1}>
               {i + 1}

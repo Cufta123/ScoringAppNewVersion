@@ -70,7 +70,7 @@ export default function useFinalSeriesStart({
 
       const { numFinalHeats, rule43Applies } = eligibility;
 
-      // RULE-m3: the "0 races → assign by initial seeding only" path was removed.
+      // The "0 races → assign by initial seeding only" path was removed.
       // SHRS 4.2 requires a Qualifying Series ranking to divide fleets, so the
       // 0-race case is now rejected up front (reason NO_RACES_COMPLETED above)
       // rather than offered as a seeding-only start.

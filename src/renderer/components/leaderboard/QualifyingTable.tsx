@@ -211,7 +211,7 @@ function QualifyingTable({
                           false);
                       return (
                         <ScoreCell
-                          // LB-4: DNS placeholder cells have a null race_id, so
+                          // DNS placeholder cells have a null race_id, so
                           // keying on raceId alone collapses every such cell in a
                           // row to `ev-<boat>-undefined` (duplicate keys → DOM
                           // misreconciliation). Fall back to the race index, prefixed

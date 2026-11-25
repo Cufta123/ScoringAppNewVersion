@@ -43,7 +43,7 @@ handle('submitHeatRaceScoresAtomic', async (_event, payload) => {
   if (payloadEventId != null && Number(payloadEventId) !== event_id) {
     logError(
       'submitHeatRaceScoresAtomic',
-      `HRH M4: submitHeatRaceScoresAtomic payload event_id ${payloadEventId} does not match heat ${heat_id}'s event ${event_id}; using the heat's event.`,
+      `The scores sent for heat ${heat_id} named event ${payloadEventId}, but the heat belongs to event ${event_id}; the heat's event is used.`,
     );
   }
   assertQualifyingHeatIsOpen(heatRow, 'score a race');

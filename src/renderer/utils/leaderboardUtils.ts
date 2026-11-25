@@ -141,7 +141,7 @@ export const getFlagCode = (iocCode: string): string =>
   IOC_NATIONS[iocCode]?.flag || iocCode;
 
 /**
- * LB-6 (security): escape one CSV cell. Neutralises CSV formula injection — a
+ * Security: escape one CSV cell. Neutralises CSV formula injection — a
  * value whose first character is `=`, `+`, `-` or `@` is interpreted as a
  * formula by Excel/Sheets and can execute (e.g. `=HYPERLINK(...)`) — by
  * prefixing a single quote, which forces it to be read as literal text. Also
@@ -316,7 +316,7 @@ export const FLEET_COLORS: Record<string, { border: string; thead: string }> = {
  * SHRS 5.5 fleet precedence for display grouping: Gold, Silver, Bronze, Copper
  * "and so on", then the single-fleet "General" bucket, then anything we cannot
  * order. Uses regatta-core's `fleetIndex` so the 5th and later fleets
- * (Iron, "Fleet 6", …) get real, distinct precedence (RULE-m2).
+ * (Iron, "Fleet 6", …) get real, distinct precedence.
  */
 const GENERAL_GROUP_RANK = Number.MAX_SAFE_INTEGER - 1;
 

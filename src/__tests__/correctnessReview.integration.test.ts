@@ -96,8 +96,10 @@ describe('correctness review (real SQLite, FKs on)', () => {
   let db: any;
 
   beforeAll(() => {
+    jest.spyOn(console, 'log').mockImplementation(() => {});
     require('../main/ipcHandlers/HeatRaceHandler');
   });
+  afterAll(() => jest.restoreAllMocks());
 
   beforeEach(() => {});
 

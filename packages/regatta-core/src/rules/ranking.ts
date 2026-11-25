@@ -28,32 +28,6 @@ export const bestFirst = (scores: readonly number[]) =>
 export const lastRaceFirst = (scores: readonly TieScore[]) =>
   [...scores].sort((a, b) => b.order - a.order).map((score) => score.points);
 
-/** The races two boats sailed together, as pairs, last race first. */
-export function sharedRaces(a: readonly TieScore[], b: readonly TieScore[]) {
-  const byRace = new Map(b.map((score) => [score.race, score]));
-  return a
-    .filter((score) => byRace.has(score.race))
-    .sort((x, y) => y.order - x.order)
-    .map((score) => ({ a: score.points, b: byRace.get(score.race)!.points }));
-}
-
-/**
- * Two boats compared on the races they sailed together: A8.1 with every
- * score of those races (SHRS 5.7(ii)(2)), then A8.2. Null if they never met.
- */
-export function compareOnSharedRaces(
-  a: readonly TieScore[],
-  b: readonly TieScore[],
-): number | null {
-  const shared = sharedRaces(a, b);
-  if (shared.length === 0) return null;
-  const left = shared.map((pair) => pair.a);
-  const right = shared.map((pair) => pair.b);
-  return (
-    compareLists(bestFirst(left), bestFirst(right)) || compareLists(left, right)
-  );
-}
-
 export interface Ranked<T> {
   item: T;
   place: number;

@@ -84,11 +84,14 @@ const onlyOneWayEventFields = (change: HistoryChange) => {
 };
 
 /**
- * Score columns the standings rebuild re-derives from the rules, so they say
- * nothing about what a person entered: RDG1/RDG2 averages (RRS A9, recomputed
- * as the series grows) and the points of a non-finisher or scoring penalty
- * (SHRS 5.2 / RRS 44.3(c), recomputed when the largest heat changes). An undo
- * neither checks nor restores them; the rebuild after the undo sets them.
+ * Score columns the rules work out, so they say nothing about what a person
+ * entered: RDG1/RDG2 averages (RRS A9, which change as the series grows) and
+ * the points of a non-finisher or scoring penalty (SHRS 5.2 / RRS 44.3(c),
+ * which change with the largest heat). regatta-core sets them when the
+ * event's log is replayed and written to the tables (`projectEvent`). An undo
+ * neither checks nor restores them: after a row-based undo the touched races
+ * are scored again and the tables are written from the log once more
+ * (`reconvertAndProject`), which sets them.
  */
 export function derivedScoreColumns(row: JournalRow | null): string[] {
   const status = String(row?.status ?? '');

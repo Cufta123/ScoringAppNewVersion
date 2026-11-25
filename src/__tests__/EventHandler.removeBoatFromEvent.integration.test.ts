@@ -82,8 +82,10 @@ describe('removeBoatFromEvent', () => {
   let db: any;
 
   beforeAll(() => {
+    jest.spyOn(console, 'log').mockImplementation(() => {});
     require('../main/ipcHandlers/EventHandler');
   });
+  afterAll(() => jest.restoreAllMocks());
 
   beforeEach(() => {
     db = seed();

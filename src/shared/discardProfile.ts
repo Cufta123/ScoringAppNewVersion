@@ -15,7 +15,7 @@ export type DiscardConfig = {
   additionalEvery: number;
   thresholds?: number[];
   /**
-   * RULE-m6: an explicitly EMPTY threshold list is a valid RC change meaning
+   * An explicitly EMPTY threshold list is a valid RC change meaning
    * "never discard". It is carried as an explicit flag (and serialized
    * alongside `thresholds: []`) rather than being inferred from an empty
    * list. The arithmetic branch omits `thresholds` entirely, so an empty
@@ -90,7 +90,7 @@ export function normalizeDiscardConfig(value: unknown): DiscardConfig {
 
   const candidate = raw as Partial<DiscardConfig> & { thresholds?: unknown };
 
-  // RULE-m6: the explicit flag is the unambiguous "never discard" sentinel and
+  // The explicit flag is the unambiguous "never discard" sentinel and
   // wins over any threshold list that may have been serialised alongside it.
   if (candidate.neverDiscard === true) {
     return { ...DEFAULT_DISCARD_CONFIG, thresholds: [], neverDiscard: true };
@@ -101,7 +101,7 @@ export function normalizeDiscardConfig(value: unknown): DiscardConfig {
     if (thresholds.length === 0) {
       // SHRS 5.4 RC change: no thresholds at all ⇒ no race is ever discarded.
       // This used to fall through to the standard 4/8/8 profile, so an event
-      // configured for "never discard" quietly discarded anyway (RULE-m6).
+      // configured for "never discard" quietly discarded anyway.
       return { ...DEFAULT_DISCARD_CONFIG, thresholds: [], neverDiscard: true };
     }
 

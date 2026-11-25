@@ -16,10 +16,6 @@ import {
 const getExcludeCountForConfig = (races: number, config: DiscardConfig) =>
   discardCount(races, toDiscardProfile(config));
 
-jest.mock('../main/database/DBManager', () => ({
-  db: { prepare: jest.fn() },
-}));
-
 const DEFAULT = { firstDiscardAt: 4, secondDiscardAt: 8, additionalEvery: 8 };
 
 describe('normalizeDiscardConfig — defaults', () => {

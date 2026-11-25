@@ -329,7 +329,7 @@ export const MIGRATIONS: Migration[] = [
 
       dropUniqueSailNumber(db);
 
-      // RULE-M21: per-boat frozen place on pre-existing snapshot tables.
+      // Per-boat frozen place on pre-existing snapshot tables.
       addMissingColumns(db, 'RaceAssignmentSnapshots', [
         {
           name: 'frozen_position',
@@ -358,7 +358,7 @@ export const MIGRATIONS: Migration[] = [
           `);
         }
 
-        // BK-1: one row per boat per heat. Duplicates inflated getMaxHeatSize,
+        // One row per boat per heat. Duplicates inflated getMaxHeatSize,
         // double-seeded DNS rows and multiplied SUM(points).
         if (!hasUniqueIndexOn(db, 'Heat_Boat', ['heat_id', 'boat_id'])) {
           console.log(

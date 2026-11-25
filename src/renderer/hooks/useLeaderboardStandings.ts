@@ -36,7 +36,7 @@ const firstFailure = (
 export default function useLeaderboardStandings(eventId: number) {
   const heats = useQuery(queries.heats(eventId));
   useReportQueryError(heats, 'Could not check final series status.');
-  // LB-16 / RULE-m4: there is no separate `activeTab` state. The series being
+  // There is no separate `activeTab` state. The series being
   // viewed/edited is fully determined by `finalSeriesStarted` — the
   // leaderboard page only makes the *active* series' cells editable, so the
   // discard profile and largest heat used for an edit always match that

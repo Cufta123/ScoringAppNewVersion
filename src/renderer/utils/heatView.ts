@@ -31,7 +31,7 @@ export const nextRaceCode = (
   return `Q${next}`;
 };
 
-/** The heat-count dropdown offers what the library allows (RULE-M24). */
+/** The heat-count dropdown offers what the library allows. */
 export const MAX_HEAT_COUNT = MAX_HEATS;
 
 /** Whether any heat is a Final Series fleet. */

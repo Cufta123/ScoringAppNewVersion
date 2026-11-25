@@ -71,11 +71,11 @@ export default function useLeaderboardEdit(
     clearEdits,
   } = session;
 
-  // True while a save (atomic write + leaderboard refetch/recompute) is running,
-  // so the toolbar can disable the button and show progress instead of looking
-  // frozen during the recompute.
+  // True while a save (the corrections written to the event's log, then the
+  // event read again) is running, so the toolbar can disable the button and
+  // show progress instead of looking frozen while it waits.
   const [saving, setSaving] = useState(false);
-  // LB-2: synchronous re-entrancy guard for handleSave. `saving` state is
+  // Synchronous re-entrancy guard for handleSave. `saving` state is
   // batched and only set AFTER the confirmChoice dialog, so two rapid clicks
   // both pass `if (saving) return`; a ref set before any await closes that.
   const savingRef = useRef(false);
@@ -235,7 +235,7 @@ export default function useLeaderboardEdit(
     const targetEntry = cloned.find((e) => e.boat_id === boatId);
     if (!targetEntry) return;
 
-    // LB-3: choosing any status other than RDG2 for a cell closes its open RDG2
+    // Choosing any status other than RDG2 for a cell closes its open RDG2
     // picker. Without this, the picker stays open after e.g. DNS/FINISHED and
     // `confirmRdg2` (Apply) would silently revert the user back to RDG2.
     if (
@@ -301,7 +301,7 @@ export default function useLeaderboardEdit(
       return;
     }
 
-    // LB-3: only apply RDG2 while the picker is still this cell's intent. The
+    // Only apply RDG2 while the picker is still this cell's intent. The
     // picker is closed the moment a non-RDG2 status is applied to the cell
     // (handleRaceChange + ScoreCell), so the `if (!rdg2Picker) return` above is
     // the guard: a live picker here means the status has not been overridden
@@ -357,7 +357,7 @@ export default function useLeaderboardEdit(
   };
 
   const handleSave = async () => {
-    // LB-2: synchronous re-entrancy guard (see savingRef declaration). `saving`
+    // Synchronous re-entrancy guard (see savingRef declaration). `saving`
     // state is set only after the confirm dialog, so it cannot block a second
     // click that arrives while that dialog is open.
     if (savingRef.current) return;
@@ -406,7 +406,7 @@ export default function useLeaderboardEdit(
         // reported by the standings themselves; the save has persisted).
         await saveResults(eventId, updateOperations, finalSeriesStarted);
 
-        // LB-5: the save has persisted, so the queued edits are done with
+        // The save has persisted, so the queued edits are done with
         // whatever the read after it gave: a retry must never re-send stale
         // pre-save edits on top of the already-persisted data. Leaving edit
         // mode shows the saved standings.

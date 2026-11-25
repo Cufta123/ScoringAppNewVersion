@@ -51,7 +51,7 @@ function ComparePanel({
       setFading(false);
     }, 160);
 
-    // MEGA M-NEW-8: clear any pending fade timer when the effect re-runs or the
+    // Clear any pending fade timer when the effect re-runs or the
     // panel unmounts. Without this, a timer scheduled here could fire after a
     // dep change (or after unmount) and overwrite `displayed` with a stale
     // compareInfo — or setState on an unmounted component.
@@ -322,7 +322,7 @@ function ComparePanel({
                       <div className="compare-grid-header-cell compare-grid-row-label" />
                       {raceGrid.map((race, ri) => (
                         <div
-                          // LB-15: race.key is optional; fall back to label then
+                          // race.key is optional; fall back to label then
                           // index so cells without a key don't collide on
                           // `h-undefined` (duplicate React keys → misreconciliation).
                           key={`h-${race.key ?? race.label ?? ri}`}

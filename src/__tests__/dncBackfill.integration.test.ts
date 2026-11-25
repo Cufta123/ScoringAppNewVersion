@@ -16,29 +16,28 @@ export {};
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
 const { DatabaseSync } = require('node:sqlite');
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
-const { COUNTED_RACES_VIEW } = require('../main/database/views');
 
 jest.mock('electron', () => ({
   ipcMain: { handle: jest.fn(), on: jest.fn() },
 }));
 
 const mockDbHolder: { current: any } = { current: null };
-jest.mock('../main/database/DBManager', () => ({
-  db: {
-    prepare: (...args: any[]) => mockDbHolder.current.prepare(...args),
-    exec: (...args: any[]) => mockDbHolder.current.exec(...args),
-    transaction: (fn: (...args: any[]) => any) => fn,
-  },
-}));
+jest.mock('../main/database/DBManager', () => {
+  // eslint-disable-next-line global-require
+  const { createSqliteDbMock } = require('./fixtures/eventLifecycleSchema');
+  // eslint-disable-next-line no-use-before-define
+  return { db: createSqliteDbMock(mockDbHolderRef) };
+});
+const mockDbHolderRef = mockDbHolder;
 
 // eslint-disable-next-line import/first, import/order
 import {
   ensureCompleteRaceScoresForEvent,
   ensureDncScoresForMissedQualifyingRaces,
 } from '../main/functions/raceScoring';
-// eslint-disable-next-line import/first, import/order
-// eslint-disable-next-line import/first, import/order
+
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const { migrate } = require('../main/database/schema');
 
 const EVENT_ID = 1;
 const ROUNDS = [1, 2, 3, 4];
@@ -49,43 +48,33 @@ const LATE_ENTRANT = 99;
 const NEVER_SAILED = 98;
 
 /**
+ * A database built by the real migrations, holding the event and the boats
+ * `boats` (the tables' foreign keys need both).
+ */
+function migratedDb(boats: number[]) {
+  const db = new DatabaseSync(':memory:');
+  db.exec('PRAGMA foreign_keys = ON');
+  migrate(db);
+  db.exec(
+    `INSERT INTO Events (event_id, event_name, event_location, start_date, end_date)
+     VALUES (${EVENT_ID}, 'DNC backfill', 'Split', '2026-05-01', '2026-05-02');`,
+  );
+  boats.forEach((boat) => {
+    db.exec(
+      `INSERT INTO Boats (boat_id, sail_number, country, model)
+       VALUES (${boat}, ${boat}, 'CRO', 'IOM');`,
+    );
+  });
+  return db;
+}
+
+/**
  * A four-round, single-group qualifying series. Heat "A<n>" holds round n, so
  * the round a boat missed is the round whose heat never listed her — exactly
  * the shape `assignBoatToHeat` produces when a boat is added mid-event.
  */
 function seed() {
-  const db = new DatabaseSync(':memory:');
-  db.exec(`
-    CREATE TABLE Events (event_id INTEGER PRIMARY KEY);
-    CREATE TABLE Boat_Event (
-      boat_event_id INTEGER PRIMARY KEY AUTOINCREMENT,
-      boat_id INTEGER,
-      event_id INTEGER
-    );
-    CREATE TABLE Heats (
-      heat_id INTEGER PRIMARY KEY,
-      event_id INTEGER NOT NULL,
-      heat_name TEXT NOT NULL,
-      heat_type TEXT NOT NULL
-    );
-    CREATE TABLE Races (
-      race_id INTEGER PRIMARY KEY,
-      heat_id INTEGER NOT NULL,
-      race_number INTEGER NOT NULL
-    );
-    CREATE TABLE Heat_Boat (heat_id INTEGER NOT NULL, boat_id INTEGER NOT NULL);
-    CREATE TABLE Scores (
-      score_id INTEGER PRIMARY KEY AUTOINCREMENT,
-      race_id INTEGER NOT NULL,
-      boat_id INTEGER NOT NULL,
-      position INTEGER NOT NULL,
-      points REAL NOT NULL,
-      status TEXT NOT NULL,
-      held_place INTEGER
-    );
-    ${COUNTED_RACES_VIEW}
-  `);
-  db.exec(`INSERT INTO Events (event_id) VALUES (${EVENT_ID});`);
+  const db = migratedDb([...REGULARS, LATE_ENTRANT, NEVER_SAILED]);
 
   [...REGULARS, LATE_ENTRANT, NEVER_SAILED].forEach((boat) => {
     db.exec(
@@ -141,6 +130,12 @@ function scoresFor(db: any, boat_id: number) {
 
 describe('DNC backfill for races a boat missed (RRS A5.1 / SHRS 5.3)', () => {
   let db: any;
+
+  beforeAll(() => {
+    // The migrations' progress lines.
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+  });
+  afterAll(() => jest.restoreAllMocks());
 
   beforeEach(() => {
     db = seed();
@@ -210,15 +205,7 @@ describe('DNC backfill for races a boat missed (RRS A5.1 / SHRS 5.3)', () => {
      * added after the heats were built.
      */
     function seedMultiHeat(rounds: number, scoredHeatsInLastRound: string[]) {
-      const multi = new DatabaseSync(':memory:');
-      multi.exec(`
-        CREATE TABLE Boat_Event (boat_event_id INTEGER PRIMARY KEY AUTOINCREMENT, boat_id INTEGER, event_id INTEGER);
-        CREATE TABLE Heats (heat_id INTEGER PRIMARY KEY, event_id INTEGER NOT NULL, heat_name TEXT NOT NULL, heat_type TEXT NOT NULL);
-        CREATE TABLE Races (race_id INTEGER PRIMARY KEY AUTOINCREMENT, heat_id INTEGER NOT NULL, race_number INTEGER NOT NULL);
-        CREATE TABLE Heat_Boat (heat_id INTEGER NOT NULL, boat_id INTEGER NOT NULL);
-        CREATE TABLE Scores (score_id INTEGER PRIMARY KEY AUTOINCREMENT, race_id INTEGER NOT NULL, boat_id INTEGER NOT NULL, position INTEGER NOT NULL, points REAL NOT NULL, status TEXT NOT NULL);
-        ${COUNTED_RACES_VIEW}
-      `);
+      const multi = migratedDb([1, 2, 3, 4, 99]);
       [1, 2, 3, 4, 99].forEach((boat) =>
         multi.exec(
           `INSERT INTO Boat_Event (boat_id, event_id) VALUES (${boat}, ${EVENT_ID});`,
@@ -232,10 +219,13 @@ describe('DNC backfill for races a boat missed (RRS A5.1 / SHRS 5.3)', () => {
         ].forEach(([letter, boats]) => {
           heatId += 1;
           multi.exec(
-            `INSERT INTO Heats VALUES (${heatId}, ${EVENT_ID}, 'Heat ${letter}${round}', 'Qualifying');`,
+            `INSERT INTO Heats (heat_id, event_id, heat_name, heat_type)
+             VALUES (${heatId}, ${EVENT_ID}, 'Heat ${letter}${round}', 'Qualifying');`,
           );
           (boats as number[]).forEach((boat) =>
-            multi.exec(`INSERT INTO Heat_Boat VALUES (${heatId}, ${boat});`),
+            multi.exec(
+              `INSERT INTO Heat_Boat (heat_id, boat_id) VALUES (${heatId}, ${boat});`,
+            ),
           );
           const sailed =
             round < rounds || scoredHeatsInLastRound.includes(String(letter));
