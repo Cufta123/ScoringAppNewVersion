@@ -14,8 +14,9 @@
  *   journal's row changes: meanwhile `action_id` / `withdrawn_by` hold the
  *   call's own mark, a negative number (`pendingMark`).
  *
- * A database without the table (a test that builds its own schema) has no
- * stored log: the log is converted from the tables every time, as before.
+ * The migrations always run before anything reads the database
+ * (DBManager.ts), so the table is always there; the tests build their
+ * database with the same migrations.
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { Decision } from 'regatta-core';
@@ -61,20 +62,6 @@ interface Row {
   body: string;
 }
 
-export function hasLogStore(): boolean {
-  try {
-    return Boolean(
-      db
-        .prepare(
-          "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'Decisions'",
-        )
-        .get(),
-    );
-  } catch {
-    return false;
-  }
-}
-
 /** The tables as a log, with the rows the older write paths left out. */
 function convertTables(eventId: number) {
   ensureCompleteRaceScoresForEvent(eventId, 'Qualifying');
@@ -116,11 +103,6 @@ function append(
   });
 }
 
-const hasColumn = (table: string, column: string) =>
-  (
-    db.prepare(`PRAGMA table_info('${table}')`).all() as { name: string }[]
-  ).some((row) => row.name === column);
-
 /**
  * Convert the event's tables, append the log and record the conversion in
  * EventLogs: its notes, its anomalies and (migration 11) what regatta-core
@@ -137,56 +119,41 @@ function convertAndRecord(eventId: number) {
     heats: differences.heats,
     points: differences.points.map(({ stored: _stored, ...point }) => point),
   });
-  if (hasColumn('EventLogs', 'changes')) {
-    db.prepare(
-      'INSERT INTO EventLogs (event_id, converted_by, notes, anomalies, changes) VALUES (?, ?, ?, ?, ?)',
-    ).run(
-      eventId,
-      pendingMark(),
-      JSON.stringify(converted.notes),
-      JSON.stringify(converted.anomalies),
-      changes,
-    );
-  } else {
-    db.prepare(
-      'INSERT INTO EventLogs (event_id, converted_by, notes, anomalies) VALUES (?, ?, ?, ?)',
-    ).run(
-      eventId,
-      pendingMark(),
-      JSON.stringify(converted.notes),
-      JSON.stringify(converted.anomalies),
-    );
-  }
+  db.prepare(
+    'INSERT INTO EventLogs (event_id, converted_by, notes, anomalies, changes) VALUES (?, ?, ?, ?, ?)',
+  ).run(
+    eventId,
+    pendingMark(),
+    JSON.stringify(converted.notes),
+    JSON.stringify(converted.anomalies),
+    changes,
+  );
 }
 
 /**
  * Make the event's log exist: converted from its tables (and recorded in
- * EventLogs) when it has none. Returns false without a store.
+ * EventLogs) when it has none.
  */
-export function ensureEventLog(eventId: number): boolean {
-  if (!hasLogStore()) return false;
+export function ensureEventLog(eventId: number) {
   const known = db
     .prepare('SELECT 1 FROM EventLogs WHERE event_id = ?')
     .get(eventId);
-  if (known) return true;
+  if (known) return;
   db.transaction(() => convertAndRecord(eventId))();
-  return true;
 }
 
 /** The event's decisions in force, oldest first. */
 export function loadLog(eventId: number): Decision[] {
-  if (!ensureEventLog(eventId)) return convertTables(eventId).decisions;
+  ensureEventLog(eventId);
   return inForce(eventId).map((row) => JSON.parse(row.body) as Decision);
 }
 
 /**
  * Store `next` as the event's log: decisions no longer in it are withdrawn,
  * new ones appended (in order). Unchanged decisions keep their rows.
- * Without a store, nothing is stored (the tables are written by the
- * projection and converted again on the next read).
  */
 export function saveLog(eventId: number, next: Decision[]) {
-  if (!ensureEventLog(eventId)) return;
+  ensureEventLog(eventId);
   const current = inForce(eventId);
   // The longest start of `next` the stored rows give in order (skipping
   // rows to withdraw); the rest of `next` is appended in its order, so the
@@ -225,7 +192,6 @@ export function saveLog(eventId: number, next: Decision[]) {
  * from before the log). The old decisions are withdrawn, not lost.
  */
 export function reconvertEventLog(eventId: number) {
-  if (!hasLogStore()) return;
   db.transaction(() => {
     db.prepare(
       'UPDATE Decisions SET withdrawn_by = ? WHERE event_id = ? AND withdrawn_by IS NULL',
@@ -246,7 +212,6 @@ export function reconvertEventLog(eventId: number) {
  * transaction, after `next` was replayed.
  */
 export function replaceLog(eventId: number, next: Decision[], note: string) {
-  if (!hasLogStore()) return;
   const known = db
     .prepare('SELECT 1 FROM EventLogs WHERE event_id = ?')
     .get(eventId);
@@ -254,7 +219,7 @@ export function replaceLog(eventId: number, next: Decision[], note: string) {
     db.prepare(
       'UPDATE Decisions SET withdrawn_by = ? WHERE event_id = ? AND withdrawn_by IS NULL',
     ).run(pendingMark(), eventId);
-  } else if (hasColumn('EventLogs', 'changes')) {
+  } else {
     db.prepare(
       'INSERT INTO EventLogs (event_id, converted_by, notes, anomalies, changes) VALUES (?, ?, ?, ?, ?)',
     ).run(
@@ -264,17 +229,12 @@ export function replaceLog(eventId: number, next: Decision[], note: string) {
       '[]',
       JSON.stringify({ refused: null, heats: [], points: [] }),
     );
-  } else {
-    db.prepare(
-      'INSERT INTO EventLogs (event_id, converted_by, notes, anomalies) VALUES (?, ?, ?, ?)',
-    ).run(eventId, pendingMark(), JSON.stringify([note]), '[]');
   }
   append(eventId, next, pendingMark());
 }
 
 /** Every decision of an event goes with it (deleteEvent). */
 export function deleteEventLog(eventId: number) {
-  if (!hasLogStore()) return;
   db.prepare('DELETE FROM Decisions WHERE event_id = ?').run(eventId);
   db.prepare('DELETE FROM EventLogs WHERE event_id = ?').run(eventId);
 }
@@ -284,7 +244,6 @@ export function deleteEventLog(eventId: number) {
  * call's; by default the one running now).
  */
 export function tagDecisions(actionId: number, mark = pendingMark()) {
-  if (!hasLogStore()) return;
   db.prepare('UPDATE Decisions SET action_id = ? WHERE action_id = ?').run(
     actionId,
     mark,
@@ -299,7 +258,6 @@ export function tagDecisions(actionId: number, mark = pendingMark()) {
 
 /** The action whose call converted the event's tables to its log. */
 export function conversionAction(eventId: number): number | null {
-  if (!hasLogStore()) return null;
   const row = db
     .prepare('SELECT converted_by FROM EventLogs WHERE event_id = ?')
     .get(eventId) as { converted_by: number | null } | undefined;
@@ -310,7 +268,6 @@ export function conversionAction(eventId: number): number | null {
 
 /** Whether the call (`mark`) wrote or withdrew decisions not yet tagged. */
 export function hasPendingDecisions(mark = pendingMark()): boolean {
-  if (!hasLogStore()) return false;
   return Boolean(
     db
       .prepare(
@@ -327,7 +284,6 @@ export function hasPendingDecisions(mark = pendingMark()): boolean {
  * Only asked at start-up, when no call is running.
  */
 export function hasUnfinishedDecisions(): boolean {
-  if (!hasLogStore()) return false;
   return Boolean(
     db
       .prepare(
@@ -340,7 +296,6 @@ export function hasUnfinishedDecisions(): boolean {
 
 /** Give every such decision the action `actionId` (start-up only). */
 export function tagUnfinishedDecisions(actionId: number) {
-  if (!hasLogStore()) return;
   db.prepare('UPDATE Decisions SET action_id = ? WHERE action_id < 0').run(
     actionId,
   );
@@ -369,7 +324,6 @@ const rowsOf = (eventId: number) =>
 
 /** Whether an action wrote or withdrew decisions of the event. */
 export function actionHasDecisions(eventId: number, actionId: number): boolean {
-  if (!hasLogStore()) return false;
   return rowsOf(eventId).some(
     (row) => row.action_id === actionId || row.withdrawn_by === actionId,
   );
@@ -441,7 +395,6 @@ export function laterActionsWithoutDecisions(
   eventId: number,
   actionId: number,
 ): number[] {
-  if (!hasLogStore()) return [];
   const withDecisions = new Set<number>();
   rowsOf(eventId).forEach((row) => {
     if (row.action_id != null) withDecisions.add(Number(row.action_id));
@@ -463,7 +416,6 @@ export function laterActionsWithoutDecisions(
 
 /** Events that have no log yet (made before this version, or imported). */
 export function eventsWithoutLog(): number[] {
-  if (!hasLogStore()) return [];
   return (
     db
       .prepare(
@@ -494,9 +446,8 @@ export interface ConversionRecord {
   seenAt: string | null;
 }
 
-/** What converting the event recorded, or null (no log store, or none). */
+/** What converting the event recorded, or null (none). */
 export function conversionRecord(eventId: number): ConversionRecord | null {
-  if (!hasLogStore() || !hasColumn('EventLogs', 'changes')) return null;
   const row = db
     .prepare(
       'SELECT converted_at, anomalies, changes, report_seen_at FROM EventLogs WHERE event_id = ?',
@@ -520,7 +471,6 @@ export function conversionRecord(eventId: number): ConversionRecord | null {
 
 /** The race officer has read what the conversion changed. */
 export function markConversionSeen(eventId: number) {
-  if (!hasLogStore() || !hasColumn('EventLogs', 'report_seen_at')) return;
   db.prepare(
     'UPDATE EventLogs SET report_seen_at = CURRENT_TIMESTAMP WHERE event_id = ? AND report_seen_at IS NULL',
   ).run(eventId);

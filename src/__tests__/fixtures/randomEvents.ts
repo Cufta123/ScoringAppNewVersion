@@ -4,10 +4,10 @@
  * round (race_number 1), final fleets "Final Gold"… with races numbered 1..n.
  * Shared by the scoring characterisation and the score-explanation tests.
  */
-import { EVENT_LIFECYCLE_SCHEMA } from './eventLifecycleSchema';
-
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const { DatabaseSync } = require('node:sqlite');
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const { migrate } = require('../../main/database/schema');
 
 export const EVENT_ID = 1;
 
@@ -41,16 +41,16 @@ export function buildRandomEvent(seed: number) {
   const pick = <T>(items: T[]): T => items[int(0, items.length - 1)];
 
   const db = new DatabaseSync(':memory:');
-  db.exec(EVENT_LIFECYCLE_SCHEMA);
+  db.exec('PRAGMA foreign_keys = ON');
+  migrate(db);
   const qualifyingProfile = pick(DISCARD_PROFILES);
   const finalProfile = pick(DISCARD_PROFILES);
   db.prepare(
     `INSERT INTO Events (event_id, event_name, event_location, start_date, end_date,
        shrs_version, shrs_qualifying_assignment_mode, shrs_discard_profile_qualifying,
-       shrs_discard_profile_final, shrs_discard_locked_qualifying,
-       shrs_discard_locked_final, shrs_heat_overflow_policy)
+       shrs_discard_profile_final, shrs_heat_overflow_policy)
      VALUES (?, 'E', 'X', '2026-05-01', '2026-05-03', '2026-1', 'progressive',
-       ?, ?, 0, 0, 'auto-increase')`,
+       ?, ?, 'auto-increase')`,
   ).run(EVENT_ID, qualifyingProfile, finalProfile);
 
   const boatCount = int(4, 14);

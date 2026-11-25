@@ -3,7 +3,6 @@ import { backupDirFor, writeBackup } from '../database/backup';
 import { lastChangeId, tagChanges } from './changeJournal';
 import {
   conversionAction,
-  hasLogStore,
   laterActionsWithoutDecisions,
 } from './decisionStore';
 import { restoreLogToAction } from './logHistory';
@@ -185,7 +184,6 @@ export default function restoreToHistoryPoint(
   // journal, everything the results are made of from the log.
   const converted = conversionAction(event_id);
   const onLog =
-    hasLogStore() &&
     (converted == null || action_id >= converted) &&
     laterActionsWithoutDecisions(event_id, action_id).length === 0;
 

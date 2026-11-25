@@ -13,7 +13,6 @@ import { replay, type Decision, type EventState } from 'regatta-core';
 import { db } from '../database/DBManager';
 import projectEvent from './projectEvent';
 import {
-  hasLogStore,
   loadLog,
   reconvertEventLog,
   replaceLog,
@@ -96,7 +95,6 @@ export function replaceEventLog(
  */
 export function reconvertAndProject(eventId: number) {
   reconvertEventLog(eventId);
-  if (!hasLogStore()) return;
   const result = replay(loadLog(eventId));
   if (result.ok) projectEvent(eventId, result.state);
 }

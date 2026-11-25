@@ -38,23 +38,22 @@ jest.mock('../main/database/DBManager', () => {
 });
 const mockDbHolderRef = mockDbHolder;
 
-// eslint-disable-next-line import/first, import/order
-import { EVENT_LIFECYCLE_SCHEMA } from './fixtures/eventLifecycleSchema';
-// eslint-disable-next-line import/first, import/order
+// eslint-disable-next-line @typescript-eslint/no-var-requires, import/first, import/order
+const { migrate } = require('../main/database/schema');
 
 const EVENT_ID = 1;
 const LATE_ENTRY = 5;
 
 function seed() {
   const db = new DatabaseSync(':memory:');
-  db.exec(EVENT_LIFECYCLE_SCHEMA);
+  db.exec('PRAGMA foreign_keys = ON');
+  migrate(db);
   db.exec(`
     INSERT INTO Events (event_id, event_name, event_location, start_date, end_date,
       shrs_version, shrs_qualifying_assignment_mode, shrs_discard_profile_qualifying,
-      shrs_discard_profile_final, shrs_discard_locked_qualifying,
-      shrs_discard_locked_final, shrs_heat_overflow_policy)
+      shrs_discard_profile_final, shrs_heat_overflow_policy)
       VALUES (${EVENT_ID}, 'Kup', 'Split', '2026-05-01', '2026-05-03',
-        '2026-1', 'progressive', 'standard', 'standard', 0, 0, 'auto-increase');
+        '2026-1', 'progressive', 'standard', 'standard', 'auto-increase');
   `);
   for (let i = 1; i <= 4; i += 1) {
     db.exec(
@@ -103,6 +102,7 @@ describe('undo, series guards and missed-round DNCs (real SQLite, FKs on)', () =
   let db: any;
 
   beforeAll(() => {
+    require('../main/ipcHandlers/EventHandler');
     require('../main/ipcHandlers/HeatRaceHandler');
   });
 
@@ -200,12 +200,12 @@ describe('undo, series guards and missed-round DNCs (real SQLite, FKs on)', () =
   });
 
   describe('adding a late entry to a heat (insertHeatBoat)', () => {
-    beforeEach(() => {
+    beforeEach(async () => {
       db.exec(
         `INSERT INTO Boats (boat_id, sail_number, country, model) VALUES (${LATE_ENTRY}, ${LATE_ENTRY}, 'CRO', 'IOM');
-         INSERT INTO Boat_Event (boat_id, event_id) VALUES (${LATE_ENTRY}, ${EVENT_ID});
          INSERT INTO Boats (boat_id, sail_number, country, model) VALUES (6, 6, 'CRO', 'IOM');`,
       );
+      await handlerRegistry.associateBoatWithEvent({}, LATE_ENTRY, EVENT_ID);
     });
 
     it('adds her to a heat of the current round that has not raced', async () => {
@@ -262,11 +262,11 @@ describe('undo, series guards and missed-round DNCs (real SQLite, FKs on)', () =
   });
 
   describe('a boat entered after the heats were built', () => {
-    beforeEach(() => {
+    beforeEach(async () => {
       db.exec(
-        `INSERT INTO Boats (boat_id, sail_number, country, model) VALUES (${LATE_ENTRY}, ${LATE_ENTRY}, 'CRO', 'IOM');
-         INSERT INTO Boat_Event (boat_id, event_id) VALUES (${LATE_ENTRY}, ${EVENT_ID});`,
+        `INSERT INTO Boats (boat_id, sail_number, country, model) VALUES (${LATE_ENTRY}, ${LATE_ENTRY}, 'CRO', 'IOM');`,
       );
+      await handlerRegistry.associateBoatWithEvent({}, LATE_ENTRY, EVENT_ID);
     });
 
     const lateEntryStatuses = () =>

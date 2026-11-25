@@ -32,8 +32,8 @@ jest.mock('../main/database/DBManager', () => {
   return { db: createSqliteDbMock(mockDbHolder) };
 });
 
-// eslint-disable-next-line import/first, import/order
-import { EVENT_LIFECYCLE_SCHEMA } from './fixtures/eventLifecycleSchema';
+// eslint-disable-next-line @typescript-eslint/no-var-requires, import/first, import/order
+const { migrate } = require('../main/database/schema');
 
 const EVENT_ID = 1;
 const OTHER_EVENT_ID = 2;
@@ -43,9 +43,12 @@ const KEPT = 2;
 /** Two boats entered in two events, heats built, nothing raced yet. */
 function seed() {
   const db = new DatabaseSync(':memory:');
-  db.exec(EVENT_LIFECYCLE_SCHEMA);
+  db.exec('PRAGMA foreign_keys = ON');
+  migrate(db);
   db.exec(`
-    INSERT INTO Events (event_id, event_name) VALUES (${EVENT_ID}, 'Kup'), (${OTHER_EVENT_ID}, 'Other');
+    INSERT INTO Events (event_id, event_name, event_location, start_date, end_date) VALUES
+      (${EVENT_ID}, 'Kup', 'Split', '2026-05-01', '2026-05-03'),
+      (${OTHER_EVENT_ID}, 'Other', 'Split', '2026-05-01', '2026-05-03');
     INSERT INTO Boats (boat_id, sail_number, country, model) VALUES (${REMOVED}, 11, 'CRO', 'IOM'), (${KEPT}, 22, 'CRO', 'IOM');
 
     INSERT INTO Boat_Event (boat_id, event_id) VALUES (${REMOVED}, ${EVENT_ID}), (${KEPT}, ${EVENT_ID});

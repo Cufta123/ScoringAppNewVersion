@@ -218,31 +218,26 @@ export function eventToLog(eventId: number): EventLog {
          FROM Scores WHERE race_id = ?`,
       )
       .all(raceId) as ScoreRow[];
-  const frozenOf = (raceId: number) => {
-    try {
-      return new Map(
-        (
-          db
-            .prepare(
-              // Older versions kept every race's heat order as rank-only
-              // rows (no frozen place, no frozen code): nothing was frozen
-              // there, and the race is read from its places.
-              `SELECT boat_id, frozen_position, frozen_status
-               FROM RaceAssignmentSnapshots
-               WHERE race_id = ?
-                 AND (frozen_position IS NOT NULL OR frozen_status IS NOT NULL)`,
-            )
-            .all(raceId) as {
-            boat_id: number;
-            frozen_position: number | null;
-            frozen_status: string | null;
-          }[]
-        ).map((row) => [id(row.boat_id), row]),
-      );
-    } catch {
-      return new Map(); // an older database without the table
-    }
-  };
+  const frozenOf = (raceId: number) =>
+    new Map(
+      (
+        db
+          .prepare(
+            // Older versions kept every race's heat order as rank-only
+            // rows (no frozen place, no frozen code): nothing was frozen
+            // there, and the race is read from its places.
+            `SELECT boat_id, frozen_position, frozen_status
+             FROM RaceAssignmentSnapshots
+             WHERE race_id = ?
+               AND (frozen_position IS NOT NULL OR frozen_status IS NOT NULL)`,
+          )
+          .all(raceId) as {
+          boat_id: number;
+          frozen_position: number | null;
+          frozen_status: string | null;
+        }[]
+      ).map((row) => [id(row.boat_id), row]),
+    );
 
   /**
    * A heat's boats and, for each, the first of its races she has a result

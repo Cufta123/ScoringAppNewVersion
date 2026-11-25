@@ -24,8 +24,6 @@ jest.mock('../main/functions/changeJournal', () => ({
   readEventHistory: () => mockHistory.current,
 }));
 
-// eslint-disable-next-line import/first, import/order
-import { EVENT_LIFECYCLE_SCHEMA } from './fixtures/eventLifecycleSchema';
 // eslint-disable-next-line import/first
 import {
   buildProblemReport,
@@ -34,6 +32,9 @@ import {
 } from '../main/functions/problemReport';
 // eslint-disable-next-line import/first
 import type { ProblemReportRequest } from '../shared/problemReport';
+
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const { migrate } = require('../main/database/schema');
 
 const decode = (content: string) =>
   Buffer.from(content, 'base64').toString('utf8');
@@ -67,18 +68,15 @@ describe('buildProblemReport', () => {
 
   beforeEach(() => {
     db = new DatabaseSync(':memory:');
-    db.exec(EVENT_LIFECYCLE_SCHEMA);
+    db.exec('PRAGMA foreign_keys = ON');
+    migrate(db);
     db.exec(`
-      ALTER TABLE Events ADD COLUMN export_logo TEXT;
-      ALTER TABLE Sailors ADD COLUMN club_id INTEGER;
-      CREATE TABLE Clubs (club_id INTEGER PRIMARY KEY, club_name TEXT, country TEXT);
-      CREATE TABLE Categories (category_id INTEGER PRIMARY KEY, category_name TEXT);
-      INSERT INTO Categories VALUES (3, 'SENIOR');
       INSERT INTO Clubs VALUES (1, 'JK Split', 'CRO'), (2, 'Other club', 'ITA');
-      INSERT INTO Events (event_id, event_name, export_logo)
-        VALUES (1, 'Kup', 'data:image/png;base64,AAAA'), (2, 'Other', NULL);
-      INSERT INTO Sailors (sailor_id, name, surname, club_id)
-        VALUES (1, 'Ana', 'A', 1), (2, 'Bor', 'B', 2);
+      INSERT INTO Events (event_id, event_name, event_location, start_date, end_date, export_logo)
+        VALUES (1, 'Kup', 'Split', '2026-05-01', '2026-05-03', 'data:image/png;base64,AAAA'),
+               (2, 'Other', 'Split', '2026-05-01', '2026-05-03', NULL);
+      INSERT INTO Sailors (sailor_id, name, surname, birthday, club_id)
+        VALUES (1, 'Ana', 'A', '2000-01-01', 1), (2, 'Bor', 'B', '2000-01-01', 2);
       INSERT INTO Boats (boat_id, sail_number, country, model, sailor_id)
         VALUES (1, 12, 'CRO', 'IOM', 1), (2, 7, 'ITA', 'IOM', 2);
       INSERT INTO Boat_Event (boat_id, event_id) VALUES (1, 1), (2, 2);

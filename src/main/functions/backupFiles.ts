@@ -1,8 +1,6 @@
 /**
  * The backup files saved for an event (migration 13): recorded when the
  * main process writes one, read for the "History and backups" dialog.
- * A database without the table (a test that builds its own schema) keeps
- * no list.
  */
 import fs from 'fs';
 import path from 'path';
@@ -12,17 +10,7 @@ import type { BackupFileEntry } from '../../shared/backupFiles';
 /** The newest few are shown; older rows stay but are not listed. */
 export const SHOWN_BACKUP_FILES = 5;
 
-const hasTable = () =>
-  Boolean(
-    db
-      .prepare(
-        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'BackupFiles'",
-      )
-      .get(),
-  );
-
 export function recordBackupFile(eventId: number, filePath: string) {
-  if (!hasTable()) return;
   db.prepare('INSERT INTO BackupFiles (event_id, file_path) VALUES (?, ?)').run(
     eventId,
     filePath,
@@ -30,7 +18,6 @@ export function recordBackupFile(eventId: number, filePath: string) {
 }
 
 export function listBackupFiles(eventId: number): BackupFileEntry[] {
-  if (!hasTable()) return [];
   const rows = db
     .prepare(
       `SELECT file_path, saved_at FROM BackupFiles
@@ -50,6 +37,5 @@ export function listBackupFiles(eventId: number): BackupFileEntry[] {
 
 /** An event's list goes with it (foreign keys, no cascade). */
 export function deleteBackupFiles(eventId: number) {
-  if (!hasTable()) return;
   db.prepare('DELETE FROM BackupFiles WHERE event_id = ?').run(eventId);
 }

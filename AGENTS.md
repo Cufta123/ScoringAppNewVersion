@@ -238,8 +238,10 @@ Important migration details:
 - `Boats.sail_number` used to have a UNIQUE constraint. Migration 1 migrates
   it away by rebuilding the table (note the transient `Boats_tmp` table).
 - `Scores` has a unique index covered by `Scores.uniqueIndex.migration.test.ts`.
-- Code that touches the DB must tolerate older databases missing newer
-  tables/columns (e.g. `RaceAssignmentSnapshots` reads are wrapped in try/catch).
+- Every migration runs before anything else reads the database
+  (`DBManager.ts`; the app stops if one fails), so code may rely on every
+  table and column the migrations create. Tests build their database with the
+  same `migrate`.
 - **Foreign keys are ENFORCED** (better-sqlite3 is built with
   `SQLITE_DEFAULT_FOREIGN_KEYS=1`) and **no table declares ON DELETE CASCADE**,
   so every delete cascades by hand. A missed referencing table does not orphan
@@ -301,8 +303,8 @@ Important migration details:
   way and returns the round still being sailed as `pending_races`, shown
   greyed "Q3\*" outside every total); the DNC completion of the tables
   (`ensureDncScoresForMissedQualifyingRaces`, run before an event's tables
-  are converted to a log) still joins it. Tests that build their own schema
-  must add `COUNTED_RACES_VIEW` (`eventLifecycleSchema.ts` does).
+  are converted to a log) still joins it. The migrations create it; a test
+  that builds its own schema must add `COUNTED_RACES_VIEW`.
 - **The event is its decision log** (`docs/regatta-core-switch.md`).
   Every write is a decision: a handler builds it, `libraryWrite.applyToEvent`
   replays the stored log with it (regatta-core refuses, in words, what the
@@ -888,7 +890,8 @@ Handlers, history, renderer:
 library's `packages/*/test` tests. CI runs typecheck, lint and
 `test:unit` on Node 22 and will not publish a release if they fail. Tests avoid
 the native `better-sqlite3` build. Prefer real SQLite via node:sqlite
-(Node >= 22.5) and `createSqliteDbMock` in `fixtures/eventLifecycleSchema.ts`
+(Node >= 22.5), built with the real `migrate` (`database/schema.ts`) and
+served through `createSqliteDbMock` in `fixtures/eventLifecycleSchema.ts`,
 over SQL-sniffing mocks: a hand-built fixture whose shape production never
 writes (race_number = round) hid the DNC backfill bug for a release.
 

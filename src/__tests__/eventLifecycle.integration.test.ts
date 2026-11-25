@@ -27,65 +27,54 @@ jest.mock('electron', () => ({
 }));
 
 const mockDbHolder: { current: any } = { current: null };
-jest.mock('../main/database/DBManager', () => ({
-  db: {
-    prepare: (...args: any[]) => mockDbHolder.current.prepare(...args),
-    exec: (...args: any[]) => mockDbHolder.current.exec(...args),
-    transaction: (fn: (...args: any[]) => any) => {
-      // Mirror better-sqlite3: the body runs inside a real transaction, so a
-      // constraint failure rolls the whole thing back instead of leaving the
-      // event half-deleted.
-      return (...args: any[]) => {
-        mockDbHolder.current.exec('BEGIN');
-        try {
-          const result = fn(...args);
-          mockDbHolder.current.exec('COMMIT');
-          return result;
-        } catch (error) {
-          mockDbHolder.current.exec('ROLLBACK');
-          throw error;
-        }
-      };
-    },
-  },
-}));
+jest.mock('../main/database/DBManager', () => {
+  // Mirrors better-sqlite3: the body runs inside a real transaction, so a
+  // constraint failure rolls the whole thing back instead of leaving the
+  // event half-deleted.
+  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
+  const { createSqliteDbMock } = require('./fixtures/eventLifecycleSchema');
+  return { db: createSqliteDbMock(mockDbHolder) };
+});
 
 // eslint-disable-next-line import/first, import/order
-import {
-  EVENT_LIFECYCLE_SCHEMA,
-  PER_EVENT_TABLES,
-} from './fixtures/eventLifecycleSchema';
+import { PER_EVENT_TABLES } from './fixtures/eventLifecycleSchema';
 // eslint-disable-next-line import/first, import/order
 import {
   buildEventSnapshot,
   restoreEventSnapshot,
 } from '../main/functions/eventSnapshot';
 
+// eslint-disable-next-line @typescript-eslint/no-var-requires, import/first, import/order
+const { migrate } = require('../main/database/schema');
+
 const EVENT_ID = 1;
 const OTHER_EVENT_ID = 2;
 
 /**
- * A two-round qualifying event with a protest decision recorded, which is the
- * only thing that writes RaceAssignmentSnapshots (raceScoring.ts calls
- * captureRaceAssignmentSnapshotIfMissing only for protest-committee statuses).
+ * A two-round qualifying event with a protest decision recorded. Today the
+ * projection (projectEvent) writes RaceAssignmentSnapshots, for a race with a
+ * committee decision; the rows here stand for an older database, written
+ * straight into the tables before the event is first used.
  * A second event alongside it proves the delete stays inside its own event.
  */
 function seed() {
   const db = new DatabaseSync(':memory:');
-  db.exec(EVENT_LIFECYCLE_SCHEMA);
+  db.exec('PRAGMA foreign_keys = ON');
+  migrate(db);
 
   db.exec(`
-    INSERT INTO Sailors (sailor_id, name, surname) VALUES (1, 'Ana', 'Horvat'), (2, 'Ivo', 'Marić');
+    INSERT INTO Sailors (sailor_id, name, surname, birthday)
+      VALUES (1, 'Ana', 'Horvat', '2000-01-01'), (2, 'Ivo', 'Marić', '2000-01-01');
     INSERT INTO Boats (boat_id, sail_number, country, model, sailor_id)
       VALUES (1, 11, 'CRO', 'IOM', 1), (2, 22, 'CRO', 'IOM', 2);
 
     INSERT INTO Events (event_id, event_name, event_location, start_date, end_date,
       shrs_version, shrs_qualifying_assignment_mode, shrs_discard_profile_qualifying,
-      shrs_discard_profile_final, shrs_discard_locked_qualifying,
-      shrs_discard_locked_final, shrs_heat_overflow_policy)
+      shrs_discard_profile_final, shrs_heat_overflow_policy)
       VALUES (${EVENT_ID}, 'Kup Rogoznice', 'Rogoznica', '2026-05-01', '2026-05-03',
-        '2026-1', 'progressive', 'standard', 'standard', 0, 0, 'auto-increase');
-    INSERT INTO Events (event_id, event_name) VALUES (${OTHER_EVENT_ID}, 'Untouched event');
+        '2026-1', 'progressive', 'standard', 'standard', 'auto-increase');
+    INSERT INTO Events (event_id, event_name, event_location, start_date, end_date)
+      VALUES (${OTHER_EVENT_ID}, 'Untouched event', 'Split', '2026-05-01', '2026-05-03');
 
     INSERT INTO Boat_Event (boat_id, event_id) VALUES (1, ${EVENT_ID}), (2, ${EVENT_ID});
     INSERT INTO Boat_Event (boat_id, event_id) VALUES (1, ${OTHER_EVENT_ID});
@@ -98,7 +87,7 @@ function seed() {
     INSERT INTO Heat_Boat (heat_id, boat_id) VALUES (10, 1), (10, 2), (11, 1), (11, 2);
     INSERT INTO Heat_Boat (heat_id, boat_id) VALUES (20, 1);
 
-    INSERT INTO Races (race_id, heat_id, race_number) VALUES (100, 10, 1), (101, 11, 2);
+    INSERT INTO Races (race_id, heat_id, race_number) VALUES (100, 10, 1), (101, 11, 1);
     INSERT INTO Races (race_id, heat_id, race_number) VALUES (200, 20, 1);
 
     INSERT INTO Scores (race_id, boat_id, position, points, status)
@@ -244,6 +233,10 @@ describe('event snapshot round trip (a version 2 file)', () => {
     expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
   });
 
+  // A version 2 restore converts the tables to the event's log and projects
+  // it; the projection writes each boat's sheet status beside her place.
+  // What SHRS 3.1(5) needs is the order before the decision (boat 1 first,
+  // boat 2 second), which is asserted here.
   it('carries the SHRS 3.1.5 protest shields through the backup', () => {
     // Without these rows the restored event seeds its next round from the
     // live post-protest order, which is exactly what 3.1.5 forbids.
@@ -264,14 +257,14 @@ describe('event snapshot round trip (a version 2 file)', () => {
         rank: 1,
         boat_id: 1,
         frozen_position: 1,
-        frozen_status: null,
+        frozen_status: 'FINISHED',
       },
       {
         race_id: 101,
         rank: 2,
         boat_id: 2,
         frozen_position: 2,
-        frozen_status: null,
+        frozen_status: 'FINISHED',
       },
     ]);
   });
@@ -309,8 +302,8 @@ describe('event snapshot round trip (a version 2 file)', () => {
         )
         .all(),
     ).toEqual([
-      { boat_id: 1, frozen_position: 1, frozen_status: null },
-      { boat_id: 2, frozen_position: 2, frozen_status: null },
+      { boat_id: 1, frozen_position: 1, frozen_status: 'FINISHED' },
+      { boat_id: 2, frozen_position: 2, frozen_status: 'FINISHED' },
     ]);
   });
 

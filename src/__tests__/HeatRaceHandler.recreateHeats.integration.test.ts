@@ -34,17 +34,19 @@ jest.mock('../main/database/DBManager', () => {
 });
 const mockDbHolderRef = mockDbHolder;
 
-// eslint-disable-next-line import/first, import/order
-import { EVENT_LIFECYCLE_SCHEMA } from './fixtures/eventLifecycleSchema';
+// eslint-disable-next-line @typescript-eslint/no-var-requires, import/first, import/order
+const { migrate } = require('../main/database/schema');
 
 const EVENT_ID = 1;
 
 /** `count` entries with distinct sail numbers, no heats yet. */
 function seed(count = 9) {
   const db = new DatabaseSync(':memory:');
-  db.exec(EVENT_LIFECYCLE_SCHEMA);
+  db.exec('PRAGMA foreign_keys = ON');
+  migrate(db);
   db.exec(
-    `INSERT INTO Events (event_id, event_name) VALUES (${EVENT_ID}, 'Kup');`,
+    `INSERT INTO Events (event_id, event_name, event_location, start_date, end_date)
+       VALUES (${EVENT_ID}, 'Kup', 'Split', '2026-05-01', '2026-05-03');`,
   );
   for (let i = 1; i <= count; i += 1) {
     db.exec(

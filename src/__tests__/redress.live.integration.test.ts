@@ -30,26 +30,27 @@ jest.mock('../main/database/DBManager', () => {
 const mockDbHolderRef = mockDbHolder;
 
 // eslint-disable-next-line import/first, import/order
-import { EVENT_LIFECYCLE_SCHEMA } from './fixtures/eventLifecycleSchema';
-// eslint-disable-next-line import/first, import/order
 import {
   buildEventSnapshot,
   restoreEventSnapshot,
 } from '../main/functions/eventSnapshot';
+
+// eslint-disable-next-line @typescript-eslint/no-var-requires, import/first, import/order
+const { migrate } = require('../main/database/schema');
 
 const EVENT_ID = 1;
 const REDRESSED = 1;
 
 function seed() {
   const db = new DatabaseSync(':memory:');
-  db.exec(EVENT_LIFECYCLE_SCHEMA);
+  db.exec('PRAGMA foreign_keys = ON');
+  migrate(db);
   db.exec(`
     INSERT INTO Events (event_id, event_name, event_location, start_date, end_date,
       shrs_version, shrs_qualifying_assignment_mode, shrs_discard_profile_qualifying,
-      shrs_discard_profile_final, shrs_discard_locked_qualifying,
-      shrs_discard_locked_final, shrs_heat_overflow_policy)
+      shrs_discard_profile_final, shrs_heat_overflow_policy)
       VALUES (${EVENT_ID}, 'Kup', 'Split', '2026-05-01', '2026-05-03',
-        '2026-1', 'progressive', 'standard', 'standard', 0, 0, 'auto-increase');
+        '2026-1', 'progressive', 'standard', 'standard', 'auto-increase');
   `);
   for (let i = 1; i <= 4; i += 1) {
     db.exec(
