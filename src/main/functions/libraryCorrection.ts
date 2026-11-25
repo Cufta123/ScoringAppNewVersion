@@ -14,8 +14,10 @@
  * umpire's DSQ, 3.1(iii)), as the old app read it.
  */
 import {
+  findHeat,
   noPlacePoints,
   scoreRace,
+  sheetPlaces,
   type BoatId,
   type Decision,
   type EventState,
@@ -80,9 +82,7 @@ export function correctionDecisions(
     sentCells,
   );
   const ref = raceRefOf(raceId)!;
-  const heat = [...state.rounds.flat(), ...(state.fleets ?? [])].find(
-    (h) => h.id === ref.heat,
-  );
+  const heat = findHeat(state, ref.heat);
   const race = heat?.races[ref.race - 1];
   if (!race) {
     throw new Error(
@@ -91,18 +91,15 @@ export function correctionDecisions(
   }
 
   // Each boat's line on the sheet as it stands: her slot, or her code.
+  const places = sheetPlaces(race.lines);
   const was = new Map<BoatId, { position: number | null; status: string }>();
-  let slot = 0;
-  let finishers = 0;
   race.lines.forEach((line) => {
     if (line.code) {
       was.set(line.boat, { position: null, status: line.code });
       return;
     }
-    finishers += 1;
-    if (!line.tied) slot = finishers;
     was.set(line.boat, {
-      position: slot,
+      position: places.get(line.boat)!,
       status: line.penalty ?? 'FINISHED',
     });
   });

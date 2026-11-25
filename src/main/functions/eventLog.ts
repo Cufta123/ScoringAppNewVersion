@@ -31,6 +31,7 @@
  */
 import {
   MAX_HEAT_SIZE,
+  allHeats,
   canonicalHeatId,
   currentCode,
   fleetIndex,
@@ -42,6 +43,7 @@ import {
   type BoatId,
   type Decision,
   type DiscardProfile,
+  type Heat,
   type ProtestOutcome,
   type RaceRef,
 } from 'regatta-core';
@@ -80,6 +82,10 @@ interface ScoreRow {
 /** "Heat A1" -> "A1", "Final Gold" -> "Gold". */
 export const coreHeatId = (name: string) =>
   canonicalHeatId(name.replace(/^(Heat|Final)\s+/, ''));
+
+/** The other way: "A1" -> "Heat A1", "Gold" -> "Final Gold". */
+export const appHeatName = ({ id, series }: Pick<Heat, 'id' | 'series'>) =>
+  series === 'final' ? `Final ${id}` : `Heat ${id}`;
 
 const id = (boatId: number) => String(boatId);
 
@@ -650,7 +656,7 @@ export function logDifferences(eventId: number, log: EventLog): LogDifferences {
   const heats = db
     .prepare('SELECT heat_id, heat_name FROM Heats WHERE event_id = ?')
     .all(eventId) as { heat_id: number; heat_name: string }[];
-  const libraryHeats = [...state.rounds.flat(), ...(state.fleets ?? [])];
+  const libraryHeats = allHeats(state);
   heats.forEach((heat) => {
     const name = coreHeatId(heat.heat_name);
     const mine = libraryHeats.find((h) => h.id === name);

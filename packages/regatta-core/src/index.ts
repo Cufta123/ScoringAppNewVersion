@@ -20,7 +20,12 @@ export type { ReplayResult } from './event/replay';
 export { boatsNamed, renameBoats } from './event/renameBoats';
 export type { RenameResult } from './event/renameBoats';
 export type { EventState, Heat, Race } from './event/state';
-export { scoreRace } from './event/score';
+/**
+ * An event's heats: every qualifying heat and final fleet, one by id ("Fleet
+ * 5" of older logs is Iron), and the boats in the largest (SHRS 5.2).
+ */
+export { allHeats, findHeat, largestHeat } from './event/state';
+export { scoreRace, sheetPlaces } from './event/score';
 /**
  * Point arithmetic: RRS 44.3(c) / A9 tenths, SHRS 5.2 no-place points, A9
  * averages, and totals without floating-point noise.

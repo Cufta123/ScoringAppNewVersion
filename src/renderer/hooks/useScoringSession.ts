@@ -131,8 +131,9 @@ export default function useScoringSession({
         if (!proceed) return false;
       }
 
-      // Penalty math, race + score inserts, and the leaderboard recompute all
-      // happen atomically in the main process (see submitHeatRaceScoresAtomic).
+      // One call: the main process hands the race to regatta-core as one
+      // decision and writes the tables in one transaction (see
+      // submitHeatRaceScoresAtomic).
       const result = await submitRace({
         event_id: event.event_id,
         heat_id: selectedHeat.heat_id,

@@ -26,8 +26,7 @@ import {
   type TieExplanation,
 } from 'regatta-core';
 import { db } from '../database/DBManager';
-import { replayEvent } from './libraryStandings';
-import { getHeatRoundFromName } from '../../shared/heatNames';
+import { replayEvent, storedResults } from './libraryStandings';
 import { parseRedressRaceIds } from './raceSheet';
 import type {
   BoatScoreExplanation,
@@ -46,43 +45,9 @@ import type {
 
 type RaceIdOf = (ref: RaceRef) => number | undefined;
 
-interface StoredRow {
-  race_id: number;
-  boat_id: number;
-  race_number: number;
-  status: string;
-  position: number | null;
-  rdg_race_ids: string | null;
-  heat_name: string;
-  heat_type: string;
-}
-
-/**
- * Every stored result of the event: by race id and boat, and (qualifying)
- * by round and race number, where the app files the DNC of a boat that had
- * no heat in a race (as `storedCells` in libraryStandings does).
- */
-function storedResults(eventId: number) {
-  const rows = db
-    .prepare(
-      `SELECT sc.race_id, sc.boat_id, r.race_number,
-              COALESCE(sc.status, 'FINISHED') AS status, sc.position,
-              sc.rdg_race_ids, h.heat_name, h.heat_type
-       FROM Scores sc
-       JOIN Races r ON r.race_id = sc.race_id
-       JOIN Heats h ON h.heat_id = r.heat_id
-       WHERE h.event_id = ?`,
-    )
-    .all(eventId) as StoredRow[];
-  const byRace = new Map<string, StoredRow>();
-  const byRound = new Map<string, StoredRow>();
-  rows.forEach((row) => {
-    byRace.set(`${row.race_id}|${row.boat_id}`, row);
-    if (row.heat_type === 'Qualifying') {
-      const round = getHeatRoundFromName(row.heat_name) || 1;
-      byRound.set(`${round}#${row.race_number}|${row.boat_id}`, row);
-    }
-  });
+/** A boat's stored result for one of her library scores (`storedResults`). */
+function storedLookup(eventId: number) {
+  const { byRace, byRound } = storedResults(eventId);
   return (boat: string, score: Score, raceIdOf: RaceIdOf) => {
     const raceId = score.ref ? raceIdOf(score.ref) : undefined;
     return raceId !== undefined
@@ -145,7 +110,7 @@ function seriesBlock(
   boat: string,
   explained: SeriesExplanation,
   scores: Score[],
-  stored: ReturnType<typeof storedResults>,
+  stored: ReturnType<typeof storedLookup>,
   raceIdOf: RaceIdOf,
 ): SeriesBlock {
   const races = explained.races.map((race, i): ExplainedRace => {
@@ -189,7 +154,7 @@ export function explainBoatScore(
 ): BoatScoreExplanation {
   const { state, raceIdOf } = replayEvent(eventId);
   const boat = String(boatId);
-  const stored = storedResults(eventId);
+  const stored = storedLookup(eventId);
   const sail = sailNames(eventId);
   const explained = explainScore(state, boat);
 

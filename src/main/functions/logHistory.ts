@@ -7,6 +7,7 @@
  * refuses, in words, a log the rules do not allow); the tables follow.
  */
 import {
+  allHeats,
   canonicalHeatId,
   replay,
   type Decision,
@@ -47,7 +48,7 @@ const sameRace = (a: RaceRef, b: RaceRef) =>
 /** Every heat and final fleet with its boats, as one comparable text. */
 const heatsOf = (state: EventState) =>
   JSON.stringify(
-    [...state.rounds.flat(), ...(state.fleets ?? [])].map((heat) => [
+    allHeats(state).map((heat) => [
       heat.series,
       heat.id,
       [...heat.boats].sort(),

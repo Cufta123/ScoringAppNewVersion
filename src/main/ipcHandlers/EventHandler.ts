@@ -2,7 +2,7 @@ import type { Decision } from 'regatta-core';
 import { db } from '../database/DBManager';
 import { deleteEventLog, markConversionSeen } from '../functions/decisionStore';
 import conversionReport from '../functions/conversionReport';
-import { normalizeDiscardConfigString } from '../functions/discardConfig';
+import { normalizeDiscardConfigString } from '../../shared/discardProfile';
 import handle from './handle';
 import { deleteBackupFiles } from '../functions/backupFiles';
 import { readEventHistory } from '../functions/changeJournal';

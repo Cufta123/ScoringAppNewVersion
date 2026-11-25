@@ -199,5 +199,3 @@ export function installJournal(db: SqlConnection): void {
   db.exec(JOURNAL_TABLES);
   installJournalTriggers(db);
 }
-
-export const JOURNALLED_TABLES: string[] = JOURNALLED.map((spec) => spec.table);

@@ -8,9 +8,9 @@ import {
 import { readEventStatus } from '../functions/libraryEvent';
 import { getMaxHeatSize } from '../functions/raceScoring';
 
-// SHRS 5.2: the boats in the largest heat, for the edit screen's points.
-// Until the writes go through regatta-core (switch phase 3) this stays the
-// count the writes score with, so the screen shows what Save stores.
+// SHRS 5.2: the boats in the largest heat, for the edit screen's points
+// until the preview answers. Save checks and scores an edited race with the
+// same count (raceScoring.checkedRaceColumn).
 handle('getMaxHeatSize', async (event, event_id, heat_type) => {
   return getMaxHeatSize(
     Number(event_id),
@@ -19,14 +19,13 @@ handle('getMaxHeatSize', async (event, event_id, heat_type) => {
 });
 
 // Explain the SHRS 5.7 tie-break between two boats for the compare panel.
-// The winner is taken from the same comparator the ranking uses, so the panel
-// can never disagree with the actual placement. Series flag selects the
-// qualifying comparator vs the combined overall (final-series) comparator.
+// regatta-core decides it (`explainTie`) from the same replay of the event's
+// log the leaderboard reads (functions/libraryExplain.ts), so the panel
+// cannot disagree with the placement. The series flag picks the qualifying
+// ranking or the overall (Final Series) one.
 handle(
   'explainTieBreak',
   async (_event, event_id, boatAId, boatBId, isFinalSeries) => {
-    // regatta-core works it out from the stored results, as the leaderboard
-    // reads do (functions/libraryExplain.ts); complete them first.
     return explainTieBreak(
       Number(event_id),
       String(boatAId),

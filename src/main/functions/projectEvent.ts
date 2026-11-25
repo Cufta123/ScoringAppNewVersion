@@ -17,25 +17,26 @@
  * in held_place, and a DNC for a boat with no heat in a counted race.
  */
 import {
+  allHeats,
   canonicalHeatId,
   finalStandings,
+  largestHeat,
   noPlacePoints,
   qualifyingStandings,
   scoreRace,
+  sheetPlaces,
   type BoatId,
   type DiscardProfile,
   type EventState,
   type Heat,
   type Race,
-  type RaceLine,
 } from 'regatta-core';
 import { db } from '../database/DBManager';
 import { normalizeDiscardConfigString } from '../../shared/discardProfile';
+import { appHeatName } from './eventLog';
 
 type Row = Record<string, unknown>;
 
-const heatName = (heat: Heat) =>
-  heat.series === 'final' ? `Final ${heat.id}` : `Heat ${heat.id}`;
 const heatType = (heat: Heat) =>
   heat.series === 'final' ? 'Final' : 'Qualifying';
 
@@ -85,13 +86,7 @@ function cellsOf(
   const cells = new Map<BoatId, Cell>();
   const results = scoreRace(race, largest);
   // Sheet places (finishing slots, ties sharing the first).
-  const sheetPlace = new Map<BoatId, number>();
-  let slot = 0;
-  race.lines.forEach((line: RaceLine) => {
-    if (line.code) return;
-    if (!line.tied) slot = sheetPlace.size + 1;
-    sheetPlace.set(line.boat, slot);
-  });
+  const sheetPlace = sheetPlaces(race.lines);
   results.forEach((result) => {
     const line = race.lines.find((l) => l.boat === result.boat)!;
     const decided = race.protests[result.boat];
@@ -211,7 +206,7 @@ export default function projectEvent(eventId: number, state: EventState) {
   });
 
   // ── Heats, their boats, races and results ───────────────────────────
-  const heats = [...state.rounds.flat(), ...(state.fleets ?? [])];
+  const heats = allHeats(state);
   const stored = new Map(
     (
       db
@@ -229,7 +224,7 @@ export default function projectEvent(eventId: number, state: EventState) {
     db.prepare(`DELETE FROM Races WHERE race_id IN (${list})`).run();
   };
 
-  const wantedNames = new Set(heats.map(heatName));
+  const wantedNames = new Set(heats.map(appHeatName));
   // A heat stored under a name of an earlier version (the fifth fleet was
   // "Final Fleet 5" before it was Iron) keeps its row, races and results:
   // only its name changes.
@@ -263,14 +258,14 @@ export default function projectEvent(eventId: number, state: EventState) {
 
   const heatIdOf = new Map<string, number>();
   heats.forEach((heat) => {
-    let heatId = stored.get(heatName(heat));
+    let heatId = stored.get(appHeatName(heat));
     if (heatId === undefined) {
       heatId = Number(
         db
           .prepare(
             'INSERT INTO Heats (event_id, heat_name, heat_type) VALUES (?, ?, ?)',
           )
-          .run(eventId, heatName(heat), heatType(heat)).lastInsertRowid,
+          .run(eventId, appHeatName(heat), heatType(heat)).lastInsertRowid,
       );
     }
     heatIdOf.set(heat.id, heatId);
@@ -378,10 +373,8 @@ export default function projectEvent(eventId: number, state: EventState) {
     ),
   );
 
-  const largest = (list: Heat[]) =>
-    list.reduce((max, heat) => Math.max(max, heat.boats.length), 0);
-  const largestQualifying = largest(state.rounds.flat());
-  const largestFinal = largest(state.fleets ?? []);
+  const largestQualifying = largestHeat(state.rounds.flat());
+  const largestFinal = largestHeat(state.fleets ?? []);
 
   /** Make one race's rows `wantedCells`. */
   const writeCells = (raceId: number, wantedCells: Map<BoatId, Cell>) => {

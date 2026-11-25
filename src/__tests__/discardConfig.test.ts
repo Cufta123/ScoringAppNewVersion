@@ -1,5 +1,5 @@
 /**
- * Unit tests for discardConfig.ts — the stored SHRS 5.4 discard setting:
+ * Unit tests for shared/discardProfile.ts — the stored SHRS 5.4 discard setting:
  * parsing/validation (thresholds, per-field overrides, and their error
  * paths) and the library profile it reads as, checked through regatta-core's
  * count so a setting means what the race committee typed.
@@ -10,7 +10,7 @@ import {
   normalizeDiscardConfigString,
   toDiscardProfile,
   type DiscardConfig,
-} from '../main/functions/discardConfig';
+} from '../shared/discardProfile';
 
 /** The library's count for a parsed setting (SHRS 5.4). */
 const getExcludeCountForConfig = (races: number, config: DiscardConfig) =>

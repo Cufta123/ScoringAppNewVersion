@@ -35,6 +35,7 @@ import {
   serpentine,
 } from '../rules/seeding';
 import {
+  allHeats,
   boatById,
   currentRound,
   findHeat,
@@ -292,9 +293,8 @@ function remove(state: EventState, id: BoatId) {
   if (!boatById(state, id)) refuse(`${id} is not entered.`);
   // Raced = on a race's sheet (every boat of a heat is, when it is scored).
   // A late entry put into a heat after its race is on none (parity R2, R3).
-  const sailed = [...state.rounds.flat(), ...(state.fleets ?? [])].some(
-    (heat) =>
-      heat.races.some((race) => race.lines.some((line) => line.boat === id)),
+  const sailed = allHeats(state).some((heat) =>
+    heat.races.some((race) => race.lines.some((line) => line.boat === id)),
   );
   if (sailed) {
     refuse(
@@ -304,7 +304,7 @@ function remove(state: EventState, id: BoatId) {
   state.boats = state.boats.filter((boat) => boat.id !== id);
   // A late entry can be in a fleet she has not raced in yet: she leaves it
   // too, or every final sheet would need her and she would count for 5.2.
-  [...state.rounds.flat(), ...(state.fleets ?? [])].forEach((heat) => {
+  allHeats(state).forEach((heat) => {
     // eslint-disable-next-line no-param-reassign
     heat.boats = heat.boats.filter((boat) => boat !== id);
   });
@@ -899,7 +899,6 @@ export function tryDecision(
   return { ok: true, state: next };
 }
 
-/** The event after every decision in `log`, or the first refusal. */
 /**
  * A decision as it is written today. An event stored by an earlier version
  * may name the fifth fleet "Fleet 5" (now Iron, `canonicalHeatId`) and give
@@ -967,6 +966,7 @@ export function currentDecision(decision: Decision): Decision {
   }
 }
 
+/** The event after every decision in `log`, or the first refusal. */
 export function replay(log: readonly Decision[]): ReplayResult {
   const state = emptyEvent();
   for (let at = 0; at < log.length; at += 1) {

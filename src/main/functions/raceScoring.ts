@@ -14,13 +14,17 @@ import {
 } from 'regatta-core';
 import { db } from '../database/DBManager';
 import { logError } from '../errorLog';
-import { getHeatRoundFromName, normalizeScoreStatus } from './scoreStatus';
+import { getHeatRoundFromName } from '../../shared/heatNames';
+import { normalizeScoreStatus } from './scoreStatus';
 import { sanitizePositiveFinite, sanitizePositiveInteger } from './validation';
 import { boatLabel, raceLabel } from './labels';
 
 /**
- * SHRS 5.2: Get the number of boats in the largest heat for an event.
- * Used for penalty scoring (DNS, DSQ, RET, etc. = largest heat size + 1).
+ * SHRS 5.2: the boats in the event's largest heat (of one heat type, when
+ * given), counted from the projected Heat_Boat rows; a code with no place
+ * scores this + 1. Read by the leaderboard edit screen (IPC), the check of a
+ * saved race (`checkedRaceColumn`), the completion of old tables below and
+ * `rescoreRace`.
  */
 export function getMaxHeatSize(event_id: number, heat_type?: string): number {
   const heatTypeFilter = heat_type ? `AND h.heat_type = ?` : '';
@@ -45,49 +49,35 @@ export function getMaxHeatSize(event_id: number, heat_type?: string): number {
 }
 
 /**
- * RRS A5.1 (as changed by SHRS 5.2) and SHRS 5.3: a boat entered in the series
- * is scored for EVERY race in it. A boat that sailed in no heat for a round did
- * not come to the starting area, so she is scored DNC at (largest heat + 1) —
- * she is not simply left without a row.
+ * Completes an event's old tables before they are converted to a decision
+ * log (through `ensureCompleteRaceScoresForEvent`): an entered boat with no
+ * row in a completed qualifying race gets a DNC row at (largest qualifying
+ * heat + 1). RRS A5.1 (as changed by SHRS 5.2) and SHRS 5.3: a boat entered
+ * in the series is scored for every race in it, and a boat that sailed in no
+ * heat for a round did not come to the starting area.
  *
- * Without this a boat added mid-event (`assignBoatToHeat`) carries fewer scores
- * than the series has races, and the two readers of that vector disagree about
- * her. `calculateBoatScores` caps her discard count (`capExcludeCountForBoat`)
- * so she keeps one score and is ranked far too high; `computeAdjustedFleetTotals`
- * does not cap, discards her only score under SHRS 5.4, and ranks her FIRST —
- * straight into Gold Fleet (SHRS 4.2). Neither figure is 5.4: the rule scores a
- * boat on "her race scores in that series", and a boat that missed a race has a
- * DNC score for it. Backfilling those makes the cap unreachable rather than
- * load-bearing.
+ * A race of the series is keyed by the heat's round (its name suffix) and the
+ * race_number inside the heat. `Races.race_number` counts races WITHIN a
+ * heat and each qualifying round is a new set of heats, so in a multi-heat
+ * event nearly every qualifying race is race_number 1:
+ *   - multi-heat:  A1/B1 race 1, A2/B2 race 1, … -> (1,1), (2,1), …
+ *   - single heat: A1 race 1, A1 race 2, …       -> (1,1), (1,2), …
+ * Keyed on race_number alone, every round of a multi-heat event would be one
+ * race, and a boat who missed three rounds would get one DNC.
  *
- * What counts as one race of the series. Each qualifying round is a fresh set
- * of heats ("Heat A3", "Heat B3", …) and `Races.race_number` counts races
- * WITHIN a heat, so in a multi-heat event every qualifying race is stored with
- * race_number 1. A race of the series is therefore identified by the heat's
- * round (its name suffix) AND the race_number inside it:
- *   - multi-heat:  A1/B1 race 1, A2/B2 race 1, … -> rounds (1,1), (2,1), …
- *   - single heat: A1 race 1, A1 race 2, …       -> rounds (1,1), (1,2), …
- * Keying on race_number alone (as this used to) collapsed every round of a
- * multi-heat event into one, so a boat who missed three rounds got one DNC.
+ * A round is completed only once EVERY heat of it has sailed the race.
+ * Mid-round (Heat A3 scored, Heat B3 not yet) the B3 boats have not raced; a
+ * DNC would be wrong, and would leave them two scores for the round once B3
+ * is entered.
  *
- * A round is only backfilled once EVERY heat of that round has sailed it.
- * Mid-round (Heat A3 scored, Heat B3 not yet) the B3 boats simply have not
- * raced; scoring them DNC would be wrong and would leave them with two scores
- * for the round once B3 is entered.
+ * A boat who sailed in no heat of a round has no race that is naturally hers;
+ * the row is anchored to the round's first race only because Scores needs a
+ * race_id.
  *
- * A boat who sailed in no heat of a round has no heat whose race is naturally
- * hers; the row is anchored to the round's first race purely because Scores
- * needs a race_id. Nothing reads it that way: heat assignment ranks boats from
- * Heat_Boat rather than Scores (`getRankedBoatsInHeatForRace`), the RRS A7 place
- * walk skips every non-finisher, and the leaderboard orders
- * a boat's scores by race. Points are re-derived against the current largest
- * heat on every recompute (`renormalizeNonFinisherScores`), so the anchor
- * cannot freeze a stale value either.
- *
- * Qualifying only. In the Final Series a boat races in exactly one fleet
- * (SHRS 4.1) and fleets may sail different numbers of races (4.5), so a Gold
- * boat must not collect DNCs for Silver's races; boats in a final fleet are
- * already covered by the DNS repair above, which walks Heat_Boat.
+ * Qualifying only. In the Final Series a boat races in one fleet (SHRS 4.1)
+ * and fleets may sail different numbers of races (4.5), so a Gold boat must
+ * not collect DNCs for Silver's races; the boats of a final fleet get their
+ * DNS rows from `ensureCompleteRaceScoresForEvent`, which walks Heat_Boat.
  */
 export function ensureDncScoresForMissedQualifyingRaces(
   event_id: number,
@@ -147,9 +137,9 @@ export function ensureDncScoresForMissedQualifyingRaces(
     }
   });
 
-  // A series race is completed once every heat of its round has sailed it.
-  // CountedRaces (database/views.ts) is the one definition of that, so
-  // the DNC backfill and the standings agree on which races exist.
+  // A series race is completed once every heat of its round has sailed it:
+  // CountedRaces (database/views.ts), which counts a round as regatta-core
+  // does.
   const counted = new Set(
     (
       db
@@ -354,20 +344,12 @@ function keptPlace(
 }
 
 /**
- * Save a whole race exactly as the leaderboard edit screen shows it. The
- * screen built these places with regatta-core's applyRaceColumnEdit; here they are checked
- * and scored again from the rules (scoreRaceColumn), so the stored points
- * never depend on numbers the renderer computed.
- *
- * Replaces replaying each edit on its own, which applied the edits in a
- * different order from the screen when a cell was edited twice, and so could
- * save a different race from the one shown.
- */
-/**
- * A race as the leaderboard's Save sends it, checked (each boat of the race
- * once; places from 1 to the boats in the race; RDG3 / DPI points above 0
- * and at most 99) and scored the way the edit screen scored it (RRS A7,
- * 44.3(c), SHRS 5.2), with the stored rows it replaces.
+ * A race as the leaderboard's Save sends it (whole, as the edit screen shows
+ * it), checked (each boat of the race once; places from 1 to the boats in
+ * the race; RDG3 / DPI points above 0 and at most 99) and scored again with
+ * regatta-core's `scoreRaceColumn` (RRS A7, 44.3(c), SHRS 5.2), so nothing
+ * depends on numbers the renderer computed; with the stored rows it
+ * replaces. `libraryCorrection` turns the result into decisions.
  */
 export function checkedRaceColumn(
   event_id: number,

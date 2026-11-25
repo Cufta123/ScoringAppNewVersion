@@ -32,6 +32,3 @@ export function normalizeScoreStatus(status: unknown): string {
   }
   return normalized;
 }
-
-// Shared with the renderer (unassigned-entry notice); see shared/heatNames.
-export { getHeatRoundFromName } from '../../shared/heatNames';

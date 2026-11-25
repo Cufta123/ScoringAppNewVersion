@@ -74,8 +74,8 @@ function FinalFleetTable({
 
   const fleetAccent = FLEET_COLORS[group] || FLEET_COLORS.General;
 
-  // MEGA H-NEW-15: derive the column count from the WIDEST boat, not just the
-  // top-ranked one. If the first entry happens to have fewer races than the
+  // Derive the column count from the WIDEST boat, not just the top-ranked
+  // one. If the first entry happens to have fewer races than the
   // others (e.g. 0 final races yet), keying the header off entries[0] hides
   // every other boat's scores in the missing columns.
   const qualRaceCount = Math.max(

@@ -1,7 +1,6 @@
 /**
- * Jest configuration for unit tests.
- * Overrides the default config to skip the build-exists check,
- * so scoring/utility tests can run without a full Electron build.
+ * The Jest configuration (npm test / npm run test:unit): every test of the
+ * app and of the regatta-core library, without an Electron build.
  */
 import type { Config } from 'jest';
 
@@ -16,15 +15,12 @@ const config: Config = {
     '^regatta-core$': '<rootDir>/packages/regatta-core/src/index.ts',
     '^regatta-core/(.*)$': '<rootDir>/packages/regatta-core/$1',
   },
-  // No build check: unit tests do not need a pre-built Electron bundle.
   setupFiles: ['<rootDir>/src/__tests__/helpers/jsdomGlobals.ts'],
   testEnvironment: 'node',
   testPathIgnorePatterns: [
     'release/app/dist',
     '<rootDir>/src/__tests__/fixtures/',
     '<rootDir>/src/__tests__/helpers/',
-    // The template's whole-app render test needs a built bundle (test:full).
-    '<rootDir>/src/__tests__/App.test.tsx',
     // Agent worktrees (.claude/worktrees) hold a second copy of the repo.
     '<rootDir>/.claude/',
     // Its own node:test suite (npm test in report-worker/).
@@ -34,8 +30,7 @@ const config: Config = {
   transform: {
     '\\.(ts|tsx|js|jsx)$': 'ts-jest',
   },
-  // Every test under src/__tests__. This used to be a hand-kept list, and a
-  // test missing from it silently never ran here (only under test:full).
+  // Every test under src/__tests__ and the library's tests.
   testMatch: [
     '**/src/__tests__/**/*.test.[jt]s?(x)',
     '<rootDir>/packages/*/test/**/*.test.ts',

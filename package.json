@@ -35,7 +35,6 @@
     "start": "electron-vite dev --watch",
     "test": "jest --config jest.unit.config.ts --no-coverage",
     "test:unit": "jest --config jest.unit.config.ts --no-coverage",
-    "test:full": "jest",
     "test:e2e": "playwright test",
     "test:smoke": "npm run build && playwright test"
   },
@@ -59,48 +58,6 @@
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": "eslint --fix",
     "*.{json,css,scss,md}": "prettier --write"
-  },
-  "jest": {
-    "moduleDirectories": [
-      "node_modules",
-      "release/app/node_modules",
-      "src"
-    ],
-    "moduleFileExtensions": [
-      "js",
-      "jsx",
-      "ts",
-      "tsx",
-      "json"
-    ],
-    "moduleNameMapper": {
-      "\\.(jpg|jpeg|png|gif|eot|otf|webp|svg|ttf|woff|woff2|mp4|webm|wav|mp3|m4a|aac|oga)$": "<rootDir>/src/__tests__/helpers/fileMock.js",
-      "\\.(css|less|sass|scss)$": "identity-obj-proxy",
-      "^regatta-core$": "<rootDir>/packages/regatta-core/src/index.ts",
-      "^regatta-core/(.*)$": "<rootDir>/packages/regatta-core/$1"
-    },
-    "setupFiles": [
-      "./scripts/check-build-exists.ts",
-      "<rootDir>/src/__tests__/helpers/jsdomGlobals.ts"
-    ],
-    "testEnvironment": "jsdom",
-    "testEnvironmentOptions": {
-      "url": "http://localhost/"
-    },
-    "testPathIgnorePatterns": [
-      "release/app/dist",
-      "<rootDir>/e2e/",
-      "<rootDir>/src/__tests__/fixtures/",
-      "<rootDir>/src/__tests__/helpers/",
-      "<rootDir>/.claude/",
-      "<rootDir>/report-worker/"
-    ],
-    "modulePathIgnorePatterns": [
-      "<rootDir>/.claude/"
-    ],
-    "transform": {
-      "\\.(ts|tsx|js|jsx)$": "ts-jest"
-    }
   },
   "overrides": {
     "@typescript-eslint/typescript-estree": {

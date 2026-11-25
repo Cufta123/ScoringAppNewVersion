@@ -28,10 +28,11 @@ export function getHeatGroupFromName(heat_name: string): string | null {
 
 /**
  * How many distinct qualifying heat groups ("Heat A1", "Heat B1", "Heat A2"
- * -> 2) a set of heats has. The Final Series has this many fleets (SHRS 4.1),
- * and fewer than 2 means the event is one fleet (SHRS 1.1). Names that are not
- * qualifying heats are ignored. The one count behind both
- * `getFinalSeriesEligibility` and `startFinalSeriesAtomic`.
+ * -> 2) a set of heats has. Names that are not qualifying heats are ignored.
+ * Read by the renderer only (`useHeatList`): the heat count the Scoring page
+ * shows for existing heats, and whether a qualifying race is named per round
+ * ("Q4") because the event has several heats. The Final Series and the
+ * one-fleet verdict (SHRS 1.1, 4.1) are regatta-core's (`eventStatus`).
  */
 export function countQualifyingGroups(
   heats: ReadonlyArray<{ heat_name: string }>,

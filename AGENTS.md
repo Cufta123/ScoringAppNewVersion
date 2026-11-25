@@ -369,13 +369,15 @@ directory:
 - The library and its log: `decisionStore.ts` (the `Decisions` table:
   load, save, replace with a backup's (`replaceLog`), withdraw, tag,
   convert), `eventLog.ts` (tables to log, the
-  conversion of older events; `coreHeatId`), `raceSheet.ts` (a race's
+  conversion of older events; `coreHeatId` and its inverse `appHeatName`,
+  the app's heat name for a library heat), `raceSheet.ts` (a race's
   sheet from stored rows), `libraryWrite.ts` (`currentEvent`,
   `applyToEvent`, `previewOnEvent`: a write applied, read and rolled back;
   `replaceEventLog`: a backup's whole log replayed, stored and projected),
   `projectEvent.ts` (state to tables), `libraryStandings.ts` (the three
-  standings reads; `replayEvent`), `libraryExplain.ts` (score and tie-break
-  explanations), `libraryEvent.ts` (`readEventStatus`: regatta-core's
+  standings reads; `replayEvent`; `storedResults`, the stored results both
+  the standings and the explanations read), `libraryExplain.ts` (score and
+  tie-break explanations), `libraryEvent.ts` (`readEventStatus`: regatta-core's
   `eventStatus` with the library's heats named by the app's heat ids, and
   its Final Series verdict in the Start Final Series shape
   (`toEligibility`); largest heat),
@@ -395,8 +397,6 @@ directory:
 - `heatQueries.ts`, `seriesGuards.ts` — shared reads and the guards on
   closed qualifying heats (in the app's words; regatta-core refuses the same
   writes, and `readEventStatus` gives the screens its verdicts).
-- `discardConfig.ts` — re-exports `shared/discardProfile.ts` (the stored
-  discard setting and `toDiscardProfile`) for the main process.
 - `scoreStatus.ts` — `normalizeScoreStatus`: a sent or stored status read
   into the library's vocabulary (`RESULT_CODES`; RAF read as RET; an unknown
   code refused in words). Nothing else: what a code scores and the 5.3
@@ -545,11 +545,14 @@ updateFinalLeaderboard)` and accepts nothing but whole races. There is no
   `renderer/constants/penaltyLabels.ts` (display only).
 - **Discards** — `discardCount`, `excludedScores`, `NOT_EXCLUDABLE`.
 - **Order** — `compareBoats` (SHRS 3 / 3.1(iv) / 5.3), `inRecordingOrder` and
-  `codeRank` (5.3 recording order of the scoring screen's finish list).
+  `codeRank` (5.3 recording order of the scoring screen's finish list),
+  `sheetPlaces` (RRS A7: each finisher's place on a result sheet, boats level
+  sharing the first of their group).
 - **Heats and fleets** — `MAX_HEAT_SIZE` (2.3), `MAX_HEATS`, `fewestHeats`
   (2.1 / 2.3: the heat-count default), `movementImbalanceExpected` (the note
   under the Heat Movement Tables: the next-round advisory), `fleetName` /
-  `fleetIndex` (4.1 names, 5.5 precedence).
+  `fleetIndex` (4.1 names, 5.5 precedence), `allHeats` / `findHeat` (an
+  event's heats and final fleets, one by id) and `largestHeat` (5.2).
 - **What next** — `eventStatus` (where the event stands and what may be
   done now: series, round, heats, `nextStep`, and for each action the
   screens offer — score / undo a heat's race, create / undo a round, start
@@ -805,8 +808,8 @@ install-app-deps`, installs `release/app`'s native `better-sqlite3` and
   `release/app/dist/main/main.js`)
 - Lint: `npm run lint`
 - Lint fix: `npm run lint:fix`
-- Unit tests: `npm run test:unit` (curated subset in `jest.unit.config.ts`)
-- Full tests: `npm run test:full` (auto-discovers every `*.test.*`)
+- Unit tests: `npm run test:unit` (`jest.unit.config.ts`: every test of
+  `src/__tests__` and `packages/*/test`; no build needed)
 
 If native module issues occur after dependency changes:
 
@@ -881,8 +884,8 @@ Handlers, history, renderer:
 - `ScoringInputComponent.test.jsx`, `useLeaderboard.scoring.test.jsx`,
   `ComparePanel.steps.test.tsx`
 
-`npm run test:unit` runs every `src/__tests__/**/*.test.*` except the
-template's `App.test.tsx` (needs a build). CI runs typecheck, lint and
+`npm run test:unit` runs every `src/__tests__/**/*.test.*` and the
+library's `packages/*/test` tests. CI runs typecheck, lint and
 `test:unit` on Node 22 and will not publish a release if they fail. Tests avoid
 the native `better-sqlite3` build. Prefer real SQLite via node:sqlite
 (Node >= 22.5) and `createSqliteDbMock` in `fixtures/eventLifecycleSchema.ts`
@@ -914,8 +917,9 @@ For most feature/fix requests, do this in order:
 - Destructive work belongs in ONE handler, not a renderer sequence. "Recreate
   Heats" was a delete-heats call then `createInitialHeatsAtomic`; the
   destructive half ran first, so a rejected create left the event with no heats.
-  `recreateInitialHeatsAtomic` plans before it wipes, in one transaction.
-  `planInitialHeats` / `insertPlannedInitialHeats` exist for exactly this split.
+  `recreateInitialHeatsAtomic` is one handler: the new draw is one
+  regatta-core decision (`heatsCreated`) applied through `applyToEvent` in one
+  transaction, so a refusal keeps the old heats.
 - Renderer `raceHappened`-style state can be stale — never let it be the only
   guard on a destructive channel. `removeBoatFromEvent` and
   `recreateInitialHeatsAtomic` re-check server-side.
@@ -937,7 +941,8 @@ For most feature/fix requests, do this in order:
   This had drifted twice — 718 lines of domain helpers had accumulated back in
   the handler (moved out in Sept 2026), and later the fleet split, the
   next-round assignment and the per-boat score were inline in their handlers
-  (now `planFinalFleets`, `planNextRound`, `scoreSubmittedBoat`). The heat/race
+  (now each a single library decision applied through `applyToEvent`:
+  `finalSeriesStarted`, `roundCreated`, `raceScored`). The heat/race
   channels are split by area (`HeatHandler`, `ScoringHandler`,
   `StandingsHandler`, `FinalSeriesHandler`, `SnapshotHandler`); a helper two of
   them need goes to `functions/`, never copied.

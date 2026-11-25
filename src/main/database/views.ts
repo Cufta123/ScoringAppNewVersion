@@ -14,8 +14,9 @@
  * named "Heat ..." belong to no round and never count, as in the DNC backfill.
  * A heat with no boats assigned cannot sail and does not hold its round open.
  *
- * This view is the one definition: the standings rebuild, discards, tie-break,
- * score explanation, the leaderboard screen and the DNC backfill all use it.
+ * Only the DNC completion of old tables (`ensureDncScoresForMissedQualifyingRaces`,
+ * before an event is converted to its log) reads it now; the standings are
+ * regatta-core's, which counts a round the same way.
  */
 export const COUNTED_RACES_VIEW = `
   CREATE VIEW IF NOT EXISTS CountedRaces AS

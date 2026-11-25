@@ -8,7 +8,7 @@ import {
 import { db } from '../database/DBManager';
 import handle from './handle';
 import { applyToEvent } from '../functions/libraryWrite';
-import { coreHeatId } from '../functions/eventLog';
+import { appHeatName, coreHeatId } from '../functions/eventLog';
 import { requireHeat } from '../functions/heatQueries';
 import { assertQualifyingHeatIsOpen } from '../functions/seriesGuards';
 import {
@@ -145,26 +145,18 @@ handle('createInitialHeatsAtomic', async (_event, raw_event_id, num_heats) => {
     throw new Error('Heats already exist for this event.');
   }
 
-  // Validation, SHRS 3 seeding order and the SHRS 3.1 serpentine assignment
-  // all resolve before the transaction opens, so a failure writes nothing.
+  // The input is checked first; the draw (SHRS 3 seeding order, the 3.1
+  // serpentine) is one regatta-core decision in one transaction, so a
+  // refusal writes nothing.
   const numHeats = checkInitialHeats(event_id, num_heats);
   return { success: true, ...drawFirstRound(event_id, numHeats) };
 });
 
 /**
- * "Recreate Heats": throw the current split away and seed a new one.
- *
- * This exists as ONE handler because the renderer used to call
- * deleteHeatsByEvent and then createInitialHeatsAtomic. The destructive call
- * ran first, so anything that made the second one fail — a duplicate sail
- * number added since the heats were built, an entry list that no longer fits
- * the chosen heat count — left the event with no heats at all. Worse, the
- * renderer's create step reports its own validation failures and returns
- * normally, so the recreate wrapper never saw an error and the user was told
- * only "Cannot create heats: …", which reads as though nothing happened.
- *
- * Planning before the wipe, inside one transaction, makes the whole thing
- * all-or-nothing: either the new heats exist or the old ones still do.
+ * "Recreate Heats": throw the current split away and draw a new one. One
+ * handler, one regatta-core decision (a new first round replaces the heats;
+ * refused once racing has started), one transaction: a refusal keeps the
+ * old heats.
  */
 handle(
   'recreateInitialHeatsAtomic',
@@ -172,8 +164,6 @@ handle(
     const event_id = Number(raw_event_id);
     assertNoScoredRacesForEvent(event_id);
     const numHeats = checkInitialHeats(event_id, num_heats);
-    // A new first round replaces the heats (regatta-core refuses once
-    // racing has started); one transaction, so a refusal keeps the old ones.
     return { success: true, ...drawFirstRound(event_id, numHeats) };
   },
 );
@@ -247,7 +237,7 @@ handle('undoLatestHeatRedistribution', async (event, raw_event_id) => {
       if (!undone.ok) throw new Error(undone.reason);
       const round = state.rounds[state.rounds.length - 1];
       removedAssignments = round.reduce((n, heat) => n + heat.boats.length, 0);
-      removedHeatNames = round.map((heat) => `Heat ${heat.id}`);
+      removedHeatNames = round.map((heat) => appHeatName(heat));
       return undone.log;
     },
   });

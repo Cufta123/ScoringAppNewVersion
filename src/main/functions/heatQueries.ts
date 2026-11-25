@@ -47,8 +47,3 @@ export function latestRaceReader(): (
 export function getLatestRaceForHeat(heat_id: number): LatestRace | undefined {
   return latestRaceReader()(heat_id);
 }
-
-// SHRS 5.2: the number of boats in the largest heat of a series — a single
-// series-wide value (the max heat size across every heat generation), used to
-// score non-finishers as (largest heat + 1). Shared so the leaderboard
-// recompute can re-derive stale scores against the same value the handler uses.

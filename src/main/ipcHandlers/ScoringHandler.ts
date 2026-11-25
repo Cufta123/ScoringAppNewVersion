@@ -1,4 +1,5 @@
 import {
+  findHeat,
   holdsPlace,
   type NoPlaceCode,
   type PenaltyCode,
@@ -28,24 +29,16 @@ import {
   normalizeEntryKey,
 } from '../../shared/boatKeys';
 
-// Atomically score a whole race: create the next race for the heat, apply the
-// SHRS 5.2 / RRS 44.3(c)/T1 penalty math, persist every boat's score in a
-// single transaction, then recompute the relevant leaderboard. Previously this
-// lived in the renderer as N sequential IPC calls, so a mid-loop failure could
-// leave a half-scored race. Keeping it here makes scoring all-or-nothing and
-// keeps the domain logic in the main process.
+// Score a heat's next race: the result sheet is built from what was entered
+// and handed to regatta-core as one `raceScored` decision; `applyToEvent`
+// stores it and writes the tables in one transaction, so a race is scored
+// whole or not at all.
 handle('submitHeatRaceScoresAtomic', async (_event, payload) => {
   const { event_id: payloadEventId, heat_id, placeNumbers } = payload;
-  // HRH M4: event_id may arrive from the renderer but is NOT trusted — the
-  // authoritative event is read from the heat row below. Trusting a stale/
-  // wrong payload event_id would compute getMaxHeatSize for the wrong event
-  // (mis-scoring SHRS 5.2 penalties) and recompute the wrong leaderboard.
-  // isFinalSeries may still arrive from older callers but is ignored: the
-  // series is derived from the heat row below, so a stale renderer flag can
-  // never mis-score penalties or skip the final-leaderboard recompute.
-
+  // The event is read from the heat row, not taken from the payload: a stale
+  // screen could send another event's id, and the race would go into that
+  // event's log. A mismatch is only logged.
   const heatRow = requireHeat(heat_id);
-  // HRH M4: derive the event from the heat itself; ignore the payload value.
   const { event_id } = heatRow;
   if (payloadEventId != null && Number(payloadEventId) !== event_id) {
     logError(
@@ -114,8 +107,8 @@ handle('submitHeatRaceScoresAtomic', async (_event, payload) => {
     const status = normalizeScoreStatus(entry.status);
     return {
       boat: String(boatFor(entry.boatNumber)!.boat_id),
-      // BK-6: a place that keeps its slot must be a whole number from 1;
-      // a code's place is not used.
+      // A place that keeps its slot must be a whole number from 1; a code's
+      // place is not used.
       place: keepsPlace(status)
         ? sanitizePositiveInteger(
             entry.place,
@@ -154,9 +147,7 @@ handle('submitHeatRaceScoresAtomic', async (_event, payload) => {
   let nextRaceNumber = 0;
   applyToEvent(event_id, {
     decide: (state) => {
-      const heat = [...state.rounds.flat(), ...(state.fleets ?? [])].find(
-        (h) => h.id === ref,
-      );
+      const heat = findHeat(state, ref);
       nextRaceNumber = (heat?.races.length ?? 0) + 1;
       return [
         {
@@ -229,7 +220,7 @@ handle(
     const event_id = Number(raw_event_id);
     const safeOperations = Array.isArray(operations) ? operations : [];
     // The leaderboard edit screen sends each touched race whole, as shown
-    // (see applyRaceColumnState); nothing else is accepted.
+    // (checked by raceScoring.checkedRaceColumn); nothing else is accepted.
     if (safeOperations.some((operation) => !Array.isArray(operation?.cells))) {
       throw new Error(
         'This change did not include the whole race it belongs to, so it was not saved. Reload the leaderboard and make the change again.',

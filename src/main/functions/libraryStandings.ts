@@ -18,7 +18,7 @@ import {
   type RaceRef,
 } from 'regatta-core';
 import { db } from '../database/DBManager';
-import { coreHeatId } from './eventLog';
+import { appHeatName, coreHeatId } from './eventLog';
 import { loadLog } from './decisionStore';
 import { getHeatRoundFromName } from '../../shared/heatNames';
 import type { PendingRace } from '../../shared/raceProgress';
@@ -59,13 +59,6 @@ export function replayEvent(eventId: number) {
   };
 }
 
-interface StoredCell {
-  race_id: number;
-  position: number | null;
-  status: string;
-  held_place: number | null;
-}
-
 interface BoatColumns {
   boat_id: number;
   boat_number: string | number | null;
@@ -98,25 +91,38 @@ function boatColumns(eventId: number) {
     };
 }
 
-/** Every stored result of the event, by race id and boat, and by round. */
-function storedCells(eventId: number) {
+/** One stored result: a Scores row with its race and heat. */
+export interface StoredResult {
+  race_id: number;
+  boat_id: number;
+  race_number: number;
+  position: number | null;
+  status: string;
+  held_place: number | null;
+  rdg_race_ids: string | null;
+  heat_name: string;
+  heat_type: string;
+}
+
+/**
+ * Every stored result of the event: by race id and boat, and (qualifying)
+ * by round and race number, where the app files the DNC of a boat that had
+ * no heat in a race. Read by the standings here and by the explanations
+ * (libraryExplain).
+ */
+export function storedResults(eventId: number) {
   const rows = db
     .prepare(
-      `SELECT sc.race_id, sc.boat_id, sc.position, COALESCE(sc.status, 'DNS') AS status,
-              sc.held_place, r.race_number, h.heat_name, h.heat_type
+      `SELECT sc.race_id, sc.boat_id, r.race_number, sc.position, sc.status,
+              sc.held_place, sc.rdg_race_ids, h.heat_name, h.heat_type
        FROM Scores sc
        JOIN Races r ON r.race_id = sc.race_id
        JOIN Heats h ON h.heat_id = r.heat_id
        WHERE h.event_id = ?`,
     )
-    .all(eventId) as (StoredCell & {
-    boat_id: number;
-    race_number: number;
-    heat_name: string;
-    heat_type: string;
-  })[];
-  const byRace = new Map<string, StoredCell>();
-  const byRound = new Map<string, StoredCell>();
+    .all(eventId) as StoredResult[];
+  const byRace = new Map<string, StoredResult>();
+  const byRound = new Map<string, StoredResult>();
   rows.forEach((row) => {
     byRace.set(`${row.race_id}|${row.boat_id}`, row);
     if (row.heat_type === 'Qualifying') {
@@ -141,7 +147,7 @@ function raceColumns(
   boat: string,
   scores: Score[],
   raceIdOf: (ref: RaceRef) => number | undefined,
-  cells: ReturnType<typeof storedCells>,
+  cells: ReturnType<typeof storedResults>,
 ) {
   const columns = scores.map((score) => {
     const raceId = score.ref ? raceIdOf(score.ref) : undefined;
@@ -179,7 +185,7 @@ function raceColumns(
 export function qualifyingRows(eventId: number): QualifyingLeaderboardRow[] {
   const { state, raceIdOf } = replayEvent(eventId);
   const boat = boatColumns(eventId);
-  const cells = storedCells(eventId);
+  const cells = storedResults(eventId);
   const { standings, pending } = qualifyingStandings(state);
   return standings.map((standing) => ({
     ...boat(standing.boat),
@@ -197,7 +203,10 @@ export function qualifyingRows(eventId: number): QualifyingLeaderboardRow[] {
         position: Number(cell?.position ?? 0),
         points: score.points,
         status: currentCode(cell?.status ?? 'DNS'),
-        heat_name: `Heat ${score.ref!.heat}`,
+        heat_name: appHeatName({
+          id: score.ref!.heat,
+          series: 'qualifying',
+        }),
         race_number: score.ref!.race,
       };
     }),
@@ -208,7 +217,7 @@ export function qualifyingRows(eventId: number): QualifyingLeaderboardRow[] {
 export function finalRows(eventId: number): FinalLeaderboardRow[] {
   const { state, raceIdOf } = replayEvent(eventId);
   const boat = boatColumns(eventId);
-  const cells = storedCells(eventId);
+  const cells = storedResults(eventId);
   const qualifying = new Map(
     qualifyingStandings(state).standings.map((s) => [s.boat, s.total]),
   );

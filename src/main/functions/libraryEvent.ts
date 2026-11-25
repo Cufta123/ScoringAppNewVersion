@@ -5,10 +5,11 @@
  * cards' buttons, Undo round, Start Final Series and its eligibility).
  */
 import {
+  allHeats,
   eventStatus,
+  largestHeat as boatsInLargest,
   type EventState,
   type FinalSeriesStatus,
-  type Heat,
   type Offer,
 } from 'regatta-core';
 import { db } from '../database/DBManager';
@@ -19,14 +20,15 @@ import type {
   StatusNextStep,
 } from '../../shared/eventStatus';
 import { replayEvent } from './libraryStandings';
+import { appHeatName } from './eventLog';
 
 /** SHRS 5.2: the boats in the largest heat of the series (or of both). */
 export function largestHeat(eventId: number, heatType?: string): number {
   const { state } = replayEvent(eventId);
-  let heats = [...state.rounds.flat(), ...(state.fleets ?? [])];
+  let heats = allHeats(state);
   if (heatType === 'Final') heats = state.fleets ?? [];
   if (heatType === 'Qualifying') heats = state.rounds.flat();
-  return heats.reduce((max, heat) => Math.max(max, heat.boats.length), 0);
+  return boatsInLargest(heats);
 }
 
 /**
@@ -49,7 +51,7 @@ export function toEligibility(
     latestRoundUnsailed: start.check === 'LATEST_ROUND_UNSAILED',
     latestRoundNumber: round,
     raceCountBreakdown: start.raceCounts.map((row) => ({
-      name: `Heat ${row.heat}`,
+      name: appHeatName({ id: row.heat, series: 'qualifying' }),
       count: row.races,
     })),
     ...(start.ok ? {} : { message: start.reason }),
@@ -67,9 +69,6 @@ export function finalSeriesEligibility(
   const { state } = replayEvent(eventId);
   return toEligibility(eventStatus(state).startFinal, latestRound(state));
 }
-
-const heatName = (heat: Pick<Heat, 'id' | 'series'>) =>
-  heat.series === 'final' ? `Final ${heat.id}` : `Heat ${heat.id}`;
 
 const action = (offer: Offer): StatusAction =>
   offer.ok
@@ -93,7 +92,7 @@ export function readEventStatus(eventId: number): EventStatusView {
   const series = (id: string) =>
     status.heats.find((heat) => heat.heat === id)?.series ?? 'qualifying';
   const named = (id: string) => {
-    const name = heatName({ id, series: series(id) });
+    const name = appHeatName({ id, series: series(id) });
     const heatId = ids.get(name);
     if (heatId === undefined) {
       throw new Error(

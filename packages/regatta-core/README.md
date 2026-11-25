@@ -44,6 +44,8 @@ it):
 | Discards (SHRS 5.4)          | `discardCount`, `excludedScores`, `NOT_EXCLUDABLE`                                                                                                                                                               |
 | Order (SHRS 3, 5.3)          | `compareBoats`, `sameBoat`, `inRecordingOrder`, `codeRank`                                                                                                                                                       |
 | Heats and fleets (SHRS 2, 4) | `MAX_HEAT_SIZE`, `MAX_HEATS`, `fewestHeats`, `movementImbalanceExpected`, `fleetName` (Gold, Silver, Bronze, Copper, Iron), `fleetIndex`, `canonicalHeatId` ("Fleet 5" of older logs is Iron)                    |
+| An event's heats             | `allHeats`, `findHeat` (by id; "Fleet 5" is Iron), `largestHeat` (SHRS 5.2: boats in the largest heat)                                                                                                           |
+| A result sheet (RRS A7)      | `sheetPlaces` (each finisher's place; boats level share the first of their group)                                                                                                                                |
 | What next                    | `nextStep` (on an event), `nextInRound` (on a screen's own heats)                                                                                                                                                |
 | What may be done now         | `eventStatus` (each action: `ok` or the reason, and `offered`), `undoLastRace`, `undoLatestRound`                                                                                                                |
 | The same log, other boat ids | `renameBoats`, `boatsNamed`                                                                                                                                                                                      |
@@ -133,6 +135,7 @@ npm test
 | `test/cli.test.ts`        | command line: output, exit codes, error messages                                   |
 | `test/isolation.test.ts`  | nothing in `src/` but the CLI imports outside the library                          |
 | `test/correction.test.ts` | a result corrected in place (`applyRaceColumnEdit`)                                |
+| `test/score.test.ts`      | `sheetPlaces`: places on a result sheet (RRS A7), as `scoreRace` gives them        |
 | `test/app-rules.test.ts`  | codes, recording order, heat counts, fleet names, next heat, points                |
 | `test/rename.test.ts`     | `renameBoats`: every decision type, refusals, same results renamed                 |
 | `test/status.test.ts`     | `eventStatus` and the undos: every action and reason; random events against replay |
