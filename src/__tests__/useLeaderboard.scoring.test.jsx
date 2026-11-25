@@ -26,6 +26,7 @@ jest.mock('../renderer/utils/userFeedback', () => ({
   confirmChoice: jest.fn().mockResolvedValue('cancel'),
   reportError: jest.fn(),
   reportInfo: jest.fn(),
+  reportSuccess: jest.fn(),
   reportWarning: jest.fn(),
 }));
 

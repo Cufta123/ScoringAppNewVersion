@@ -1,43 +1,23 @@
-/* The export dialog: options on the left, the live preview of the document on
-   the right, the format buttons along the bottom. It fills most of the window
-   so the preview is large enough to read; the options pane scrolls by itself. */
-.export-dialog {
+/* The export dialog (the "full" width of the one dialog layout): the title
+   bar, then options on the left and the live preview of the document on the
+   right, then the footer with the format buttons, the outcome of the last
+   save, and Close. The options pane scrolls by itself. */
+.export-dialog-main {
+  flex: 1 1 auto;
+  min-height: 0;
   display: grid;
   grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  grid-template-areas:
-    'title title'
-    'options preview'
-    'bar bar';
-  gap: 12px 18px;
-  width: min(1480px, 97vw);
-  height: min(900px, 95vh);
-  max-height: 95vh;
-  padding: 18px 20px;
-  overflow: hidden;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
-}
-
-.export-dialog-title {
-  grid-area: title;
-  margin: 0;
-  color: var(--navy);
-  font-size: 1.15rem;
-  font-weight: 800;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-5);
 }
 
 .export-dialog-options {
-  grid-area: options;
   min-height: 0;
   overflow-y: auto;
-  padding-right: 8px;
+  padding-right: var(--space-2);
 }
 
 .export-dialog-preview {
-  grid-area: preview;
   min-height: 0;
   min-width: 0;
   display: flex;
@@ -47,7 +27,7 @@
   flex: 1 1 auto;
   min-width: 0;
   overflow: auto;
-  padding: 14px 4px;
+  padding: var(--space-3) var(--space-1);
   background: var(--bg-subtle);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -67,23 +47,39 @@
   transform-origin: 0 0;
 }
 
-.export-dialog-bar {
-  grid-area: bar;
-  border-top: 1px solid var(--border);
-  padding-top: 12px;
+/* The footer: a line of notice or outcome above the row of buttons. */
+.dialog-foot.export-dialog-bar {
+  display: block;
 }
 
 .export-dialog-notice {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-2);
   color: var(--amber-strong);
   font-weight: 600;
+}
+
+/* "Saved <file>" and its folder, where the Save buttons are: the officer sees
+   it without a message covering the buttons pressed next. */
+.export-dialog-saved {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  margin: 0 0 var(--space-2);
+  color: var(--teal-strong);
+  font-weight: 700;
+}
+.export-dialog-saved-folder {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: 400;
 }
 
 .export-dialog-buttons {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .export-dialog-save-label {
@@ -100,72 +96,90 @@
   font-weight: 600;
 }
 
-/* Option groups */
+/* Option groups: a plain title and a rule, no frame (frames spent the height
+   of a 768px screen on borders and left half of the options below the fold). */
 .export-section {
-  margin: 0 0 14px;
-  padding: 10px 12px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.export-section + .export-section {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
 }
 
 .export-section legend {
-  padding: 0 6px;
+  float: left;
+  width: 100%;
+  margin-bottom: var(--space-1);
+  padding: 0;
   color: var(--navy);
-  font-size: 0.95rem;
-  font-weight: 800;
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.export-section legend + * {
+  clear: both;
 }
 
 .export-field {
-  margin-bottom: 10px;
+  margin-bottom: var(--space-2);
 }
 
 .export-field label {
   display: block;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
   color: var(--text-secondary);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
 .export-field input,
 .export-field select {
-  padding: 7px 10px;
-  font-size: 0.95rem;
+  min-height: var(--control-h-sm);
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-sm);
 }
 
 .export-check {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 34px;
+  gap: var(--space-2);
+  min-height: 32px;
+  margin: 0;
   color: var(--text);
-  font-size: 0.95rem;
+  font-size: var(--text-md);
+  font-weight: 400;
   cursor: pointer;
 }
 
 .export-group {
-  margin: 4px 0 8px 2px;
-  padding-left: 10px;
+  margin: var(--space-1) 0 var(--space-2) 2px;
+  padding-left: var(--space-3);
   border-left: 3px solid var(--border);
 }
 
 .export-hint {
-  margin: 8px 0 0;
+  margin: var(--space-1) 0 0;
   color: var(--text-secondary);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   line-height: 1.4;
 }
 
-/* Logo */
+/* Logo: one compact row. */
 .export-logo {
+  clear: both;
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .export-logo-thumb {
-  flex: 0 0 96px;
-  height: 64px;
+  flex: 0 0 72px;
+  height: var(--control-h);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -174,7 +188,7 @@
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 
 .export-logo-thumb img {
@@ -185,19 +199,13 @@
 
 .export-logo-actions {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 @media (max-width: 900px) {
-  .export-dialog {
+  .export-dialog-main {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr) auto;
-    grid-template-areas:
-      'title'
-      'options'
-      'preview'
-      'bar';
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
   }
 }

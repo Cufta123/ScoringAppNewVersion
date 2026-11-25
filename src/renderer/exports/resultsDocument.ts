@@ -74,7 +74,22 @@ export const resolveResultsOrientation = (
   return wide ? 'landscape' : 'portrait';
 };
 
+/**
+ * The type size of the rows. A sheet of up to eight race columns is printed
+ * larger when the page has the room, up to 10.5pt (Rank and Net a step
+ * larger still), so it reads from a step away on a notice board; a sheet of
+ * many races keeps the compact 8.8pt.
+ */
+const BASE_ROW_PT = 8.8;
+const LARGE_ROW_PT = 10.5;
+const LARGE_RACE_LIMIT = 8;
+/** A race column narrower than this (at the base size) wraps its codes. */
+const ROOMY_RACE_MM = 13.5;
+const NAME_MIN_MM = 38;
+
 interface ColumnWidths {
+  /** How much larger than the base size the rows are printed (1 to 1.19). */
+  scale: number;
   rank: number;
   name: number;
   country: number;
@@ -98,7 +113,7 @@ export const layoutColumns = (
   hasFlags: boolean,
 ): ColumnWidths => {
   const countryWidth = hasFlags ? 20 : 15;
-  const widths = {
+  const base = {
     rank: 10,
     country: model.showCountry ? countryWidth : 0,
     club: model.showClub ? 32 : 0,
@@ -107,16 +122,35 @@ export const layoutColumns = (
     total: model.showTotal ? 15 : 0,
     net: model.showNet ? 13 : 0,
   };
-  const fixed = Object.values(widths).reduce((sum, value) => sum + value, 0);
+  const baseFixed = Object.values(base).reduce((sum, value) => sum + value, 0);
   const races = model.raceHeaders.length;
-  const nameMin = 38;
+  // Larger type only as far as every column still fits at that size.
+  const roomyWidth = baseFixed + NAME_MIN_MM + ROOMY_RACE_MM * races;
+  const scale =
+    races <= LARGE_RACE_LIMIT
+      ? Math.max(1, Math.min(LARGE_ROW_PT / BASE_ROW_PT, widthMm / roomyWidth))
+      : 1;
+  const scaled = (value: number) => Math.round(value * scale * 100) / 100;
+  const widths = {
+    rank: scaled(base.rank),
+    country: scaled(base.country),
+    club: scaled(base.club),
+    sail: scaled(base.sail),
+    type: scaled(base.type),
+    total: scaled(base.total),
+    net: scaled(base.net),
+  };
+  const fixed = Object.values(widths).reduce((sum, value) => sum + value, 0);
+  const nameMin = NAME_MIN_MM * scale;
   const room = widthMm - fixed - nameMin;
-  const race = races > 0 ? Math.max(7, Math.min(16, room / races)) : 0;
+  const race = races > 0 ? Math.max(7, Math.min(16 * scale, room / races)) : 0;
   return {
+    scale,
     ...widths,
     race,
     name: Math.max(nameMin, widthMm - fixed - race * races),
-    compact: races > 0 && race < 13.5,
+    // A hair of tolerance: the scale is chosen so the races just fit.
+    compact: races > 0 && race < ROOMY_RACE_MM * scale - 0.05,
   };
 };
 
@@ -150,6 +184,7 @@ const renderRow = (
   model: ResultsModel,
   common: CommonDocumentOptions,
   context: DocumentContext,
+  striped: boolean,
 ): string => {
   const missing = '<span class="missing">–</span>';
   const number = (value: number | null) =>
@@ -164,7 +199,7 @@ const renderRow = (
       ),
     )
     .join('');
-  return `<tr>
+  return `<tr${striped ? ' class="z"' : ''}>
 <td class="rank">${row.rank === null ? missing : row.rank}</td>
 <td class="name">${row.name ? escapeHtml(row.name) : missing}</td>
 ${model.showCountry ? `<td class="country">${countryCell(row.country, context.flags)}</td>` : ''}
@@ -175,6 +210,30 @@ ${model.showTotal ? `<td class="total">${number(row.total)}</td>` : ''}
 ${model.showNet ? `<td class="net">${number(row.net)}</td>` : ''}
 ${cells}
 </tr>`;
+};
+
+/** A page break never leaves fewer than this many rows of a fleet alone. */
+const KEEP_ROWS = 5;
+
+/**
+ * The rows as table bodies. A fleet that fits on a page stays on one (the
+ * whole section avoids a break). One that does not fit may break, but never
+ * within its first or its last five rows: those are bodies of their own that
+ * a page break cannot split, so a reader of page 1 does not take a fleet to
+ * end three boats early. (The stripes are classes on the rows, as a body's
+ * own counting would restart in each.)
+ */
+const rowGroups = (rows: string[]): string => {
+  const body = (part: string[], keep: boolean) =>
+    part.length > 0
+      ? `<tbody${keep ? ' class="keep"' : ''}>\n${part.join('\n')}\n</tbody>`
+      : '';
+  if (rows.length <= KEEP_ROWS * 2) return body(rows, true);
+  return [
+    body(rows.slice(0, KEEP_ROWS), true),
+    body(rows.slice(KEEP_ROWS, rows.length - KEEP_ROWS), false),
+    body(rows.slice(rows.length - KEEP_ROWS), true),
+  ].join('\n');
 };
 
 const renderTable = (
@@ -250,12 +309,17 @@ const renderTable = (
         border: band.border,
       })
     : '';
-  return `<table class="results${widths.compact ? ' compact' : ''}${band ? ' has-band' : ''}">
+  const rows = section.rows.map((row, index) =>
+    renderRow(row, model, common, context, index % 2 === 1),
+  );
+  const size =
+    widths.scale > 1
+      ? ` style="font-size:${Math.round(BASE_ROW_PT * widths.scale * 10) / 10}pt"`
+      : '';
+  return `<table class="results${widths.compact ? ' compact' : ''}${widths.scale > 1 ? ' large' : ''}${band ? ' has-band' : ''}"${size}>
 <colgroup>${cols}</colgroup>
 <thead>${continued}${head}</thead>
-<tbody>
-${section.rows.map((row) => renderRow(row, model, common, context)).join('\n')}
-</tbody>
+${rowGroups(rows)}
 </table>`;
 };
 
@@ -341,8 +405,14 @@ table.results td {
   white-space: nowrap;
   overflow: hidden;
 }
-table.results tbody tr:nth-child(even) td { background: var(--zebra); }
+table.results tbody.keep { break-inside: avoid; page-break-inside: avoid; }
+table.results tr.z td { background: var(--zebra); }
 table.results td.rank { text-align: left; font-weight: 700; color: var(--navy); }
+/* Large sheets (up to eight races, room on the page): Rank and Net a step
+   larger than the rows, 12pt beside 10.5pt. */
+table.results.large td.rank,
+table.results.large td.net { font-size: 1.14em; }
+table.results.large th.group { font-size: 0.89em; }
 /* A name or a club is never cut: it wraps onto a second line. */
 table.results td.name,
 table.results td.club {
@@ -377,10 +447,13 @@ table.results.compact td.r-redress { white-space: normal; line-height: 1.12; }
 table.results td.r-penalty { color: var(--danger); }
 table.results td.r-redress { color: var(--accent); }
 table.results td .pp { font-size: 0.88em; }
+/* Discards in the darker grey (--muted, 6.3:1 on white), like Total: the
+   lighter --discard was hard to read from a step away. */
 table.results td.discarded,
-table.results td.discarded .pp { color: var(--discard); font-weight: 400; }
+table.results td.discarded .pp { color: var(--muted); font-weight: 400; }
 table.results td .pp { font-weight: 400; }
-.fleet { margin-bottom: 6mm; }
+/* A fleet that fits on a page is not split across two. */
+.fleet { margin-bottom: 6mm; break-inside: avoid; page-break-inside: avoid; }
 .fleet.new-page { break-before: page; page-break-before: always; }
 `;
 

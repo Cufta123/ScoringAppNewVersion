@@ -138,11 +138,12 @@ export default function HeatsExportDialog({
     };
   }, [buildFor, commonOptions, common]);
 
-  const { busy, exportAs, print } = useExportRunner(
+  const { busy, saved, exportAs, print } = useExportRunner(
     doc.scoringSheets ? 'scoring sheets' : 'heat lists',
     createJob,
   );
 
+  const heatColumns = doc.columns ?? { subgroup: false, boatModel: false };
   const setDoc = (update: (current: HeatsOptions) => HeatsOptions) =>
     setSettings((current) => ({ ...current, doc: update(current.doc) }));
 
@@ -157,6 +158,7 @@ export default function HeatsExportDialog({
       busy={busy}
       onExport={exportAs}
       onPrint={print}
+      saved={saved}
     >
       <CommonOptionsFields
         settings={common}
@@ -202,6 +204,40 @@ export default function HeatsExportDialog({
           label="Scoring sheets (blank Place/Notes columns)"
           checked={doc.scoringSheets}
           onChange={(on) => setDoc((c) => ({ ...c, scoringSheets: on }))}
+        />
+      </OptionSection>
+
+      {/* Off unless ticked, as on the starting list: in a one-design event
+          they repeat the same words on every row. */}
+      <OptionSection title="Columns">
+        <CheckField
+          label="Subgroup"
+          checked={heatColumns.subgroup && !doc.scoringSheets}
+          disabled={doc.scoringSheets}
+          hint={
+            doc.scoringSheets
+              ? 'Scoring sheets have Place and Notes columns instead.'
+              : undefined
+          }
+          onChange={(on) =>
+            setDoc((c) => ({ ...c, columns: { ...heatColumns, subgroup: on } }))
+          }
+        />
+        <CheckField
+          label="Boat model"
+          checked={heatColumns.boatModel && !doc.scoringSheets}
+          disabled={doc.scoringSheets}
+          hint={
+            doc.scoringSheets
+              ? 'Scoring sheets have Place and Notes columns instead.'
+              : undefined
+          }
+          onChange={(on) =>
+            setDoc((c) => ({
+              ...c,
+              columns: { ...heatColumns, boatModel: on },
+            }))
+          }
         />
       </OptionSection>
     </ExportDialog>

@@ -179,8 +179,6 @@ export interface Rdg2PickerState {
   boatId: number;
   raceIndex: number;
   selectedIndices?: Set<number>;
-  // Anchor rect of the triggering <select>, used to position the popover.
-  anchorRect?: DOMRect;
 }
 
 /** Assembled tie-break comparison shown in the compare panel. */

@@ -52,31 +52,13 @@ const STICKY_COLUMN_CLASS: Record<string, string> = {
 };
 
 /** The Rank, Name, Country, Sail # (and Type) header cells. */
-export function IdentityHeaders({
-  showType,
-  background,
-}: {
-  showType: boolean;
-  background: string;
-}) {
+export function IdentityHeaders({ showType }: { showType: boolean }) {
   return (
     <>
       {['Rank', 'Name', 'Country', 'Sail #']
         .concat(showType ? ['Type'] : [])
         .map((h) => (
-          <th
-            scope="col"
-            key={h}
-            className={STICKY_COLUMN_CLASS[h]}
-            style={{
-              textAlign: 'left',
-              padding: '9px 12px',
-              fontWeight: 600,
-              color: 'white',
-              whiteSpace: 'nowrap',
-              background,
-            }}
-          >
+          <th scope="col" key={h} className={STICKY_COLUMN_CLASS[h]}>
             {h}
           </th>
         ))}
@@ -95,23 +77,25 @@ export function RaceColumnHeader({
   return (
     <th
       scope="col"
+      className={`lb-race${shared ? ' is-shared' : ''}`}
       aria-label={shared ? `${label} shared race` : label}
       title={shared ? 'Shared race with compared competitor' : undefined}
-      style={{
-        textAlign: 'center',
-        padding: '7px 10px',
-        fontWeight: 600,
-        color: 'white',
-        whiteSpace: 'nowrap',
-        background: shared
-          ? 'rgba(255, 210, 0, 0.55)'
-          : 'rgba(255,255,255,0.15)',
-        borderLeft: '1px solid rgba(255,255,255,0.18)',
-      }}
     >
       {label}
     </th>
   );
+}
+
+/**
+ * The empty last column of a leaderboard table. It takes the spare width of
+ * the page, so every race column keeps one width (the columns used to be
+ * stretched unevenly: Q1 92px, Q2 163px). Hidden from assistive technology.
+ */
+export function FillHeader() {
+  return <th className="lb-fill" aria-hidden="true" />;
+}
+export function FillCell() {
+  return <td className="lb-fill" aria-hidden="true" />;
 }
 
 /** Rank, Name, Country + flag, Sail # and (when shown) Type cells of a row. */
@@ -128,101 +112,37 @@ export function IdentityCells({
 }) {
   return (
     <>
-      {/* Rank */}
-      <td
-        className="lb-col-rank"
-        style={{
-          padding: '8px 12px',
-          fontWeight: 700,
-          color: 'var(--navy)',
-        }}
-      >
-        {rank}
-      </td>
+      <td className="lb-col-rank lb-rank">{rank}</td>
 
       {/* Name (cut with an ellipsis at the fixed column width; full on hover) */}
-      <td
-        className="lb-col-name"
-        style={{ padding: '8px 12px' }}
-        title={sailorFullName(entry)}
-      >
+      <td className="lb-col-name" title={sailorFullName(entry)}>
         {sailorFullName(entry)}
       </td>
 
       {/* Country + flag */}
-      <td style={{ padding: '8px 12px' }}>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-          }}
-        >
-          <Flag
-            code={getFlagCode(entry.country ?? '')}
-            style={{ width: '24px' }}
-          />
+      <td>
+        <div className="lb-country">
+          <Flag code={getFlagCode(entry.country ?? '')} />
           {entry.country}
         </div>
       </td>
 
-      {/* Sail number */}
-      <td
-        className="lb-col-sail"
-        style={{ padding: '8px 12px', fontWeight: 600 }}
-      >
-        {entry.boat_number}
-      </td>
+      <td className="lb-col-sail">{entry.boat_number}</td>
 
       {/* Boat type: only when more than one model sails */}
-      {showType && (
-        <td style={{ padding: '8px 12px', color: '#555' }}>
-          {entry.boat_type}
-        </td>
-      )}
+      {showType && <td>{entry.boat_type}</td>}
     </>
   );
 }
 
 /** Gross total: all race points added up, discarded ones included. */
 export function GrossTotalCell({ total }: { total: number }) {
-  return (
-    <td
-      data-col="total"
-      style={{
-        padding: '8px 10px',
-        textAlign: 'center',
-        fontWeight: 600,
-        color: 'var(--text-muted, #5A7389)',
-        background: 'rgba(0,0,0,0.02)',
-        borderLeft: '2px solid rgba(0,0,0,0.1)',
-        borderRight: '1px solid rgba(0,0,0,0.08)',
-        fontSize: '0.9rem',
-      }}
-    >
-      {total > 0 ? total : '–'}
-    </td>
-  );
+  return <td data-col="total">{total > 0 ? total : '–'}</td>;
 }
 
 /** Net total (SHRS 5.4): the figure that decides the ranking. */
 export function NetCell({ children }: { children: React.ReactNode }) {
-  return (
-    <td
-      data-col="net"
-      style={{
-        padding: '8px 10px',
-        textAlign: 'center',
-        fontWeight: 700,
-        color: 'var(--teal-hover, #0B7A63)',
-        background: 'rgba(42,157,143,0.05)',
-        borderLeft: '2px solid rgba(42,157,143,0.3)',
-        borderRight: '2px solid rgba(42,157,143,0.3)',
-      }}
-    >
-      {children}
-    </td>
-  );
+  return <td data-col="net">{children}</td>;
 }
 
 /**
@@ -264,7 +184,10 @@ export function CompareRow({
   );
 }
 
-/** Style of one body row: striped, highlighted when selected for comparing. */
+/**
+ * What one body row sets itself (the rest is LeaderboardPage.css): its stripe
+ * and, when picked for comparing, its tint and outline.
+ */
 export const leaderboardRowStyle = (
   index: number,
   isSelected: boolean,
@@ -279,7 +202,6 @@ export const leaderboardRowStyle = (
     // a layer on top (LeaderboardPage.css `.lb-col-*`).
     '--row-bg': stripeBackground,
     '--row-tint': isSelected ? 'rgba(42, 157, 143, 0.15)' : 'transparent',
-    borderBottom: '1px solid var(--border, #dde3ea)',
     cursor: compareMode ? 'pointer' : 'default',
     // No outline at all when not selected, so the keyboard focus ring from the
     // stylesheet can show.

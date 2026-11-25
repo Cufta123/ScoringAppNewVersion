@@ -515,6 +515,80 @@ describe('a backup file with the decision log (schemaVersion 3)', () => {
       expect(counts()).toEqual(before);
     });
 
+    // docs/review/fable-part-1.md, F6: a decision of the wrong shape (a
+    // damaged or hand-edited file) is refused in words, like any other.
+    describe.each([
+      [
+        'a race without its result sheet',
+        (d: Decision) =>
+          d.type === 'raceScored' ? { type: d.type, race: d.race } : d,
+        /a race result without its result sheet/,
+      ],
+      [
+        'a race that does not say which race',
+        (d: Decision) =>
+          d.type === 'raceScored' ? { type: d.type, lines: d.lines } : d,
+        /a race result that does not say which race/,
+      ],
+      [
+        'an entry without a boat',
+        (d: Decision) => (d.type === 'boatEntered' ? { type: d.type } : d),
+        /an entry without a boat/,
+      ],
+      [
+        'fleets that are not lists of boats',
+        (d: Decision) =>
+          d.type === 'finalSeriesStarted' ? { ...d, fleets: 'Gold' } : d,
+        /fleets that are not lists of boats/,
+      ],
+    ])('a file with %s', (_name, damage, words) => {
+      const damagedFile = () =>
+        writeFile(`damaged-${Date.now()}.json`, {
+          ...backup.contents,
+          log: (backup.contents.log as Decision[]).map(
+            damage as (d: Decision) => unknown,
+          ),
+        });
+
+      it('is not restored: the reason is given in words, nothing changes', async () => {
+        const logBefore = loadLog(eventId);
+        const before = await standings(eventId);
+        const rows = decisionRows(eventId);
+        pickFile(damagedFile());
+        const refusal = await call(
+          'restoreEventSnapshotFromFile',
+          eventId,
+        ).then(
+          () => null,
+          (error: Error) => error.message,
+        );
+        expect(refusal).toMatch(
+          /^The results in this backup file cannot be worked out, so nothing was restored: One of the recorded decisions cannot be read: /,
+        );
+        expect(refusal).toMatch(words);
+        expect(refusal).not.toMatch(/undefined|TypeError|Cannot read/);
+        expect(loadLog(eventId)).toEqual(logBefore);
+        expect(await standings(eventId)).toEqual(before);
+        expect(decisionRows(eventId)).toBe(rows);
+      });
+
+      it('is not imported, and nothing is added', async () => {
+        const counts = () =>
+          ['Events', 'Boats', 'Sailors', 'Decisions', 'EventLogs'].map(
+            (table) => one(`SELECT COUNT(*) AS n FROM ${table}`).n,
+          );
+        const before = counts();
+        pickFile(damagedFile());
+        const refusal = await call('importEventSnapshotFromFile').then(
+          () => null,
+          (error: Error) => error.message,
+        );
+        expect(refusal).toMatch(/so nothing was imported/);
+        expect(refusal).not.toMatch(/undefined|TypeError|Cannot read/);
+        expect(counts()).toEqual(before);
+      });
+    });
+
     it('a log that is not a list of decisions is damaged', () => {
       expect(() =>
         restoreEventSnapshot(eventId, { ...backup.contents, log: { a: 1 } }),

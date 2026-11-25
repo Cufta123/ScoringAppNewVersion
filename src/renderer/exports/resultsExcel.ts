@@ -95,8 +95,9 @@ const buildResultsWorkbook = async (
     section.rows.some((row) =>
       row.cells.some(
         (cell) =>
-          cell.kind === 'penalty' &&
-          /\d$/.test(cell.text) &&
+          // "ZFP 5.2" and a dead heat's "2 (2.5)" need the wider column.
+          cell.kind !== 'redress' &&
+          /[\d)]$/.test(cell.text) &&
           cell.text.includes(' '),
       ),
     ),

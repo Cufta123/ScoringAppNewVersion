@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import Flag from 'react-world-flags';
 import { getFlagCode } from '../utils/leaderboardUtils';
 import { toSubgroupLabel } from '../../shared/subgroups';
-import { confirmAction, reportInfo } from '../utils/userFeedback';
+import { confirmAction, reportSuccess } from '../utils/userFeedback';
 import { queries, useReportQueryError } from '../api/queries';
 import LoadingState from './shared/LoadingState';
 import SailorEditDialog from './SailorEditDialog';
@@ -41,7 +41,7 @@ function SortTh({
           className={`fa fa-sort-${sortDirection === 'asc' ? 'up' : 'down'}`}
         />
       ) : (
-        <i className="fa fa-sort" style={{ opacity: 0.25 }} />
+        <i className="fa fa-sort" />
       )}
     </th>
   );
@@ -135,7 +135,7 @@ function SailorList({
     // Only confirm what happened: the parent refuses after a race is scored
     // and reports a failure itself.
     const removed = await onRemoveBoat(sailor.boat_id);
-    if (removed === true) reportInfo('Boat removed from event.', 'Removed');
+    if (removed === true) reportSuccess('Boat removed from the event');
   };
 
   return (
@@ -145,7 +145,13 @@ function SailorList({
           <i className="fa fa-users" aria-hidden="true" />
           Registered Boats &amp; Sailors
           {sailors.length > 0 && (
-            <span className="sailor-list-count">{sailors.length}</span>
+            <span className="pill sailor-list-count">{sailors.length}</span>
+          )}
+          {/* Not a problem, so not an amber warning: one quiet line. */}
+          {!canRemove && (
+            <span className="sailor-list-closed">
+              Entries are closed: a race has been scored.
+            </span>
           )}
         </h2>
         <div className="list-header-actions">{headerActions}</div>
@@ -154,18 +160,16 @@ function SailorList({
         <LoadingState label="Loading boats…" />
       )}
       {sailors.length === 0 && !loading && (
-        <div className="info-banner">
-          <i
-            className="fa fa-info-circle"
-            aria-hidden="true"
-            style={{ marginRight: '8px' }}
-          />
-          No sailors registered yet. Use <strong>Add Sailors</strong> above to
-          add them one by one, or import a whole list from a CSV file.
+        <div className="notice">
+          <i className="fa fa-circle-info" aria-hidden="true" />
+          <p>
+            No sailors registered yet. Use <strong>Add Sailors</strong> above to
+            add them one by one, or import a whole list from a CSV file.
+          </p>
         </div>
       )}
       {sailors.length > 0 && (
-        <table>
+        <table className="data-table">
           <thead>
             <tr>
               <SortTh
@@ -222,15 +226,12 @@ function SailorList({
                 }
               >
                 <td>
-                  <div>
-                    <Flag
-                      code={getFlagCode(sailor.country)}
-                      style={{ width: '30px', marginRight: '5px' }}
-                    />
+                  <div className="entry-country">
+                    <Flag code={getFlagCode(sailor.country)} />
                     <span>{sailor.country}</span>
                   </div>
                 </td>
-                <td>{sailor.sail_number}</td>
+                <td className="entry-sail">{sailor.sail_number}</td>
                 <td>{sailor.model}</td>
                 <td>{sailorFullName(sailor)}</td>
                 <td>{sailor.club}</td>
@@ -244,25 +245,17 @@ function SailorList({
                       title="Edit sailor and boat"
                       onClick={() => setEditingSailorId(sailor.boat_id)}
                     >
-                      <i
-                        className="fa fa-pencil"
-                        aria-hidden="true"
-                        style={{ color: 'var(--ocean)' }}
-                      />
+                      <i className="fa fa-pencil" aria-hidden="true" />
                     </button>
                     {canRemove && (
                       <button
                         type="button"
-                        className="icon-action-btn"
+                        className="icon-action-btn btn-icon-danger"
                         aria-label={`Remove boat ${sailor.sail_number} from event`}
                         title="Remove boat from event"
                         onClick={() => handleRemoveWithConfirm(sailor)}
                       >
-                        <i
-                          className="fa fa-trash"
-                          aria-hidden="true"
-                          style={{ color: 'var(--danger)' }}
-                        />
+                        <i className="fa fa-trash" aria-hidden="true" />
                       </button>
                     )}
                   </div>

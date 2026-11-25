@@ -141,7 +141,7 @@ export default function CommonOptionsFields({
             />
             <button
               type="button"
-              className="btn-outline"
+              className="btn-outline btn-sm"
               disabled={logo.busy}
               onClick={() => fileInput.current?.click()}
             >
@@ -150,7 +150,7 @@ export default function CommonOptionsFields({
             {logo.logo && (
               <button
                 type="button"
-                className="btn-outline"
+                className="btn-outline btn-sm"
                 disabled={logo.busy}
                 onClick={logo.remove}
               >

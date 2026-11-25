@@ -16,6 +16,8 @@ interface ScoringInputComponentProps {
   /** Notifies the parent when a not-yet-submitted finish order exists, so it
    * can guard navigation away from the scoring view. */
   onDirtyChange?: (dirty: boolean) => void;
+  /** The race being scored, as the paper names it ("Q4", "F2"). */
+  raceCode?: string | null;
 }
 
 const ignoreDirtyChange = () => {};
@@ -25,6 +27,7 @@ function ScoringInputComponent({
   heat,
   onSubmit,
   onDirtyChange = ignoreDirtyChange,
+  raceCode = null,
 }: ScoringInputComponentProps) {
   const scoring = useScoringInput({ eventId, heat, onSubmit, onDirtyChange });
 
@@ -45,7 +48,7 @@ function ScoringInputComponent({
         onBoatClick={scoring.addBoat}
         onPenaltyChange={scoring.changePenalty}
       />
-      <FinishOrderPanel heat={heat} scoring={scoring} />
+      <FinishOrderPanel heat={heat} scoring={scoring} raceCode={raceCode} />
     </div>
   );
 }

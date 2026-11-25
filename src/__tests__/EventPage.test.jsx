@@ -23,10 +23,12 @@ jest.mock(
 jest.mock(
   '../renderer/components/SailorList',
   () =>
-    function ({ onRemoveBoat }) {
+    function ({ onRemoveBoat, canRemove }) {
       return (
         <div>
           Sailor List Mock
+          {/* The real list says this in its title row once a race is scored. */}
+          {canRemove === false && <span>Entries are closed (mock)</span>}
           <button type="button" onClick={() => onRemoveBoat(55)}>
             Remove Boat 55
           </button>
@@ -73,6 +75,7 @@ jest.mock('../renderer/utils/userFeedback', () => ({
   confirmAction: jest.fn(),
   reportError: jest.fn(),
   reportInfo: jest.fn(),
+  reportSuccess: jest.fn(),
 }));
 
 const event = {
@@ -169,9 +172,7 @@ describe('EventPage', () => {
     });
 
     await waitFor(() => {
-      expect(
-        screen.getByText(/no more sailors or boats can be added/i),
-      ).toBeInTheDocument();
+      expect(screen.getByText(/entries are closed/i)).toBeInTheDocument();
     });
 
     screen.getByRole('button', { name: 'Remove Boat 55' }).click();
@@ -201,9 +202,7 @@ describe('EventPage', () => {
     });
 
     await waitFor(() => {
-      expect(
-        screen.getByText(/no more sailors or boats can be added/i),
-      ).toBeInTheDocument();
+      expect(screen.getByText(/entries are closed/i)).toBeInTheDocument();
     });
   });
 });

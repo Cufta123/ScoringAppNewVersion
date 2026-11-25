@@ -19,9 +19,9 @@ test('full advanced-settings -> 7 rounds -> final series', async () => {
   async function scoreHeat(label: string) {
     await dismissToasts(window);
     await window
-      .locator('.heat-column', { hasText: label })
+      .locator(`.heat-column[aria-label="${label}"]`)
       .first()
-      .getByRole('button', { name: /^Score race/ })
+      .getByRole('button', { name: /^Score (race|this heat)/ })
       .click();
     await expect(
       window.getByRole('button', { name: /Submit Scores/i }),
@@ -33,7 +33,7 @@ test('full advanced-settings -> 7 rounds -> final series', async () => {
     for (let i = 0; i < n; i++) await sailCells.nth(i).click();
     await window.getByRole('button', { name: /Submit Scores/i }).click();
     await expect(
-      window.locator('.heat-column', { hasText: label }),
+      window.locator(`.heat-column[aria-label="${label}"]`),
     ).toBeVisible();
   }
 
@@ -79,7 +79,7 @@ test('full advanced-settings -> 7 rounds -> final series', async () => {
         .getByRole('button', { name: 'Create heats' })
         .click();
       await expect(
-        window.locator('.heat-column', { hasText: `Heat A${r}` }),
+        window.locator(`.heat-column[aria-label="Heat A${r}"]`),
       ).toBeVisible();
     }
     await scoreHeat(`Heat A${r}`);

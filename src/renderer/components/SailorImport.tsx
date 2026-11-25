@@ -137,6 +137,7 @@ function SailorImport({ eventId }: SailorImportProps) {
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
+          className="btn-success"
           onClick={() => {
             setResult(null);
             fileInputRef.current?.click();
@@ -151,7 +152,7 @@ function SailorImport({ eventId }: SailorImportProps) {
         {/* Small inline template link */}
         <button
           type="button"
-          className="btn-ghost btn-sm"
+          className="btn-ghost"
           onClick={downloadTemplate}
           aria-label="Download CSV template"
         >
@@ -170,186 +171,184 @@ function SailorImport({ eventId }: SailorImportProps) {
 
       {/* Preview / confirm — commit only after the user reviews the file */}
       {pending && (
-        <div className="info-banner" style={{ marginTop: '10px' }}>
-          <p style={{ margin: '0 0 8px' }}>
-            <strong>{pending.rows.length}</strong> row
-            {pending.rows.length !== 1 ? 's' : ''} found in{' '}
-            <strong>{pending.fileName}</strong>. Check this is the right file,
-            then confirm.
-          </p>
-          <div style={{ overflowX: 'auto' }}>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Surname</th>
-                  <th scope="col">Sail №</th>
-                  <th scope="col">Country</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pending.rows.slice(0, 5).map((r, i) => (
-                  // Static preview slice that never reorders — index key is fine.
-                  // eslint-disable-next-line react/no-array-index-key
-                  <tr key={`preview-${i}`}>
-                    <td>{r.name}</td>
-                    <td>{r.surname}</td>
-                    <td>{r.sail_number}</td>
-                    <td>{r.country}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {pending.rows.length > 5 && (
-            <p className="muted-note" style={{ margin: '6px 0 0' }}>
-              …and {pending.rows.length - 5} more row
-              {pending.rows.length - 5 !== 1 ? 's' : ''}.
+        <div className="notice import-preview">
+          <div>
+            <p>
+              <strong>{pending.rows.length}</strong> row
+              {pending.rows.length !== 1 ? 's' : ''} found in{' '}
+              <strong>{pending.fileName}</strong>. Check this is the right file,
+              then confirm.
             </p>
-          )}
-          {pending.conflicts.length > 0 && (
-            <div className="import-owner-conflicts" role="alert">
-              <p>
-                <i className="fa fa-triangle-exclamation" aria-hidden="true" />{' '}
-                <strong>
-                  {pending.conflicts.length} sail number
-                  {pending.conflicts.length !== 1 ? 's are' : ' is'} already
-                  registered to another sailor.
-                </strong>{' '}
-                Entered anyway, the boat races under the registered sailor, not
-                the name in the file.
-              </p>
-              <ul>
-                {pending.conflicts.slice(0, 8).map((conflict) => (
-                  <li key={`${conflict.line}-${conflict.sail}`}>
-                    Line {conflict.line}: {conflict.sail} — the file says{' '}
-                    <strong>{conflict.fileName}</strong>, registered to{' '}
-                    <strong>{conflict.ownerName}</strong>
-                  </li>
-                ))}
-              </ul>
-              {pending.conflicts.length > 8 && (
-                <p>…and {pending.conflicts.length - 8} more.</p>
-              )}
+            <div className="import-preview-table">
+              <table className="data-table data-table--compact">
+                <thead>
+                  <tr>
+                    <th scope="col">Name</th>
+                    <th scope="col">Surname</th>
+                    <th scope="col">Sail №</th>
+                    <th scope="col">Country</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pending.rows.slice(0, 5).map((r, i) => (
+                    // Static preview slice that never reorders — index key is fine.
+                    // eslint-disable-next-line react/no-array-index-key
+                    <tr key={`preview-${i}`}>
+                      <td>{r.name}</td>
+                      <td>{r.surname}</td>
+                      <td>{r.sail_number}</td>
+                      <td>{r.country}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          )}
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: '10px',
-              marginTop: '12px',
-            }}
-          >
-            <button
-              type="button"
-              className="btn-success"
-              onClick={() => confirmImport('skip')}
-              disabled={busy}
-            >
-              <i className="fa fa-check" aria-hidden="true" />{' '}
-              {(() => {
-                if (busy) return 'Importing…';
-                const count = pending.rows.length - pending.conflicts.length;
-                const what = `${count} sailor${count !== 1 ? 's' : ''}`;
-                return pending.conflicts.length > 0
-                  ? `Import ${what}, leave those out`
-                  : `Import ${what}`;
-              })()}
-            </button>
+            {pending.rows.length > 5 && (
+              <p className="muted-note">
+                …and {pending.rows.length - 5} more row
+                {pending.rows.length - 5 !== 1 ? 's' : ''}.
+              </p>
+            )}
             {pending.conflicts.length > 0 && (
+              <div
+                className="notice notice--warn notice--compact import-owner-conflicts"
+                role="alert"
+              >
+                <i className="fa fa-triangle-exclamation" aria-hidden="true" />
+                <div>
+                  <p>
+                    <strong>
+                      {pending.conflicts.length} sail number
+                      {pending.conflicts.length !== 1 ? 's are' : ' is'} already
+                      registered to another sailor.
+                    </strong>{' '}
+                    Entered anyway, the boat races under the registered sailor,
+                    not the name in the file.
+                  </p>
+                  <ul>
+                    {pending.conflicts.slice(0, 8).map((conflict) => (
+                      <li key={`${conflict.line}-${conflict.sail}`}>
+                        Line {conflict.line}: {conflict.sail} — the file says{' '}
+                        <strong>{conflict.fileName}</strong>, registered to{' '}
+                        <strong>{conflict.ownerName}</strong>
+                      </li>
+                    ))}
+                  </ul>
+                  {pending.conflicts.length > 8 && (
+                    <p>…and {pending.conflicts.length - 8} more.</p>
+                  )}
+                </div>
+              </div>
+            )}
+            <div className="notice-actions">
+              <button
+                type="button"
+                className="btn-success"
+                onClick={() => confirmImport('skip')}
+                disabled={busy}
+              >
+                <i className="fa fa-check" aria-hidden="true" />{' '}
+                {(() => {
+                  if (busy) return 'Importing…';
+                  const count = pending.rows.length - pending.conflicts.length;
+                  const what = `${count} sailor${count !== 1 ? 's' : ''}`;
+                  return pending.conflicts.length > 0
+                    ? `Import ${what}, leave those out`
+                    : `Import ${what}`;
+                })()}
+              </button>
+              {pending.conflicts.length > 0 && (
+                <button
+                  type="button"
+                  className="btn-outline"
+                  onClick={() => confirmImport('use-registered')}
+                  disabled={busy}
+                >
+                  Import all, use the registered sailors
+                </button>
+              )}
               <button
                 type="button"
                 className="btn-outline"
-                onClick={() => confirmImport('use-registered')}
+                onClick={cancelImport}
                 disabled={busy}
               >
-                Import all, use the registered sailors
+                Cancel
               </button>
-            )}
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={cancelImport}
-              disabled={busy}
-            >
-              Cancel
-            </button>
+            </div>
           </div>
         </div>
       )}
 
       {/* Result */}
       {result && (
-        <div
-          className="info-banner"
-          style={{ marginTop: '10px' }}
-          role="status"
-        >
-          {(result.errors?.length ?? 0) > 0 && (
-            <ul style={{ margin: '0 0 6px', paddingLeft: '18px' }}>
-              {result.errors?.map((err) => (
-                <li key={err}>{err}</li>
-              ))}
-            </ul>
-          )}
-          {/* Only show the import summary for an actual import result (the parse
+        <div className="notice import-result" role="status">
+          <div>
+            {(result.errors?.length ?? 0) > 0 && (
+              <ul>
+                {result.errors?.map((err) => (
+                  <li key={err}>{err}</li>
+                ))}
+              </ul>
+            )}
+            {/* Only show the import summary for an actual import result (the parse
               and missing-column failures above carry no counts). */}
-          {'created' in result && (
-            <span>
-              <i
-                className={`fa ${
-                  result.created > 0 || (result.associated ?? 0) > 0
-                    ? 'fa-check-circle'
-                    : 'fa-info-circle'
-                }`}
-                style={{ color: 'var(--teal)', marginRight: 6 }}
-              />
-              {result.created > 0 && (
-                <>
-                  <strong>{result.created}</strong> new boat
-                  {result.created !== 1 ? 's' : ''} created
-                  &nbsp;&bull;&nbsp;{' '}
-                </>
-              )}
-              {(result.associated ?? 0) > 0 && (
-                <>
-                  <strong>{result.associated}</strong> existing boat
-                  {result.associated !== 1 ? 's' : ''} added to event
-                  &nbsp;&bull;&nbsp;{' '}
-                </>
-              )}
-              {(result.alreadyInEvent ?? 0) > 0 && (
-                <>
-                  <strong>{result.alreadyInEvent}</strong> already in event
-                  &nbsp;&bull;&nbsp;{' '}
-                </>
-              )}
-              {(result.invalid ?? 0) > 0 && (
-                <>
-                  <strong>{result.invalid}</strong> invalid row
-                  {result.invalid !== 1 ? 's' : ''} skipped
-                  &nbsp;&bull;&nbsp;{' '}
-                </>
-              )}
-              {(result.ownerConflicts ?? 0) > 0 && (
-                <>
-                  <strong>{result.ownerConflicts}</strong> left out (boat
-                  registered to another sailor)
-                </>
-              )}
-              {result.created === 0 &&
-                (result.associated ?? 0) === 0 &&
-                (result.invalid ?? 0) === 0 &&
-                (result.alreadyInEvent ?? 0) > 0 &&
-                ' — all boats were already registered'}
-              {result.created === 0 &&
-                (result.associated ?? 0) === 0 &&
-                (result.invalid ?? 0) === 0 &&
-                !result.alreadyInEvent &&
-                'No rows were imported.'}
-            </span>
-          )}
+            {'created' in result && (
+              <p>
+                <i
+                  className={`fa import-result-icon ${
+                    result.created > 0 || (result.associated ?? 0) > 0
+                      ? 'fa-check-circle'
+                      : 'fa-info-circle'
+                  }`}
+                  aria-hidden="true"
+                />{' '}
+                {result.created > 0 && (
+                  <>
+                    <strong>{result.created}</strong> new boat
+                    {result.created !== 1 ? 's' : ''} created
+                    &nbsp;&bull;&nbsp;{' '}
+                  </>
+                )}
+                {(result.associated ?? 0) > 0 && (
+                  <>
+                    <strong>{result.associated}</strong> existing boat
+                    {result.associated !== 1 ? 's' : ''} added to event
+                    &nbsp;&bull;&nbsp;{' '}
+                  </>
+                )}
+                {(result.alreadyInEvent ?? 0) > 0 && (
+                  <>
+                    <strong>{result.alreadyInEvent}</strong> already in event
+                    &nbsp;&bull;&nbsp;{' '}
+                  </>
+                )}
+                {(result.invalid ?? 0) > 0 && (
+                  <>
+                    <strong>{result.invalid}</strong> invalid row
+                    {result.invalid !== 1 ? 's' : ''} skipped
+                    &nbsp;&bull;&nbsp;{' '}
+                  </>
+                )}
+                {(result.ownerConflicts ?? 0) > 0 && (
+                  <>
+                    <strong>{result.ownerConflicts}</strong> left out (boat
+                    registered to another sailor)
+                  </>
+                )}
+                {result.created === 0 &&
+                  (result.associated ?? 0) === 0 &&
+                  (result.invalid ?? 0) === 0 &&
+                  (result.alreadyInEvent ?? 0) > 0 &&
+                  ' — all boats were already registered'}
+                {result.created === 0 &&
+                  (result.associated ?? 0) === 0 &&
+                  (result.invalid ?? 0) === 0 &&
+                  !result.alreadyInEvent &&
+                  'No rows were imported.'}
+              </p>
+            )}
+          </div>
         </div>
       )}
     </div>

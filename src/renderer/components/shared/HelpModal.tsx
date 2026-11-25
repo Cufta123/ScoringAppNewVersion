@@ -54,18 +54,20 @@ function HelpModal({ open, onClose }: HelpModalProps) {
     >
       <div
         ref={dialogRef}
-        className="feedback-modal help-modal"
+        className="dialog dialog--form help-modal"
         role="dialog"
         aria-modal="true"
         aria-label="Help and glossary"
         tabIndex={-1}
       >
-        <h3 className="feedback-modal-title">
-          <i className="fa fa-circle-question" aria-hidden="true" /> Help &amp;
-          glossary
-        </h3>
+        <header className="dialog-head">
+          <h3 className="dialog-title">
+            <i className="fa fa-circle-question" aria-hidden="true" /> Help and
+            glossary
+          </h3>
+        </header>
 
-        <div className="help-modal-body">
+        <div className="dialog-body help-modal-body">
           <section>
             <h4>Getting started</h4>
             <ol>
@@ -77,8 +79,8 @@ function HelpModal({ open, onClose }: HelpModalProps) {
                 one by one, or import a CSV file.
               </li>
               <li>
-                <strong>Create heats</strong>, then go to <em>Heat Race</em> to
-                score each race by entering the finish order.
+                <strong>Create heats</strong> on the <em>Scoring</em> page, then
+                score each heat there by entering its finish order.
               </li>
               <li>
                 <strong>Check the leaderboard</strong> any time, and export the
@@ -96,8 +98,8 @@ function HelpModal({ open, onClose }: HelpModalProps) {
                 then <em>Save Changes</em>. What you see is what is saved.
               </li>
               <li>
-                <strong>A race entered wrongly:</strong> on the scoring page
-                select the heat and press <em>Undo Race</em>, then score it
+                <strong>A race entered wrongly:</strong> on the <em>Scoring</em>{' '}
+                page press <em>Undo</em> on that heat&apos;s card, then score it
                 again.
               </li>
               <li>
@@ -175,11 +177,11 @@ function HelpModal({ open, onClose }: HelpModalProps) {
           </section>
         </div>
 
-        <div className="feedback-modal-actions">
+        <div className="dialog-foot">
           <button
             ref={closeRef}
             type="button"
-            className="btn-success"
+            className="btn-outline"
             onClick={onClose}
           >
             Close

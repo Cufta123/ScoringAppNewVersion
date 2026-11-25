@@ -1,5 +1,6 @@
 import { MAX_HEATS } from 'regatta-core';
 import type { HeatBoatRow } from '../types';
+import { getHeatRoundFromName } from '../../shared/heatNames';
 import { sailorFullName } from './sailorName';
 
 /** A heat with its boats and current race count, as displayed by the heats view. */
@@ -11,6 +12,24 @@ export interface HeatWithBoats {
   boats: HeatBoatRow[];
   raceNumber: number;
 }
+
+/**
+ * The race a heat sails next, named as the printed heat list and the
+ * leaderboard columns name it: "Q4" for a heat of qualifying round 4, "Q3"
+ * for the third race of an event sailed as one fleet, "F2" for a fleet's
+ * second final race.
+ */
+export const nextRaceCode = (
+  heat: Pick<HeatWithBoats, 'heat_name'> & { raceNumber?: number },
+  series: { final: boolean; oneRacePerHeat: boolean },
+): string => {
+  const next = (heat.raceNumber ?? 0) + 1;
+  if (series.final) return `F${next}`;
+  if (series.oneRacePerHeat) {
+    return `Q${getHeatRoundFromName(heat.heat_name) || 1}`;
+  }
+  return `Q${next}`;
+};
 
 /** The heat-count dropdown offers what the library allows (RULE-M24). */
 export const MAX_HEAT_COUNT = MAX_HEATS;

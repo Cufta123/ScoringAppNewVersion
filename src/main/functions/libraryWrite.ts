@@ -12,7 +12,13 @@
 import { replay, type Decision, type EventState } from 'regatta-core';
 import { db } from '../database/DBManager';
 import projectEvent from './projectEvent';
-import { loadLog, replaceLog, saveLog } from './decisionStore';
+import {
+  hasLogStore,
+  loadLog,
+  reconvertEventLog,
+  replaceLog,
+  saveLog,
+} from './decisionStore';
 
 export interface Applied {
   before: EventState;
@@ -76,6 +82,23 @@ export function replaceEventLog(
   replaceLog(eventId, log, note);
   projectEvent(eventId, result.state);
   return { ok: true, state: result.state };
+}
+
+/**
+ * After a write that put older rows straight back into the tables (a
+ * history undo or go-back to before the event's log, a version 2 backup
+ * file): the tables are converted to the log again, and then written from
+ * that log, as the start-up conversion does. So the tables are always what
+ * the log replays to: the place, code and points in every cell are the
+ * rules', not the old app's. A log the rules refuse is left for its report
+ * (the tables stay as restored). Call inside the write's transaction, so
+ * the journal records the rewrite as part of that action.
+ */
+export function reconvertAndProject(eventId: number) {
+  reconvertEventLog(eventId);
+  if (!hasLogStore()) return;
+  const result = replay(loadLog(eventId));
+  if (result.ok) projectEvent(eventId, result.state);
 }
 
 const ROLLBACK = Symbol('preview');

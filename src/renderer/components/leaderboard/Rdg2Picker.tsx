@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import type { LeaderboardEntry, Rdg2PickerState } from '../../types';
 import useDialogFocus from '../../hooks/useDialogFocus';
 
@@ -12,26 +13,20 @@ interface Rdg2PickerProps {
    * event is still qualifying-only. Cosmetic — the races themselves are always
    * `entry.races`, i.e. the cell's own series (SHRS 5.6). */
   seriesPrefix?: 'Q' | 'F';
-  /** The cell control the popover is anchored to. When provided, the popover
-   * re-tracks it on scroll/resize instead of closing (which would discard the
-   * user's in-progress selection). */
-  anchorEl?: HTMLElement | null;
 }
 
 /**
- * Floating popover for selecting races to average for an RDG2 redress.
+ * The races to average for an RDG2 redress, asked in a dialog of the standard
+ * layout: its title says for which boat and race, the races are tick boxes
+ * in columns, and it ends with Cancel and the green "Use these races". (It
+ * used to be a small pop-up beside the cell, which covered Save Changes and
+ * did not say whose redress it was.)
  *
  * SHRS 5.6: "averages shall be calculated separately for each of the Qualifying
  * and Final Series." The selectable races are therefore only the races of the
  * series the edited cell belongs to (`entry.races`) — a final-series redress is
  * never averaged over qualifying races, or vice versa.
  */
-// Estimated max popover height: header + capped race list (300px) + buttons.
-// Used to flip the popover above the anchor when it would overflow the
-// viewport bottom.
-const PICKER_EST_HEIGHT = 420;
-const PICKER_MIN_WIDTH = 240;
-
 function Rdg2Picker({
   entry,
   raceIndex,
@@ -39,197 +34,107 @@ function Rdg2Picker({
   setRdg2Picker,
   confirmRdg2,
   seriesPrefix = 'Q',
-  anchorEl = null,
 }: Rdg2PickerProps) {
-  const containerRef = React.useRef<HTMLDivElement>(null);
-  // Live anchor position. Seeded from the rect captured when the popover opened,
-  // then refreshed from the anchor element on scroll/resize so the popover stays
-  // glued to its cell instead of drifting or closing.
-  const [anchorRect, setAnchorRect] = React.useState<DOMRect | null>(
-    rdg2Picker?.anchorRect ?? null,
-  );
-
-  React.useEffect(() => {
-    const onMouseDown = (e: MouseEvent) => {
-      if (
-        containerRef.current &&
-        e.target instanceof Node &&
-        !containerRef.current.contains(e.target)
-      ) {
-        setRdg2Picker(null);
-      }
-    };
-    const reposition = () => {
-      if (anchorEl) setAnchorRect(anchorEl.getBoundingClientRect());
-    };
-    const onScroll = (e: Event) => {
-      if (
-        containerRef.current &&
-        e.target instanceof Node &&
-        containerRef.current.contains(e.target)
-      ) {
-        return; // scrolling the race list inside the popover is fine
-      }
-      // Re-track the anchor on scroll so a stray page scroll no longer discards
-      // the selection. Only close when we have no anchor element to measure.
-      if (anchorEl) reposition();
-      else setRdg2Picker(null);
-    };
-    document.addEventListener('mousedown', onMouseDown);
-    window.addEventListener('scroll', onScroll, true);
-    window.addEventListener('resize', reposition);
-    return () => {
-      document.removeEventListener('mousedown', onMouseDown);
-      window.removeEventListener('scroll', onScroll, true);
-      window.removeEventListener('resize', reposition);
-    };
-  }, [setRdg2Picker, anchorEl]);
+  const dialogRef = React.useRef<HTMLDivElement>(null);
+  const close = () => setRdg2Picker(null);
 
   // Focus in, Tab trapped, Escape closes, focus handed back to the cell
   // control: the same behaviour as every other dialog.
-  useDialogFocus(containerRef, Boolean(rdg2Picker && anchorRect), () =>
-    setRdg2Picker(null),
-  );
+  useDialogFocus(dialogRef, Boolean(rdg2Picker), close);
 
-  if (!rdg2Picker || !anchorRect) return null;
+  if (!rdg2Picker) return null;
 
   const totalSelected = rdg2Picker.selectedIndices?.size ?? 0;
+  const boat =
+    `${entry.country ?? ''} ${entry.boat_number ?? ''}`.trim() || 'this boat';
+  const title = `RDG2 for ${boat} in ${seriesPrefix}${raceIndex + 1}: average of which races?`;
 
-  // Open upward when there's no room below but there is above; clamp the left
-  // edge so the popover never hangs off the right side of the window.
-  const openUp =
-    anchorRect.bottom + PICKER_EST_HEIGHT > window.innerHeight &&
-    anchorRect.top > PICKER_EST_HEIGHT;
-  const verticalPlacement: React.CSSProperties = openUp
-    ? { bottom: window.innerHeight - anchorRect.top + 4 }
-    : { top: anchorRect.bottom + 4 };
-  const left = Math.max(
-    8,
-    Math.min(anchorRect.left, window.innerWidth - PICKER_MIN_WIDTH - 8),
-  );
-
-  return (
+  return createPortal(
     <div
-      ref={containerRef}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Select races for RDG2"
-      tabIndex={-1}
-      style={{
-        position: 'fixed',
-        ...verticalPlacement,
-        left,
-        zIndex: 9999,
-        background: '#fff',
-        border: '1px solid var(--teal,#2a9d8f)',
-        borderRadius: '8px',
-        padding: '10px 14px',
-        minWidth: '240px',
-        width: 'max-content',
-        boxShadow: '0 6px 24px rgba(0,0,0,0.18)',
-        textAlign: 'left',
+      className="feedback-modal-overlay"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) close();
       }}
     >
       <div
-        style={{
-          fontWeight: 700,
-          fontSize: '0.9rem',
-          marginBottom: '8px',
-          color: 'var(--teal,#2a9d8f)',
-        }}
+        ref={dialogRef}
+        className="dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        tabIndex={-1}
       >
-        Select races for RDG2
-      </div>
+        <header className="dialog-head">
+          <h3 className="dialog-title">{title}</h3>
+        </header>
 
-      <div
-        style={{ maxHeight: '300px', overflowY: 'auto', marginBottom: '8px' }}
-      >
-        {/* SHRS 5.6: only this cell's own series is offered — see the file
-            header. `entry.races` is the active series' race list. */}
-        {entry.races.map((_, rIdx) => {
-          if (rIdx === raceIndex) return null;
-          const checked = rdg2Picker.selectedIndices?.has(rIdx) ?? false;
-          const label = `${seriesPrefix}${rIdx + 1}`;
-          return (
-            // The checkbox control is nested directly inside this label,
-            // which is a valid implicit association the rule misses here.
-            // eslint-disable-next-line jsx-a11y/label-has-associated-control
-            <label
-              // eslint-disable-next-line react/no-array-index-key
-              key={`f-${rIdx}`}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                fontSize: '0.85rem',
-                cursor: 'pointer',
-                marginBottom: '5px',
-                padding: '3px 4px',
-                borderRadius: '4px',
-                background: checked ? 'rgba(42,157,143,0.08)' : 'transparent',
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={checked}
-                onChange={() => {
-                  const newSet = new Set(rdg2Picker.selectedIndices);
-                  if (checked) newSet.delete(rIdx);
-                  else newSet.add(rIdx);
-                  setRdg2Picker({ ...rdg2Picker, selectedIndices: newSet });
-                }}
-              />
-              {label}
-            </label>
-          );
-        })}
-      </div>
+        <div className="dialog-body">
+          {entry.races.length <= 1 && (
+            <p>
+              No other race of this series has been sailed, so there is nothing
+              to average yet. Choose RDG1 or RDG3 instead.
+            </p>
+          )}
+          <div className="rdg2-races">
+            {/* SHRS 5.6: only this cell's own series is offered — see the
+                file header. `entry.races` is the active series' race list. */}
+            {entry.races.map((_, rIdx) => {
+              if (rIdx === raceIndex) return null;
+              const checked = rdg2Picker.selectedIndices?.has(rIdx) ?? false;
+              const label = `${seriesPrefix}${rIdx + 1}`;
+              return (
+                // The checkbox control is nested directly inside this label,
+                // which is a valid implicit association the rule misses here.
+                // eslint-disable-next-line jsx-a11y/label-has-associated-control
+                <label
+                  // eslint-disable-next-line react/no-array-index-key
+                  key={`f-${rIdx}`}
+                  className={`rdg2-race${checked ? ' is-checked' : ''}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => {
+                      const newSet = new Set(rdg2Picker.selectedIndices);
+                      if (checked) newSet.delete(rIdx);
+                      else newSet.add(rIdx);
+                      setRdg2Picker({ ...rdg2Picker, selectedIndices: newSet });
+                    }}
+                  />
+                  {label}
+                </label>
+              );
+            })}
+          </div>
+        </div>
 
-      <div style={{ display: 'flex', gap: '6px' }}>
-        <button
-          type="button"
-          onClick={confirmRdg2}
-          disabled={totalSelected === 0}
-          title={
-            totalSelected === 0
-              ? 'Tick at least one race to average'
-              : undefined
-          }
-          style={{
-            flex: 1,
-            fontSize: '0.9rem',
-            padding: '8px 10px',
-            borderRadius: '5px',
-            // Nothing ticked yet: solid grey with muted text (a 40% transparent
-            // button was unreadable); the tooltip says what to do.
-            background:
-              totalSelected === 0 ? 'var(--bg-subtle)' : 'var(--teal,#2a9d8f)',
-            color: totalSelected === 0 ? 'var(--text-muted)' : '#fff',
-            border: 'none',
-            cursor: totalSelected === 0 ? 'not-allowed' : 'pointer',
-            fontWeight: 600,
-          }}
-        >
-          Apply
-        </button>
-        <button
-          type="button"
-          onClick={() => setRdg2Picker(null)}
-          style={{
-            flex: 1,
-            fontSize: '0.9rem',
-            padding: '8px 10px',
-            borderRadius: '5px',
-            background: 'var(--surface,#f5f7fa)',
-            border: '1px solid var(--border,#dde3ea)',
-            color: 'var(--navy,#1a2e44)',
-            cursor: 'pointer',
-          }}
-        >
-          Cancel
-        </button>
+        <div className="dialog-foot">
+          <span className="dialog-hint">
+            {totalSelected === 0
+              ? 'Tick at least one race.'
+              : `${totalSelected} ${totalSelected === 1 ? 'race' : 'races'} ticked.`}
+          </span>
+          <button type="button" className="btn-outline" onClick={close}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="btn-success"
+            onClick={confirmRdg2}
+            disabled={totalSelected === 0}
+            title={
+              totalSelected === 0
+                ? 'Tick at least one race to average'
+                : undefined
+            }
+          >
+            Use these races
+          </button>
+        </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

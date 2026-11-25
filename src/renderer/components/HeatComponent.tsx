@@ -97,6 +97,22 @@ function HeatComponent({
 
   const canSetUp = !raceHappened && !finalSeriesStarted;
 
+  // A qualifying round of several heats: each heat sails once ("Score this
+  // heat"). Otherwise the fleets, or the one fleet, sail race after race,
+  // and the cards speak about the race being sailed now, as the bar does.
+  const oneRacePerHeat =
+    status?.series === 'qualifying' && status.heats.length > 1;
+  const raceBeingSailed =
+    status && !oneRacePerHeat && status.next.kind === 'score'
+      ? status.next.race
+      : null;
+  // Where a boat can be moved to from her row's "Move…" menu.
+  const moveTargets = useMemo(
+    () =>
+      heatsToDisplay.map(({ heat_id, heat_name }) => ({ heat_id, heat_name })),
+    [heatsToDisplay],
+  );
+
   return (
     <div className="section-block">
       <AppModal
@@ -136,7 +152,35 @@ function HeatComponent({
         hasMultipleRounds={hasMultipleRounds}
         displayLastHeats={displayLastHeats}
         onToggleDisplayMode={() => setDisplayLastHeats((last) => !last)}
+        heatsCreated={heatsCreated}
+        setup={
+          canSetUp ? (
+            <HeatSetupBar
+              heatsCreated={heatsCreated}
+              numHeats={management.numHeats}
+              onNumHeatsChange={management.chooseHeatCount}
+              onCreateOrRecreate={() =>
+                runExclusive(
+                  heatsCreated
+                    ? management.recreateHeats
+                    : management.createHeats,
+                )
+              }
+              busy={busy}
+            />
+          ) : null
+        }
       />
+
+      {canSetUp && management.extraHeatsNote && (
+        <div
+          className="notice notice--warn notice--compact heat-count-warning"
+          role="status"
+        >
+          <i className="fa fa-triangle-exclamation" aria-hidden="true" />
+          <p>{management.extraHeatsNote}</p>
+        </div>
+      )}
 
       {/* Every heat of the event, so any round can be chosen in the dialog.
           Mounted only while open: it starts from the latest round and the
@@ -150,29 +194,13 @@ function HeatComponent({
         />
       )}
 
-      <HeatSetupBar
-        canSetUp={canSetUp}
-        heatsCreated={heatsCreated}
-        numHeats={management.numHeats}
-        extraHeatsNote={management.extraHeatsNote}
-        onNumHeatsChange={management.chooseHeatCount}
-        onCreateOrRecreate={() =>
-          runExclusive(
-            heatsCreated ? management.recreateHeats : management.createHeats,
-          )
-        }
-        busy={busy}
-      />
-
       {loadFailed && (
-        <div className="info-banner">
-          <i
-            className="fa fa-exclamation-triangle"
-            aria-hidden="true"
-            style={{ marginRight: '8px' }}
-          />
-          Could not load the heats for this event. The list below may be
-          incomplete — reload the page to try again.
+        <div className="notice notice--danger" role="alert">
+          <i className="fa fa-triangle-exclamation" aria-hidden="true" />
+          <p>
+            Could not load the heats for this event. The list below may be
+            incomplete — reload the page to try again.
+          </p>
         </div>
       )}
 
@@ -188,16 +216,24 @@ function HeatComponent({
       )}
 
       {heatsToDisplay.length === 0 && !heatsCreated && !loadFailed && (
-        <div className="info-banner">
-          <i
-            className="fa fa-info-circle"
-            aria-hidden="true"
-            style={{ marginRight: '8px' }}
-          />
-          No heats yet. Choose the number of heats above and press{' '}
-          <strong>Create Heats</strong> — boats will be divided automatically
-          based on country and sail number.
+        <div className="notice">
+          <i className="fa fa-circle-info" aria-hidden="true" />
+          <p>
+            No heats yet. Choose the number of heats above and press{' '}
+            <strong>Create Heats</strong> — boats will be divided automatically
+            based on country and sail number.
+          </p>
         </div>
+      )}
+
+      {/* While the heats can still be changed: how to move a boat. Dragging
+          is the hardest gesture on a touchpad, so each row has a menu too. */}
+      {canSetUp && heatsToDisplay.length > 1 && (
+        <p className="heat-move-hint">
+          <i className="fa fa-up-down-left-right" aria-hidden="true" /> To move
+          a boat to another heat, drag her row onto it, or use{' '}
+          <strong>Move…</strong> in her row.
+        </p>
       )}
 
       {heatsToDisplay.length > 0 && (
@@ -214,6 +250,12 @@ function HeatComponent({
                 heat={heat}
                 boatsDraggable={canSetUp}
                 onBoatDrop={management.dropBoat}
+                moveTargets={moveTargets}
+                onMoveBoat={management.moveBoat}
+                oneRacePerHeat={oneRacePerHeat}
+                raceBeingSailed={
+                  current.has(heat.heat_id) ? raceBeingSailed : null
+                }
                 onScore={score?.offered ? onScoreHeat : null}
                 scoreRefused={score && !score.ok ? score.reason : null}
                 onUndoLastRace={undo?.offered ? onUndoLastRace : null}

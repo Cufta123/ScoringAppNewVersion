@@ -5,8 +5,8 @@ import { useReadNow, useWrite } from '../api/writes';
 import {
   confirmAction,
   reportError,
-  reportInfo,
   reportWarning,
+  reportSuccess,
 } from '../utils/userFeedback';
 import { raceAgainWarning, unmatchedSailsMessage } from '../utils/heatRounds';
 import type { ScoredBoat } from '../utils/finishOrder';
@@ -164,9 +164,9 @@ export default function useScoringSession({
       setHasUnsavedEntry(false);
       setIsScoring(false);
       setSelectedHeat({ ...selectedHeat, raceNumber: result.raceNumber });
-      reportInfo(
+      reportSuccess(
+        'Race saved',
         `Race scores for "${selectedHeat.heat_name}" were saved.`,
-        'Scores submitted',
       );
       return true;
     };

@@ -1,15 +1,17 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import useExclusiveAction from './useExclusiveAction';
 import {
   runExport,
   runPrint,
   type ExportFormat,
   type ExportJob,
+  type SavedExport,
 } from '../exports/exportActions';
 
 /**
  * The export and print buttons of a dialog: one runs at a time (a second click
- * while the first is saving does nothing), and each reports how it ended.
+ * while the first is saving does nothing), and each reports how it ended: the
+ * file an export wrote is returned as `saved`, for the dialog's footer.
  *
  * `createJob` is called when a button is pressed, not before, so the document
  * carries the moment of the click ("Results as of ...") and the options as
@@ -20,10 +22,14 @@ export default function useExportRunner(
   createJob: () => ExportJob,
 ) {
   const { busy, runExclusive } = useExclusiveAction();
+  const [saved, setSaved] = useState<SavedExport | null>(null);
 
   const exportAs = useCallback(
     (format: ExportFormat) =>
-      runExclusive(() => runExport(what, format, createJob)),
+      runExclusive(async () => {
+        setSaved(null);
+        setSaved(await runExport(what, format, createJob));
+      }),
     [runExclusive, what, createJob],
   );
 
@@ -32,5 +38,5 @@ export default function useExportRunner(
     [runExclusive, what, createJob],
   );
 
-  return { busy, exportAs, print };
+  return { busy, saved, exportAs, print };
 }

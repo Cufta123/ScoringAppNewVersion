@@ -3,11 +3,13 @@ import { PENALTY_CODES, scoringAbbreviation } from 'regatta-core';
 import {
   RESULT_CODES,
   RDG_TYPES,
+  SHARED_PLACE_NOTE,
   getPenaltyPointsText,
   getRaceCellDisplay,
+  getSharedPlacePoints,
   stripExclusionParens,
 } from '../../utils/leaderboardUtils';
-import { penaltyLabel } from '../../constants/penaltyLabels';
+import { penaltyLabel, workingCode } from '../../constants/penaltyLabels';
 import Rdg2Picker from './Rdg2Picker';
 import { useReportInvalidCell } from './editValidity';
 import {
@@ -31,7 +33,8 @@ interface ScoreCellProps {
   isShared?: boolean;
   /** Number of boats in this race/fleet — caps the finishing place input. */
   maxPosition?: number;
-  cellStyle?: React.CSSProperties;
+  /** Extra classes of the cell (a qualifying column in the final table). */
+  cellClassName?: string;
   onRaceChange: RaceChangeHandler;
   rdg2Picker?: Rdg2PickerState | null;
   setRdg2Picker: React.Dispatch<React.SetStateAction<Rdg2PickerState | null>>;
@@ -60,7 +63,7 @@ function ScoreCell({
   isEditable = true,
   isShared = false,
   maxPosition = 0,
-  cellStyle = {},
+  cellClassName = '',
   onRaceChange,
   rdg2Picker = null,
   setRdg2Picker,
@@ -75,11 +78,11 @@ function ScoreCell({
 
   // A plain penalty shows its points beside the code ("ZFP 5.2").
   const penaltyPoints = getPenaltyPointsText(entry, raceIndex, raceStatus);
+  // A dead heat shows its shared points beside the place ("2 (2.5)").
+  const sharedPoints = getSharedPlacePoints(entry, raceIndex, raceStatus);
 
   const isPickerOpen =
     rdg2Picker?.boatId === boatId && rdg2Picker?.raceIndex === raceIndex;
-  // Anchor the RDG2 popover to the status select so it can re-track it on scroll.
-  const statusSelectRef = React.useRef<HTMLSelectElement>(null);
 
   // Local draft of the typed text. `draft === null` means "show the stored
   // value". Typed text is never corrected on the fly: an impossible place
@@ -136,40 +139,35 @@ function ScoreCell({
     if (!editMode) setDraft(null);
   }, [editMode]);
 
-  const tdStyle: React.CSSProperties = {
-    padding: '8px 12px',
-    textAlign: 'center',
-    ...cellStyle,
-  };
+  const tdClass = `lb-race${isShared ? ' is-shared' : ''}${
+    cellClassName ? ` ${cellClassName}` : ''
+  }`;
 
   // ── Read mode ─────────────────────────────────────────────────────────────
   if (!editMode || !isEditable) {
     // Hovering a penalty/redress cell explains the code in plain language, so a
     // bare "BFD" on the printed standings never has to be recalled from memory.
-    const statusTitle =
-      isPenalty || isRdgCell ? penaltyLabel(raceStatus) : undefined;
+    let statusTitle: string | undefined;
+    if (isPenalty || isRdgCell) statusTitle = penaltyLabel(raceStatus);
+    else if (sharedPoints != null) statusTitle = SHARED_PLACE_NOTE;
     // "ZFP 5.2", "(DSQ 11)": the discard brackets stay around both. The
     // code is the RRS A10 abbreviation (a post-race penalty prints SCP).
     const printedCode = scoringAbbreviation(raceStatus);
-    const cellText =
-      penaltyPoints == null
-        ? displayText
-        : `${isExcluded ? '(' : ''}${printedCode} ${penaltyPoints}${isExcluded ? ')' : ''}`;
+    const open = isExcluded ? '(' : '';
+    const close = isExcluded ? ')' : '';
+    let cellText = displayText;
+    if (penaltyPoints != null) {
+      cellText = `${open}${printedCode} ${penaltyPoints}${close}`;
+    } else if (sharedPoints != null) {
+      cellText = `${open}${stripExclusionParens(race)} (${sharedPoints})${close}`;
+    }
     return (
       <td
         title={statusTitle}
         aria-label={
           isShared ? `Shared race cell: ${cellText}` : `Race cell: ${cellText}`
         }
-        style={{
-          ...tdStyle,
-          ...(isShared
-            ? {
-                background: 'rgba(255, 210, 0, 0.25)',
-                boxShadow: 'inset 0 0 0 1.5px rgba(200,160,0,0.35)',
-              }
-            : {}),
-        }}
+        className={tdClass}
       >
         <span
           style={{
@@ -177,39 +175,43 @@ function ScoreCell({
             fontWeight: isPenalty && !isExcluded ? 600 : 'inherit',
           }}
         >
-          {penaltyPoints == null ? (
-            displayText
-          ) : (
+          {penaltyPoints != null && (
             <>
-              {isExcluded ? '(' : ''}
+              {open}
               {printedCode}
               <span className="penalty-points"> {penaltyPoints}</span>
-              {isExcluded ? ')' : ''}
+              {close}
             </>
           )}
+          {penaltyPoints == null && sharedPoints != null && (
+            <>
+              {open}
+              {stripExclusionParens(race)}
+              <span className="penalty-points"> ({sharedPoints})</span>
+              {close}
+            </>
+          )}
+          {penaltyPoints == null && sharedPoints == null && displayText}
         </span>
       </td>
     );
   }
 
   // ── Edit mode ─────────────────────────────────────────────────────────────
+  const selectedStatus = raceStatus === 'RAF' ? 'RET' : raceStatus;
+  let statusTone = '';
+  if (isRdgCell) statusTone = ' is-redress';
+  else if (isPenalty) statusTone = ' is-code';
+  const optionLabel = (code: string) =>
+    code === selectedStatus ? workingCode(code) : penaltyLabel(code);
   return (
     <td
       aria-label={isShared ? 'Shared race editable cell' : 'Editable race cell'}
-      style={{
-        ...tdStyle,
-        background: isShared ? 'rgba(255,210,0,0.3)' : 'var(--surface,#f5f7fa)',
-      }}
+      className={tdClass}
     >
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '2px',
-          alignItems: 'center',
-          position: 'relative',
-        }}
-      >
+      {/* The place box and the code menu side by side (they were stacked,
+          which made every row 91px high). */}
+      <div className="race-cell-edit">
         {/* Typed place or points. A text field, not type="number": a number
             field changes its value on the mouse wheel and the arrow keys, so
             scrolling the table could silently change a result. */}
@@ -252,24 +254,15 @@ function ScoreCell({
           title={invalid ? invalid.message : inputHint}
           className={`race-cell-input${invalid ? ' is-invalid' : ''}`}
         />
-        {invalid && (
-          <span className="race-cell-error" role="alert">
-            {invalid.short}
-          </span>
-        )}
-
         {/* Status selector */}
         <select
-          ref={statusSelectRef}
-          value={raceStatus === 'RAF' ? 'RET' : raceStatus}
+          value={selectedStatus}
           onChange={(e) => {
             if (e.target.value === 'RDG2') {
-              const rect = e.target.getBoundingClientRect();
               setRdg2Picker({
                 boatId,
                 raceIndex,
                 selectedIndices: new Set<number>(),
-                anchorRect: rect,
               });
             } else {
               // LB-3: selecting any non-RDG2 status closes this cell's open RDG2
@@ -280,32 +273,37 @@ function ScoreCell({
             }
           }}
           aria-label={`Race ${raceIndex + 1} status`}
-          className="race-cell-status"
-          style={{
-            // eslint-disable-next-line no-nested-ternary
-            color: isRdgCell
-              ? 'var(--teal-hover,#0B7A63)'
-              : isPenalty
-                ? 'var(--danger,#e63946)'
-                : 'var(--navy)',
-          }}
+          title={
+            selectedStatus === 'FINISHED'
+              ? 'Finished: pick a code here if the boat has one'
+              : penaltyLabel(selectedStatus)
+          }
+          className={`race-cell-status${statusTone}`}
         >
           <option value="FINISHED">Finish</option>
           {/* The codes in regatta-core's order. Labels come from the shared
-              penaltyLabels map so codes never appear bare here. */}
+              penaltyLabels map so codes never appear bare in the open menu;
+              the chosen one shows as its code alone, which is all the narrow
+              closed menu has room for (its meaning is the tooltip). */}
           {RESULT_CODES.filter((code) => !RDG_TYPES.includes(code)).map(
             (code) => (
               <option key={code} value={code}>
-                {penaltyLabel(code)}
+                {optionLabel(code)}
               </option>
             ),
           )}
           <optgroup label="RDG – Redress">
-            <option value="RDG1">{penaltyLabel('RDG1')}</option>
-            <option value="RDG2">{penaltyLabel('RDG2')}</option>
-            <option value="RDG3">{penaltyLabel('RDG3')}</option>
+            <option value="RDG1">{optionLabel('RDG1')}</option>
+            <option value="RDG2">{optionLabel('RDG2')}</option>
+            <option value="RDG3">{optionLabel('RDG3')}</option>
           </optgroup>
         </select>
+
+        {invalid && (
+          <span className="race-cell-error" role="alert">
+            {invalid.short}
+          </span>
+        )}
 
         {/* RDG2 picker — anchored to this cell */}
         {isPickerOpen && (
@@ -316,22 +314,10 @@ function ScoreCell({
             setRdg2Picker={setRdg2Picker}
             confirmRdg2={confirmRdg2}
             seriesPrefix={seriesPrefix}
-            anchorEl={statusSelectRef.current}
           />
         )}
 
-        {isShared && (
-          <span
-            style={{
-              marginTop: '2px',
-              fontSize: '0.78rem',
-              fontWeight: 700,
-              color: 'var(--navy)',
-            }}
-          >
-            Shared
-          </span>
-        )}
+        {isShared && <span className="race-cell-shared-tag">Shared</span>}
       </div>
     </td>
   );

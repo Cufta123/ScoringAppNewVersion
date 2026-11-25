@@ -28,7 +28,7 @@ only matters for events made with the old app.
 | F4  | major    | One old event that cannot be read blocked every edit of its sailors              | fixed  |
 | F5  | minor    | A failed restore of an old backup file left the event half restored              | fixed  |
 | F6  | minor    | After restoring an old backup file the stored tables were not the rules' results | fixed  |
-| F7  | minor    | The same after going back to a point before the move to the new scoring          | open   |
+| F7  | minor    | The same after going back to a point before the move to the new scoring          | fixed  |
 
 F3, F5, F6 and F7 can only happen with events or backup files from before
 the switch to regatta-core. F1, F2 and F4 can happen at any regatta.
@@ -202,6 +202,14 @@ which is a larger change.
 
 ### F7. The same after going back to a point before the move to the new scoring
 
+> **Update, 2026-11-11:** fixed on the owner's decision. After a go-back
+> or an undo to before the move, the tables are converted to the log and
+> then written from it (`libraryWrite.reconvertAndProject`, used in both
+> places and for old backup files). The journal records the rewrite as part
+> of that action, so "Undo going back" still works. The test below passes;
+> a second one covers the undo path ("a result change from before the
+> move, undone"). The text below is as written then.
+
 - **Severity:** minor.
 - **Location:** `src/main/functions/restoreToHistoryPoint.ts:204`, and the
   same pattern at `revertHistoryAction.ts:177`.
@@ -329,3 +337,23 @@ Run after the changes: the 31 test files that touch history, backups,
 conversion, sailors and handlers (531 tests) pass; the chaos test passes on
 200 seeds; `npm run typecheck` is clean; ESLint is clean on the changed
 files. I did not run the whole unit suite or the e2e tests.
+
+## 6. Added on 2026-11-11: decisions left without their action
+
+Not checked in the first pass, found afterwards and fixed.
+
+- **Situation 1.** The app stops (a crash, the power) after a write is
+  stored and before the call is given its entry in the history. The stored
+  decisions stayed marked "unfinished". The first call after the next
+  start, even a read, claimed them as its own.
+- **Situation 2.** "Save backup file…" on an event not yet moved to the new
+  scoring converts it first and then waits on its dialog. Any call that
+  finished meanwhile claimed those decisions.
+- **Why it matters:** an undo or a go-back of the wrong entry would have
+  taken those decisions back too.
+- **Fix:** each call marks its own decisions (`decisionStore.pendingMark`,
+  kept across what the call waits on) and claims only those. At start-up a
+  write left unfinished becomes an entry of its own, "Change saved just
+  before the app last stopped" (`changeJournal.settleUnfinishedCalls`).
+- **Tests:** `changeJournal.integration.test.ts`, "the decisions of a call
+  belong to that call", three cases.

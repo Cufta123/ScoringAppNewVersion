@@ -48,15 +48,17 @@ function AppModal({
     >
       <div
         ref={dialogRef}
-        className="feedback-modal"
+        className="dialog"
         role="dialog"
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
       >
-        <h3 className="feedback-modal-title">{title}</h3>
-        <div className="feedback-modal-body">{children}</div>
-        <div className="feedback-modal-actions">
+        <header className="dialog-head">
+          <h3 className="dialog-title">{title}</h3>
+        </header>
+        <div className="dialog-body dialog-body--message">{children}</div>
+        <div className="dialog-foot">
           <button type="button" className="btn-outline" onClick={onCancel}>
             {cancelLabel}
           </button>

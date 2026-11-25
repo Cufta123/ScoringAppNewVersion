@@ -44,7 +44,7 @@ export default function ConversionNotice({ eventId }: { eventId: number }) {
 
   const changed = report.points.length;
   return (
-    <div className="conversion-notice" role="status">
+    <div className="notice notice--warn conversion-notice" role="status">
       <i className="fa fa-circle-info" aria-hidden="true" />
       <div>
         <strong>
@@ -60,16 +60,20 @@ export default function ConversionNotice({ eventId }: { eventId: number }) {
         {report.notes.length + report.heats.length > 0
           ? `${plural(report.notes.length + report.heats.length, 'thing', 'things')} in the old records could not be kept exactly.`
           : ''}
-        <div className="conversion-notice-actions">
+        <div className="notice-actions">
           <button
             type="button"
-            className="btn btn-outline"
+            className="btn-outline btn-sm"
             aria-expanded={open}
             onClick={() => setOpen((o) => !o)}
           >
             {open ? 'Hide the details' : 'Show what changed'}
           </button>
-          <button type="button" className="btn btn-success" onClick={confirm}>
+          <button
+            type="button"
+            className="btn-success btn-sm"
+            onClick={confirm}
+          >
             I have checked this
           </button>
         </div>
@@ -77,7 +81,7 @@ export default function ConversionNotice({ eventId }: { eventId: number }) {
           <div className="conversion-notice-details">
             {report.refused && <p>{report.refused}</p>}
             {changed > 0 && (
-              <table className="conversion-notice-table">
+              <table className="data-table data-table--compact conversion-notice-table">
                 <thead>
                   <tr>
                     <th scope="col">Race</th>

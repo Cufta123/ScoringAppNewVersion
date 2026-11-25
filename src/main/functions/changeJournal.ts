@@ -1,5 +1,13 @@
 import { db } from '../database/DBManager';
-import { hasPendingDecisions, tagDecisions } from './decisionStore';
+import {
+  hasPendingDecisions,
+  hasUnfinishedDecisions,
+  inCall,
+  newCallMark,
+  pendingMark,
+  tagDecisions,
+  tagUnfinishedDecisions,
+} from './decisionStore';
 import type {
   HistoryAction,
   HistoryChange,
@@ -19,10 +27,16 @@ export function lastChangeId(): number {
 
 /**
  * Put every journal row written since `afterChangeId` that no action has
- * claimed yet under one new action named after the IPC channel. Returns the
- * action id, or null when the call changed nothing.
+ * claimed yet under one new action named after the IPC channel, with the
+ * decisions the call wrote or withdrew (`decisionMark`: the call's mark; by
+ * default the call running now). Returns the action id, or null when the
+ * call changed nothing.
  */
-export function tagChanges(afterChangeId: number, channel: string) {
+export function tagChanges(
+  afterChangeId: number,
+  channel: string,
+  decisionMark = pendingMark(),
+) {
   return db.transaction(() => {
     const pending = db
       .prepare(
@@ -31,7 +45,7 @@ export function tagChanges(afterChangeId: number, channel: string) {
       .get(afterChangeId) as { n: number };
     // The decisions the call wrote or withdrew (decisionStore) belong to
     // the same action as its row changes.
-    const decided = hasPendingDecisions();
+    const decided = hasPendingDecisions(decisionMark);
     if (Number(pending.n) === 0 && !decided) return null;
     const actionId = Number(
       db.prepare('INSERT INTO ChangeActions (channel) VALUES (?)').run(channel)
@@ -40,21 +54,67 @@ export function tagChanges(afterChangeId: number, channel: string) {
     db.prepare(
       'UPDATE ChangeLog SET action_id = ? WHERE change_id > ? AND action_id IS NULL',
     ).run(actionId, afterChangeId);
-    if (decided) tagDecisions(actionId);
+    if (decided) tagDecisions(actionId, decisionMark);
     return actionId;
   })();
 }
 
+/** The history's name for what `settleUnfinishedCalls` groups. */
+export const UNFINISHED_CHANNEL = 'unfinishedCall';
+
+/**
+ * At start-up: a write that was stored but never grouped, because the app
+ * stopped (a crash, the power) between storing it and giving it its
+ * action. Its decisions still carry a call's mark, and its journal rows are
+ * the unclaimed ones after the last grouped row. They become one action of
+ * their own, so the history shows it and going back past it works. Left
+ * alone, the first call after the start (even a read) would have claimed
+ * the decisions as its own. Returns the action id, or null when nothing
+ * was left unfinished.
+ */
+export function settleUnfinishedCalls(): number | null {
+  if (!hasUnfinishedDecisions()) return null;
+  return db.transaction(() => {
+    const lastGrouped = db
+      .prepare(
+        'SELECT COALESCE(MAX(change_id), 0) AS id FROM ChangeLog WHERE action_id IS NOT NULL',
+      )
+      .get() as { id: number };
+    const actionId = Number(
+      db
+        .prepare('INSERT INTO ChangeActions (channel) VALUES (?)')
+        .run(UNFINISHED_CHANNEL).lastInsertRowid,
+    );
+    db.prepare(
+      'UPDATE ChangeLog SET action_id = ? WHERE change_id > ? AND action_id IS NULL',
+    ).run(actionId, Number(lastGrouped.id));
+    tagUnfinishedDecisions(actionId);
+    return actionId;
+  })();
+}
+
+/** Where the journal stood when a call began, and the call's own mark. */
+interface CallMark {
+  changeId: number;
+  decisionMark: number;
+}
+
 /**
  * Hooks for the IPC wrapper (handle.ts): note where the journal stood before a
- * call, and group what the call wrote once it is done. A call whose handler
- * waits on something (a file dialog) only claims rows nobody else claimed, so
- * an action that finishes in between keeps its own rows.
+ * call, run the call under its own mark for the decisions it writes, and
+ * group what it wrote once it is done. A call whose handler waits on
+ * something (a file dialog) only claims rows nobody else claimed and only
+ * its own decisions, so an action that finishes in between keeps its own,
+ * and cannot take this call's.
  */
 export const journalObserver = {
-  before: () => lastChangeId(),
-  after: (mark: number, channel: string) => {
-    tagChanges(mark, channel);
+  before: (): CallMark => ({
+    changeId: lastChangeId(),
+    decisionMark: newCallMark(),
+  }),
+  run: <T>(mark: CallMark, work: () => T): T => inCall(mark.decisionMark, work),
+  after: (mark: CallMark, channel: string) => {
+    tagChanges(mark.changeId, channel, mark.decisionMark);
   },
 };
 

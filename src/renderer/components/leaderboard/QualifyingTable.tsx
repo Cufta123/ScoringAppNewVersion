@@ -1,9 +1,11 @@
 import React from 'react';
-import { scoringAbbreviation, sumPoints } from 'regatta-core';
+import { sumPoints } from 'regatta-core';
 import ScoreCell from './ScoreCell';
 import ComparePanel from './ComparePanel';
 import {
   ExplainableScore,
+  FillCell,
+  FillHeader,
   GrossTotalCell,
   IdentityCells,
   IdentityHeaders,
@@ -15,6 +17,7 @@ import {
 import {
   grossPointValues,
   hasMixedBoatTypes,
+  pendingRaceText,
 } from '../../utils/leaderboardUtils';
 import type {
   CompareInfo,
@@ -23,13 +26,8 @@ import type {
   Rdg2PickerState,
 } from '../../types';
 
-// Accent colours for the qualifying series (blue scheme). `thead` is darker than
-// `border` so the white header text clears WCAG AA (white on #4a7fc1 was ≈3.3:1).
-const QUAL_ACCENT = {
-  border: '#4a7fc1',
-  thead: '#3468a8',
-  dot: '#1a56a0',
-};
+/** The qualifying band (white text on it: 5.9:1). */
+const QUAL_ACCENT = '#3468a8';
 
 interface QualifyingTableProps {
   leaderboard: LeaderboardEntry[];
@@ -92,32 +90,7 @@ function QualifyingTable({
   });
 
   return (
-    <div style={{ marginBottom: '18px' }}>
-      {/* Section heading */}
-      <h3
-        style={{
-          fontSize: '0.9rem',
-          color: 'var(--navy)',
-          margin: '0 0 6px 0',
-          fontWeight: 700,
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-        }}
-      >
-        <span
-          style={{
-            display: 'inline-block',
-            width: '10px',
-            height: '10px',
-            borderRadius: '50%',
-            background: QUAL_ACCENT.dot,
-            flexShrink: 0,
-          }}
-        />
-        Qualifying Series
-      </h3>
-
+    <div className="lb-section">
       {pendingCount > 0 && (
         <p className="race-in-progress-note" role="note">
           * Round in progress: not every heat has sailed it yet. Its results are
@@ -125,207 +98,170 @@ function QualifyingTable({
           1.1).
         </p>
       )}
+      {/* The series' colour is a band above the table, as on the printed
+          sheet; the heading row is navy like every other table. */}
       <div
-        className="leaderboard-scroll"
-        style={{
-          border: `1.5px solid ${QUAL_ACCENT.border}`,
-          borderRadius: '10px',
-          overflowX: 'auto',
-          boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
-        }}
+        className="lb-frame"
+        style={{ '--lb-accent': QUAL_ACCENT } as React.CSSProperties}
       >
-        <table
-          style={{
-            minWidth: '100%',
-            borderCollapse: 'separate',
-            borderSpacing: 0,
-            fontSize: '0.95rem',
-          }}
-        >
-          <thead>
-            <tr
-              style={{
-                background: QUAL_ACCENT.thead,
-                borderBottom: `2px solid ${QUAL_ACCENT.border}`,
-              }}
-            >
-              {/* Identity headers */}
-              <IdentityHeaders
-                showType={showType}
-                background={QUAL_ACCENT.thead}
-              />
+        <div className="lb-band">
+          <h3>Qualifying Series</h3>
+        </div>
+        <div className="leaderboard-scroll">
+          <table
+            className={`data-table lb-table${editMode ? ' is-editing' : ''}`}
+          >
+            <thead>
+              <tr>
+                <IdentityHeaders showType={showType} />
 
-              {/* Total column */}
-              <th
-                scope="col"
-                title="Total: all race points added up, before any score is excluded (SHRS 5.4)."
-                style={{
-                  textAlign: 'center',
-                  padding: '7px 10px',
-                  fontWeight: 700,
-                  color: 'rgba(255,255,255,0.9)',
-                  whiteSpace: 'nowrap',
-                  background: 'rgba(0,0,0,0.15)',
-                  borderLeft: '1px solid rgba(255,255,255,0.2)',
-                  borderRight: '1px solid rgba(255,255,255,0.1)',
-                  fontSize: '0.88rem',
-                  cursor: 'help',
-                }}
-              >
-                Total
-              </th>
-
-              {/* Net column */}
-              <th
-                scope="col"
-                title="Net: points after excluding the worst score(s) (SHRS 5.4). This decides the ranking."
-                style={{
-                  textAlign: 'center',
-                  padding: '7px 10px',
-                  fontWeight: 700,
-                  color: 'white',
-                  whiteSpace: 'nowrap',
-                  background: 'var(--teal)',
-                  borderLeft: '1px solid rgba(255,255,255,0.25)',
-                  borderRight: '1px solid rgba(255,255,255,0.25)',
-                  cursor: 'help',
-                }}
-              >
-                Net
-              </th>
-
-              {/* Race headers */}
-              {Array.from({ length: raceCount }, (_, i) => {
-                const colRaceId = leaderboard[0]?.race_ids?.[i];
-                const colIsShared =
-                  compareMode &&
-                  selectedBoatIds.length === 2 &&
-                  colRaceId != null &&
-                  (compareInfo?.sharedQualIds?.has(colRaceId) ||
-                    compareInfo?.sharedIds?.has(colRaceId) ||
-                    false);
-                return (
-                  <RaceColumnHeader
-                    key={`qh-r${i + 1}`}
-                    label={`Q${i + 1}`}
-                    shared={colIsShared}
-                  />
-                );
-              })}
-              {Array.from({ length: pendingCount }, (_, i) => (
                 <th
                   scope="col"
-                  key={`qh-p${i + 1}`}
-                  className="race-in-progress"
-                  title={pendingTitle}
-                  aria-label={`Q${raceCount + i + 1} in progress, not counted`}
+                  className="lb-total"
+                  title="Total: all race points added up, before any score is excluded (SHRS 5.4)."
                 >
-                  Q{raceCount + i + 1}*
+                  Total
                 </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {leaderboard.map((entry, index) => {
-              const isSelected = selectedBoatIds.includes(entry.boat_id);
-              const grossTotal = sumPoints(grossPointValues(entry));
-              const overallNet =
-                entry.computed_total ?? entry.total_points_event;
 
-              return (
-                <CompareRow
-                  key={`ev-${entry.boat_id}`}
-                  compareMode={compareMode}
-                  isSelected={isSelected}
-                  onPick={() => onCompareRowClick(entry.boat_id)}
-                  style={leaderboardRowStyle(index, isSelected, compareMode)}
+                <th
+                  scope="col"
+                  className="lb-net"
+                  title="Net: points after excluding the worst score(s) (SHRS 5.4). This decides the ranking."
                 >
-                  <IdentityCells
-                    rank={entry.place ?? index + 1}
-                    entry={entry}
-                    showType={showType}
-                    getFlagCode={getFlagCode}
-                  />
+                  Net
+                </th>
 
-                  {/* Total */}
-                  <GrossTotalCell total={grossTotal} />
-
-                  {/* Net */}
-                  <NetCell>
-                    <ExplainableScore
-                      value={overallNet}
-                      entry={entry}
-                      onExplain={onExplain}
+                {/* Race headers */}
+                {Array.from({ length: raceCount }, (_, i) => {
+                  const colRaceId = leaderboard[0]?.race_ids?.[i];
+                  const colIsShared =
+                    compareMode &&
+                    selectedBoatIds.length === 2 &&
+                    colRaceId != null &&
+                    (compareInfo?.sharedQualIds?.has(colRaceId) ||
+                      compareInfo?.sharedIds?.has(colRaceId) ||
+                      false);
+                  return (
+                    <RaceColumnHeader
+                      key={`qh-r${i + 1}`}
+                      label={`Q${i + 1}`}
+                      shared={colIsShared}
                     />
-                  </NetCell>
+                  );
+                })}
+                {Array.from({ length: pendingCount }, (_, i) => (
+                  <th
+                    scope="col"
+                    key={`qh-p${i + 1}`}
+                    className="race-in-progress"
+                    title={pendingTitle}
+                    aria-label={`Q${raceCount + i + 1} in progress, not counted`}
+                  >
+                    Q{raceCount + i + 1}*
+                  </th>
+                ))}
+                <FillHeader />
+              </tr>
+            </thead>
+            <tbody>
+              {leaderboard.map((entry, index) => {
+                const isSelected = selectedBoatIds.includes(entry.boat_id);
+                const grossTotal = sumPoints(grossPointValues(entry));
+                const overallNet =
+                  entry.computed_total ?? entry.total_points_event;
 
-                  {/* Race score cells */}
-                  {entry.races?.map((race, ri) => {
-                    const raceStatus = entry.race_statuses?.[ri] || 'FINISHED';
-                    const raceId = entry.race_ids?.[ri];
-                    const isShared =
-                      compareMode &&
-                      selectedBoatIds.includes(entry.boat_id) &&
-                      raceId != null &&
-                      (compareInfo?.sharedQualIds?.has(raceId) ||
-                        compareInfo?.sharedIds?.has(raceId) ||
-                        false);
-                    return (
-                      <ScoreCell
-                        // LB-4: DNS placeholder cells have a null race_id, so
-                        // keying on raceId alone collapses every such cell in a
-                        // row to `ev-<boat>-undefined` (duplicate keys → DOM
-                        // misreconciliation). Fall back to the race index, prefixed
-                        // so a real race_id can't collide with a fallback index.
-                        key={`ev-${entry.boat_id}-${raceId ?? `i${ri}`}`}
-                        race={race}
-                        raceStatus={raceStatus}
-                        raceIndex={ri}
-                        boatId={entry.boat_id}
+                return (
+                  <CompareRow
+                    key={`ev-${entry.boat_id}`}
+                    compareMode={compareMode}
+                    isSelected={isSelected}
+                    onPick={() => onCompareRowClick(entry.boat_id)}
+                    style={leaderboardRowStyle(index, isSelected, compareMode)}
+                  >
+                    <IdentityCells
+                      rank={entry.place ?? index + 1}
+                      entry={entry}
+                      showType={showType}
+                      getFlagCode={getFlagCode}
+                    />
+
+                    {/* Total */}
+                    <GrossTotalCell total={grossTotal} />
+
+                    {/* Net */}
+                    <NetCell>
+                      <ExplainableScore
+                        value={overallNet}
                         entry={entry}
-                        editMode={editMode}
-                        isEditable
-                        isShared={isShared}
-                        maxPosition={
-                          raceId != null
-                            ? raceIdCounts.get(String(raceId))
-                            : leaderboard.length
-                        }
-                        onRaceChange={onRaceChange}
-                        rdg2Picker={rdg2Picker}
-                        setRdg2Picker={setRdg2Picker}
-                        confirmRdg2={confirmRdg2}
+                        onExplain={onExplain}
                       />
-                    );
-                  })}
-                  {Array.from({ length: pendingCount }, (_, i) => {
-                    const pending = entry.pending_races?.[i];
-                    let text = '–';
-                    if (pending) {
-                      text =
-                        pending.status === 'FINISHED'
-                          ? String(pending.position)
-                          : scoringAbbreviation(pending.status);
-                    }
-                    return (
-                      <td
-                        key={`ev-${entry.boat_id}-p${i}`}
-                        className="race-in-progress"
-                        title={
-                          pending
-                            ? `${pending.heat_name}: in progress, not counted yet`
-                            : 'Not sailed yet in this round'
-                        }
-                      >
-                        {text}
-                      </td>
-                    );
-                  })}
-                </CompareRow>
-              );
-            })}
-          </tbody>
-        </table>
+                    </NetCell>
+
+                    {/* Race score cells */}
+                    {entry.races?.map((race, ri) => {
+                      const raceStatus =
+                        entry.race_statuses?.[ri] || 'FINISHED';
+                      const raceId = entry.race_ids?.[ri];
+                      const isShared =
+                        compareMode &&
+                        selectedBoatIds.includes(entry.boat_id) &&
+                        raceId != null &&
+                        (compareInfo?.sharedQualIds?.has(raceId) ||
+                          compareInfo?.sharedIds?.has(raceId) ||
+                          false);
+                      return (
+                        <ScoreCell
+                          // LB-4: DNS placeholder cells have a null race_id, so
+                          // keying on raceId alone collapses every such cell in a
+                          // row to `ev-<boat>-undefined` (duplicate keys → DOM
+                          // misreconciliation). Fall back to the race index, prefixed
+                          // so a real race_id can't collide with a fallback index.
+                          key={`ev-${entry.boat_id}-${raceId ?? `i${ri}`}`}
+                          race={race}
+                          raceStatus={raceStatus}
+                          raceIndex={ri}
+                          boatId={entry.boat_id}
+                          entry={entry}
+                          editMode={editMode}
+                          isEditable
+                          isShared={isShared}
+                          maxPosition={
+                            raceId != null
+                              ? raceIdCounts.get(String(raceId))
+                              : leaderboard.length
+                          }
+                          onRaceChange={onRaceChange}
+                          rdg2Picker={rdg2Picker}
+                          setRdg2Picker={setRdg2Picker}
+                          confirmRdg2={confirmRdg2}
+                        />
+                      );
+                    })}
+                    {Array.from({ length: pendingCount }, (_, i) => {
+                      const pending = entry.pending_races?.[i];
+                      // With its exact points, as every counted cell.
+                      const text = pending ? pendingRaceText(pending) : '–';
+                      return (
+                        <td
+                          key={`ev-${entry.boat_id}-p${i}`}
+                          className="race-in-progress"
+                          title={
+                            pending
+                              ? `${pending.heat_name}: in progress, not counted yet`
+                              : 'Not sailed yet in this round'
+                          }
+                        >
+                          {text}
+                        </td>
+                      );
+                    })}
+                    <FillCell />
+                  </CompareRow>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
       <ComparePanel
         show={compareMode}

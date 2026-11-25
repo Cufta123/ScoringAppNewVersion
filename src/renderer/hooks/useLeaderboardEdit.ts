@@ -7,6 +7,7 @@ import {
   reportError,
   reportInfo,
   reportWarning,
+  reportSuccess,
 } from '../utils/userFeedback';
 import {
   applyRaceEdit,
@@ -411,9 +412,9 @@ export default function useLeaderboardEdit(
         // mode shows the saved standings.
         clearEdits();
         setEditMode(false);
-        reportInfo(
-          'Your leaderboard changes have been saved.',
+        reportSuccess(
           'Leaderboard saved',
+          'Your leaderboard changes have been saved.',
         );
       } finally {
         setSaving(false);

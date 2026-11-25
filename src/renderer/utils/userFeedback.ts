@@ -78,7 +78,7 @@ export const describeError = (error: unknown, where = 'window'): string => {
   return unexpectedMessage(ref);
 };
 
-type ToastKind = 'error' | 'warning' | 'info';
+type ToastKind = 'error' | 'warning' | 'info' | 'success';
 
 /**
  * A stable id for a toast: the same kind, title and body is the same toast.
@@ -145,8 +145,18 @@ export const reportError = (
   );
 };
 
+/** A neutral notice: something to know, nothing went wrong and nothing was done. */
 export const reportInfo = (message?: string, title = 'Notice'): void => {
   showToast('info', title, message || 'Done.', {});
+};
+
+/**
+ * Something the user asked for was done: green edge and a tick, the colour
+ * "done" has everywhere else. The title names what happened ("Heats created",
+ * "Race saved"), never just "Success"; the body is optional.
+ */
+export const reportSuccess = (title: string, message?: string): void => {
+  showToast('success', title, message, {});
 };
 
 /** How long a warning whose problem is also marked on the page stays up. */

@@ -30,26 +30,8 @@ function RdgLegend({
   if (rdgEntries.length === 0) return null;
 
   return (
-    <div
-      style={{
-        marginTop: '12px',
-        padding: '10px 14px',
-        background: 'rgba(42,157,143,0.07)',
-        borderRadius: '8px',
-        border: '1px solid rgba(42,157,143,0.25)',
-        marginBottom: '6px',
-      }}
-    >
-      <div
-        style={{
-          fontWeight: 700,
-          fontSize: '0.88rem',
-          marginBottom: '6px',
-          color: 'var(--teal-hover,#0B7A63)',
-        }}
-      >
-        RDG – Redress Legend
-      </div>
+    <div className="notice notice--ok notice--compact rdg-legend">
+      <p className="rdg-legend-title">RDG – Redress Legend</p>
 
       {rdgEntries.map(({ status, ri, entry }) => {
         const key = `${entry.boat_id}-${ri}`;
@@ -69,16 +51,10 @@ function RdgLegend({
         }
 
         return (
-          <div
-            key={key}
-            style={{ fontSize: '0.88rem', color: '#444', marginBottom: '3px' }}
-          >
-            <strong style={{ color: 'var(--teal-hover,#0B7A63)' }}>
-              {status}
-            </strong>{' '}
-            {sailorFullName(entry)} — {racePrefix}
+          <p key={key} className="rdg-legend-row">
+            <strong>{status}</strong> {sailorFullName(entry)} — {racePrefix}
             {ri + 1}: {desc} = <strong>{score}</strong>
-          </div>
+          </p>
         );
       })}
     </div>

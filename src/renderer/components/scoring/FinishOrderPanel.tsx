@@ -19,8 +19,8 @@ interface SubmitBarProps extends ScoringProgress {
 }
 
 /**
- * Sticky action bar: progress + submit stay visible no matter how long the
- * finish list grows.
+ * How many boats are scored and the Submit button: the first row of the bar
+ * that stays in view however long the finish list grows.
  */
 function SubmitBar({
   scoredCount,
@@ -30,19 +30,35 @@ function SubmitBar({
   submitting,
   onSubmit,
 }: SubmitBarProps) {
+  let progress: React.ReactNode = 'No boats in this heat';
+  if (!isEmpty && allScored) {
+    progress = (
+      <>
+        <span className="finish-progress-count">All {totalBoats} scored</span>
+        <span>ready to submit ✓</span>
+      </>
+    );
+  } else if (!isEmpty) {
+    progress = (
+      <>
+        <span className="finish-progress-count">
+          {scoredCount} / {totalBoats}
+        </span>
+        <span className="sr-only">boats scored,</span>
+        <span>{totalBoats - scoredCount} to go</span>
+      </>
+    );
+  }
   return (
-    <div className="finish-actionbar">
-      {/* Progress indicator so the user always knows how many boats remain */}
+    <div className="finish-actionbar-row">
+      {/* The count of boats still to score is the one number that says
+          whether the race can be submitted, so it is large. */}
       <p
         id="finish-progress-status"
         aria-live="polite"
         className={`finish-progress${allScored ? ' is-done' : ''}`}
       >
-        {isEmpty
-          ? 'No boats in this heat'
-          : allScored
-            ? `All ${totalBoats} boats scored — ready to submit ✓`
-            : `${scoredCount} of ${totalBoats} boats scored — ${totalBoats - scoredCount} remaining`}
+        {progress}
       </p>
       {/* The button stays actionable even when not all boats are scored: a
           click surfaces a warning naming the missing boats, which is more
@@ -106,10 +122,11 @@ function AddSailRow({ onAdd }: { onAdd: (text: string) => void }) {
         }}
         placeholder="Type sail numbers (e.g. 101 205 88), press Enter"
         aria-label="Add sail numbers manually"
+        aria-describedby="finish-entry-notes"
       />
       <button
         type="button"
-        className="finish-add-btn"
+        className="btn-outline"
         onClick={add}
         aria-label="Add sail number to finish order"
       >
@@ -122,12 +139,15 @@ function AddSailRow({ onAdd }: { onAdd: (text: string) => void }) {
 interface FinishOrderPanelProps {
   heat: ScoringHeat;
   scoring: ScoringInputState;
+  /** The race being scored, as the paper names it ("Q4", "F2"). */
+  raceCode?: string | null;
 }
 
 /** Right panel: progress + submit, the sail-number field and the finish order. */
 export default function FinishOrderPanel({
   heat,
   scoring,
+  raceCode = null,
 }: FinishOrderPanelProps) {
   const invalidCount = scoring.invalidBoatNumbers.length;
 
@@ -152,23 +172,50 @@ export default function FinishOrderPanel({
   return (
     <div className="scoring-panel scoring-panel-right">
       <h2 className="scoring-panel-title">
-        Finish Order
-        {typeof heat.raceNumber === 'number'
-          ? ` — Race ${heat.raceNumber + 1}`
-          : ''}
+        Finish order · {heat.heat_name}
+        {raceCode ? ` · race ${raceCode}` : ''}
       </h2>
 
-      <SubmitBar
-        scoredCount={scoring.scoredCount}
-        totalBoats={scoring.totalBoats}
-        allScored={scoring.allScored}
-        isEmpty={scoring.isEmpty}
-        submitting={scoring.submitting}
-        onSubmit={scoring.submit}
-      />
+      {/* Pinned while the page scrolls: the count and Submit, the typing box
+          (so the officer never scrolls back up to type) and what the last
+          entry could not use. */}
+      <div className="finish-actionbar">
+        <SubmitBar
+          scoredCount={scoring.scoredCount}
+          totalBoats={scoring.totalBoats}
+          allScored={scoring.allScored}
+          isEmpty={scoring.isEmpty}
+          submitting={scoring.submitting}
+          onSubmit={scoring.submit}
+        />
 
-      {/* Keyed by heat: a new heat starts with an empty, focused field. */}
-      <AddSailRow key={heat.heat_id} onAdd={scoring.addTyped} />
+        {/* Keyed by heat: a new heat starts with an empty, focused field. */}
+        <AddSailRow key={heat.heat_id} onAdd={scoring.addTyped} />
+
+        <div id="finish-entry-notes" aria-live="polite">
+          {scoring.typedNotes.map((note) => (
+            <div
+              key={note.title}
+              className={`notice notice--compact finish-entry-problem${
+                note.tone === 'danger' ? ' notice--danger' : ''
+              }`}
+              role={note.tone === 'danger' ? 'alert' : 'status'}
+            >
+              <i
+                className={`fa ${
+                  note.tone === 'danger'
+                    ? 'fa-circle-exclamation'
+                    : 'fa-circle-info'
+                }`}
+                aria-hidden="true"
+              />
+              <p>
+                <strong>{note.title}</strong> {note.text}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
 
       <FinishOrderList
         boatNumbers={scoring.boatNumbers}
@@ -183,7 +230,7 @@ export default function FinishOrderPanel({
       />
 
       {invalidCount > 0 && (
-        <div role="alert" className="invalid-count-pill">
+        <div role="alert" className="pill pill--danger invalid-count-pill">
           {invalidCount} invalid sail{invalidCount === 1 ? '' : 's'} in finish
           order
         </div>

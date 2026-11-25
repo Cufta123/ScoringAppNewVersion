@@ -1,8 +1,6 @@
 /**
  * Findings of the critical-code review (docs/review/fable-part-1.md). Each
- * test states what the rules give; each failed before its fix. The ones
- * still marked `it.failing` are open: the report says what has to be
- * decided first.
+ * test states what the rules give; each failed before its fix.
  */
 import {
   compareBoats,
@@ -247,7 +245,7 @@ describe('F1: boat order on a computer set to another language', () => {
   );
 });
 
-describe('F6 (open): a decision of the wrong shape', () => {
+describe('F6: a decision of the wrong shape', () => {
   const log: Decision[] = [
     boat(1),
     boat(2),
@@ -257,9 +255,9 @@ describe('F6 (open): a decision of the wrong shape', () => {
     scored('A1', 1, 'b1', 'b4'),
   ];
   // A log can come from a backup file someone edited or a damaged one. The
-  // types rule these out, a file does not; replay throws a TypeError where
-  // every other problem is refused in words.
-  it.failing.each([
+  // types rule these out, a file does not; replay used to throw a TypeError
+  // where every other problem is refused in words.
+  it.each([
     [
       'a race with no lines',
       { type: 'raceScored', race: { heat: 'B1', race: 1 } },
@@ -280,13 +278,71 @@ describe('F6 (open): a decision of the wrong shape', () => {
       { type: 'finalSeriesStarted', fleets: 'Gold' },
     ],
     ['an empty decision', null],
+    ['a decision that is a list', []],
+    ['a decision with no kind', { race: { heat: 'A1', race: 1 } }],
+    ['a race named by a number', { type: 'raceScored', race: 3, lines: [] }],
+    [
+      'a result sheet that is not a list',
+      { type: 'raceScored', race: { heat: 'B1', race: 1 }, lines: 'b2,b3' },
+    ],
+    [
+      'a result sheet whose lines are boat names',
+      {
+        type: 'raceScored',
+        race: { heat: 'B1', race: 1 },
+        lines: ['b2', 'b3'],
+      },
+    ],
+    [
+      'a protest decision whose outcome is a word',
+      {
+        type: 'protestDecided',
+        race: { heat: 'A1', race: 1 },
+        boat: 'b1',
+        outcome: 'DSQ',
+      },
+    ],
+    ['a boat removed without a boat', { type: 'boatRemoved' }],
+    [
+      'a boat put in a heat without a heat',
+      { type: 'boatAssigned', boat: 'b1' },
+    ],
+    ['a boat moved without heats', { type: 'boatMoved', boat: 'b1' }],
+    ['a round whose heats are a word', { type: 'roundCreated', heats: 'A' }],
   ])('%s is refused in words, not a crash', (_name, decision) => {
     expect(() => replay([...log, decision as Decision])).not.toThrow();
+    const result = replay([...log, decision as Decision]);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.at).toBe(log.length);
+    // Words for the race officer: no code, no "undefined", no stack.
+    expect(result.reason).toMatch(
+      /^One of the recorded decisions cannot be read: .+\. The record may be damaged, or was edited by hand\.$/,
+    );
+    expect(result.reason).not.toMatch(/undefined|null|TypeError|\{|\[/);
+    // The event before it is untouched.
+    expect(result.state).toEqual(replay(log).state);
+  });
+
+  it('a decision that names nothing it does not need is still accepted', () => {
+    // Left out and written as nothing are the same: no list given.
+    const start = [
+      ...log.slice(0, 4),
+      { type: 'heatsCreated', heatCount: 2, seeding: null, heats: null },
+    ] as unknown as Decision[];
+    expect(reason(start)).toBeNull();
+    expect(
+      reason([
+        ...log,
+        scored('B1', 1, 'b2', 'b3'),
+        { type: 'finalSeriesStarted', fleets: null } as unknown as Decision,
+      ]),
+    ).toBeNull();
   });
 
   // Heats given as boat ids, not as lists of them: accepted, and the heats
   // then hold the letters of the ids ("b", "1") as boats.
-  it.failing('heats that are not lists of boats are refused', () => {
+  it('heats that are not lists of boats are refused', () => {
     const given = [
       ...log.slice(0, 4),
       { type: 'heatsCreated', heatCount: 2, heats: ['b1', 'b2'] },

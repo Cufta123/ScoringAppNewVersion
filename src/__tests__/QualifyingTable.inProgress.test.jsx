@@ -73,6 +73,43 @@ describe('a qualifying round still being sailed', () => {
     ).toHaveTextContent('–');
   });
 
+  // Exact points here too, though the round is not counted yet.
+  it('shows the exact points of each result of the round in progress', () => {
+    const pending = (status, position, points) => [
+      {
+        boat_id: 1,
+        race_id: 201,
+        position,
+        points,
+        status,
+        heat_name: 'Heat A2',
+        race_number: 1,
+      },
+    ];
+    render(
+      <QualifyingTable
+        {...props}
+        leaderboard={[
+          row(1, 11, 1, pending('FINISHED', 2, 2.5)),
+          row(2, 22, 2, pending('ZFP', 3, 5.2)),
+          row(3, 33, 3, pending('DNF', 11, 11)),
+          row(4, 44, 4, pending('T1', 1, 4.3)),
+          row(5, 55, 5, pending('RDG1', 2.4, 2.4)),
+        ]}
+      />,
+    );
+    const cells = screen
+      .getAllByTitle('Heat A2: in progress, not counted yet')
+      .map((cell) => cell.textContent);
+    expect(cells).toEqual([
+      '2 (2.5)',
+      'ZFP 5.2',
+      'DNF 11',
+      'SCP 4.3',
+      'RDG (2.4)',
+    ]);
+  });
+
   it('adds nothing when every round is complete', () => {
     render(<QualifyingTable {...props} leaderboard={[row(1, 11, 1, [])]} />);
     expect(screen.queryByRole('note')).not.toBeInTheDocument();

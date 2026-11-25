@@ -307,7 +307,9 @@ export async function createHeats(window: Page, count: number): Promise<void> {
     name: `Create ${count} heats`,
     exact: true,
   });
-  const created = window.locator('.heat-column', { hasText: 'Heat A1' });
+  // By the card's own name: while heats can still be changed, every other
+  // card names this heat too, in its rows' "Move…" menus.
+  const created = window.locator('.heat-column[aria-label="Heat A1"]');
   await expect(confirmExtra.or(created).first()).toBeVisible();
   if (await confirmExtra.isVisible()) await confirmExtra.click();
   await expect(created).toBeVisible();

@@ -709,7 +709,103 @@ function decideProtest(
   }
 }
 
-function applyDecision(state: EventState, decision: Decision) {
+// ── The shape of a decision ───────────────────────────────────────────
+// The app builds every decision itself, but a log can come from a backup
+// file that was damaged or edited by hand. The types rule a malformed
+// decision out; a file does not. Each is refused here in words, before
+// anything reads a field that is not there. Only the shape is checked
+// (what is a list, what names a race, a boat or a heat); what the rules
+// allow is checked by the code that applies the decision.
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+const isId = (value: unknown) => typeof value === 'string';
+const isIdList = (value: unknown) => Array.isArray(value) && value.every(isId);
+const isIdLists = (value: unknown) =>
+  Array.isArray(value) && value.every(isIdList);
+const namesRace = (value: unknown) =>
+  isRecord(value) && isId(value.heat) && typeof value.race === 'number';
+const isSheet = (value: unknown) =>
+  Array.isArray(value) &&
+  value.every((line) => isRecord(line) && isId(line.boat));
+/** Left out, or written as nothing: the same. */
+const given = (value: unknown) => value !== undefined && value !== null;
+
+function checkShape(decision: unknown): asserts decision is Decision {
+  const unreadable = (what: string): never =>
+    refuse(
+      `One of the recorded decisions cannot be read: ${what}. The record may be damaged, or was edited by hand.`,
+    );
+  if (!isRecord(decision) || typeof decision.type !== 'string') {
+    unreadable('it is not a decision');
+  }
+  const d = decision as Record<string, unknown>;
+  switch (d.type) {
+    case 'settingsChanged':
+      if (!isRecord(d.settings))
+        unreadable('a change of settings without settings');
+      break;
+    case 'boatEntered':
+      if (!isRecord(d.boat)) unreadable('an entry without a boat');
+      break;
+    case 'boatChanged':
+    case 'boatRemoved':
+      if (!isId(d.boat)) unreadable('a change to a boat that names no boat');
+      break;
+    case 'heatsCreated':
+      if (given(d.seeding) && !isIdList(d.seeding)) {
+        unreadable('a seeding list that is not a list of boats');
+      }
+      if (given(d.heats) && !isIdLists(d.heats)) {
+        unreadable('heats that are not lists of boats');
+      }
+      break;
+    case 'roundCreated':
+      if (given(d.heats) && !isIdLists(d.heats)) {
+        unreadable('heats that are not lists of boats');
+      }
+      break;
+    case 'boatAssigned':
+      if (!isId(d.boat) || !isId(d.heat)) {
+        unreadable('a boat put in a heat without the boat or the heat');
+      }
+      break;
+    case 'boatMoved':
+      if (!isId(d.boat) || !isId(d.from) || !isId(d.to)) {
+        unreadable('a boat moved between heats without the boat or the heats');
+      }
+      break;
+    case 'raceScored':
+    case 'raceCorrected':
+      if (!namesRace(d.race))
+        unreadable('a race result that does not say which race');
+      if (!isSheet(d.lines))
+        unreadable('a race result without its result sheet');
+      break;
+    case 'protestDecided':
+      if (!namesRace(d.race)) {
+        unreadable('a protest decision that does not say which race');
+      }
+      if (!isId(d.boat)) unreadable('a protest decision that names no boat');
+      if (!isRecord(d.outcome) || typeof d.outcome.kind !== 'string') {
+        unreadable('a protest decision without its outcome');
+      }
+      break;
+    case 'finalSeriesStarted':
+      if (given(d.fleets) && !isIdLists(d.fleets)) {
+        unreadable('fleets that are not lists of boats');
+      }
+      break;
+    default:
+      // An unknown kind of decision is refused by name below.
+      break;
+  }
+}
+
+function applyDecision(state: EventState, stored: Decision) {
+  checkShape(stored);
+  // Read with today's names (an older log's "Fleet 5", DGM).
+  const decision = currentDecision(stored);
   switch (decision.type) {
     case 'settingsChanged':
       return changeSettings(state, decision);
@@ -875,7 +971,7 @@ export function replay(log: readonly Decision[]): ReplayResult {
   const state = emptyEvent();
   for (let at = 0; at < log.length; at += 1) {
     try {
-      applyDecision(state, currentDecision(log[at]));
+      applyDecision(state, log[at]);
     } catch (error) {
       if (!(error instanceof Refusal)) throw error;
       // A refused decision may have half-applied: the event before it is

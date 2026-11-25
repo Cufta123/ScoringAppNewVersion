@@ -6,6 +6,8 @@ import ScoreCell from './ScoreCell';
 import ComparePanel from './ComparePanel';
 import {
   ExplainableScore,
+  FillCell,
+  FillHeader,
   GrossTotalCell,
   IdentityCells,
   IdentityHeaders,
@@ -90,351 +92,228 @@ function FinalFleetTable({
   );
 
   return (
-    <div style={{ marginBottom: '18px' }}>
-      {/* Fleet name heading + Show Totals on the same row */}
+    <div className="lb-section">
+      {/* The fleet's colour is a band above the table, as on the printed
+          sheet; the heading row is navy like every other table. */}
       <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: '6px',
-        }}
+        className="lb-frame"
+        style={{ '--lb-accent': fleetAccent.thead } as React.CSSProperties}
       >
-        <h3
-          style={{
-            fontSize: '0.9rem',
-            color: 'var(--navy)',
-            margin: 0,
-            fontWeight: 700,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-          }}
-        >
-          <span
-            style={{
-              display: 'inline-block',
-              width: '10px',
-              height: '10px',
-              borderRadius: '50%',
-              background: fleetAccent.border,
-              flexShrink: 0,
-            }}
-          />
-          {group} Fleet
-        </h3>
-        <label
-          htmlFor={`${group}-show-totals`}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '5px',
-            fontSize: '0.9rem',
-            color: '#555',
-            cursor: 'pointer',
-            userSelect: 'none',
-          }}
-        >
-          <input
-            id={`${group}-show-totals`}
-            type="checkbox"
-            checked={showTotals}
-            onChange={(e) => setShowTotals(e.target.checked)}
-          />
-          Show Totals
-        </label>
-      </div>
+        <div className="lb-band">
+          <h3>{group} Fleet</h3>
+          <label htmlFor={`${group}-show-totals`}>
+            <input
+              id={`${group}-show-totals`}
+              type="checkbox"
+              checked={showTotals}
+              onChange={(e) => setShowTotals(e.target.checked)}
+            />
+            Show Totals
+          </label>
+        </div>
 
-      <div
-        className="leaderboard-scroll"
-        style={{
-          border: `1.5px solid ${fleetAccent.border}`,
-          borderRadius: '10px',
-          overflowX: 'auto',
-          boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
-        }}
-      >
-        <table
-          style={{
-            minWidth: '100%',
-            borderCollapse: 'separate',
-            borderSpacing: 0,
-            fontSize: '0.95rem',
-          }}
-        >
-          <thead>
-            <tr
-              style={{
-                background: fleetAccent.thead,
-                borderBottom: `2px solid ${fleetAccent.border}`,
-              }}
-            >
-              {/* Identity headers */}
-              <IdentityHeaders
-                showType={showType}
-                background={fleetAccent.thead}
-              />
+        <div className="leaderboard-scroll">
+          <table
+            className={`data-table lb-table${editMode ? ' is-editing' : ''}`}
+          >
+            <thead>
+              <tr>
+                <IdentityHeaders showType={showType} />
 
-              {/* Total column */}
-              <th
-                scope="col"
-                title="Total: all race points added up, before any score is excluded (SHRS 5.4)."
-                style={{
-                  textAlign: 'center',
-                  padding: '7px 10px',
-                  fontWeight: 700,
-                  color: 'rgba(255,255,255,0.9)',
-                  whiteSpace: 'nowrap',
-                  background: fleetAccent.thead,
-                  borderLeft: '1px solid rgba(255,255,255,0.2)',
-                  borderRight: '1px solid rgba(255,255,255,0.1)',
-                  fontSize: '0.88rem',
-                  cursor: 'help',
-                }}
-              >
-                Total
-              </th>
-
-              {/* Net column */}
-              <th
-                scope="col"
-                title="Net: qualifying plus final series points after excluded scores (SHRS 5.4, 5.5). This decides the ranking."
-                style={{
-                  textAlign: 'center',
-                  padding: '7px 10px',
-                  fontWeight: 700,
-                  color: 'white',
-                  whiteSpace: 'nowrap',
-                  background: fleetAccent.thead,
-                  borderLeft: '1px solid rgba(255,255,255,0.25)',
-                  borderRight: '1px solid rgba(255,255,255,0.25)',
-                  cursor: 'help',
-                }}
-              >
-                Net
-              </th>
-
-              {/* Qualifying race headers */}
-              {Array.from({ length: qualRaceCount }, (_, i) => {
-                const colQRaceId = eventLeaderboard[0]?.race_ids?.[i];
-                const colQIsShared =
-                  compareMode &&
-                  selectedBoatIds.length === 2 &&
-                  colQRaceId != null &&
-                  (compareInfo?.sharedQualIds?.has(colQRaceId) ?? false);
-                return (
-                  <RaceColumnHeader
-                    key={`qh-r${i + 1}`}
-                    label={`Q${i + 1}`}
-                    shared={colQIsShared}
-                  />
-                );
-              })}
-
-              {/* Qualifying total */}
-              {qualRaceCount > 0 && showTotals && (
                 <th
                   scope="col"
-                  style={{
-                    textAlign: 'center',
-                    padding: '7px 10px',
-                    fontWeight: 700,
-                    color: 'white',
-                    whiteSpace: 'nowrap',
-                    background: 'rgba(255,255,255,0.2)',
-                    borderLeft: '1px solid rgba(255,255,255,0.18)',
-                    borderRight: '1px solid rgba(255,255,255,0.18)',
-                  }}
+                  className="lb-total"
+                  title="Total: all race points added up, before any score is excluded (SHRS 5.4)."
                 >
-                  Q-Tot
+                  Total
                 </th>
-              )}
 
-              {/* Final race headers */}
-              {Array.from({ length: finalRaceCount }, (_, i) => {
-                const colFRaceId = entries[0]?.race_ids?.[i];
-                const colFIsShared =
-                  compareMode &&
-                  selectedBoatIds.length === 2 &&
-                  colFRaceId != null &&
-                  (compareInfo?.sharedIds?.has(colFRaceId) ?? false);
-                return (
-                  <RaceColumnHeader
-                    key={`fh-r${i + 1}`}
-                    label={`F${i + 1}`}
-                    shared={colFIsShared}
-                  />
-                );
-              })}
-
-              {/* Final total */}
-              {finalRaceCount > 0 && showTotals && (
                 <th
                   scope="col"
-                  style={{
-                    textAlign: 'center',
-                    padding: '7px 10px',
-                    fontWeight: 700,
-                    color: 'white',
-                    whiteSpace: 'nowrap',
-                    background: 'rgba(255,255,255,0.2)',
-                    borderLeft: '1px solid rgba(255,255,255,0.18)',
-                  }}
+                  className="lb-net"
+                  title="Net: qualifying plus final series points after excluded scores (SHRS 5.4, 5.5). This decides the ranking."
                 >
-                  F-Tot
+                  Net
                 </th>
-              )}
-            </tr>
-          </thead>
 
-          <tbody>
-            {entries.map((entry, index) => {
-              const qualifyingEntry = eventLeaderboard.find(
-                (e) => e.boat_id === entry.boat_id,
-              );
-              const isSelected = selectedBoatIds.includes(entry.boat_id);
-
-              return (
-                <CompareRow
-                  key={`boat-${entry.boat_id}-${index}`}
-                  compareMode={compareMode}
-                  isSelected={isSelected}
-                  onPick={() =>
-                    onCompareRowClick(entry.boat_id, entry.placement_group)
-                  }
-                  style={leaderboardRowStyle(index, isSelected, compareMode)}
-                >
-                  <IdentityCells
-                    rank={entry.overall_rank ?? index + 1}
-                    entry={entry}
-                    showType={showType}
-                    getFlagCode={getFlagCode}
-                  />
-
-                  {/* Gross total — sum of all races including discarded */}
-                  <GrossTotalCell
-                    total={sumPoints([
-                      ...grossPointValues(qualifyingEntry),
-                      ...grossPointValues(entry),
-                    ])}
-                  />
-
-                  {/* Net combined total (SHRS 5.4) */}
-                  <NetCell>
-                    <ExplainableScore
-                      value={entry.total_points_combined}
-                      entry={entry}
-                      onExplain={onExplain}
+                {/* Qualifying race headers */}
+                {Array.from({ length: qualRaceCount }, (_, i) => {
+                  const colQRaceId = eventLeaderboard[0]?.race_ids?.[i];
+                  const colQIsShared =
+                    compareMode &&
+                    selectedBoatIds.length === 2 &&
+                    colQRaceId != null &&
+                    (compareInfo?.sharedQualIds?.has(colQRaceId) ?? false);
+                  return (
+                    <RaceColumnHeader
+                      key={`qh-r${i + 1}`}
+                      label={`Q${i + 1}`}
+                      shared={colQIsShared}
                     />
-                  </NetCell>
+                  );
+                })}
 
-                  {/* Qualifying race cells — always read-only */}
-                  {Array.from({ length: qualRaceCount }, (_, ri) => {
-                    const qRace = qualifyingEntry?.races?.[ri];
-                    const qStatus =
-                      qualifyingEntry?.race_statuses?.[ri] || 'FINISHED';
-                    const qRaceId = qualifyingEntry?.race_ids?.[ri];
-                    const qIsShared =
-                      compareMode &&
-                      selectedBoatIds.includes(entry.boat_id) &&
-                      qRaceId != null &&
-                      (compareInfo?.sharedQualIds?.has(qRaceId) ?? false);
+                {/* Qualifying total */}
+                {qualRaceCount > 0 && showTotals && (
+                  <th scope="col" className="lb-subtotal">
+                    Q-Tot
+                  </th>
+                )}
 
-                    return (
-                      <ScoreCell
-                        key={`q-cell-${ri}`}
-                        race={qRace ?? '–'}
-                        raceStatus={qStatus}
-                        raceIndex={ri}
-                        boatId={entry.boat_id}
-                        entry={qualifyingEntry || entry}
-                        editMode={editMode}
-                        isEditable={false}
-                        isShared={qIsShared}
-                        cellStyle={{
-                          background: qIsShared
-                            ? 'rgba(255, 210, 0, 0.3)'
-                            : 'rgba(41,98,255,0.05)',
-                          borderLeft:
-                            ri === 0
-                              ? '2px solid rgba(41,98,255,0.35)'
-                              : '1px solid rgba(41,98,255,0.1)',
-                        }}
-                        onRaceChange={onRaceChange}
-                        rdg2Picker={rdg2Picker}
-                        setRdg2Picker={setRdg2Picker}
-                        confirmRdg2={confirmRdg2}
-                      />
-                    );
-                  })}
+                {/* Final race headers */}
+                {Array.from({ length: finalRaceCount }, (_, i) => {
+                  const colFRaceId = entries[0]?.race_ids?.[i];
+                  const colFIsShared =
+                    compareMode &&
+                    selectedBoatIds.length === 2 &&
+                    colFRaceId != null &&
+                    (compareInfo?.sharedIds?.has(colFRaceId) ?? false);
+                  return (
+                    <RaceColumnHeader
+                      key={`fh-r${i + 1}`}
+                      label={`F${i + 1}`}
+                      shared={colFIsShared}
+                    />
+                  );
+                })}
 
-                  {/* Qualifying total cell */}
-                  {qualRaceCount > 0 && showTotals && (
-                    <td
-                      style={{
-                        padding: '8px 10px',
-                        textAlign: 'center',
-                        fontWeight: 700,
-                        color: '#1a56a0',
-                        background: 'rgba(41,98,255,0.1)',
-                        borderLeft: '1px solid rgba(41,98,255,0.15)',
-                        borderRight: '3px solid rgba(41,98,255,0.35)',
-                      }}
-                    >
-                      {qualifyingEntry?.computed_total ?? '–'}
-                    </td>
-                  )}
+                {/* Final total */}
+                {finalRaceCount > 0 && showTotals && (
+                  <th scope="col" className="lb-subtotal">
+                    F-Tot
+                  </th>
+                )}
+                <FillHeader />
+              </tr>
+            </thead>
 
-                  {/* Final race cells — editable */}
-                  {entry.races?.map((race, raceIndex) => {
-                    const raceStatus =
-                      entry.race_statuses?.[raceIndex] || 'FINISHED';
-                    const fRaceId = entry.race_ids?.[raceIndex];
-                    const isShared =
-                      compareMode &&
-                      selectedBoatIds.includes(entry.boat_id) &&
-                      fRaceId != null &&
-                      (compareInfo?.sharedIds?.has(fRaceId) ?? false);
-                    return (
-                      <ScoreCell
-                        key={`f-cell-${entry.boat_id}-${raceIndex}`}
-                        race={race}
-                        raceStatus={raceStatus}
-                        raceIndex={raceIndex}
-                        boatId={entry.boat_id}
+            <tbody>
+              {entries.map((entry, index) => {
+                const qualifyingEntry = eventLeaderboard.find(
+                  (e) => e.boat_id === entry.boat_id,
+                );
+                const isSelected = selectedBoatIds.includes(entry.boat_id);
+
+                return (
+                  <CompareRow
+                    key={`boat-${entry.boat_id}-${index}`}
+                    compareMode={compareMode}
+                    isSelected={isSelected}
+                    onPick={() =>
+                      onCompareRowClick(entry.boat_id, entry.placement_group)
+                    }
+                    style={leaderboardRowStyle(index, isSelected, compareMode)}
+                  >
+                    <IdentityCells
+                      rank={entry.overall_rank ?? index + 1}
+                      entry={entry}
+                      showType={showType}
+                      getFlagCode={getFlagCode}
+                    />
+
+                    {/* Gross total — sum of all races including discarded */}
+                    <GrossTotalCell
+                      total={sumPoints([
+                        ...grossPointValues(qualifyingEntry),
+                        ...grossPointValues(entry),
+                      ])}
+                    />
+
+                    {/* Net combined total (SHRS 5.4) */}
+                    <NetCell>
+                      <ExplainableScore
+                        value={entry.total_points_combined}
                         entry={entry}
-                        editMode={editMode}
-                        isEditable
-                        isShared={isShared}
-                        maxPosition={entries.length}
-                        onRaceChange={onRaceChange}
-                        rdg2Picker={rdg2Picker}
-                        setRdg2Picker={setRdg2Picker}
-                        confirmRdg2={confirmRdg2}
-                        seriesPrefix="F"
+                        onExplain={onExplain}
                       />
-                    );
-                  })}
+                    </NetCell>
 
-                  {/* Final series total */}
-                  {finalRaceCount > 0 && showTotals && (
-                    <td
-                      style={{
-                        padding: '8px 10px',
-                        textAlign: 'center',
-                        fontWeight: 700,
-                        color: 'var(--navy)',
-                        borderLeft: '1px solid rgba(0,0,0,0.1)',
-                      }}
-                    >
-                      {entry.computed_total ?? '–'}
-                    </td>
-                  )}
-                </CompareRow>
-              );
-            })}
-          </tbody>
-        </table>
+                    {/* Qualifying race cells — always read-only */}
+                    {Array.from({ length: qualRaceCount }, (_, ri) => {
+                      const qRace = qualifyingEntry?.races?.[ri];
+                      const qStatus =
+                        qualifyingEntry?.race_statuses?.[ri] || 'FINISHED';
+                      const qRaceId = qualifyingEntry?.race_ids?.[ri];
+                      const qIsShared =
+                        compareMode &&
+                        selectedBoatIds.includes(entry.boat_id) &&
+                        qRaceId != null &&
+                        (compareInfo?.sharedQualIds?.has(qRaceId) ?? false);
+
+                      return (
+                        <ScoreCell
+                          key={`q-cell-${ri}`}
+                          race={qRace ?? '–'}
+                          raceStatus={qStatus}
+                          raceIndex={ri}
+                          boatId={entry.boat_id}
+                          entry={qualifyingEntry || entry}
+                          editMode={editMode}
+                          isEditable={false}
+                          isShared={qIsShared}
+                          cellClassName={`lb-qual${ri === 0 ? ' lb-series-start' : ''}`}
+                          onRaceChange={onRaceChange}
+                          rdg2Picker={rdg2Picker}
+                          setRdg2Picker={setRdg2Picker}
+                          confirmRdg2={confirmRdg2}
+                        />
+                      );
+                    })}
+
+                    {/* Qualifying total cell */}
+                    {qualRaceCount > 0 && showTotals && (
+                      <td className="lb-subtotal">
+                        {qualifyingEntry?.computed_total ?? '–'}
+                      </td>
+                    )}
+
+                    {/* Final race cells — editable */}
+                    {entry.races?.map((race, raceIndex) => {
+                      const raceStatus =
+                        entry.race_statuses?.[raceIndex] || 'FINISHED';
+                      const fRaceId = entry.race_ids?.[raceIndex];
+                      const isShared =
+                        compareMode &&
+                        selectedBoatIds.includes(entry.boat_id) &&
+                        fRaceId != null &&
+                        (compareInfo?.sharedIds?.has(fRaceId) ?? false);
+                      return (
+                        <ScoreCell
+                          key={`f-cell-${entry.boat_id}-${raceIndex}`}
+                          race={race}
+                          raceStatus={raceStatus}
+                          raceIndex={raceIndex}
+                          boatId={entry.boat_id}
+                          entry={entry}
+                          editMode={editMode}
+                          isEditable
+                          isShared={isShared}
+                          maxPosition={entries.length}
+                          cellClassName={
+                            raceIndex === 0 ? 'lb-series-start' : ''
+                          }
+                          onRaceChange={onRaceChange}
+                          rdg2Picker={rdg2Picker}
+                          setRdg2Picker={setRdg2Picker}
+                          confirmRdg2={confirmRdg2}
+                          seriesPrefix="F"
+                        />
+                      );
+                    })}
+
+                    {/* Final series total */}
+                    {finalRaceCount > 0 && showTotals && (
+                      <td className="lb-subtotal">
+                        {entry.computed_total ?? '–'}
+                      </td>
+                    )}
+                    <FillCell />
+                  </CompareRow>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
       <ComparePanel
         show={

@@ -207,19 +207,6 @@ function EventPage() {
         {/* Where the racing stands; the heats are on the Scoring page. */}
         <HeatsSummary eventId={event.event_id} />
 
-        {/* ── Warning banner ─── */}
-        {raceHappened && (
-          <div className="warning">
-            <i
-              className="fa fa-exclamation-triangle"
-              aria-hidden="true"
-              style={{ marginRight: '8px' }}
-            />
-            No more sailors or boats can be added because a race has already
-            been scored.
-          </div>
-        )}
-
         {!raceHappened && (
           <div className="section-block">
             <h2>
@@ -263,9 +250,10 @@ function EventPage() {
                     onSubmit={handleBoatSelection}
                     className="add-boat-form"
                   >
-                    <div style={{ width: '100%', maxWidth: '460px' }}>
+                    <div className="boat-select">
                       <Select
                         isMulti
+                        classNamePrefix="boat-select"
                         value={selectedBoats}
                         onChange={handleBoatChange}
                         options={boatOptions}
@@ -278,6 +266,7 @@ function EventPage() {
                             boxShadow: 'none',
                             padding: 0,
                             margin: 0,
+                            minHeight: 0,
                             background: 'transparent',
                           }),
                         }}
@@ -316,7 +305,7 @@ function EventPage() {
               <div className="list-header-actions">
                 <button
                   type="button"
-                  className="btn-ghost"
+                  className="btn-outline"
                   onClick={() => setExportOpen(true)}
                   disabled={!Array.isArray(boats) || boats.length === 0}
                   title={

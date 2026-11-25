@@ -8,6 +8,7 @@ import {
   getErrorMessage,
   reportError,
   reportInfo,
+  reportSuccess,
 } from '../utils/userFeedback';
 import { finalSeriesBlockedMessage } from '../utils/finalSeriesMessages';
 
@@ -117,7 +118,7 @@ export default function useFinalSeriesStart({
           {
             confirmLabel: 'Apply Rule 4.3',
             extraLabel: 'Skip Rule 4.3',
-            extraClassName: 'btn-secondary',
+            extraClassName: 'btn-outline',
             cancelLabel: 'Cancel',
             confirmClassName: 'btn-success',
           },
@@ -166,7 +167,7 @@ export default function useFinalSeriesStart({
         reportError('Could not start final series.', error);
         return;
       }
-      reportInfo('Final Series started successfully!', 'Success');
+      reportSuccess('Final Series started');
     };
     await start(false);
   }, [pending, eventId, startAtomic]);

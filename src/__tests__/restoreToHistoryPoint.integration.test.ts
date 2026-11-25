@@ -721,52 +721,133 @@ describe('going back refuses, and changes nothing, when it cannot be exact', () 
     ).toBe('DNF');
   });
 
-  // Not fixed (docs/review/fable-part-2.md, finding 7): going back to a
-  // point before the move puts the old app's stored rows back and converts
-  // them to a log again, but does not write the tables from that log, as
-  // the start-up conversion does. Until the next write the tables are not
-  // what the log replays to.
-  it.failing(
-    'back to before the move to the new scoring: the tables are what the converted log replays to',
-    async () => {
-      const eventId = await newEvent('Old points', 4);
-      await call('createInitialHeatsAtomic', eventId, 1);
-      await scoreHeatOnce(eventId);
-      const scored = latestActionOf(eventId)!;
-      // The old app stored 3 points for the boat that finished 2nd (written
-      // behind the journal's back, as its own writes were before the journal).
-      db.exec('DROP TRIGGER journal_Scores_update');
-      db.prepare('UPDATE Scores SET points = 3 WHERE position = 2').run();
-      // eslint-disable-next-line global-require
-      require('../main/database/journal').installJournalTriggers(db);
-      db.prepare('DELETE FROM Decisions WHERE event_id = ?').run(eventId);
-      db.prepare('DELETE FROM EventLogs WHERE event_id = ?').run(eventId);
-      // eslint-disable-next-line global-require
-      require('../main/functions/startupConversion').default();
-      const points = () =>
-        db.prepare('SELECT points FROM Scores WHERE position = 2').get().points;
-      // The move wrote the tables from the rules.
-      expect(points()).toBe(2);
+  // docs/review/fable-part-2.md, finding 7: going back to a point before
+  // the move puts the old app's stored rows back and converts them to a log
+  // again. The tables are then written from that log, as the start-up
+  // conversion does, so they are what the log replays to.
+  it('back to before the move to the new scoring: the tables are what the converted log replays to', async () => {
+    const eventId = await newEvent('Old points', 4);
+    await call('createInitialHeatsAtomic', eventId, 1);
+    await scoreHeatOnce(eventId);
+    const scored = latestActionOf(eventId)!;
+    // The old app stored 3 points for the boat that finished 2nd (written
+    // behind the journal's back, as its own writes were before the journal).
+    db.exec('DROP TRIGGER journal_Scores_update');
+    db.prepare('UPDATE Scores SET points = 3 WHERE position = 2').run();
+    // eslint-disable-next-line global-require
+    require('../main/database/journal').installJournalTriggers(db);
+    db.prepare('DELETE FROM Decisions WHERE event_id = ?').run(eventId);
+    db.prepare('DELETE FROM EventLogs WHERE event_id = ?').run(eventId);
+    // eslint-disable-next-line global-require
+    require('../main/functions/startupConversion').default();
+    const points = () =>
+      db.prepare('SELECT points FROM Scores WHERE position = 2').get().points;
+    // The move wrote the tables from the rules.
+    expect(points()).toBe(2);
 
-      await call('restoreEventToHistoryPoint', eventId, scored);
-      // eslint-disable-next-line global-require
-      const { currentEvent } = require('../main/functions/libraryWrite');
-      // eslint-disable-next-line global-require
-      const projectEvent = require('../main/functions/projectEvent').default;
-      const mark = db
-        .prepare('SELECT COALESCE(MAX(change_id), 0) AS id FROM ChangeLog')
-        .get().id;
-      projectEvent(eventId, currentEvent(eventId).state);
-      // Writing the replayed log into the tables changes no row.
-      expect(
-        db
-          .prepare(
-            'SELECT table_name, old_row, new_row FROM ChangeLog WHERE change_id > ?',
-          )
-          .all(mark),
-      ).toEqual([]);
-    },
-  );
+    await call('restoreEventToHistoryPoint', eventId, scored);
+    // eslint-disable-next-line global-require
+    const { currentEvent } = require('../main/functions/libraryWrite');
+    // eslint-disable-next-line global-require
+    const projectEvent = require('../main/functions/projectEvent').default;
+    const mark = db
+      .prepare('SELECT COALESCE(MAX(change_id), 0) AS id FROM ChangeLog')
+      .get().id;
+    projectEvent(eventId, currentEvent(eventId).state);
+    // Writing the replayed log into the tables changes no row.
+    expect(
+      db
+        .prepare(
+          'SELECT table_name, old_row, new_row FROM ChangeLog WHERE change_id > ?',
+        )
+        .all(mark),
+    ).toEqual([]);
+  });
+
+  // The same for an undo from the history of a result change made before
+  // the move (the row-based undo). The undo puts a row back as the old app
+  // had stored it: redress as an average the old app worked out once (9.9
+  // here). The tables are then written from the log, where the rules work
+  // the average out: 1.
+  it('a result change from before the move, undone: the tables are what the converted log replays to', async () => {
+    const eventId = await newEvent('Old edit', 4);
+    await call('createInitialHeatsAtomic', eventId, 1);
+    await scoreHeatOnce(eventId);
+    await scoreHeatOnce(eventId);
+    const { raceId } = await scoreHeatOnce(eventId);
+    const winner = db
+      .prepare('SELECT boat_id FROM Scores WHERE race_id = ? AND position = 1')
+      .get(raceId).boat_id;
+    const save = (status: string) =>
+      call(
+        'saveLeaderboardRaceResultsAtomic',
+        eventId,
+        [
+          {
+            raceId: String(raceId),
+            cells: db
+              .prepare(
+                'SELECT boat_id, position, status FROM Scores WHERE race_id = ?',
+              )
+              .all(raceId)
+              .map((row: any) => ({
+                boatId: row.boat_id,
+                position: row.position,
+                status: row.boat_id === winner ? status : row.status,
+                edited: row.boat_id === winner,
+                ...(row.boat_id === winner && status === 'RDG1'
+                  ? { heldPlace: 1 }
+                  : {}),
+              })),
+          },
+        ],
+        false,
+      );
+    const cell = () =>
+      db
+        .prepare(
+          'SELECT status, points FROM Scores WHERE race_id = ? AND boat_id = ?',
+        )
+        .get(raceId, winner);
+    // The winner of races 1 and 2 has redress in race 3: the average, 1.
+    await save('RDG1');
+    expect({ ...cell() }).toEqual({ status: 'RDG1', points: 1 });
+    // As the old app had it: a stored average that is no longer right.
+    db.exec('DROP TRIGGER journal_Scores_update');
+    db.prepare(
+      'UPDATE Scores SET points = 9.9, position = 9.9 WHERE race_id = ? AND boat_id = ?',
+    ).run(raceId, winner);
+    // eslint-disable-next-line global-require
+    require('../main/database/journal').installJournalTriggers(db);
+    // The result change to undo: the redress becomes a DNF.
+    await save('DNF');
+    const edited = latestActionOf(eventId)!;
+    expect(cell().status).toBe('DNF');
+    // No log yet, as before the move; the start-up conversion moves it.
+    db.prepare('DELETE FROM Decisions WHERE event_id = ?').run(eventId);
+    db.prepare('DELETE FROM EventLogs WHERE event_id = ?').run(eventId);
+    // eslint-disable-next-line global-require
+    require('../main/functions/startupConversion').default();
+
+    await call('revertHistoryAction', eventId, edited);
+    // The redress is back, with the average the rules give.
+    expect({ ...cell() }).toEqual({ status: 'RDG1', points: 1 });
+    // eslint-disable-next-line global-require
+    const { currentEvent } = require('../main/functions/libraryWrite');
+    // eslint-disable-next-line global-require
+    const projectEvent = require('../main/functions/projectEvent').default;
+    const mark = db
+      .prepare('SELECT COALESCE(MAX(change_id), 0) AS id FROM ChangeLog')
+      .get().id;
+    projectEvent(eventId, currentEvent(eventId).state);
+    expect(
+      db
+        .prepare(
+          'SELECT table_name, old_row, new_row FROM ChangeLog WHERE change_id > ?',
+        )
+        .all(mark),
+    ).toEqual([]);
+  });
 
   it('back to before the final series: the fleets and their standings are gone', async () => {
     const eventId = await newEvent('Finals', 8);

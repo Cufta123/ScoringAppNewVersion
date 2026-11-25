@@ -30,6 +30,11 @@ import { logError } from '../errorLog';
  */
 export interface CallObserver<Mark = unknown> {
   before: (channel: string) => Mark;
+  /**
+   * Runs the call's handler (`work`), so the observer can keep something
+   * for the whole call, across whatever the handler waits on.
+   */
+  run?: <T>(mark: Mark, work: () => T) => T;
   after: (mark: Mark, channel: string) => void;
 }
 
@@ -69,7 +74,8 @@ export default function handle<C extends IpcChannel>(
       const mark = watching?.before(channel);
       try {
         // Typed by the contract, not checked here: the listener converts.
-        return await listener(event, ...(args as ChannelArgs<C>));
+        const work = () => listener(event, ...(args as ChannelArgs<C>));
+        return await (watching?.run ? watching.run(mark, work) : work());
       } catch (error) {
         // Only words the user can act on cross to the window: the app's own
         // refusals as they are, database failures explained, anything else as

@@ -149,7 +149,10 @@ export default function StartingListExportDialog({
     };
   }, [buildFor, commonOptions, common]);
 
-  const { busy, exportAs, print } = useExportRunner('starting list', createJob);
+  const { busy, saved, exportAs, print } = useExportRunner(
+    'starting list',
+    createJob,
+  );
 
   const setDoc = (
     update: (current: StartingListOptions) => StartingListOptions,
@@ -171,6 +174,7 @@ export default function StartingListExportDialog({
       busy={busy}
       onExport={exportAs}
       onPrint={print}
+      saved={saved}
     >
       <CommonOptionsFields
         settings={common}

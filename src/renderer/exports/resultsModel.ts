@@ -16,6 +16,7 @@ import {
   compareFleetGroups,
   getPenaltyPointsText,
   getRaceCellDisplay,
+  getSharedPlacePoints,
   grossPointValues,
   hasMixedBoatTypes,
 } from '../utils/leaderboardUtils';
@@ -36,8 +37,6 @@ export interface ResultsOptions {
     net: boolean;
     races: boolean;
   };
-  /** "ZFP 5.2" instead of "ZFP". */
-  showPenaltyPoints: boolean;
   /** "(7)" for a discarded score. */
   showDiscards: boolean;
   legend: boolean;
@@ -51,7 +50,6 @@ export const DEFAULT_RESULTS_OPTIONS: ResultsOptions = {
   series: 'both',
   fleets: null,
   columns: { country: true, club: false, total: true, net: true, races: true },
-  showPenaltyPoints: true,
   showDiscards: true,
   legend: true,
   raceSummary: true,
@@ -72,7 +70,10 @@ export interface ResultsInput {
 export type ResultCellKind = 'place' | 'penalty' | 'redress';
 
 export interface ResultCell {
-  /** What is printed: "3", "(7)", "DNF", "ZFP 5.2", "RDG (3.4)". */
+  /**
+   * What is printed, always with the exact points: "3", "(7)", "2 (2.5)" (a
+   * dead heat), "DNF 11", "ZFP 5.2", "RDG (3.4)".
+   */
   text: string;
   /** The status code of a penalty or redress cell. */
   code: string | null;
@@ -167,11 +168,14 @@ const buildCell = (
   let core = display.isExcluded
     ? display.displayText.slice(1, -1)
     : display.displayText;
-  const points = options.showPenaltyPoints
-    ? getPenaltyPointsText(entry, raceIndex, status)
-    : null;
-  // The abbreviation RRS A10 records it under (a post-race penalty: SCP).
+  // Every cell carries its exact points; this is not an option. A code is
+  // followed by them ("ZFP 5.2"; the abbreviation is the one RRS A10
+  // records it under, SCP for a post-race penalty), and a dead heat shows
+  // its shared points beside the place ("2 (2.5)", RRS A7).
+  const points = getPenaltyPointsText(entry, raceIndex, status);
   if (points !== null) core = `${scoringAbbreviation(status)} ${points}`;
+  const shared = getSharedPlacePoints(entry, raceIndex, status);
+  if (shared !== null) core = `${core} (${shared})`;
 
   let kind: ResultCellKind = 'place';
   if (RDG_TYPES.includes(status)) kind = 'redress';

@@ -283,7 +283,9 @@ Important migration details:
   error names that action). An action from before the event's log was
   converted is undone row by row (rules in `shared/history/revert.ts`: every
   row put back as it was, only if no later action changed it), then the
-  tables are converted to the log again. The undo is recorded
+  tables are converted to the log again and written from that log
+  (`libraryWrite.reconvertAndProject`, as the start-up conversion does), so
+  the tables are always what the log replays to. The undo is recorded
   with `ChangeActions.reverts_action_id`, so it can be undone too. The undo is
   a `useWrite` on the event, so every screen showing it reads it again (§3,
   the one refresh rule); an edit in progress on the leaderboard keeps its draft
@@ -320,7 +322,14 @@ Important migration details:
   (`ConversionNotice`, IPC `readConversionReport`) until the race officer
   confirms it (`markConversionReportSeen`, `report_seen_at`). A decision is never deleted: taking it back marks
   it `withdrawn_by` the action that did; decisions are tagged with the
-  `ChangeActions` row of the call that made them.
+  `ChangeActions` row of the call that made them. Until then they carry
+  that call's own mark, a negative number (`decisionStore.pendingMark`; the
+  IPC wrapper runs each call under its mark, `journalObserver.run`), so a
+  call that writes and then waits on a dialog keeps its decisions and a
+  call that finishes meanwhile takes only its own. A write stored but not
+  grouped when the app stopped becomes an action of its own at the next
+  start (`changeJournal.settleUnfinishedCalls`, "Change saved just before
+  the app last stopped"), before anything else writes.
   Reads: `readLeaderboard`, `readFinalLeaderboard`, `readOverallLeaderboard`
   (`libraryStandings`: the library's places, totals, race points and
   `race_excluded`, in the old row shapes; the place, status and kept place
@@ -328,7 +337,8 @@ Important migration details:
   `explainTieBreak` (`libraryExplain`), `readEventStatus`
   (`libraryEvent`: regatta-core's `eventStatus`, see the round bar in §10). Undo from the history and "go back to a point" work on
   the log (`logHistory`); a point before the event's conversion uses the
-  row-based journal and converts again. A backup file carries the log
+  row-based journal, converts again and writes the tables from the new
+  log. A backup file carries the log
   (§5, `eventSnapshot.ts`): restoring it replaces the event's log (one
   action, nothing converted), importing it renames its boats
   (regatta-core `renameBoats`); only a version 2 file (no log) is
@@ -683,7 +693,9 @@ Scoring (`event/score.ts`, `rules/points.ts`, `standings/series.ts`)
   correction to any other code with no finishing place does the same (see
   `rules/correction.ts`).
 - RRS A7 — **Race ties**: tied places share the summed points equally. Enterable
-  from the scoring screen via the per-row tie ("=") control, which submits a
+  from the scoring screen via the per-row "Tie with above" control (the level boats are then drawn
+  as one joined block and each tied row says whom she is level with and the
+  place they share), which submits a
   shared place (`tied` on the sheet line) for the library to average.
 - RRS A5.1 / 5.3 — **Every entered boat is scored for every race in the
   series.** A boat who sailed in no heat for a round (added mid-event via
@@ -992,7 +1004,8 @@ For most feature/fix requests, do this in order:
   of the event made after the chosen action: on the log, the log as it was
   in force right after that action (`logHistory.restoreLogToAction`; the
   event's own columns come back from the journal); before the event's log,
-  row by row, newest first, then converted again. One transaction. Each row must
+  row by row, newest first, then converted again and the tables written
+  from that log (`reconvertAndProject`). One transaction. Each row must
   be exactly as the change being put back left it, or nothing changes (a row
   altered outside the journal, or a boat since deleted from the app, is
   refused with a plain message). A `before-going-back-*` backup is written
@@ -1093,22 +1106,64 @@ For most feature/fix requests, do this in order:
   LeaderboardPage.css, no inline styles): viewing has Edit Results, Compare,
   Export… (secondary); editing has only Cancel Editing and the green Save
   Changes (Compare and Export read saved results, so they are hidden).
+- **One visual system** (App.css, top; Nov 2026, `docs/review/fable-ui.md`).
+  New UI uses it; do not add a one-off size, colour or component look.
+  - Tokens in `:root`: spacing `--space-1…6` (4, 8, 12, 16, 24, 32px), type
+    `--text-xs…xl`, `--control-h` 44 / `--control-h-sm` 36, `--row-h` 44 /
+    `--row-h-compact` 36, the four radii. Every font size, gap and radius in
+    the stylesheets is a token.
+  - Buttons, one meaning each: no class or `btn-outline` = secondary (white,
+    2px blue edge; a button with no class is never a solid colour);
+    `btn-success` = primary, green, the ONE next step of a screen or dialog;
+    `btn-ghost` = quiet, pale blue, only on white (cards, rows, dialogs);
+    `btn-danger` = only the confirming button of a destructive dialog;
+    `btn-sm` = 36px, in rows and cards. Close and Cancel are never green.
+    Row icons are `icon-action-btn` (+ `btn-icon-danger` for delete).
+  - Tables: `data-table` (navy heading row, 44px rows, zebra, `--border`
+    row lines) and `data-table--compact` (36px: heat cards, dialogs). The
+    leaderboard is `data-table lb-table` inside `.lb-frame` with the fleet's
+    colour as a band above it (`.lb-band`), as on the printed sheet;
+    `.leaderboard-scroll` scrolls both ways inside its own box so the
+    heading row stays in view; every race column has one width and an empty
+    last column (`FillHeader` / `FillCell`) takes the spare.
+  - Dialogs: `.dialog` with `.dialog-head`, `.dialog-body`, `.dialog-foot`
+    (hint left in `.dialog-hint`, buttons right, safe choice first, main
+    action last); widths `dialog` 520, `dialog--form` 680, `dialog--wide`
+    860, `dialog--full` (export). The overlay keeps `feedback-modal-overlay`.
+  - Messages: `.notice` (+ `--ok`, `--warn`, `--danger`, `--compact`) and
+    `.pill` (same tones, `--tag` for rule references). Green = done or next
+    step, blue = neutral, amber = waiting or needs attention, red = danger,
+    error or penalty code. A notice's content is an icon and ONE child
+    (`<p>` or `<div>`), because it is a flex row. Toasts:
+    `reportSuccess(title, body?)` for something done (green tick; the title
+    names what happened, never "Success"), `reportInfo` for a neutral notice.
 - **A disabled button of any kind** (btn-success, btn-outline, …) is solid
-  pale with dark text (App.css, after `.btn-ghost`); a variant must not keep
-  its colour when disabled.
+  pale with dark text and a dashed grey edge (App.css, after `.btn-ghost`);
+  a variant must not keep its colour when disabled.
 - **The landing page** is one column: "Events" with Import from backup… and
   New event on the right, then the events. The create form opens from New
-  event (before the first event it is open, with "How it works"). Delete in
-  an event row is a quiet red icon (`btn-icon-danger`), never a filled red
-  button.
+  event (before the first event it is open, with "How it works"). An event
+  is one row: the whole row opens it and ends in "Open"; edit and delete are
+  two equal quiet icons (`icon-action-btn`, delete with `btn-icon-danger`),
+  never a filled red button.
 - **The Scoring page's round bar** (`heats/RoundBar`): "Qualifying · Round 4
   · 1 of 3 heats scored" and ONE green button for the next step (Score the
   first heat still to sail; once a round of several heats is complete,
   Create Round N; in one fleet or the Final Series, the fleet that is
-  behind). Export heats, Undo round (rounds built from results only) and
-  Start Final Series sit beside it, quieter. Each heat card of the round
-  being sailed has its own Score race N / Undo race N (no select-then-act
-  step); a scored heat of a several-heat qualifying round gets no Score
+  behind). On the right, apart from it and all secondary: Number of heats +
+  Recreate Heats (while heats can be set up; before there are heats, Create
+  Heats is the green button and Export heats is hidden), Export heats, Undo
+  round (rounds built from results only) and Start Final Series. Each heat
+  card of the round being sailed has its own Score / Undo (no
+  select-then-act step): "Score this heat" / "Undo this heat" in a
+  qualifying round of several heats (each heat sails once; the scoring
+  screen names the race as the paper does, "Heat C4 · race Q4",
+  `nextRaceCode` in `utils/heatView.ts`), "Score race N" / "Undo race N" in
+  one fleet and the Final Series, where the card's badge speaks about the
+  race being sailed ("Race 2 not scored yet"), as the bar does. While heats
+  can be changed a boat moves by dragging her row or by "Move…" in her row
+  (`HeatColumn` `moveTargets` / `onMoveBoat`). A scored heat of a
+  several-heat qualifying round gets no Score
   (SHRS 3.1: redistribute first). **All of it reads the event status**
   (`readEventStatus` → `functions/libraryEvent` → regatta-core's
   `eventStatus`, query key `['event', id, 'status']`, so the one refresh
@@ -1148,7 +1203,12 @@ For most feature/fix requests, do this in order:
   `reportWarning(..., { inline: true })` and closes itself after 8 s (it
   pauses on hover and keyboard focus). Say `inline` explicitly; never guess.
   A Submit with boats missing marks them in the boat table ("Not scored",
-  `useScoringInput` `isMissingSail`). Dates on screen go through
+  `useScoringInput` `isMissingSail`). What the typing box could not use (a
+  sail number not in the heat, one that two boats share, one already in the
+  order) is NOT a toast: it is shown under the box (`typedNotes`), inside the
+  sticky bar with the count and Submit, until the next entry. An export
+  dialog says what it saved in its own footer (`useExportRunner` `saved`),
+  not in a toast, which sat on the Save buttons. Dates on screen go through
   `utils/formatDate.ts` (dd.mm.yyyy; `formatDateTime` for dd.mm.yyyy
   HH:mm:ss, 24 hour; never `toLocale*String`, which shows US format). Every
   dialog (AppModal, HelpModal, EventHistoryDialog, ScoreExplanationDialog,
@@ -1156,8 +1216,17 @@ For most feature/fix requests, do this in order:
   Escape (newest dialog only) and focus restore; a new dialog must too.
   Confirm buttons name the action ("Create heats", "Discard changes"), not
   "Confirm"/"OK", and the safe choice is the first button, focused by default.
-  A leaderboard penalty cell shows code and points ("ZFP 5.2", "(DSQ 11)";
-  the exported sheets show it too, unless "Show penalty points" is off).
+  **Every race cell shows its exact points; nothing hides them** (the jury
+  and the competitors must be able to check every number). A finish alone
+  on its place shows the place, which is its points (RRS A4). A penalty
+  cell shows code and points ("ZFP 5.2", "(DSQ 11)"). A dead heat shows
+  the place and its shared points ("2 (2.5)", "(4 (4.5))" when discarded;
+  RRS A7; `getSharedPlacePoints` in `utils/leaderboardUtils.ts`). The same
+  on the exported sheets in every format, with a legend line for the dead
+  heat, and in the greyed cells of a round still being sailed
+  (`pendingRaceText`). There is no option to leave points out: the old
+  "Show penalty points" option of the results sheet was removed, and a
+  value an older version remembered is ignored.
   A sailor is edited in `SailorEditDialog` (opened by the pencil in the
   sailor list): labelled fields, country picked from the list with its flag,
   each problem shown under its field, a sail number + country already in the

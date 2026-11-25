@@ -65,21 +65,30 @@ export default function BoatPickerPanel({
     <div className="scoring-panel">
       <h2 className="scoring-panel-title">{heatName} — Boats</h2>
       {fetchError && (
-        <div role="alert" className="fetch-error-banner">
-          <p>Could not load boats: {fetchError}</p>
-          <button type="button" className="btn-ghost" onClick={onRetry}>
-            Retry
-          </button>
+        <div role="alert" className="notice notice--danger">
+          <i className="fa fa-circle-exclamation" aria-hidden="true" />
+          <div>
+            <p>Could not load boats: {fetchError}</p>
+            <div className="notice-actions">
+              <button
+                type="button"
+                className="btn-outline btn-sm"
+                onClick={onRetry}
+              >
+                Retry
+              </button>
+            </div>
+          </div>
         </div>
       )}
       {!fetchError && (
         <>
           <p className="scoring-hint">
-            Click a row (or Tab to it and press Enter), or select a penalty, to
-            include the boat in scoring
+            Click a boat (or Tab to it and press Enter), or pick a penalty, to
+            add her to the finish order.
           </p>
           <div className="scoring-table-wrap">
-            <table className="scoring-table">
+            <table className="data-table scoring-table">
               <thead>
                 <tr>
                   <th scope="col">Sailor</th>
@@ -127,7 +136,7 @@ export default function BoatPickerPanel({
                       <td>
                         {sailorFullName(boat)}
                         {missing && (
-                          <span className="scoring-missing-badge">
+                          <span className="pill pill--warn scoring-missing-badge">
                             Not scored
                           </span>
                         )}

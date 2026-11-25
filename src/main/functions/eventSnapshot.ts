@@ -8,11 +8,10 @@ import {
   type SnapshotPeople,
   type SnapshotRow,
 } from '../../shared/eventSnapshot';
-import { hasLogStore, loadLog, reconvertEventLog } from './decisionStore';
-import projectEvent from './projectEvent';
+import { loadLog } from './decisionStore';
 import { logError } from '../errorLog';
 import { isAcceptableLogo } from './exportLogo';
-import { replaceEventLog } from './libraryWrite';
+import { reconvertAndProject, replaceEventLog } from './libraryWrite';
 import { enterSailor } from './sailorEntry';
 import { parseRedressRaceIds } from './raceSheet';
 
@@ -232,10 +231,7 @@ function useFileLog(eventId: number, log: Decision[], done: string) {
  * is left for its report. Run inside the transaction that wrote the tables.
  */
 function convertWrittenTables(eventId: number) {
-  reconvertEventLog(eventId);
-  if (!hasLogStore()) return;
-  const result = replay(loadLog(eventId));
-  if (result.ok) projectEvent(eventId, result.state);
+  reconvertAndProject(eventId);
 }
 
 /**

@@ -10,6 +10,7 @@ jest.mock('../renderer/utils/userFeedback', () => ({
   ...jest.requireActual('../renderer/utils/userFeedback'),
   reportError: jest.fn(),
   reportInfo: jest.fn(),
+  reportSuccess: jest.fn(),
   reportWarning: jest.fn(),
 }));
 
@@ -94,10 +95,13 @@ describe('ScoringInputComponent', () => {
       renderHeat();
       await waitFor(() => expect(readBoatsByHeat).toHaveBeenCalled());
       type('12');
-      expect(reportWarning).toHaveBeenCalledWith(
-        expect.stringMatching(/type ITA 12 or CRO 12/),
-        'Which boat?',
+      // Said under the typing box, in the page (a toast sat on the finish
+      // list's buttons).
+      expect(screen.getByText('Which boat?')).toBeInTheDocument();
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        /type ITA 12 or CRO 12/,
       );
+      expect(reportWarning).not.toHaveBeenCalled();
       expect(screen.queryByText('Sail #ITA 12')).not.toBeInTheDocument();
       expect(screen.queryByText('Sail #CRO 12')).not.toBeInTheDocument();
     });
@@ -190,6 +194,45 @@ describe('ScoringInputComponent', () => {
         { boatNumber: '102', place: 1, status: 'FINISHED' },
         { boatNumber: '103', place: 3, status: 'FINISHED' },
       ]);
+    });
+
+    it('says on the screen what a tie did: who is level, and the place they share', async () => {
+      await renderWithThree(jest.fn());
+      const tie = (sail) =>
+        screen.getByRole('button', {
+          name: `Sail ${sail} tied with the boat above`,
+        });
+      const rowOf = (sail) =>
+        screen.getByText(`Sail #${sail}`).closest('.finish-item');
+
+      // Before: the button says what pressing it does, and with whom.
+      expect(tie(102)).toHaveTextContent('Tie with above');
+      expect(screen.queryByText(/Level with/)).toBeNull();
+
+      fireEvent.click(tie(102));
+      // The tied row says it in words, and the two rows are one block.
+      expect(rowOf(102)).toHaveTextContent(
+        'Level with 101: they share place 1',
+      );
+      expect(rowOf(102)).toHaveClass('is-tied');
+      expect(rowOf(101)).toHaveClass('has-tie-below');
+      expect(rowOf(103)).not.toHaveClass('is-tied');
+      expect(tie(102)).toHaveTextContent('Untie');
+      expect(tie(102)).toHaveAttribute('aria-pressed', 'true');
+
+      // A third boat joining names the whole group.
+      fireEvent.click(tie(103));
+      expect(rowOf(103)).toHaveTextContent(
+        'Level with 101 and 102: they share place 1',
+      );
+
+      // Untie the middle boat: she gets a place of her own, 103 stays level
+      // with her only.
+      fireEvent.click(tie(102));
+      expect(rowOf(102)).not.toHaveTextContent(/Level with/);
+      expect(rowOf(103)).toHaveTextContent(
+        'Level with 102: they share place 2',
+      );
     });
 
     it('shows the shared place in the finish order', async () => {
@@ -752,9 +795,11 @@ describe('ScoringInputComponent', () => {
     );
 
     expect(screen.queryByText('Sail #101')).not.toBeInTheDocument();
-    expect(reportWarning).toHaveBeenCalledWith(
-      expect.stringContaining('These sail numbers are not in Heat B1: 101'),
-      'Unknown sail numbers',
+    // Said under the typing box, in the page, until the next entry.
+    expect(
+      screen.getByText('Unknown sail numbers.').closest('[role="alert"]'),
+    ).toHaveTextContent(
+      'Unknown sail numbers. Not in Heat B1: 101. Check the list on the left.',
     );
   });
 

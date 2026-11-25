@@ -56,6 +56,16 @@ interface Options {
   onDirtyChange: (dirty: boolean) => void;
 }
 
+/**
+ * What the typing box could not use: shown under the box, in the page, until
+ * the next entry. (A toast for it sat on the finish list's buttons.)
+ */
+export interface TypedSailNote {
+  tone: 'danger' | 'info';
+  title: string;
+  text: string;
+}
+
 type EntryEdit = (state: FinishEntryState) => FinishEntryState;
 const applyEdit = (state: FinishEntryState, edit: EntryEdit) => edit(state);
 
@@ -79,6 +89,8 @@ export default function useScoringInput({
   // place nor a penalty (see `missingSails` below).
   const [missingMarked, setMissingMarked] = useState<SailNumber[]>([]);
   const [missingToken, setMissingToken] = useState(0);
+  // What the last typed entry could not use (see TypedSailNote).
+  const [typedNotes, setTypedNotes] = useState<TypedSailNote[]>([]);
   // The heat's boats as the database has them. A failure shows a persistent
   // banner with a Retry button (fetchError), not just a fleeting toast.
   const boatsQuery = useQuery(queries.heatBoats(eventId, heat.heat_id));
@@ -118,6 +130,7 @@ export default function useScoringInput({
     edit(() => emptyFinishEntry());
     setInvalidBoatNumbers([]);
     setMissingMarked([]);
+    setTypedNotes([]);
   }, [heat.heat_id]);
 
   // Tell the parent whenever an unsubmitted finish order exists so it can warn
@@ -160,8 +173,10 @@ export default function useScoringInput({
 
   // Clicking a row immediately adds the boat — no separate button needed.
   const addBoat = useCallback(
-    (sailNumber: SailNumber) =>
-      edit((state) => addFinishers(state, validBoats, [sailNumber])),
+    (sailNumber: SailNumber) => {
+      setTypedNotes([]);
+      edit((state) => addFinishers(state, validBoats, [sailNumber]));
+    },
     [validBoats],
   );
 
@@ -171,23 +186,26 @@ export default function useScoringInput({
       tokenizeSailInput(text),
       heat.boats.map((boat) => ({ ...boat, key: entryKeyOf(boat) })),
     );
+    // Each entry starts clean: the notes of the one before are gone.
+    const notes: TypedSailNote[] = [];
     if (ambiguous.length > 0) {
-      reportWarning(
-        ambiguous
+      notes.push({
+        tone: 'danger',
+        title: 'Which boat?',
+        text: ambiguous
           .map(
             ({ number, options }) =>
               `Sail ${number} is in ${heat.heat_name} more than once: type ${options.join(' or ')}, or click the boat in the list.`,
           )
-          .join('\n'),
-        'Which boat?',
-      );
+          .join(' '),
+      });
     }
     if (unknown.length > 0) {
-      reportWarning(
-        `These sail numbers are not in ${heat.heat_name}: ${unknown.join(', ')}.\n\n` +
-          'Check the boat list on the left for valid sail numbers, or verify the heat assignment.',
-        'Unknown sail numbers',
-      );
+      notes.push({
+        tone: 'danger',
+        title: 'Unknown sail numbers.',
+        text: `Not in ${heat.heat_name}: ${unknown.join(', ')}. Check the list on the left.`,
+      });
     }
     const alreadyInOrder = new Set(entry.boatNumbers.map(normalizeBoatNumber));
     const newlyAdded = validKeys.filter((key) => !alreadyInOrder.has(key));
@@ -200,11 +218,13 @@ export default function useScoringInput({
       unknown.length === 0 &&
       ambiguous.length === 0
     ) {
-      reportInfo(
-        `Already in the finish order: ${validKeys.join(', ')}`,
-        'No change',
-      );
+      notes.push({
+        tone: 'info',
+        title: 'No change.',
+        text: `Already in the finish order: ${validKeys.join(', ')}.`,
+      });
     }
+    setTypedNotes(notes);
     edit((state) => addFinishers(state, validBoats, newlyAdded));
   };
 
@@ -301,6 +321,7 @@ export default function useScoringInput({
     isInvalidSail,
     isMissingSail,
     missingToken,
+    typedNotes,
     getPlaceDisplay,
     addBoat,
     addTyped,

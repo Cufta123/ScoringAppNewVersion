@@ -11,6 +11,7 @@ import {
   reportError,
   reportInfo,
   reportWarning,
+  reportSuccess,
 } from '../utils/userFeedback';
 import {
   BOAT_DRAG_MIME,
@@ -139,7 +140,7 @@ export default function useHeatManagement({
       reportError('Could not create heats.', error);
       return;
     }
-    reportInfo('Heats created successfully!', 'Success');
+    reportSuccess('Heats created');
   }, [
     heatsLocked,
     eventId,
@@ -189,7 +190,7 @@ export default function useHeatManagement({
       reportError('Could not recreate heats.', error);
       return;
     }
-    reportInfo('Heats recreated successfully!', 'Success');
+    reportSuccess('Heats recreated');
   }, [heatsLocked, numHeats, extraHeatsNote, recreateInitialHeats]);
 
   const transferBoat = useCallback(
@@ -220,7 +221,10 @@ export default function useHeatManagement({
         reportError('Could not transfer boat between heats.', error);
         return;
       }
-      reportInfo('Boat transferred successfully!', 'Success');
+      reportSuccess(
+        'Boat moved',
+        `${boat.sail_number} is now in ${toHeat?.heat_name ?? 'the other heat'}.`,
+      );
     },
     [heatsLocked, heats, transferBoatBetweenHeats],
   );
@@ -240,6 +244,15 @@ export default function useHeatManagement({
     [runExclusive, transferBoat],
   );
 
+  /** The "Move…" menu of a boat's row: the same move as a drop. */
+  const moveBoat = useCallback(
+    (boat: HeatBoatRow, fromHeatId: number, toHeatId: number) => {
+      if (fromHeatId === toHeatId) return;
+      runExclusive(() => transferBoat(boat, fromHeatId, toHeatId));
+    },
+    [runExclusive, transferBoat],
+  );
+
   return {
     numHeats,
     extraHeatsNote,
@@ -247,5 +260,6 @@ export default function useHeatManagement({
     createHeats,
     recreateHeats,
     dropBoat,
+    moveBoat,
   };
 }

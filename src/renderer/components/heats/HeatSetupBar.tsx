@@ -2,28 +2,26 @@ import React from 'react';
 import { MAX_HEAT_COUNT } from '../../utils/heatView';
 
 interface HeatSetupBarProps {
-  /** Heats can still be created or recreated (nothing raced, no final series). */
-  canSetUp: boolean;
   heatsCreated: boolean;
   numHeats: number;
-  /** Shown when more heats are chosen than the entry list needs (SHRS 2.1). */
-  extraHeatsNote?: string | null;
   onNumHeatsChange: (count: number) => void;
   onCreateOrRecreate: () => void;
   busy: boolean;
 }
 
-/** Number-of-heats choice and Create/Recreate, while heats can be set up. */
+/**
+ * Number-of-heats choice and Create / Recreate Heats, shown in the round bar
+ * while heats can be set up. Before there are heats, Create Heats is the
+ * screen's next step and green; once there are, Recreate Heats (it throws
+ * the draw away) is a secondary button at the far end of the bar.
+ */
 export default function HeatSetupBar({
-  canSetUp,
   heatsCreated,
   numHeats,
-  extraHeatsNote = null,
   onNumHeatsChange,
   onCreateOrRecreate,
   busy,
 }: HeatSetupBarProps) {
-  if (!canSetUp) return null;
   return (
     <div className="heat-toolbar">
       <label htmlFor="numHeats" className="heat-count-label">
@@ -43,15 +41,18 @@ export default function HeatSetupBar({
           ))}
         </select>
       </label>
-      <button type="button" onClick={onCreateOrRecreate} disabled={busy}>
+      <button
+        type="button"
+        className={heatsCreated ? 'btn-outline' : 'btn-success'}
+        onClick={onCreateOrRecreate}
+        disabled={busy}
+      >
+        <i
+          className={`fa ${heatsCreated ? 'fa-rotate' : 'fa-layer-group'}`}
+          aria-hidden="true"
+        />
         {heatsCreated ? 'Recreate Heats' : 'Create Heats'}
       </button>
-      {extraHeatsNote && (
-        <p className="heat-count-warning" role="status">
-          <i className="fa fa-triangle-exclamation" aria-hidden="true" />{' '}
-          {extraHeatsNote}
-        </p>
-      )}
     </div>
   );
 }

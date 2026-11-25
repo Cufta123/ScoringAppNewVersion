@@ -10,6 +10,7 @@ import {
   reportError,
   reportInfo,
   reportWarning,
+  reportSuccess,
 } from '../renderer/utils/userFeedback';
 
 // The entry list on the page and the clubs on file (the suggestions), as the
@@ -51,6 +52,7 @@ jest.mock('../renderer/utils/userFeedback', () => ({
   confirmAction: jest.fn(),
   reportError: jest.fn(),
   reportInfo: jest.fn(),
+  reportSuccess: jest.fn(),
   reportWarning: jest.fn(),
 }));
 
@@ -140,10 +142,7 @@ describe('SailorForm', () => {
     fillForm();
 
     await waitFor(() =>
-      expect(reportInfo).toHaveBeenCalledWith(
-        'Sailor and boat added successfully.',
-        'Success',
-      ),
+      expect(reportSuccess).toHaveBeenCalledWith('Sailor and boat added'),
     );
     expect(entriesReread()).toBe(true);
     expect(enterSailorInEvent).toHaveBeenCalledTimes(1);
@@ -159,10 +158,7 @@ describe('SailorForm', () => {
       },
       99,
     );
-    expect(reportInfo).toHaveBeenCalledWith(
-      'Sailor and boat added successfully.',
-      'Success',
-    );
+    expect(reportSuccess).toHaveBeenCalledWith('Sailor and boat added');
   });
 
   it('asks before entering a boat registered to someone else, then enters her', async () => {
@@ -179,10 +175,7 @@ describe('SailorForm', () => {
     fillForm();
 
     await waitFor(() =>
-      expect(reportInfo).toHaveBeenCalledWith(
-        'Sailor and boat added successfully.',
-        'Success',
-      ),
+      expect(reportSuccess).toHaveBeenCalledWith('Sailor and boat added'),
     );
     expect(entriesReread()).toBe(true);
     expect(confirmAction.mock.calls[0][0]).toMatch(
@@ -207,10 +200,7 @@ describe('SailorForm', () => {
 
     await waitFor(() => expect(confirmAction).toHaveBeenCalled());
     expect(enterSailorInEvent).toHaveBeenCalledTimes(1);
-    expect(reportInfo).not.toHaveBeenCalledWith(
-      'Sailor and boat added successfully.',
-      'Success',
-    );
+    expect(reportSuccess).not.toHaveBeenCalled();
     expect(reportInfo).not.toHaveBeenCalled();
   });
 
@@ -228,10 +218,7 @@ describe('SailorForm', () => {
         'Already registered',
       ),
     );
-    expect(reportInfo).not.toHaveBeenCalledWith(
-      'Sailor and boat added successfully.',
-      'Success',
-    );
+    expect(reportSuccess).not.toHaveBeenCalled();
   });
 
   it('shows the refusal of a sail number the event already has', async () => {

@@ -68,14 +68,16 @@ function HistoryEntry({
       <div className="history-entry-head">
         <strong>
           {label}
-          {undone && <span className="history-undone-tag">Undone</span>}
+          {undone && (
+            <span className="pill pill--tag history-undone-tag">Undone</span>
+          )}
         </strong>
         <span className="history-entry-side">
           <time dateTime={at}>{formatTime(at)}</time>
           {onUndo && !undone && (
             <button
               type="button"
-              className="btn-ghost history-undo"
+              className="btn-ghost btn-sm history-undo"
               onClick={onUndo}
               disabled={busy}
               aria-label={`${undoLabel}: ${label}, ${formatTime(at)}`}
@@ -86,7 +88,7 @@ function HistoryEntry({
           {onGoBack && (
             <button
               type="button"
-              className="btn-ghost history-go-back"
+              className="btn-ghost btn-sm history-go-back"
               onClick={onGoBack}
               disabled={busy}
               title="Take the event back to how it was right after this"
@@ -108,7 +110,7 @@ function HistoryEntry({
       {lines.length > PREVIEW_LINES && (
         <button
           type="button"
-          className="btn-ghost history-more"
+          className="btn-ghost btn-sm history-more"
           onClick={() => setExpanded((value) => !value)}
         >
           {expanded ? 'Show fewer' : `Show all ${lines.length} changes`}
@@ -378,114 +380,123 @@ function EventHistoryDialog({
     >
       <div
         ref={dialogRef}
-        className="feedback-modal help-modal explain-modal history-modal"
+        className="dialog dialog--wide history-modal"
         role="dialog"
         aria-modal="true"
         aria-label="History and backups"
         tabIndex={-1}
       >
-        <h3 ref={headingRef} className="feedback-modal-title" tabIndex={-1}>
-          History and backups
-        </h3>
-        <label className="history-filter" htmlFor="event-history-filter">
-          Filter by sail, heat or result
-          <input
-            id="event-history-filter"
-            type="search"
-            value={filter}
-            onChange={(event) => setFilter(event.target.value)}
-            placeholder="e.g. CRO 12 or Heat B2"
-          />
-        </label>
-        {notice && (
-          <p className="history-notice" role="status">
-            {notice}
-          </p>
-        )}
-        {undoError && (
-          <p className="history-error" role="alert">
-            {undoError}
-          </p>
-        )}
-        {goBackTarget && preview && (
-          <section
-            className="history-confirm"
-            role="alertdialog"
-            aria-labelledby="history-confirm-title"
-          >
-            <h4 id="history-confirm-title">
-              Go back to how the event was after “{goBackTarget.label}” (
-              {formatTime(goBackTarget.at)})?
-            </h4>
-            {preview.undo.length === 0 && preview.redo.length === 0 ? (
-              <p>Nothing would change: the event is already like that.</p>
-            ) : (
-              <>
-                {preview.undo.length > 0 && (
-                  <>
-                    <p>This takes back everything done after it:</p>
-                    <ul>
-                      {preview.undo.map(({ label, count }) => (
-                        <li key={label}>
-                          {count} × {label}
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-                {preview.redo.length > 0 && (
-                  <>
-                    <p>And brings back what had been undone since:</p>
-                    <ul>
-                      {preview.redo.map(({ label, count }) => (
-                        <li key={label}>
-                          {count} × {label}
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-                <p className="history-confirm-note">
-                  A backup of the database is saved first, and this step is
-                  added to the history, so it can be undone too. Sailor and boat
-                  details are not changed.
-                </p>
-              </>
+        {/* Title bar: the title, and the filter of the list beside it. */}
+        <header className="dialog-head">
+          <h3 ref={headingRef} className="dialog-title" tabIndex={-1}>
+            History and backups
+          </h3>
+          <label className="history-filter" htmlFor="event-history-filter">
+            Filter by sail, heat or result
+            <input
+              id="event-history-filter"
+              type="search"
+              value={filter}
+              onChange={(event) => setFilter(event.target.value)}
+              placeholder="e.g. CRO 12 or Heat B2"
+            />
+          </label>
+        </header>
+        {(notice || undoError || (goBackTarget && preview)) && (
+          <div className="dialog-fixed">
+            {notice && (
+              <div className="notice notice--ok notice--compact">
+                <i className="fa fa-check" aria-hidden="true" />
+                <p role="status">{notice}</p>
+              </div>
             )}
-            <div className="history-confirm-actions">
-              <button
-                ref={confirmCancelRef}
-                type="button"
-                className="btn-outline"
-                onClick={() => setGoBackTarget(null)}
-                disabled={busy}
+            {undoError && (
+              <div className="notice notice--danger notice--compact">
+                <i className="fa fa-circle-exclamation" aria-hidden="true" />
+                <p role="alert">{undoError}</p>
+              </div>
+            )}
+            {goBackTarget && preview && (
+              <section
+                className="notice notice--danger history-confirm"
+                role="alertdialog"
+                aria-labelledby="history-confirm-title"
               >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn-danger"
-                onClick={() => goBack(goBackTarget)}
-                disabled={
-                  busy ||
-                  (preview.undo.length === 0 && preview.redo.length === 0)
-                }
-              >
-                <i
-                  className={`fa ${busy ? 'fa-spinner fa-spin' : 'fa-clock-rotate-left'}`}
-                  aria-hidden="true"
-                />{' '}
-                {busy ? 'Going back…' : 'Go back'}
-              </button>
-            </div>
-          </section>
+                <h4 id="history-confirm-title">
+                  Go back to how the event was after “{goBackTarget.label}” (
+                  {formatTime(goBackTarget.at)})?
+                </h4>
+                {preview.undo.length === 0 && preview.redo.length === 0 ? (
+                  <p>Nothing would change: the event is already like that.</p>
+                ) : (
+                  <>
+                    {preview.undo.length > 0 && (
+                      <>
+                        <p>This takes back everything done after it:</p>
+                        <ul>
+                          {preview.undo.map(({ label, count }) => (
+                            <li key={label}>
+                              {count} × {label}
+                            </li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
+                    {preview.redo.length > 0 && (
+                      <>
+                        <p>And brings back what had been undone since:</p>
+                        <ul>
+                          {preview.redo.map(({ label, count }) => (
+                            <li key={label}>
+                              {count} × {label}
+                            </li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
+                    <p className="history-confirm-note">
+                      A backup of the database is saved first, and this step is
+                      added to the history, so it can be undone too. Sailor and
+                      boat details are not changed.
+                    </p>
+                  </>
+                )}
+                <div className="history-confirm-actions">
+                  <button
+                    ref={confirmCancelRef}
+                    type="button"
+                    className="btn-outline"
+                    onClick={() => setGoBackTarget(null)}
+                    disabled={busy}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-danger"
+                    onClick={() => goBack(goBackTarget)}
+                    disabled={
+                      busy ||
+                      (preview.undo.length === 0 && preview.redo.length === 0)
+                    }
+                  >
+                    <i
+                      className={`fa ${busy ? 'fa-spinner fa-spin' : 'fa-clock-rotate-left'}`}
+                      aria-hidden="true"
+                    />{' '}
+                    {busy ? 'Going back…' : 'Go back'}
+                  </button>
+                </div>
+              </section>
+            )}
+          </div>
         )}
-        <div className="help-modal-body">{body}</div>
+        <div className="dialog-body">{body}</div>
         <BackupFileSection
           eventId={eventId}
           disabled={busy || goBackTarget != null}
         />
-        <div className="feedback-modal-actions">
+        <div className="dialog-foot">
           <button
             ref={closeRef}
             type="button"

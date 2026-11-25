@@ -8,7 +8,11 @@ import { SUBGROUP_OPTIONS, toSubgroupLabel } from '../../shared/subgroups';
 import { sailorDB } from '../api/db';
 import { queries } from '../api/queries';
 import { useWrite } from '../api/writes';
-import { confirmAction, reportError, reportInfo } from '../utils/userFeedback';
+import {
+  confirmAction,
+  reportError,
+  reportSuccess,
+} from '../utils/userFeedback';
 import { sailorFullName } from '../utils/sailorName';
 import type { CategoryRow } from '../types';
 import type { SailorListSailor } from './SailorList';
@@ -288,7 +292,7 @@ export default function SailorEditDialog({
         setSaving(false);
         return;
       }
-      reportInfo('Sailor details saved.', 'Saved');
+      reportSuccess('Sailor details saved');
       setSaving(false);
       onClose();
     } catch (error) {
@@ -319,14 +323,14 @@ export default function SailorEditDialog({
     >
       <div
         ref={dialogRef}
-        className="feedback-modal sailor-edit-dialog"
+        className="dialog dialog--form sailor-edit-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby="se-title"
         tabIndex={-1}
       >
-        <form onSubmit={handleSubmit} noValidate>
-          <header className="sailor-edit-head">
+        <form className="dialog-form" onSubmit={handleSubmit} noValidate>
+          <header className="dialog-head">
             <div className="sailor-edit-identity">
               <Flag
                 code={getFlagCode(sailor.country)}
@@ -334,10 +338,10 @@ export default function SailorEditDialog({
                 fallback={<span className="sailor-edit-flag" />}
               />
               <div>
-                <h3 id="se-title" className="feedback-modal-title">
+                <h3 id="se-title" className="dialog-title">
                   Edit sailor
                 </h3>
-                <p className="sailor-edit-sub">
+                <p className="dialog-subtitle">
                   {sailor.country} {sailor.sail_number} ·{' '}
                   {sailorFullName(sailor)}
                 </p>
@@ -355,132 +359,134 @@ export default function SailorEditDialog({
             </button>
           </header>
 
-          <fieldset className="sailor-edit-section" disabled={saving}>
-            <legend>
-              <i className="fa fa-user" aria-hidden="true" /> Sailor
-            </legend>
-            <div className="sailor-edit-grid">
-              <TextField
-                field="name"
-                label="First name"
-                value={draft.name}
-                error={errors.name}
-                onChange={set('name')}
-                inputRef={firstFieldRef}
-              />
-              <TextField
-                field="surname"
-                label="Surname"
-                value={draft.surname}
-                error={errors.surname}
-                onChange={set('surname')}
-              />
-              <TextField
-                field="club"
-                label="Club"
-                value={draft.club}
-                error={errors.club}
-                onChange={set('club')}
-                list="se-club-list"
-              />
-              <datalist id="se-club-list">
-                {clubSuggestions.map((name) => (
-                  <option key={name} value={name} aria-label={name} />
-                ))}
-              </datalist>
-              <div className="sailor-form-field">
-                {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- tied by htmlFor, as in SailorForm */}
-                <label htmlFor="se-category">Subgroup</label>
-                <select
-                  id="se-category"
-                  name="category"
-                  value={draft.category}
-                  onChange={set('category')}
-                  aria-invalid={invalid('category')}
-                  aria-describedby={describedBy('category')}
-                >
-                  {!subgroupKnown && (
-                    <option value={draft.category} disabled={!draft.category}>
-                      {draft.category
-                        ? subgroupLabel(draft.category)
-                        : 'Select subgroup…'}
-                    </option>
-                  )}
-                  {sortedCategories.map((category) => (
-                    <option
-                      key={category.category_id}
-                      value={category.category_name}
-                    >
-                      {subgroupLabel(category.category_name)}
-                    </option>
+          <div className="dialog-body dialog-body--flush">
+            <fieldset className="sailor-edit-section" disabled={saving}>
+              <legend>
+                <i className="fa fa-user" aria-hidden="true" /> Sailor
+              </legend>
+              <div className="sailor-edit-grid">
+                <TextField
+                  field="name"
+                  label="First name"
+                  value={draft.name}
+                  error={errors.name}
+                  onChange={set('name')}
+                  inputRef={firstFieldRef}
+                />
+                <TextField
+                  field="surname"
+                  label="Surname"
+                  value={draft.surname}
+                  error={errors.surname}
+                  onChange={set('surname')}
+                />
+                <TextField
+                  field="club"
+                  label="Club"
+                  value={draft.club}
+                  error={errors.club}
+                  onChange={set('club')}
+                  list="se-club-list"
+                />
+                <datalist id="se-club-list">
+                  {clubSuggestions.map((name) => (
+                    <option key={name} value={name} aria-label={name} />
                   ))}
-                </select>
-                <FieldError field="category" message={errors.category} />
-              </div>
-            </div>
-          </fieldset>
-
-          <fieldset className="sailor-edit-section" disabled={saving}>
-            <legend>
-              <i className="fa fa-sailboat" aria-hidden="true" /> Boat
-            </legend>
-            <div className="sailor-edit-grid sailor-edit-grid--boat">
-              <TextField
-                field="sail_number"
-                label="Sail number"
-                value={draft.sail_number}
-                error={errors.sail_number}
-                onChange={set('sail_number')}
-                inputMode="numeric"
-              />
-              <div className="sailor-form-field">
-                {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- tied by htmlFor, as in SailorForm */}
-                <label htmlFor="se-country">Country</label>
-                <div className="sailor-edit-country">
-                  <Flag
-                    code={getFlagCode(draft.country)}
-                    className="sailor-edit-flag sailor-edit-flag--small"
-                    fallback={
-                      <span className="sailor-edit-flag sailor-edit-flag--small" />
-                    }
-                  />
+                </datalist>
+                <div className="sailor-form-field">
+                  {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- tied by htmlFor, as in SailorForm */}
+                  <label htmlFor="se-category">Subgroup</label>
                   <select
-                    id="se-country"
-                    name="country"
-                    value={draft.country}
-                    onChange={set('country')}
-                    aria-invalid={invalid('country')}
-                    aria-describedby={describedBy('country')}
+                    id="se-category"
+                    name="category"
+                    value={draft.category}
+                    onChange={set('category')}
+                    aria-invalid={invalid('category')}
+                    aria-describedby={describedBy('category')}
                   >
-                    {!countryKnown && (
-                      <option value={draft.country} disabled={!draft.country}>
-                        {draft.country
-                          ? `${draft.country} (not on the list)`
-                          : 'Select country…'}
+                    {!subgroupKnown && (
+                      <option value={draft.category} disabled={!draft.category}>
+                        {draft.category
+                          ? subgroupLabel(draft.category)
+                          : 'Select subgroup…'}
                       </option>
                     )}
-                    {Object.entries(IOC_NATIONS).map(([code, nation]) => (
-                      <option key={code} value={code}>
-                        {nation.name} ({code})
+                    {sortedCategories.map((category) => (
+                      <option
+                        key={category.category_id}
+                        value={category.category_name}
+                      >
+                        {subgroupLabel(category.category_name)}
                       </option>
                     ))}
                   </select>
+                  <FieldError field="category" message={errors.category} />
                 </div>
-                <FieldError field="country" message={errors.country} />
               </div>
-              <TextField
-                field="model"
-                label="Boat model"
-                optional
-                value={draft.model}
-                error={errors.model}
-                onChange={set('model')}
-              />
-            </div>
-          </fieldset>
+            </fieldset>
 
-          <div className="feedback-modal-actions sailor-edit-actions">
-            <span className="sailor-edit-hint">
+            <fieldset className="sailor-edit-section" disabled={saving}>
+              <legend>
+                <i className="fa fa-sailboat" aria-hidden="true" /> Boat
+              </legend>
+              <div className="sailor-edit-grid sailor-edit-grid--boat">
+                <TextField
+                  field="sail_number"
+                  label="Sail number"
+                  value={draft.sail_number}
+                  error={errors.sail_number}
+                  onChange={set('sail_number')}
+                  inputMode="numeric"
+                />
+                <div className="sailor-form-field">
+                  {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- tied by htmlFor, as in SailorForm */}
+                  <label htmlFor="se-country">Country</label>
+                  <div className="sailor-edit-country">
+                    <Flag
+                      code={getFlagCode(draft.country)}
+                      className="sailor-edit-flag sailor-edit-flag--small"
+                      fallback={
+                        <span className="sailor-edit-flag sailor-edit-flag--small" />
+                      }
+                    />
+                    <select
+                      id="se-country"
+                      name="country"
+                      value={draft.country}
+                      onChange={set('country')}
+                      aria-invalid={invalid('country')}
+                      aria-describedby={describedBy('country')}
+                    >
+                      {!countryKnown && (
+                        <option value={draft.country} disabled={!draft.country}>
+                          {draft.country
+                            ? `${draft.country} (not on the list)`
+                            : 'Select country…'}
+                        </option>
+                      )}
+                      {Object.entries(IOC_NATIONS).map(([code, nation]) => (
+                        <option key={code} value={code}>
+                          {nation.name} ({code})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <FieldError field="country" message={errors.country} />
+                </div>
+                <TextField
+                  field="model"
+                  label="Boat model"
+                  optional
+                  value={draft.model}
+                  error={errors.model}
+                  onChange={set('model')}
+                />
+              </div>
+            </fieldset>
+          </div>
+
+          <div className="dialog-foot">
+            <span className="dialog-hint">
               <kbd>Enter</kbd> saves · <kbd>Esc</kbd> cancels
             </span>
             <button

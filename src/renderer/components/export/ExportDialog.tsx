@@ -1,7 +1,12 @@
 import React, { useRef } from 'react';
 import useDialogFocus from '../../hooks/useDialogFocus';
 import PreviewFrame from './PreviewFrame';
-import { FORMAT_LABELS, type ExportFormat } from '../../exports/exportActions';
+import {
+  FORMAT_LABELS,
+  shortenFolder,
+  type ExportFormat,
+  type SavedExport,
+} from '../../exports/exportActions';
 import type { Orientation } from '../../exports/types';
 import './ExportDialog.css';
 
@@ -22,12 +27,15 @@ interface ExportDialogProps {
   onPrint: () => void;
   /** One line above the buttons (for example a warning about unsaved edits). */
   notice?: string | null;
+  /** The file the last export wrote, shown above the buttons. */
+  saved?: SavedExport | null;
 }
 
 /**
- * The frame of every export dialog: options on the left, the live preview of
- * the document on the right, and the format buttons, Print and Close along the
- * bottom. What the options are, and how the document is built, is the caller's.
+ * The frame of every export dialog, in the one dialog layout: the title bar,
+ * the options on the left and the live preview of the document on the right,
+ * and in the footer the format buttons, Print, what was saved last, and Close.
+ * What the options are, and how the document is built, is the caller's.
  */
 export default function ExportDialog({
   open,
@@ -41,6 +49,7 @@ export default function ExportDialog({
   onExport,
   onPrint,
   notice = null,
+  saved = null,
 }: ExportDialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   // Focus in, Tab trapped, Escape closes, focus handed back on close.
@@ -58,24 +67,43 @@ export default function ExportDialog({
     >
       <div
         ref={dialogRef}
-        className="export-dialog"
+        className="dialog dialog--full export-dialog"
         role="dialog"
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
       >
-        <h3 className="export-dialog-title">{title}</h3>
+        <header className="dialog-head">
+          <h3 className="dialog-title">{title}</h3>
+        </header>
 
-        <div className="export-dialog-options">{children}</div>
+        <div className="export-dialog-main">
+          <div className="export-dialog-options">{children}</div>
 
-        <div className="export-dialog-preview">
-          <PreviewFrame html={previewHtml} orientation={orientation} />
+          <div className="export-dialog-preview">
+            <PreviewFrame html={previewHtml} orientation={orientation} />
+          </div>
         </div>
 
-        <div className="export-dialog-bar">
+        <div className="dialog-foot export-dialog-bar">
           {notice && (
             <p className="export-dialog-notice" role="status">
               {notice}
+            </p>
+          )}
+          {/* The outcome of a save is told here, not in a toast: a toast sat
+              on the Save buttons, which are what is pressed next. */}
+          {saved && !busy && (
+            <p className="export-dialog-saved" role="status">
+              <span>
+                <i className="fa fa-check" aria-hidden="true" /> Saved{' '}
+                {saved.fileName}
+              </span>
+              {saved.folder && (
+                <span className="export-dialog-saved-folder" title={saved.path}>
+                  in {shortenFolder(saved.folder)}
+                </span>
+              )}
             </p>
           )}
           <div className="export-dialog-buttons">
@@ -107,7 +135,7 @@ export default function ExportDialog({
                 Working…
               </span>
             )}
-            <button type="button" className="btn-success" onClick={onClose}>
+            <button type="button" className="btn-outline" onClick={onClose}>
               Close
             </button>
           </div>

@@ -259,18 +259,18 @@ export default function ProblemReportDialog({
     >
       <div
         ref={dialogRef}
-        className="feedback-modal sailor-edit-dialog problem-report-dialog"
+        className="dialog dialog--form problem-report-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby="pr-title"
         tabIndex={-1}
       >
-        <header className="sailor-edit-head">
-          <div>
-            <h3 id="pr-title" className="feedback-modal-title">
+        <header className="dialog-head">
+          <div className="dialog-head-text">
+            <h3 id="pr-title" className="dialog-title">
               <i className="fa fa-bug" aria-hidden="true" /> Report a problem
             </h3>
-            <p className="sailor-edit-sub">
+            <p className="dialog-subtitle">
               Goes straight to the app&apos;s developer. No e-mail needed.
             </p>
           </div>
@@ -287,280 +287,289 @@ export default function ProblemReportDialog({
         </header>
 
         {result ? (
-          <div className="problem-report-done" role="status">
-            {result.status === 'sent' ? (
-              <>
-                <p className="problem-report-done-title">
-                  <i className="fa fa-circle-check" aria-hidden="true" /> Report
-                  sent. Thank you.
-                </p>
-                <p>
-                  The developer has it with everything needed to look into it.
-                </p>
-              </>
-            ) : (
-              <>
-                <p className="problem-report-done-title">
-                  <i className="fa fa-floppy-disk" aria-hidden="true" /> Report
-                  saved, it will be sent later.
-                </p>
-                <p>
-                  {result.reason} The report is kept on this computer and goes
-                  out by itself once the app can reach the internet. You do not
-                  need to do anything else.
-                </p>
-              </>
-            )}
-            <p>
-              Reference: <strong>{result.reportId}</strong> (quote it if you
-              talk to the developer about this problem).
-            </p>
-            <div className="feedback-modal-actions">
+          <>
+            <div className="dialog-body problem-report-done" role="status">
+              {result.status === 'sent' ? (
+                <>
+                  <p className="problem-report-done-title">
+                    <i className="fa fa-circle-check" aria-hidden="true" />{' '}
+                    Report sent. Thank you.
+                  </p>
+                  <p>
+                    The developer has it with everything needed to look into it.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="problem-report-done-title">
+                    <i className="fa fa-floppy-disk" aria-hidden="true" />{' '}
+                    Report saved, it will be sent later.
+                  </p>
+                  <p>
+                    {result.reason} The report is kept on this computer and goes
+                    out by itself once the app can reach the internet. You do
+                    not need to do anything else.
+                  </p>
+                </>
+              )}
+              <p>
+                Reference: <strong>{result.reportId}</strong> (quote it if you
+                talk to the developer about this problem).
+              </p>
+            </div>
+            <div className="dialog-foot">
               <button
                 ref={doneRef}
                 type="button"
-                className="btn-success"
+                className="btn-outline"
                 onClick={onClose}
               >
                 Close
               </button>
             </div>
-          </div>
+          </>
         ) : (
-          <form onSubmit={handleSubmit} noValidate>
-            <fieldset className="sailor-edit-section" disabled={sending}>
-              <legend>
-                <i className="fa fa-circle-exclamation" aria-hidden="true" />{' '}
-                The problem
-              </legend>
-              <div className="sailor-edit-grid">
-                <ReportField
-                  field="kind"
-                  label="What kind of problem?"
-                  error={errors.kind}
-                >
-                  <select
-                    ref={firstFieldRef}
-                    id="pr-kind"
-                    name="kind"
-                    value={form.kind}
-                    onChange={set('kind')}
-                    aria-invalid={invalid('kind')}
-                    aria-describedby={describedBy('kind')}
+          <form className="dialog-form" onSubmit={handleSubmit} noValidate>
+            <div className="dialog-body dialog-body--flush">
+              <fieldset className="sailor-edit-section" disabled={sending}>
+                <legend>
+                  <i className="fa fa-circle-exclamation" aria-hidden="true" />{' '}
+                  The problem
+                </legend>
+                <div className="sailor-edit-grid">
+                  <ReportField
+                    field="kind"
+                    label="What kind of problem?"
+                    error={errors.kind}
                   >
-                    <option value="" disabled>
-                      Choose…
-                    </option>
-                    {PROBLEM_KINDS.map((kind) => (
-                      <option key={kind.value} value={kind.value}>
-                        {kind.label}
+                    <select
+                      ref={firstFieldRef}
+                      id="pr-kind"
+                      name="kind"
+                      value={form.kind}
+                      onChange={set('kind')}
+                      aria-invalid={invalid('kind')}
+                      aria-describedby={describedBy('kind')}
+                    >
+                      <option value="" disabled>
+                        Choose…
                       </option>
-                    ))}
-                  </select>
-                </ReportField>
-                <ReportField
-                  field="area"
-                  label="Where in the app?"
-                  error={errors.area}
-                >
-                  <select
-                    id="pr-area"
-                    name="area"
-                    value={form.area}
-                    onChange={set('area')}
-                    aria-invalid={invalid('area')}
-                    aria-describedby={describedBy('area')}
+                      {PROBLEM_KINDS.map((kind) => (
+                        <option key={kind.value} value={kind.value}>
+                          {kind.label}
+                        </option>
+                      ))}
+                    </select>
+                  </ReportField>
+                  <ReportField
+                    field="area"
+                    label="Where in the app?"
+                    error={errors.area}
                   >
-                    {APP_AREAS.map((area) => (
-                      <option key={area.value} value={area.value}>
-                        {area.label}
-                      </option>
-                    ))}
-                  </select>
-                </ReportField>
+                    <select
+                      id="pr-area"
+                      name="area"
+                      value={form.area}
+                      onChange={set('area')}
+                      aria-invalid={invalid('area')}
+                      aria-describedby={describedBy('area')}
+                    >
+                      {APP_AREAS.map((area) => (
+                        <option key={area.value} value={area.value}>
+                          {area.label}
+                        </option>
+                      ))}
+                    </select>
+                  </ReportField>
+                  <ReportField
+                    field="happenedAt"
+                    label="When did it happen?"
+                    error={errors.happenedAt}
+                  >
+                    <input
+                      type="datetime-local"
+                      id="pr-happenedAt"
+                      name="happenedAt"
+                      value={form.happenedAt}
+                      onChange={set('happenedAt')}
+                      aria-invalid={invalid('happenedAt')}
+                      aria-describedby={describedBy('happenedAt')}
+                    />
+                  </ReportField>
+                </div>
                 <ReportField
-                  field="happenedAt"
-                  label="When did it happen?"
-                  error={errors.happenedAt}
+                  field="problem"
+                  label="What went wrong?"
+                  error={errors.problem}
+                  className="problem-report-text"
                 >
-                  <input
-                    type="datetime-local"
-                    id="pr-happenedAt"
-                    name="happenedAt"
-                    value={form.happenedAt}
-                    onChange={set('happenedAt')}
-                    aria-invalid={invalid('happenedAt')}
-                    aria-describedby={describedBy('happenedAt')}
-                  />
-                </ReportField>
-              </div>
-              <ReportField
-                field="problem"
-                label="What went wrong?"
-                error={errors.problem}
-                className="problem-report-text"
-              >
-                <textarea
-                  id="pr-problem"
-                  name="problem"
-                  value={form.problem}
-                  onChange={set('problem')}
-                  aria-invalid={invalid('problem')}
-                  aria-describedby={describedBy('problem')}
-                  rows={4}
-                  maxLength={FIELD_MAX_CHARS}
-                  placeholder="For example: after I saved a DSQ for CRO 12 in Q3, the boats behind her did not move up."
-                />
-              </ReportField>
-              <ReportField
-                field="doing"
-                label="What were you doing just before?"
-                optional
-                error={errors.doing}
-                className="problem-report-text"
-              >
-                <textarea
-                  id="pr-doing"
-                  name="doing"
-                  value={form.doing}
-                  onChange={set('doing')}
-                  aria-invalid={invalid('doing')}
-                  aria-describedby={describedBy('doing')}
-                  rows={3}
-                  maxLength={FIELD_MAX_CHARS}
-                  placeholder="The steps, in order: which screen, which buttons, which boats."
-                />
-              </ReportField>
-              <ReportField
-                field="expected"
-                label="What did you expect instead?"
-                optional
-                error={errors.expected}
-                className="problem-report-text"
-              >
-                <textarea
-                  id="pr-expected"
-                  name="expected"
-                  value={form.expected}
-                  onChange={set('expected')}
-                  aria-invalid={invalid('expected')}
-                  aria-describedby={describedBy('expected')}
-                  rows={2}
-                  maxLength={FIELD_MAX_CHARS}
-                />
-              </ReportField>
-            </fieldset>
-
-            <fieldset className="sailor-edit-section" disabled={sending}>
-              <legend>
-                <i className="fa fa-user" aria-hidden="true" /> Who to reply to
-                <span className="sailor-edit-optional"> (optional)</span>
-              </legend>
-              <div className="sailor-edit-grid">
-                <ReportField
-                  field="reporterName"
-                  label="Your name"
-                  error={errors.reporterName}
-                >
-                  <input
-                    type="text"
-                    autoComplete="name"
-                    id="pr-reporterName"
-                    name="reporterName"
-                    value={form.reporterName}
-                    onChange={set('reporterName')}
-                    aria-invalid={invalid('reporterName')}
-                    aria-describedby={describedBy('reporterName')}
-                    maxLength={SHORT_FIELD_MAX_CHARS}
+                  <textarea
+                    id="pr-problem"
+                    name="problem"
+                    value={form.problem}
+                    onChange={set('problem')}
+                    aria-invalid={invalid('problem')}
+                    aria-describedby={describedBy('problem')}
+                    rows={4}
+                    maxLength={FIELD_MAX_CHARS}
+                    placeholder="For example: after I saved a DSQ for CRO 12 in Q3, the boats behind her did not move up."
                   />
                 </ReportField>
                 <ReportField
-                  field="reporterContact"
-                  label="Phone or e-mail"
-                  error={errors.reporterContact}
+                  field="doing"
+                  label="What were you doing just before?"
+                  optional
+                  error={errors.doing}
+                  className="problem-report-text"
                 >
-                  <input
-                    type="text"
-                    autoComplete="email"
-                    id="pr-reporterContact"
-                    name="reporterContact"
-                    value={form.reporterContact}
-                    onChange={set('reporterContact')}
-                    aria-invalid={invalid('reporterContact')}
-                    aria-describedby={describedBy('reporterContact')}
-                    maxLength={SHORT_FIELD_MAX_CHARS}
+                  <textarea
+                    id="pr-doing"
+                    name="doing"
+                    value={form.doing}
+                    onChange={set('doing')}
+                    aria-invalid={invalid('doing')}
+                    aria-describedby={describedBy('doing')}
+                    rows={3}
+                    maxLength={FIELD_MAX_CHARS}
+                    placeholder="The steps, in order: which screen, which buttons, which boats."
                   />
                 </ReportField>
-              </div>
-            </fieldset>
-
-            <fieldset className="sailor-edit-section" disabled={sending}>
-              <legend>
-                <i className="fa fa-paperclip" aria-hidden="true" /> Sent with
-                the report
-              </legend>
-              <div className="problem-report-includes">
-                <IncludeOption
-                  id="snapshot"
-                  checked={includes.snapshot}
-                  disabled={noEvent}
-                  title="This event's data"
-                  detail={
-                    noEvent
-                      ? 'Open the event first to include it.'
-                      : 'Entries (sailor names, clubs, sail numbers), heats, races, scores and standings.'
-                  }
-                  onChange={include('snapshot')}
-                />
-                <IncludeOption
-                  id="history"
-                  checked={includes.history}
-                  disabled={noEvent}
-                  title="This event's history"
-                  detail={
-                    noEvent
-                      ? 'Open the event first to include it.'
-                      : 'Every change made to the event, in order, as in the History window.'
-                  }
-                  onChange={include('history')}
-                />
-                <IncludeOption
-                  id="errorLog"
-                  checked={includes.errorLog}
-                  title="The error log"
-                  detail="The technical details behind any error message the app showed."
-                  onChange={include('errorLog')}
-                />
-                <IncludeOption
-                  id="screenshot"
-                  checked={includes.screenshot}
-                  disabled={screenshot == null}
-                  title="A picture of the screen and this computer's details"
-                  detail={
-                    screenshot == null
-                      ? 'No picture of the screen could be taken.'
-                      : 'The window as it was when you opened this form, the app version, the operating system and the screen size.'
-                  }
-                  onChange={include('screenshot')}
-                />
-                {screenshot && includes.screenshot && (
-                  <img
-                    className="problem-report-shot"
-                    src={screenshot}
-                    alt="The screen that will be sent"
+                <ReportField
+                  field="expected"
+                  label="What did you expect instead?"
+                  optional
+                  error={errors.expected}
+                  className="problem-report-text"
+                >
+                  <textarea
+                    id="pr-expected"
+                    name="expected"
+                    value={form.expected}
+                    onChange={set('expected')}
+                    aria-invalid={invalid('expected')}
+                    aria-describedby={describedBy('expected')}
+                    rows={2}
+                    maxLength={FIELD_MAX_CHARS}
                   />
-                )}
-              </div>
-            </fieldset>
+                </ReportField>
+              </fieldset>
 
-            {sendError && (
-              <p className="problem-report-send-error" role="alert">
-                {sendError}
-              </p>
-            )}
+              <fieldset className="sailor-edit-section" disabled={sending}>
+                <legend>
+                  <i className="fa fa-user" aria-hidden="true" /> Who to reply
+                  to
+                  <span className="sailor-edit-optional"> (optional)</span>
+                </legend>
+                <div className="sailor-edit-grid">
+                  <ReportField
+                    field="reporterName"
+                    label="Your name"
+                    error={errors.reporterName}
+                  >
+                    <input
+                      type="text"
+                      autoComplete="name"
+                      id="pr-reporterName"
+                      name="reporterName"
+                      value={form.reporterName}
+                      onChange={set('reporterName')}
+                      aria-invalid={invalid('reporterName')}
+                      aria-describedby={describedBy('reporterName')}
+                      maxLength={SHORT_FIELD_MAX_CHARS}
+                    />
+                  </ReportField>
+                  <ReportField
+                    field="reporterContact"
+                    label="Phone or e-mail"
+                    error={errors.reporterContact}
+                  >
+                    <input
+                      type="text"
+                      autoComplete="email"
+                      id="pr-reporterContact"
+                      name="reporterContact"
+                      value={form.reporterContact}
+                      onChange={set('reporterContact')}
+                      aria-invalid={invalid('reporterContact')}
+                      aria-describedby={describedBy('reporterContact')}
+                      maxLength={SHORT_FIELD_MAX_CHARS}
+                    />
+                  </ReportField>
+                </div>
+              </fieldset>
 
-            <div className="feedback-modal-actions sailor-edit-actions">
-              <span className="sailor-edit-hint">
+              <fieldset className="sailor-edit-section" disabled={sending}>
+                <legend>
+                  <i className="fa fa-paperclip" aria-hidden="true" /> Sent with
+                  the report
+                </legend>
+                <div className="problem-report-includes">
+                  <IncludeOption
+                    id="snapshot"
+                    checked={includes.snapshot}
+                    disabled={noEvent}
+                    title="This event's data"
+                    detail={
+                      noEvent
+                        ? 'Open the event first to include it.'
+                        : 'Entries (sailor names, clubs, sail numbers), heats, races, scores and standings.'
+                    }
+                    onChange={include('snapshot')}
+                  />
+                  <IncludeOption
+                    id="history"
+                    checked={includes.history}
+                    disabled={noEvent}
+                    title="This event's history"
+                    detail={
+                      noEvent
+                        ? 'Open the event first to include it.'
+                        : 'Every change made to the event, in order, as in the History window.'
+                    }
+                    onChange={include('history')}
+                  />
+                  <IncludeOption
+                    id="errorLog"
+                    checked={includes.errorLog}
+                    title="The error log"
+                    detail="The technical details behind any error message the app showed."
+                    onChange={include('errorLog')}
+                  />
+                  <IncludeOption
+                    id="screenshot"
+                    checked={includes.screenshot}
+                    disabled={screenshot == null}
+                    title="A picture of the screen and this computer's details"
+                    detail={
+                      screenshot == null
+                        ? 'No picture of the screen could be taken.'
+                        : 'The window as it was when you opened this form, the app version, the operating system and the screen size.'
+                    }
+                    onChange={include('screenshot')}
+                  />
+                  {screenshot && includes.screenshot && (
+                    <img
+                      className="problem-report-shot"
+                      src={screenshot}
+                      alt="The screen that will be sent"
+                    />
+                  )}
+                </div>
+              </fieldset>
+
+              {sendError && (
+                <div
+                  className="notice notice--danger problem-report-send-error"
+                  role="alert"
+                >
+                  <i className="fa fa-circle-exclamation" aria-hidden="true" />
+                  <p>{sendError}</p>
+                </div>
+              )}
+            </div>
+
+            <div className="dialog-foot">
+              <span className="dialog-hint">
                 Without internet the report is kept and sent later.
               </span>
               <button

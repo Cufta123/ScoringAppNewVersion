@@ -19,6 +19,7 @@ jest.mock('../renderer/utils/userFeedback', () => ({
   confirmAction: jest.fn(),
   reportError: jest.fn(),
   reportInfo: jest.fn(),
+  reportSuccess: jest.fn(),
 }));
 
 describe('EventForm advanced discard thresholds', () => {

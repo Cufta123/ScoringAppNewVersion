@@ -190,7 +190,10 @@ export default function ResultsExportDialog({
     };
   }, [buildFor, commonOptions, common]);
 
-  const { busy, exportAs, print } = useExportRunner('results', createJob);
+  const { busy, saved, exportAs, print } = useExportRunner(
+    'results',
+    createJob,
+  );
 
   const setDoc = (update: (current: ResultsOptions) => ResultsOptions) =>
     setSettings((current) => ({ ...current, doc: update(current.doc) }));
@@ -229,6 +232,7 @@ export default function ResultsExportDialog({
       busy={busy}
       onExport={exportAs}
       onPrint={print}
+      saved={saved}
       notice={
         hasUnsavedEdits
           ? 'Unsaved edits are not included: the documents show the saved results.'
@@ -302,11 +306,6 @@ export default function ResultsExportDialog({
       </OptionSection>
 
       <OptionSection title="Details">
-        <CheckField
-          label="Show penalty points (ZFP 5.2)"
-          checked={doc.showPenaltyPoints}
-          onChange={(on) => setDoc((c) => ({ ...c, showPenaltyPoints: on }))}
-        />
         <CheckField
           label="Show discards in brackets"
           checked={doc.showDiscards}

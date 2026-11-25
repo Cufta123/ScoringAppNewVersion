@@ -34,6 +34,7 @@ jest.mock('../renderer/api/db', () => ({
 jest.mock('../renderer/utils/userFeedback', () => ({
   reportError: jest.fn(),
   reportInfo: jest.fn(),
+  reportSuccess: jest.fn(),
   reportWarning: jest.fn(),
 }));
 jest.mock('../renderer/exports/flags', () => ({
@@ -235,8 +236,11 @@ describe('export dialogs', () => {
         of: 'of',
       });
       expect(typeof pdf.landscape).toBe('boolean');
-      await waitFor(() => expect(reportInfo).toHaveBeenCalledTimes(1));
-      expect(reportInfo.mock.calls[0][0]).toContain('/x/results.pdf');
+      // The outcome is told in the dialog's footer (a toast covered the
+      // Save buttons): the file's name, and its folder beside it.
+      expect(await screen.findByText(/Saved results\.pdf/)).toBeVisible();
+      expect(screen.getByText('in /x')).toBeVisible();
+      expect(reportInfo).not.toHaveBeenCalled();
 
       await idle('Save as PDF');
       fireEvent.click(screen.getByRole('button', { name: 'Save as Excel' }));
@@ -334,6 +338,7 @@ describe('export dialogs', () => {
         ).toBeEnabled(),
       );
       expect(reportInfo).not.toHaveBeenCalled();
+      expect(screen.queryByText(/Saved /)).toBeNull();
       expect(reportError).not.toHaveBeenCalled();
 
       exportDB.exportDocumentPdf.mockRejectedValueOnce(
@@ -598,9 +603,7 @@ describe('export dialogs', () => {
       expect(exportDB.exportDocumentPdf.mock.calls[0][0].defaultFileName).toBe(
         'Kup_Kvarnera_scoring_sheets_round_2.pdf',
       );
-      await waitFor(() =>
-        expect(reportInfo.mock.calls[0][0]).toContain('scoring sheets'),
-      );
+      expect(await screen.findByText(/^\s*Saved /)).toBeVisible();
     });
 
     it('with no heats it says so and still opens', async () => {

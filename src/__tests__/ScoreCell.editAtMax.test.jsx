@@ -158,3 +158,72 @@ describe('ScoreCell refuses impossible input instead of correcting it', () => {
     expect(onRaceChange).toHaveBeenCalledWith(1, 0, null, 'DNS');
   });
 });
+
+// The jury and the competitors always see the exact points of every race.
+// A finish alone on its place scores its place (RRS A4); boats level at the
+// finish share the points of the places they fill (RRS A7), so the place is
+// not the points and the cell shows both.
+describe('ScoreCell shows the exact points of a dead heat', () => {
+  const readCell = (race, points, extra = {}) =>
+    renderCell({
+      race,
+      editMode: false,
+      entry: {
+        boat_id: 1,
+        boat_number: 101,
+        races: [race],
+        race_points: [points],
+        race_statuses: ['FINISHED'],
+      },
+      ...extra,
+    });
+
+  it('prints the shared points beside the place', () => {
+    readCell('2', '2.5');
+    const cell = screen.getByRole('cell');
+    expect(cell).toHaveTextContent('2 (2.5)');
+    expect(cell).toHaveAttribute('aria-label', 'Race cell: 2 (2.5)');
+    expect(cell).toHaveAttribute('title', expect.stringContaining('RRS A7'));
+  });
+
+  it('keeps the discard brackets around both', () => {
+    readCell('(4)', '4.5');
+    expect(screen.getByRole('cell')).toHaveTextContent('(4 (4.5))');
+  });
+
+  it('a boat alone on her place shows the place only: it is her points', () => {
+    readCell('3', '3');
+    const cell = screen.getByRole('cell');
+    expect(cell).toHaveTextContent(/^3$/);
+    expect(cell).not.toHaveAttribute('title');
+  });
+
+  it('three boats level on 2nd: 2 (3)', () => {
+    readCell('2', '3');
+    expect(screen.getByRole('cell')).toHaveTextContent('2 (3)');
+  });
+
+  it('a penalty in a dead heat shows its points, as every penalty does', () => {
+    renderCell({
+      race: '2',
+      raceStatus: 'ZFP',
+      editMode: false,
+      entry: {
+        boat_id: 1,
+        races: ['2'],
+        race_points: ['4.7'],
+        race_statuses: ['ZFP'],
+      },
+    });
+    expect(screen.getByRole('cell')).toHaveTextContent('ZFP 4.7');
+  });
+
+  it('never guesses: no points sent, no bracket', () => {
+    renderCell({
+      race: '2',
+      editMode: false,
+      entry: { boat_id: 1, races: ['2'], race_statuses: ['FINISHED'] },
+    });
+    expect(screen.getByRole('cell')).toHaveTextContent(/^2$/);
+  });
+});

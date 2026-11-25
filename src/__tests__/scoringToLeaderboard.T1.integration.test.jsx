@@ -75,6 +75,7 @@ jest.mock('../renderer/utils/userFeedback', () => ({
   confirmAction: jest.fn().mockResolvedValue(true),
   reportError: jest.fn(),
   reportInfo: jest.fn(),
+  reportSuccess: jest.fn(),
 }));
 
 const event = {

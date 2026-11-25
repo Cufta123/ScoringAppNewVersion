@@ -3,9 +3,9 @@ import {
   actionHasDecisions,
   conversionAction,
   decisionsOfAction,
-  reconvertEventLog,
 } from './decisionStore';
 import { undoActionOnLog } from './logHistory';
+import { reconvertAndProject } from './libraryWrite';
 import {
   laterActionOn,
   lastChangeId,
@@ -173,8 +173,8 @@ export default function revertHistoryAction(
       if (exists) rescoreRace(raceId);
     });
     // An action from before the event's log: the reverted tables are
-    // converted to the log again.
-    reconvertEventLog(event_id);
+    // converted to the log again, and written from it.
+    reconvertAndProject(event_id);
 
     const undoId = tagChanges(mark, 'revertHistoryAction');
     if (undoId != null) {

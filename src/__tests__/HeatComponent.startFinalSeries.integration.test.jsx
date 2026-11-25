@@ -21,12 +21,14 @@ jest.mock(
 );
 
 const reportInfoMock = jest.fn();
+const reportSuccessMock = jest.fn();
 const reportErrorMock = jest.fn();
 jest.mock('../renderer/utils/userFeedback', () => ({
   ...jest.requireActual('../renderer/utils/userFeedback'),
   confirmAction: jest.fn(async () => true),
   confirmChoice: jest.fn(async () => 'confirm'),
   reportInfo: (...args) => reportInfoMock(...args),
+  reportSuccess: (...args) => reportSuccessMock(...args),
   reportError: (...args) => reportErrorMock(...args),
 }));
 
@@ -110,6 +112,7 @@ describe('HeatComponent start final series integration (UI + IPC chain)', () => 
     };
 
     reportInfoMock.mockReset();
+    reportSuccessMock.mockReset();
     reportErrorMock.mockReset();
     confirmActionMock.mockReset();
     confirmActionMock.mockResolvedValue(true);
@@ -155,10 +158,7 @@ describe('HeatComponent start final series integration (UI + IPC chain)', () => 
     ).toHaveBeenCalledWith(77, false, true);
 
     expect(reportErrorMock).not.toHaveBeenCalled();
-    expect(reportInfoMock).toHaveBeenCalledWith(
-      'Final Series started successfully!',
-      'Success',
-    );
+    expect(reportSuccessMock).toHaveBeenCalledWith('Final Series started');
   });
 
   it('asks for SHRS 2026-1 Rule 4.3 choice at 6 races and applies it when confirmed', async () => {
@@ -206,7 +206,7 @@ describe('HeatComponent start final series integration (UI + IPC chain)', () => 
         {
           confirmLabel: 'Apply Rule 4.3',
           extraLabel: 'Skip Rule 4.3',
-          extraClassName: 'btn-secondary',
+          extraClassName: 'btn-outline',
           cancelLabel: 'Cancel',
           confirmClassName: 'btn-success',
         },
@@ -259,7 +259,7 @@ describe('HeatComponent start final series integration (UI + IPC chain)', () => 
         {
           confirmLabel: 'Apply Rule 4.3',
           extraLabel: 'Skip Rule 4.3',
-          extraClassName: 'btn-secondary',
+          extraClassName: 'btn-outline',
           cancelLabel: 'Cancel',
           confirmClassName: 'btn-success',
         },

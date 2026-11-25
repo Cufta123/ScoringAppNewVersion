@@ -4,7 +4,11 @@ import { heatRaceDB } from '../api/db';
 import { useWrite } from '../api/writes';
 import { queries } from '../api/queries';
 import { queryKeys } from '../api/queryKeys';
-import { confirmAction, reportError, reportInfo } from '../utils/userFeedback';
+import {
+  confirmAction,
+  reportError,
+  reportSuccess,
+} from '../utils/userFeedback';
 
 /**
  * The recovery-backup actions of an event: save it to a file, restore it from
@@ -32,7 +36,7 @@ export default function useHeatSnapshots(eventId: number) {
     await queryClient.invalidateQueries({
       queryKey: queryKeys.backupFiles(eventId),
     });
-    reportInfo('Recovery backup saved successfully.', 'Backup saved');
+    reportSuccess('Backup saved');
     return true;
   }, [eventId, queryClient]);
 
@@ -57,7 +61,7 @@ export default function useHeatSnapshots(eventId: number) {
       const result = await restoreFromFile(eventId);
       if (result?.canceled) return;
 
-      reportInfo('Event restored from backup.', 'Backup restored');
+      reportSuccess('Backup restored', 'The event is as it was in the file.');
     } catch (error) {
       reportError('Could not restore backup.', error);
     }

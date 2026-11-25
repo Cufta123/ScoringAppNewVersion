@@ -544,3 +544,182 @@ describe('undoing a change from the history (real handlers)', () => {
     ).rejects.toThrow('This change belongs to another event.');
   });
 });
+
+// A call's decisions are grouped under that call's action, and under no
+// other (review follow-up: "decisions left without their action").
+describe('the decisions of a call belong to that call', () => {
+  let db: any;
+
+  beforeAll(() => {
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    require('../main/ipcHandlers/EventHandler');
+    require('../main/ipcHandlers/HeatRaceHandler');
+    setCallObserver(journalObserver);
+  });
+  afterAll(() => {
+    setCallObserver(null);
+    jest.restoreAllMocks();
+  });
+  beforeEach(() => {
+    db = new DatabaseSync(':memory:');
+    db.exec('PRAGMA foreign_keys = ON');
+    migrate(db);
+    mockDbHolder.current = db;
+  });
+  afterEach(() => db.close());
+
+  /** Each decision in force: its kind and the channel of its action. */
+  const decisionActions = (eventId: number): [string, string | null][] =>
+    db
+      .prepare(
+        `SELECT d.body, d.action_id, a.channel FROM Decisions d
+         LEFT JOIN ChangeActions a ON a.action_id = d.action_id
+         WHERE d.event_id = ? ORDER BY d.seq`,
+      )
+      .all(eventId)
+      .map((row: any) => [
+        JSON.parse(row.body).type,
+        row.channel ?? (row.action_id == null ? null : `mark ${row.action_id}`),
+      ]);
+  const unmarked = () =>
+    db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM Decisions
+         WHERE action_id < 0 OR withdrawn_by < 0`,
+      )
+      .get().n;
+
+  async function eventWithHeats(name: string) {
+    const eventId = await createEvent(name);
+    await enterBoats(db, eventId, [10, 11, 12, 13]);
+    await call('createInitialHeatsAtomic', eventId, 2);
+    return eventId;
+  }
+
+  it('a call that writes and then waits keeps its decisions; a call that finishes meanwhile takes only its own', async () => {
+    const eventId = await eventWithHeats('Waiting');
+    // A call that writes a decision and then waits, as "Save backup file…"
+    // does when it first converts an older event and then shows its dialog.
+    const { default: handle } = require('../main/ipcHandlers/handle');
+    const { applyToEvent } = require('../main/functions/libraryWrite');
+    let release!: () => void;
+    const dialog = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    handle('testWriteThenWait', async (_event: unknown, id: number) => {
+      applyToEvent(id, {
+        decide: () => [
+          {
+            type: 'settingsChanged',
+            settings: { finalOverflow: 'allow-oversize' },
+          },
+        ],
+      });
+      await dialog;
+      return { success: true };
+    });
+
+    const waiting = call('testWriteThenWait', eventId);
+    // Meanwhile a race is scored, and a read is made: both finish first.
+    await scoreHeat(db, eventId, 'Heat A1');
+    await history(eventId);
+    release();
+    await waiting;
+
+    const byChannel = decisionActions(eventId).slice(-2);
+    expect(byChannel).toEqual([
+      ['settingsChanged', 'testWriteThenWait'],
+      ['raceScored', 'submitHeatRaceScoresAtomic'],
+    ]);
+    expect(unmarked()).toBe(0);
+    // The history has the race under its own entry, with nothing else.
+    const scored = (await history(eventId)).find(
+      (action) => action.channel === 'submitHeatRaceScoresAtomic',
+    )!;
+    expect(
+      db
+        .prepare('SELECT COUNT(*) AS n FROM Decisions WHERE action_id = ?')
+        .get(scored.action_id).n,
+    ).toBe(1);
+  });
+
+  it('a write stored when the app stopped, before it was grouped: at the next start it is an entry of its own', async () => {
+    const eventId = await eventWithHeats('Stopped');
+    // The app stops between storing the race and giving it its action.
+    setCallObserver(null);
+    const raceId = await scoreHeat(db, eventId, 'Heat A1');
+    setCallObserver(journalObserver);
+    expect(unmarked()).toBe(1);
+
+    // The next start.
+    const {
+      settleUnfinishedCalls,
+      UNFINISHED_CHANNEL,
+    } = require('../main/functions/changeJournal');
+    const settled = settleUnfinishedCalls();
+    expect(settled).not.toBeNull();
+    expect(unmarked()).toBe(0);
+    // Nothing left to settle the second time.
+    expect(settleUnfinishedCalls()).toBeNull();
+
+    // The first calls after the start: a read, then another race.
+    await history(eventId);
+    await call('readLeaderboard', eventId);
+    await scoreHeat(db, eventId, 'Heat B1');
+
+    expect(decisionActions(eventId).slice(-2)).toEqual([
+      ['raceScored', UNFINISHED_CHANNEL],
+      ['raceScored', 'submitHeatRaceScoresAtomic'],
+    ]);
+    // The history shows it, in words, with the race's results.
+    const entry = (await history(eventId)).find(
+      (action) => action.action_id === settled,
+    )!;
+    expect(actionLabel(entry.channel)).toBe(
+      'Change saved just before the app last stopped',
+    );
+    expect(sentences(entry).join('\n')).toContain('Heat A1 race 1');
+    expect(
+      entry.changes.some(
+        (change) =>
+          change.table_name === 'Scores' &&
+          Number(change.new_row?.race_id) === raceId,
+      ),
+    ).toBe(true);
+    // No read ever became an action.
+    expect(
+      db
+        .prepare(
+          "SELECT COUNT(*) AS n FROM ChangeActions WHERE channel LIKE 'read%'",
+        )
+        .get().n,
+    ).toBe(0);
+  });
+
+  it('going back past the settled entry takes its race back', async () => {
+    const eventId = await eventWithHeats('Stopped, then back');
+    const before = (await history(eventId))[0].action_id as number;
+    setCallObserver(null);
+    await scoreHeat(db, eventId, 'Heat A1');
+    setCallObserver(journalObserver);
+    require('../main/functions/changeJournal').settleUnfinishedCalls();
+    const races = () =>
+      db
+        .prepare(
+          `SELECT COUNT(*) AS n FROM Races r JOIN Heats h ON h.heat_id = r.heat_id
+           WHERE h.event_id = ?`,
+        )
+        .get(eventId).n;
+    expect(races()).toBe(1);
+
+    await call('restoreEventToHistoryPoint', eventId, before);
+    expect(races()).toBe(0);
+    // And "Undo going back" brings it back.
+    const settled = (await history(eventId)).find(
+      (action) => action.channel === 'unfinishedCall',
+    )!;
+    await call('restoreEventToHistoryPoint', eventId, settled.action_id);
+    expect(races()).toBe(1);
+  });
+});

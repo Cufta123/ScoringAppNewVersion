@@ -26,6 +26,17 @@ import { launchApp, closeApp, dismissToasts } from './helpers';
  * them without a save dialog because the tour launches it with
  * SCORING_APP_EXPORT_DIR (honoured only together with SCORING_APP_HIDDEN=1,
  * which launchApp sets); the tour then renames each file to a fixed name.
+ *
+ * The numbered screenshots (01-…) are the tour's main line and keep their
+ * numbers, so two runs compare file by file. Screens off that line go to
+ * extra/ (x01-…): editing and deleting an event, the entries before racing
+ * and their three tabs, no heats yet and creating them, Compare, the Start
+ * Final Series questions, the RDG2 dialog and Report a problem. big/ (b01-…)
+ * is a full 20-boat heat on the scoring screen.
+ *
+ * What the tour seeds through IPC the window does not know about (the query
+ * cache is only refreshed by the window's own writes), so the tour reloads
+ * the window after every such step; without it the screens were stale.
  */
 test.skip(process.env.UI_TOUR !== '1', 'Visual tour runs only with UI_TOUR=1');
 test.setTimeout(300_000);
@@ -47,6 +58,8 @@ const EXPORT_TMP = path.join(OUT, '.export-tmp');
 let app: ElectronApplication;
 let window: Page;
 let shot = 0;
+let extraShot = 0;
+let bigShot = 0;
 
 async function snap(name: string, fullPage = false) {
   shot += 1;
@@ -57,13 +70,41 @@ async function snap(name: string, fullPage = false) {
   });
 }
 
+/** A screen off the tour's main line: extra/xNN-name.png. */
+async function snapExtra(name: string, fullPage = false) {
+  extraShot += 1;
+  await window.waitForTimeout(250);
+  await window.screenshot({
+    path: path.join(
+      OUT,
+      'extra',
+      `x${String(extraShot).padStart(2, '0')}-${name}.png`,
+    ),
+    fullPage,
+  });
+}
+
+/** The 20-boat heat: big/bNN-name.png. */
+async function snapBig(name: string, fullPage = false) {
+  bigShot += 1;
+  await window.waitForTimeout(250);
+  await window.screenshot({
+    path: path.join(
+      OUT,
+      'big',
+      `b${String(bigShot).padStart(2, '0')}-${name}.png`,
+    ),
+    fullPage,
+  });
+}
+
 const EVENT = 'Kup Kvarnera 2026';
 const BOATS = 30;
 const HEATS = 3;
 
 async function seed() {
   return window.evaluate(
-    async ({ name, boats, heats }) => {
+    async ({ name, boats }) => {
       const api = (window as any).electron.sqlite;
       const first = [
         'Ivan',
@@ -126,11 +167,48 @@ async function seed() {
           eventId,
         );
       }
-      await api.heatRaceDB.createInitialHeatsAtomic(eventId, heats);
       return eventId;
     },
-    { name: EVENT, boats: BOATS, heats: HEATS },
+    { name: EVENT, boats: BOATS },
   );
+}
+
+/** A second event: one heat of 20 boats, for the scoring screen at its fullest. */
+const BIG_EVENT = 'Veliki kup 2026';
+async function seedBigHeat() {
+  await window.evaluate(async (name) => {
+    const api = (window as any).electron.sqlite;
+    const ev = await api.eventDB.insertEvent(
+      name,
+      'Opatija',
+      '2026-07-10',
+      '2026-07-12',
+      'progressive',
+      'standard',
+      'standard',
+      'auto-increase',
+    );
+    const eventId = Number(ev.lastInsertRowid);
+    const first = ['Dario', 'Filip', 'Goran', 'Hrvoje', 'Igor'];
+    const last = ['Barić', 'Čop', 'Dujmić', 'Erceg'];
+    for (let i = 0; i < 20; i += 1) {
+      // eslint-disable-next-line no-await-in-loop
+      await api.sailorDB.enterSailorInEvent(
+        {
+          name: first[i % 5],
+          surname: `${last[i % 4]} ${i + 1}`,
+          birthday: '1970-05-05',
+          clubName: 'JK Opatija',
+          country: i % 3 === 0 ? 'SLO' : 'CRO',
+          sailNumber: String(11 + i * 4),
+          model: 'IOM',
+          categoryId: 4,
+        },
+        eventId,
+      );
+    }
+    await api.heatRaceDB.createInitialHeatsAtomic(eventId, 1);
+  }, BIG_EVENT);
 }
 
 /** Score every latest heat of the event once (a full round). */
@@ -194,8 +272,11 @@ async function scrollTables(toEnd: boolean) {
   }, toEnd);
 }
 
-/** RDG2 popover of the last race cell in the first row, shot, then closed. */
-async function openRdg2PickerOfFirstRow(name: string) {
+/** RDG2 dialog of the last race cell in the first row, shot, then closed. */
+async function openRdg2PickerOfFirstRow(
+  name: string,
+  shoot: (name: string) => Promise<void> = snap,
+) {
   const select = window
     .locator('.leaderboard-scroll')
     .first()
@@ -205,7 +286,7 @@ async function openRdg2PickerOfFirstRow(name: string) {
     .last();
   await select.selectOption('RDG2', { timeout: 3000 }).catch(() => {});
   if (await window.getByRole('dialog', { name: /RDG2/ }).count()) {
-    await snap(name);
+    await shoot(name);
     await window.keyboard.press('Escape');
     await window.waitForTimeout(200);
   }
@@ -304,14 +385,29 @@ async function home() {
   await window.getByRole('heading', { name: 'Events', level: 1 }).waitFor();
 }
 
-async function openEventPage() {
+async function openEventPage(name = EVENT) {
   await home();
-  await window.getByText(EVENT).first().click();
-  await window.getByRole('heading', { name: EVENT }).waitFor();
+  await window.getByText(name).first().click();
+  await window.getByRole('heading', { name }).waitFor();
 }
 
+/**
+ * Show what was just seeded through IPC: the window only reads again after
+ * its own writes, so go home and reload it.
+ */
+async function reloadAtHome() {
+  await home();
+  await window.reload();
+  await window.getByText(EVENT).first().waitFor();
+}
+
+/** The question dialog that is open, by its title. */
+const question = (title: string | RegExp) =>
+  window.getByRole('dialog', { name: title });
+
 test.beforeAll(async () => {
-  fs.mkdirSync(OUT, { recursive: true });
+  fs.mkdirSync(path.join(OUT, 'extra'), { recursive: true });
+  fs.mkdirSync(path.join(OUT, 'big'), { recursive: true });
   fs.rmSync(EXPORT_TMP, { recursive: true, force: true });
   fs.mkdirSync(EXPORT_TMP, { recursive: true });
   process.env.SCORING_APP_EXPORT_DIR = EXPORT_TMP;
@@ -336,6 +432,47 @@ test('tour', async () => {
   await window.getByLabel(/Advanced SHRS options/i).uncheck();
 
   const eventId = await seed();
+  await window.reload();
+  await window.getByText(EVENT).first().waitFor();
+
+  // ── Before any racing (extra/) ──────────────────────────────
+  // Editing and deleting an event.
+  const eventRow = window.locator('.event-row', { hasText: EVENT }).first();
+  await eventRow.getByRole('button', { name: 'Edit event' }).click();
+  await snapExtra('landing-edit-event');
+  await snapExtra('landing-edit-event-full', true);
+  await window.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await eventRow.getByRole('button', { name: 'Delete event' }).click();
+  await question('Delete event').waitFor();
+  await snapExtra('landing-delete-confirm');
+  await window.getByRole('button', { name: 'Keep event' }).click();
+
+  // The entries page while sailors can still be added, and its three tabs.
+  await window.getByText(EVENT).first().click();
+  await window.getByRole('heading', { name: EVENT }).waitFor();
+  await snapExtra('entries-before-racing');
+  await snapExtra('entries-before-racing-full', true);
+  await window.getByRole('button', { name: 'Boats on file' }).click();
+  await snapExtra('entries-tab-boats-on-file');
+  await window.getByRole('button', { name: 'CSV file' }).click();
+  await snapExtra('entries-tab-csv');
+
+  // No heats yet, then creating them.
+  await window.getByRole('button', { name: /Go to Scoring/i }).click();
+  await window.getByRole('button', { name: 'Create Heats' }).waitFor();
+  await snapExtra('heats-empty');
+  await window.getByLabel('Number of heats').selectOption(String(HEATS));
+  await window.getByRole('button', { name: 'Create Heats' }).click();
+  await snapExtra('heats-after-create-click');
+  await window
+    .getByRole('button', { name: `Create ${HEATS} heats` })
+    .click()
+    .catch(() => {});
+  await window.locator('.heat-column').first().waitFor();
+  await dismissToasts(window);
+  await snapExtra('heats-created');
+  await snapExtra('heats-created-full', true);
+
   await scoreRound(eventId, 1);
   await redistribute(eventId);
   await scoreRound(eventId, 2);
@@ -352,9 +489,8 @@ test('tour', async () => {
   // The last round half-sailed: one heat of three.
   await scoreRound(eventId, LAST_ROUND, 1);
 
-  // Reload so the landing page lists the seeded event.
-  await window.reload();
-  await window.getByText(EVENT).first().waitFor();
+  // Reload so the window shows what was seeded.
+  await reloadAtHome();
   await snap('landing-with-event');
 
   await window.getByText(EVENT).first().click();
@@ -429,7 +565,7 @@ test('tour', async () => {
   await snap('heat-card-actions');
   await cards
     .nth((await cards.count()) - 1)
-    .getByRole('button', { name: /^Score race/ })
+    .getByRole('button', { name: /^Score (race|this heat)/ })
     .click();
   await window.getByRole('button', { name: /Submit Scores/i }).waitFor();
   await snap('scoring-empty');
@@ -475,16 +611,43 @@ test('tour', async () => {
     .waitFor();
   await snap('leaderboard');
   await snap('leaderboard-full', true);
+  // The table scrolled down inside its own box: the heading row stays.
+  await window.evaluate(() => {
+    document.querySelectorAll('.leaderboard-scroll').forEach((el) => {
+      // eslint-disable-next-line no-param-reassign
+      el.scrollTop = el.scrollHeight;
+    });
+  });
+  await snapExtra('leaderboard-scrolled-down');
+  await window.evaluate(() => {
+    document.querySelectorAll('.leaderboard-scroll').forEach((el) => {
+      // eslint-disable-next-line no-param-reassign
+      el.scrollTop = 0;
+    });
+  });
   if (EXTRA_ROUNDS > 0) {
     await scrollTables(true);
     await snap('leaderboard-scrolled-right');
     await scrollTables(false);
   }
 
+  // Compare: on, then two boats picked.
+  await window.getByRole('button', { name: 'Compare', exact: true }).click();
+  await snapExtra('compare-start');
+  const compareRows = window.locator('.leaderboard tbody tr');
+  await compareRows.nth(0).click();
+  await compareRows.nth(1).click();
+  await snapExtra('compare-two');
+  await snapExtra('compare-two-full', true);
+  await window.getByRole('button', { name: 'Exit Compare' }).click();
+
   await window.getByRole('button', { name: 'Export…', exact: true }).click();
   await dialogOpened();
   await settlePreview();
   await snap('export-results-dialog-qualifying');
+  // What the dialog says after a save (in its footer, not in a toast).
+  await saveExport('PDF', 'sample-results-qualifying-en.pdf');
+  await snapExtra('export-results-after-save');
   await closeExportDialog();
 
   await window.getByRole('button', { name: 'Edit Results' }).click();
@@ -495,6 +658,8 @@ test('tour', async () => {
     await openRdg2PickerOfFirstRow('leaderboard-edit-rdg2-scrolled-right');
     await scrollTables(false);
   }
+  // The RDG2 question, which names the boat and the race.
+  await openRdg2PickerOfFirstRow('edit-rdg2-dialog', snapExtra);
   const v = window.getByLabel('Race 1 value').first();
   await v.fill('15');
   await snap('leaderboard-edit-15');
@@ -536,7 +701,19 @@ test('tour', async () => {
   await snap('help');
   await window.keyboard.press('Escape');
 
-  // Finish round 4, start the final series, score one final race per fleet.
+  // Report a problem.
+  await window.getByRole('button', { name: 'Help' }).click();
+  await window.getByRole('menuitem', { name: /Report a problem/ }).click();
+  await window.getByRole('dialog', { name: /Report a problem/ }).waitFor();
+  await window.waitForTimeout(500);
+  await snapExtra('problem-report');
+  await window.keyboard.press('Escape');
+  await window
+    .getByRole('button', { name: /Discard/ })
+    .click({ timeout: 1500 })
+    .catch(() => {});
+
+  // Finish the last round (through IPC, so reload to see it).
   await window.evaluate(
     async ({ id, last }) => {
       const api = (window as any).electron.sqlite;
@@ -561,7 +738,36 @@ test('tour', async () => {
           });
         }
       }
-      await api.heatRaceDB.startFinalSeriesAtomic(id, true, null);
+    },
+    { id: eventId, last: LAST_ROUND },
+  );
+  await reloadAtHome();
+
+  // Start the Final Series as the race officer does, with its questions.
+  await window.getByText(EVENT).first().click();
+  await window.getByRole('button', { name: /Go to Scoring/i }).click();
+  await window.getByRole('button', { name: 'Start Final Series' }).click();
+  await question('Save recovery backup?').waitFor();
+  await snapExtra('final-start-backup-question');
+  await window.getByRole('button', { name: 'Skip backup' }).click();
+  // SHRS 4.3 is asked only after 6 or 7 qualifying races.
+  const rule43 = question(/Rule 4\.3/);
+  const startQuestion = question('Start Final Series?');
+  await rule43.or(startQuestion).first().waitFor();
+  if (await rule43.count()) {
+    await snapExtra('final-start-rule43-question');
+    await window.getByRole('button', { name: 'Apply Rule 4.3' }).click();
+  }
+  await startQuestion.waitFor();
+  await snapExtra('final-start-confirm');
+  await window.getByRole('button', { name: 'Yes, Start Final Series' }).click();
+  await window.getByText('Final Series started').waitFor();
+  await dismissToasts(window);
+
+  // One final race per fleet (through IPC, so reload to see it).
+  await window.evaluate(
+    async ({ id }) => {
+      const api = (window as any).electron.sqlite;
       const all = await api.heatRaceDB.readAllHeats(id);
       for (const heat of all.filter((h: any) => h.heat_type === 'Final')) {
         // eslint-disable-next-line no-await-in-loop
@@ -577,8 +783,9 @@ test('tour', async () => {
         });
       }
     },
-    { id: eventId, last: LAST_ROUND },
+    { id: eventId },
   );
+  await reloadAtHome();
   await openEventPage();
   await snap('event-page-final');
   await window.getByRole('button', { name: /Go to Scoring/i }).click();
@@ -621,5 +828,45 @@ test('tour', async () => {
   if (EXTRA_ROUNDS > 0) {
     await scrollTables(true);
     await snap('final-leaderboard-edit-scrolled-right');
+    await scrollTables(false);
   }
+  await window.getByRole('button', { name: 'Cancel Editing' }).click();
+  await window
+    .getByRole('button', { name: /Discard|Leave/ })
+    .click({ timeout: 1500 })
+    .catch(() => {});
+
+  // ── A full heat of 20 boats on the scoring screen (big/) ─────
+  await seedBigHeat();
+  await reloadAtHome();
+  await openEventPage(BIG_EVENT);
+  await window.getByRole('button', { name: /Go to Scoring/i }).click();
+  await window
+    .locator('.heat-column')
+    .first()
+    .getByRole('button', { name: /^Score (race|this heat)/ })
+    .click();
+  await window.getByRole('button', { name: /Submit Scores/i }).waitFor();
+  await snapBig('scoring-20-empty');
+  // Twelve boats typed, two of the numbers not in the heat.
+  const typing = window.getByLabel('Add sail numbers manually');
+  await typing.fill('11 15 19 23 27 31 35 39 43 47 51 55 121 135');
+  await typing.press('Enter');
+  await snapBig('scoring-20-twelve');
+  await snapBig('scoring-20-twelve-full', true);
+  await window.evaluate(() => {
+    document.documentElement.scrollTop = document.documentElement.scrollHeight;
+  });
+  await snapBig('scoring-20-scrolled');
+  // Three boats level at the finish: joined rows that say so in words.
+  await window.evaluate(() => {
+    document.documentElement.scrollTop = 0;
+  });
+  await window
+    .getByRole('button', { name: 'Sail 19 tied with the boat above' })
+    .click();
+  await window
+    .getByRole('button', { name: 'Sail 23 tied with the boat above' })
+    .click();
+  await snapBig('scoring-20-tie');
 });

@@ -247,6 +247,59 @@ export const getPenaltyPointsText = (
   return String(Number(raw));
 };
 
+/**
+ * The points of a finish that are not its place: boats level at the finish
+ * share the points of the places they fill (RRS A7), so two boats level on
+ * 2nd both show place 2 and score 2.5. The jury and the competitors must
+ * see the exact points of every race, so the table prints them beside the
+ * place: "2 (2.5)". Null for a boat alone on her place (her place is her
+ * points, RRS A4) and for every code (those show their points already);
+ * null too when the points are missing or do not line up with the race
+ * columns: a number is never guessed.
+ */
+export const getSharedPlacePoints = (
+  entry: Pick<LeaderboardEntry, 'race_points' | 'races'> | undefined,
+  raceIndex: number,
+  raceStatus: string,
+): string | null => {
+  if (raceStatus !== 'FINISHED') return null;
+  const points = entry?.race_points;
+  const places = entry?.races;
+  if (!points || !places || points.length !== places.length) return null;
+  const rawPoints = stripExclusionParens(points[raceIndex] ?? '').trim();
+  const rawPlace = stripExclusionParens(places[raceIndex] ?? '').trim();
+  if (rawPoints === '' || rawPlace === '') return null;
+  const scored = Number(rawPoints);
+  const place = Number(rawPlace);
+  if (!Number.isFinite(scored) || !Number.isFinite(place)) return null;
+  return scored === place ? null : String(scored);
+};
+
+/** What `getSharedPlacePoints` adds to a cell, in words (a tooltip). */
+export const SHARED_PLACE_NOTE =
+  'Level with another boat at the finish: the points of the places they fill are shared (RRS A7). The points are in brackets.';
+
+/**
+ * A result of a round still being sailed, with its exact points: "3",
+ * "2 (2.5)" for a dead heat, "ZFP 5.2", "DNF 11", "RDG (3.4)".
+ */
+export const pendingRaceText = (race: {
+  position: number;
+  points: number;
+  status: string;
+}): string => {
+  const points = String(Number(race.points));
+  if (race.status === 'FINISHED') {
+    return Number(race.points) === Number(race.position)
+      ? String(race.position)
+      : `${race.position} (${points})`;
+  }
+  const code = scoringAbbreviation(race.status);
+  return RDG_TYPES.includes(race.status) || race.status === 'DPI'
+    ? `${code} (${points})`
+    : `${code} ${points}`;
+};
+
 // `border` keeps the lighter, recognisable fleet colour for the table outline;
 // `thead` is darkened so the WHITE header text clears WCAG AA (4.5:1). The
 // original shared colours (e.g. white on Gold #c8960a ≈2.6:1) failed AA.

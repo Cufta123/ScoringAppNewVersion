@@ -1,6 +1,16 @@
 /*
  * IOM Regatta Manager – Global Stylesheet
  * Nautical theme: modern, clean, accessible for all ages.
+ *
+ * One visual system (docs/review/fable-ui.md, section 2):
+ *  - spacing:  --space-1 … --space-6 (4, 8, 12, 16, 24, 32px)
+ *  - type:     --text-xs … --text-xl
+ *  - buttons:  primary (btn-success), secondary (no class / btn-outline),
+ *              quiet (btn-ghost), danger (btn-danger); btn-sm for rows
+ *  - tables:   .data-table (and --compact)
+ *  - dialogs:  .dialog with -head / -body / -foot
+ *  - messages: .notice and .pill, four tones each
+ * New rules use these; do not add a one-off size or colour.
  */
 
 /* ── Reset & Base ─────────────────────────────────────────── */
@@ -18,12 +28,15 @@
   --ocean: #1a6fbf;
   --ocean-hover: #1459a0;
   --ocean-light: #e8f3fc;
+  --ocean-pale-hover: #d0e8f8;
   /* Green and red are darkened so WHITE button text clears 4.5:1 (it was 3.8:1
      on the old #0f9478 and 4.6:1 on #d63b2f, and the red failed as text on the
      page background at 4.3:1). */
   --teal: #0b7a63;
   --teal-hover: #086250;
   --teal-light: #e6f6f2;
+  /* Dark green: text on --teal-light (8:1). */
+  --teal-strong: #075c4a;
   --danger: #c8352a;
   --danger-hover: #a82a20;
   --danger-light: #fdecea;
@@ -31,6 +44,9 @@
   --amber-light: #fef3e7;
   /* Dark amber: text/badges on white and on --amber-light (>= 4.5:1). */
   --amber-strong: #8a4b00;
+  /* A race both compared boats sailed (leaderboard, Compare). */
+  --shared: #ffe680;
+  --shared-light: #fff4bf;
   --bg: #f0f6fc;
   --bg-subtle: #e4eef8;
   --surface: #ffffff;
@@ -42,6 +58,29 @@
   --text: #0d1f2d;
   --text-secondary: #213a52;
   --text-muted: #3d5670;
+
+  /* Spacing scale: every padding and gap is one of these. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* Type scale (the root is 17px). Weights: 400, 600, 700; 800 for the page
+     title only. */
+  --text-xs: 0.8rem; /* 13.6px: rule tags only */
+  --text-sm: 0.9rem; /* 15.3px: buttons, table headings, hints */
+  --text-md: 1rem; /* 17px: body, inputs, table cells */
+  --text-lg: 1.2rem; /* section and dialog titles */
+  --text-xl: 1.9rem; /* page title */
+
+  /* Heights of controls and table rows. */
+  --control-h: 44px;
+  --control-h-sm: 36px;
+  --row-h: 44px;
+  --row-h-compact: 36px;
+
   --radius-sm: 6px;
   --radius: 12px;
   --radius-lg: 18px;
@@ -49,9 +88,10 @@
   --shadow-xs: 0 1px 3px rgba(15, 45, 74, 0.06);
   --shadow-sm: 0 2px 8px rgba(15, 45, 74, 0.1);
   --shadow-md: 0 4px 18px rgba(15, 45, 74, 0.13);
-  --shadow-btn: 0 2px 8px rgba(26, 111, 191, 0.3);
-  --shadow-btn-green: 0 2px 8px rgba(15, 148, 120, 0.3);
-  --shadow-btn-red: 0 2px 8px rgba(214, 59, 47, 0.3);
+  --shadow-btn-green: 0 2px 8px rgba(11, 122, 99, 0.3);
+  --shadow-btn-red: 0 2px 8px rgba(200, 53, 42, 0.3);
+  --focus-ring: 0 0 0 3px rgba(26, 111, 191, 0.15);
+  --invalid-ring: 0 0 0 3px rgba(200, 53, 42, 0.14);
 }
 
 html,
@@ -65,21 +105,24 @@ html {
   font-size: 17px;
 }
 
+/* Out of sight until it has the keyboard focus. (It used to sit at top: -40px
+   and its lower edge showed as a blue strip above every dimmed page.) */
 .skip-link {
   position: absolute;
-  top: -40px;
-  left: 16px;
+  top: var(--space-4);
+  left: var(--space-4);
   z-index: 2100;
+  transform: translateY(-200%);
   background: var(--navy);
   color: #fff;
-  padding: 10px 14px;
+  padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-sm);
   text-decoration: none;
   font-weight: 700;
 }
 
 .skip-link:focus {
-  top: 16px;
+  transform: none;
 }
 
 body {
@@ -89,7 +132,7 @@ body {
     'Segoe UI',
     Roboto,
     sans-serif;
-  font-size: 1rem;
+  font-size: var(--text-md);
   line-height: 1.5;
   color: var(--text);
   background-color: var(--bg);
@@ -100,21 +143,21 @@ body {
 
 /* ── Typography ───────────────────────────────────────────── */
 h1 {
-  font-size: 1.9rem;
+  font-size: var(--text-xl);
   font-weight: 800;
   color: var(--navy);
   letter-spacing: -0.5px;
   margin-bottom: 0.3rem;
 }
 h2 {
-  font-size: 1.2rem;
+  font-size: var(--text-lg);
   font-weight: 700;
   color: var(--navy-light);
   margin: 0 0 0.6rem;
   letter-spacing: -0.2px;
 }
 h3 {
-  font-size: 1rem;
+  font-size: var(--text-md);
   font-weight: 700;
   color: var(--navy-light);
   margin: 0.8rem 0 0.35rem;
@@ -128,120 +171,106 @@ h1 > .fa,
 h2 > .fa,
 h3 > .fa,
 h4 > .fa {
-  margin-right: 8px;
+  margin-right: var(--space-2);
 }
 
-/* ── Buttons ──────────────────────────────────────────────── */
+/* ── Buttons ──────────────────────────────────────────────────
+   One set, each with one meaning:
+     button              SECONDARY: white, 2px blue edge. A button with no
+                         class is this, never a solid colour.
+     .btn-outline        the same, named (page-level actions).
+     .btn-success        PRIMARY, green: the one next step of a screen or
+                         dialog.
+     .btn-ghost          QUIET, pale blue: only on white (cards, rows,
+                         dialogs). On the page background its shape is lost.
+     .btn-danger         DANGER, red: only the confirming button of a
+                         destructive dialog.
+     .btn-sm             36px high, in rows and cards; the default is 44px.
+   Close and Cancel are never green. */
 button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  min-height: 44px;
-  min-width: 44px;
-  padding: 9px 22px;
-  font-size: 0.9rem;
+  gap: var(--space-2);
+  min-height: var(--control-h);
+  min-width: var(--control-h);
+  padding: var(--space-1) var(--space-4);
+  font-family: inherit;
+  font-size: var(--text-sm);
   font-weight: 700;
   letter-spacing: 0.01em;
-  border: none;
+  border: 2px solid var(--ocean);
   border-radius: var(--radius-pill);
   cursor: pointer;
   white-space: nowrap;
   transition:
     background 0.18s,
-    box-shadow 0.18s,
-    opacity 0.18s;
-  background: var(--ocean);
-  color: #fff;
-  box-shadow: var(--shadow-btn);
+    border-color 0.18s,
+    box-shadow 0.18s;
+  background: var(--surface);
+  /* --ocean-hover on white: 7.0:1. */
+  color: var(--ocean-hover);
+  box-shadow: none;
 }
 button:hover {
-  background: var(--ocean-hover);
-  box-shadow: 0 3px 12px rgba(26, 111, 191, 0.35);
-}
-button:active {
-  box-shadow: var(--shadow-xs);
-}
-/* Solid muted look instead of opacity: .4 crushed the label to ~1.4:1 contrast
-   and read as broken. This matches .submit-scores-btn.is-unavailable and keeps
-   the disabled text legible while still clearly inactive. */
-button:disabled {
-  cursor: not-allowed;
-  transform: none;
-  box-shadow: none;
-  background: var(--bg-subtle);
-  color: var(--text-muted);
+  background: var(--ocean-light);
+  border-color: var(--ocean-hover);
 }
 
 button.btn-success {
   background: var(--teal);
+  border-color: var(--teal);
+  color: #fff;
   box-shadow: var(--shadow-btn-green);
 }
 button.btn-success:hover {
   background: var(--teal-hover);
-  box-shadow: 0 3px 12px rgba(15, 148, 120, 0.35);
+  border-color: var(--teal-hover);
 }
 
 button.btn-danger {
   background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
   box-shadow: var(--shadow-btn-red);
 }
 button.btn-danger:hover {
   background: var(--danger-hover);
-  box-shadow: 0 3px 12px rgba(214, 59, 47, 0.35);
-}
-
-button.btn-secondary {
-  background: #4a5f72;
-  box-shadow: 0 2px 8px rgba(52, 80, 96, 0.25);
-}
-button.btn-secondary:hover {
-  background: #3d5060;
-  box-shadow: 0 3px 12px rgba(52, 80, 96, 0.32);
-}
-
-button.btn-outline {
-  background: transparent;
-  color: var(--ocean);
-  border: 2px solid var(--ocean);
-  box-shadow: none;
-}
-button.btn-outline:hover {
-  background: var(--ocean);
-  color: #fff;
-  box-shadow: var(--shadow-btn);
+  border-color: var(--danger-hover);
 }
 
 button.btn-ghost {
   background: var(--ocean-light);
-  /* --ocean-hover: 6.3:1 on the pale blue (was 4.6:1, 4.1:1 when hovered). */
+  border-color: var(--ocean-light);
+  /* --ocean-hover: 6.3:1 on the pale blue. */
   color: var(--ocean-hover);
-  box-shadow: none;
 }
 button.btn-ghost:hover {
-  background: #d0e8f8;
-  box-shadow: none;
+  background: var(--ocean-pale-hover);
+  border-color: var(--ocean-pale-hover);
 }
 
-/* A disabled button of any kind looks the same: solid pale with dark text
-   (--text-muted on --bg-subtle, ~6:1). The kinds above come after the plain
-   button:disabled rule, so a disabled green button kept its green with the
-   muted text on it (~1.6:1), unreadable in sunlight. */
+/* A disabled button of any kind looks the same: solid pale, dark text
+   (--text-muted on --bg-subtle, ~6:1) and a dashed grey edge, so it is never
+   mistaken for a live one and never keeps its colour (a disabled green button
+   with muted text was ~1.6:1, unreadable in sunlight). No opacity. */
+button:disabled,
 button.btn-success:disabled,
 button.btn-danger:disabled,
-button.btn-secondary:disabled,
 button.btn-outline:disabled,
-button.btn-ghost:disabled,
-button.btn-icon-danger:disabled {
+button.btn-ghost:disabled {
+  cursor: not-allowed;
   background: var(--bg-subtle);
   color: var(--text-muted);
-  border-color: var(--border);
+  border-style: dashed;
+  border-color: var(--border-strong);
   box-shadow: none;
 }
 
 button.btn-sm {
-  padding: 6px 14px;
-  font-size: 0.88rem;
+  min-height: var(--control-h-sm);
+  min-width: var(--control-h-sm);
+  padding: 2px var(--space-3);
 }
 
 button:focus-visible,
@@ -260,8 +289,9 @@ input,
 select,
 textarea {
   width: 100%;
-  padding: 10px 14px;
-  font-size: 1rem;
+  min-height: var(--control-h);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-md);
   font-family: inherit;
   border: 2px solid var(--border-strong);
   border-radius: var(--radius);
@@ -277,18 +307,32 @@ select:focus,
 textarea:focus {
   outline: none;
   border-color: var(--ocean);
-  box-shadow: 0 0 0 3px rgba(26, 111, 191, 0.15);
+  box-shadow: var(--focus-ring);
 }
-input::placeholder {
+input::placeholder,
+textarea::placeholder {
   color: var(--text-muted);
+}
+input[aria-invalid='true'],
+select[aria-invalid='true'],
+textarea[aria-invalid='true'] {
+  border-color: var(--danger);
+  box-shadow: var(--invalid-ring);
+}
+textarea {
+  resize: vertical;
 }
 
 /* Checkboxes and radios must opt out of the text-input box styling above —
    otherwise the border/padding/background turns them into stray rectangles.
-   They size to their native control and tint with the brand accent instead. */
+   They size to their native control and tint with the brand accent instead.
+   Large enough to see and hit on a small, bright screen. */
 input[type='checkbox'],
 input[type='radio'] {
-  width: auto;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  flex-shrink: 0;
   padding: 0;
   margin: 0;
   border: none;
@@ -303,84 +347,109 @@ input[type='radio']:focus {
   box-shadow: none;
 }
 
-/* ── Toggle switch ───────────────────────────────────────────
-   An accessible on/off control: a real checkbox is visually hidden
-   behind a sliding track/thumb. Use for boolean options that read
-   better as a switch than a tick box. */
-.toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.9rem;
-  color: var(--navy);
-  cursor: pointer;
-  user-select: none;
-}
-.toggle input[type='checkbox'] {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-}
-
 label {
   display: block;
-  font-size: 0.95rem;
+  font-size: var(--text-md);
   font-weight: 700;
   color: var(--text-secondary);
-  margin-bottom: 5px;
+  margin-bottom: var(--space-1);
 }
 
-/* ── Tables ───────────────────────────────────────────────── */
+/* ── Tables: one style ────────────────────────────────────────
+   .data-table: navy heading row, white bold --text-sm; 44px rows; zebra in
+   --surface-2; row lines in --border (the old --bg-subtle line was too faint
+   outdoors); tabular figures. Numbers are centred with .num.
+   .data-table--compact: 36px rows, for heat cards and dialogs. */
 table {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.data-table {
   background: var(--surface);
   border-radius: var(--radius);
   box-shadow: var(--shadow-sm);
-  font-variant-numeric: tabular-nums;
 }
-thead {
+.data-table thead {
   color: #fff;
 }
-th {
+.data-table th {
   position: sticky;
   top: 0;
   z-index: 2;
+  height: var(--row-h);
+  padding: var(--space-1) var(--space-4);
   background: var(--navy);
-  padding: 11px 16px;
+  color: #fff;
+  font-size: var(--text-sm);
   font-weight: 700;
-  font-size: 0.92rem;
   letter-spacing: 0.01em;
   text-align: left;
+  white-space: nowrap;
 }
-th:first-child {
-  border-top-left-radius: var(--radius);
-}
-th:last-child {
-  border-top-right-radius: var(--radius);
-}
-tbody tr:last-child td:first-child {
-  border-bottom-left-radius: var(--radius);
-}
-tbody tr:last-child td:last-child {
-  border-bottom-right-radius: var(--radius);
-}
-td {
-  padding: 11px 16px;
-  border-bottom: 1px solid var(--bg-subtle);
-  /* Larger + full-strength text: this is the primary data, read by older users,
-     so it should be the most legible content, not the smallest/most muted. */
-  font-size: 0.95rem;
+.data-table td {
+  height: var(--row-h);
+  padding: var(--space-1) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  /* Full-size, full-strength text: this is the primary data, read by older
+     users, so it is the most legible content, not the smallest. */
+  font-size: var(--text-md);
   color: var(--text);
 }
-tbody tr:last-child td {
+.data-table th.num,
+.data-table td.num {
+  text-align: center;
+}
+.data-table tbody tr:nth-child(even) {
+  background: var(--surface-2);
+}
+.data-table tbody tr:hover {
+  background-color: var(--ocean-light);
+}
+.data-table th:first-child {
+  border-top-left-radius: var(--radius);
+}
+.data-table th:last-child {
+  border-top-right-radius: var(--radius);
+}
+.data-table tbody tr:last-child td {
   border-bottom: none;
 }
-tbody tr:hover {
-  background-color: var(--ocean-light);
+.data-table tbody tr:last-child td:first-child {
+  border-bottom-left-radius: var(--radius);
+}
+.data-table tbody tr:last-child td:last-child {
+  border-bottom-right-radius: var(--radius);
+}
+
+.data-table--compact {
+  box-shadow: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.data-table--compact th,
+.data-table--compact td {
+  height: var(--row-h-compact);
+  padding: 2px var(--space-3);
+}
+.data-table--compact th {
+  position: static;
+}
+.data-table--compact td {
+  font-size: var(--text-sm);
+}
+.data-table--compact th:first-child {
+  border-top-left-radius: var(--radius-sm);
+}
+.data-table--compact th:last-child {
+  border-top-right-radius: var(--radius-sm);
+}
+.data-table--compact tbody tr:last-child td:first-child {
+  border-bottom-left-radius: var(--radius-sm);
+}
+.data-table--compact tbody tr:last-child td:last-child {
+  border-bottom-right-radius: var(--radius-sm);
 }
 
 /* ── Cards / Section blocks ───────────────────────────────── */
@@ -389,36 +458,123 @@ tbody tr:hover {
   background: var(--surface);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
-  padding: 22px 26px;
-  margin-bottom: 18px;
-  border: 1px solid rgba(200, 223, 242, 0.6);
+  padding: var(--space-5);
+  margin-bottom: var(--space-4);
+  border: 1px solid var(--border);
 }
 
 .section-block h2 {
-  padding-bottom: 12px;
-  margin-bottom: 14px;
+  padding-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
   border-bottom: 2px solid var(--bg-subtle);
 }
 
-/* ── Banners ──────────────────────────────────────────────── */
-.warning {
-  background: var(--amber-light);
-  border-left: 4px solid var(--amber);
-  padding: 12px 16px;
-  border-radius: var(--radius);
-  color: #7a4200;
-  font-weight: 500;
-  font-size: 0.93rem;
-  margin: 12px 0;
-}
-.info-banner {
+/* ── Notices: one look, one tone per meaning ──────────────────
+   blue = neutral, green = done or next step, amber = waiting or needs
+   attention, red = danger or error. A thick left edge and an icon, so the
+   tone never rests on colour alone. Text is --text on a pale fill (>= 12:1). */
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--ocean);
+  border-left-width: 6px;
+  border-radius: var(--radius-sm);
   background: var(--ocean-light);
-  border-left: 4px solid var(--ocean);
-  padding: 12px 16px;
-  border-radius: var(--radius);
-  color: var(--navy-light);
-  font-size: 0.93rem;
-  margin: 12px 0;
+  color: var(--text);
+  font-size: var(--text-md);
+  line-height: 1.5;
+}
+.notice > .fa {
+  margin-top: 5px;
+  color: var(--ocean-hover);
+}
+.notice p {
+  margin: 0;
+  color: inherit;
+}
+.notice p + p,
+.notice p + ul,
+.notice ul + p {
+  margin-top: var(--space-1);
+}
+.notice ul {
+  margin: 0 0 0 var(--space-5);
+}
+.notice ul li {
+  list-style: disc;
+}
+.notice--ok {
+  border-color: var(--teal);
+  background: var(--teal-light);
+}
+.notice--ok > .fa {
+  color: var(--teal-hover);
+}
+.notice--warn {
+  border-color: var(--amber);
+  background: var(--amber-light);
+}
+.notice--warn > .fa {
+  color: var(--amber-strong);
+}
+.notice--danger {
+  border-color: var(--danger);
+  background: var(--danger-light);
+}
+.notice--danger > .fa {
+  color: var(--danger-hover);
+}
+.notice--compact {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+}
+.notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+/* ── Pills: one shape, the same four tones ──────────────────── */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 1px var(--space-3);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--ocean-light);
+  /* --navy on --ocean-light: 12:1. */
+  color: var(--navy);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.pill--ok {
+  border-color: var(--teal);
+  background: var(--teal-light);
+  color: var(--teal-strong);
+}
+.pill--warn {
+  border-color: var(--amber);
+  background: var(--amber-light);
+  color: var(--amber-strong);
+}
+.pill--danger {
+  border-color: var(--danger);
+  background: var(--danger-light);
+  color: var(--danger-hover);
+}
+/* The smallest text in the app: rule references such as "SHRS 5.4". */
+.pill--tag {
+  padding: 0 var(--space-2);
+  border-width: 1px;
+  font-size: var(--text-xs);
 }
 
 /* ── Page wrapper ─────────────────────────────────────────── */
@@ -427,7 +583,7 @@ tbody tr:hover {
 .page-wrapper {
   max-width: 1400px;
   margin: 0 auto;
-  padding: 8px 28px 40px;
+  padding: var(--space-2) var(--space-5) var(--space-6);
 }
 
 /* ── Event header (every event page) ─────────────────────── */
@@ -436,8 +592,8 @@ tbody tr:hover {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px 20px;
-  margin-bottom: 20px;
+  gap: var(--space-3) var(--space-5);
+  margin-bottom: var(--space-4);
 }
 
 .event-header-info h1 {
@@ -446,13 +602,13 @@ tbody tr:hover {
 
 .event-header-info p {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--text-md);
   color: var(--text-secondary);
 }
 
 .event-header-actions {
   display: flex;
-  gap: 10px;
+  gap: var(--space-3);
   align-items: center;
 }
 
@@ -463,13 +619,13 @@ tbody tr:hover {
   background: var(--surface);
   border-radius: var(--radius);
   box-shadow: var(--shadow-sm);
-  padding: 20px;
+  padding: var(--space-5);
 }
 
 .loading-state {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
   color: var(--navy);
   font-weight: 600;
 }
@@ -479,19 +635,19 @@ tbody tr:hover {
 }
 
 .empty-state-icon {
-  font-size: 1.2rem;
+  font-size: var(--text-lg);
   color: var(--ocean);
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
 }
 
 .empty-state-title {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-2);
   color: var(--navy);
-  font-size: 1.05rem;
+  font-size: var(--text-md);
 }
 
 .empty-state-description {
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-3);
   color: var(--text-secondary);
 }
 
@@ -502,7 +658,7 @@ tbody tr:hover {
   flex-wrap: wrap;
 }
 .gap-2 {
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .items-center {
@@ -532,85 +688,88 @@ a:hover {
   text-decoration: underline;
 }
 
-/* ── Event list item ──────────────────────────────────────── */
-.event-list-item {
+/* ── Event list (landing page) ────────────────────────────────
+   One row per event: the whole row opens it and says so ("Open" at its right
+   end); edit and delete are two equal quiet icons beside it. */
+.event-list-stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.event-list-stack > div + div {
+  border-top: 1px solid var(--border);
+}
+
+.event-row {
+  display: flex;
+  align-items: center;
+  /* Separation so the destructive Delete is not a near-neighbour misclick
+     away from Edit for a less-precise pointer. */
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+
+button.event-list-item {
   display: flex;
   flex: 1;
   min-width: 0;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 4px;
-  width: 100%;
-  padding: 14px 20px;
-  background: var(--surface-2);
-  border: 1.5px solid var(--border);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  background: transparent;
+  border: 2px solid transparent;
   border-radius: var(--radius);
   text-align: left;
-  cursor: pointer;
-  font-size: 0.95rem;
+  font-size: var(--text-md);
+  font-weight: 400;
   color: var(--text);
-  font-weight: 500;
-  box-shadow: none;
-  transition:
-    border-color 0.18s,
-    box-shadow 0.18s,
-    background 0.18s;
+  white-space: normal;
 }
-.event-list-item:hover {
+button.event-list-item:hover {
   border-color: var(--ocean);
   background: var(--ocean-light);
-  box-shadow: 0 4px 14px rgba(26, 111, 191, 0.18);
+}
+.event-item-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 .event-list-item .event-item-title {
-  font-size: 1.05rem;
+  font-size: var(--text-lg);
   font-weight: 700;
-  width: 100%;
+  color: var(--navy);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .event-list-item .event-item-location {
-  margin-left: 10px;
+  margin-left: var(--space-2);
   color: var(--text-secondary);
-  font-weight: 500;
+  font-size: var(--text-md);
+  font-weight: 400;
 }
 .event-list-item .event-item-meta {
-  color: var(--text-muted);
-  font-size: 0.85rem;
-  white-space: normal;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
-
-.event-row {
-  display: flex;
-  align-items: center;
-  /* More separation so the destructive Delete isn't a near-neighbour misclick
-     away from Edit for a less-precise pointer. */
-  gap: 12px;
-}
-.event-row > .btn-sm {
+/* "Open", drawn as the secondary button it stands for. */
+.event-item-open {
   flex-shrink: 0;
-}
-
-/* Delete in a row: a quiet red icon, not the loudest thing on the screen.
-   --danger on white is 5.3:1; on --danger-light still >= 4.5:1. */
-button.btn-icon-danger {
-  background: transparent;
-  color: var(--danger);
-  box-shadow: none;
-}
-button.btn-icon-danger:hover {
-  background: var(--danger-light);
-  color: var(--danger-hover);
-  box-shadow: none;
-}
-
-.event-list-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-h-sm);
+  padding: 2px var(--space-4);
+  border: 2px solid var(--ocean);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ocean-hover);
+  font-size: var(--text-sm);
+  font-weight: 700;
 }
 
 /* ── Tab toggle (sliding pill) ───────────────────────────── */
@@ -618,11 +777,11 @@ button.btn-icon-danger:hover {
   position: relative;
   display: inline-flex;
   background: var(--bg-subtle);
-  border: 1.5px solid var(--border);
-  border-radius: 12px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
   padding: 3px;
   gap: 0;
-  margin-bottom: 18px;
+  margin-bottom: var(--space-4);
 }
 
 /* Pill slides behind buttons */
@@ -633,8 +792,8 @@ button.btn-icon-danger:hover {
   /* One of three buttons wide. */
   width: calc((100% - 6px) / 3);
   height: calc(100% - 6px);
-  background: #fff;
-  border-radius: 9px;
+  background: var(--surface);
+  border-radius: var(--radius-sm);
   box-shadow: 0 1px 5px rgba(15, 45, 74, 0.16);
   transition:
     transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
@@ -646,31 +805,29 @@ button.btn-icon-danger:hover {
   position: relative;
   z-index: 1;
   width: 170px;
-  padding: 8px 0;
-  font-size: 0.88rem;
+  min-height: var(--control-h-sm);
+  padding: var(--space-1) 0;
+  font-size: var(--text-sm);
   font-weight: 600;
   border: none;
-  border-radius: 9px;
-  box-shadow: none;
-  cursor: pointer;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-muted);
   transition: color 0.22s ease;
-  transform: none !important;
 }
 
 .tab-toggle .tab-btn:hover {
   background: transparent;
   color: var(--navy);
-  transform: none !important;
 }
 .tab-toggle .tab-btn.tab-active {
   color: var(--navy);
+  font-weight: 700;
 }
 
 /* ── Tab content animation ───────────────────────────────── */
 .tab-panel-note {
-  margin: 0 0 10px;
+  margin: 0 0 var(--space-3);
 }
 
 @keyframes tab-fade-slide {
@@ -694,23 +851,33 @@ button.btn-icon-danger:hover {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 16px;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
 }
 
 .sailor-list-header h2 {
   margin: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   border-bottom: none;
   padding-bottom: 0;
+}
+
+/* Why the list cannot change any more: said quietly, it is not a problem. */
+.sailor-list-closed {
+  margin-left: var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  letter-spacing: 0;
 }
 
 .list-header-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
@@ -718,69 +885,75 @@ button.btn-icon-danger:hover {
 .icon-container {
   display: flex;
   justify-content: flex-start;
-  /* More separation so the destructive Remove isn't a near-neighbour misclick
-     away from Edit/Save for a less-precise pointer. */
-  gap: 12px;
+  /* Separation so the destructive Remove is not a near-neighbour misclick
+     away from Edit for a less-precise pointer. */
+  gap: var(--space-3);
 }
 
 button.icon-action-btn {
   background: transparent;
-  border: 1px solid transparent;
+  border: 2px solid transparent;
   border-radius: var(--radius-sm);
-  box-shadow: none;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 6px;
-  font-size: 20px;
+  min-width: var(--control-h);
+  min-height: var(--control-h);
+  padding: var(--space-1);
+  font-size: 1.15rem;
+  color: var(--ocean-hover);
 }
 
 button.icon-action-btn:hover {
   background: var(--bg-subtle);
-  box-shadow: none;
-  transform: none;
+  border-color: transparent;
+}
+
+/* Delete or remove in a row: a quiet red icon, not the loudest thing on the
+   screen. --danger on white is 5.3:1; on --danger-light still >= 4.5:1. */
+button.icon-action-btn.btn-icon-danger {
+  color: var(--danger);
+}
+button.icon-action-btn.btn-icon-danger:hover {
+  background: var(--danger-light);
+  color: var(--danger-hover);
+}
+
+/* In a table row: as wide to hit, lower, so the row stays one line high. */
+.data-table button.icon-action-btn {
+  min-height: var(--control-h-sm);
 }
 
 /* ── Sortable table headers ───────────────────────────────── */
 th.sortable {
   cursor: pointer;
   user-select: none;
-  white-space: nowrap;
 }
 
 th.sortable:hover {
   background: var(--navy-light);
 }
 
-/* ── Autosuggest ──────────────────────────────────────────── */
+/* Which way a sorted column runs; the unsorted ones show a quieter mark
+   (#9fb6cc on --navy: 6.7:1). */
+th.sortable .fa-sort {
+  color: #9fb6cc;
+}
+
+/* The entry list: flag and code on one line. */
+.entry-country {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.entry-country img {
+  width: 30px;
+}
+.entry-sail {
+  font-weight: 700;
+}
+
+/* ── Autosuggest (club) ───────────────────────────────────── */
 .autosuggest-container {
   position: relative;
   width: 100%;
-}
-
-.autosuggest-input {
-  width: 100%;
-  padding: 10px 14px;
-  font-size: 0.95rem;
-  font-family: inherit;
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
-  transition:
-    border-color 0.18s,
-    box-shadow 0.18s;
-  box-shadow: var(--shadow-xs);
-  box-sizing: border-box;
-}
-
-.autosuggest-input:focus {
-  outline: none;
-  border-color: var(--ocean);
-  box-shadow: 0 0 0 3px rgba(26, 111, 191, 0.15);
-}
-
-.autosuggest-input::placeholder {
-  color: var(--text-muted);
 }
 
 /* Hidden when closed — no gray line */
@@ -796,7 +969,7 @@ th.sortable:hover {
   right: 0;
   z-index: 1000;
   background: var(--surface);
-  border: 1.5px solid var(--border);
+  border: 2px solid var(--border-strong);
   border-radius: var(--radius);
   box-shadow: var(--shadow-md);
   max-height: 220px;
@@ -806,12 +979,12 @@ th.sortable:hover {
 .autosuggest-suggestions-list {
   list-style: none;
   margin: 0;
-  padding: 4px 0;
+  padding: var(--space-1) 0;
 }
 
 .autosuggest-suggestion {
-  padding: 10px 14px;
-  font-size: 0.93rem;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-md);
   color: var(--text-secondary);
   cursor: pointer;
 }
@@ -821,16 +994,80 @@ th.sortable:hover {
   color: var(--navy);
 }
 
-/* ── Sailor form grid ─────────────────────────────────────── */
+/* ── "Boats on file" search (react-select) ────────────────────
+   Dressed as every other field: 2px --border-strong, --radius, 44px. */
+.boat-select {
+  width: 100%;
+  max-width: 560px;
+}
+.boat-select .boat-select__control {
+  min-height: var(--control-h);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-xs);
+  font-size: var(--text-md);
+}
+.boat-select .boat-select__control:hover {
+  border-color: var(--border-strong);
+}
+.boat-select .boat-select__control--is-focused,
+.boat-select .boat-select__control--is-focused:hover {
+  border-color: var(--ocean);
+  box-shadow: var(--focus-ring);
+}
+.boat-select .boat-select__placeholder {
+  color: var(--text-muted);
+}
+.boat-select .boat-select__value-container {
+  padding: 2px var(--space-3);
+}
+.boat-select .boat-select__input-container input {
+  min-height: 0;
+  box-shadow: none !important;
+}
+.boat-select .boat-select__multi-value {
+  border-radius: var(--radius-sm);
+  background: var(--ocean-light);
+}
+.boat-select .boat-select__multi-value__label {
+  color: var(--navy);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.boat-select .boat-select__menu {
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+.boat-select .boat-select__option {
+  color: var(--text);
+}
+.boat-select .boat-select__option--is-focused {
+  background: var(--ocean-light);
+  color: var(--navy);
+}
+
+/* ── Sailor form grid ─────────────────────────────────────────
+   Row 1: first name, surname, club. Row 2: sail number, country, subgroup,
+   boat model. */
 .sailor-form-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+
+.sailor-form-grid > .sailor-form-field {
+  grid-column: span 4;
+}
+.sailor-form-grid > .sailor-form-field--quarter {
+  grid-column: span 3;
 }
 
 @media (max-width: 720px) {
-  .sailor-form-grid {
-    grid-template-columns: 1fr;
+  .sailor-form-grid > .sailor-form-field,
+  .sailor-form-grid > .sailor-form-field--quarter {
+    grid-column: span 12;
   }
 }
 
@@ -840,13 +1077,22 @@ th.sortable:hover {
 }
 
 .sailor-form-field label {
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   font-weight: 700;
-  color: var(--text-muted);
-  margin-bottom: 5px;
+  color: var(--text-secondary);
+  margin-bottom: var(--space-1);
 }
 
-/* ── Feedback modal ───────────────────────────────────────── */
+.sailor-form-actions {
+  margin-top: var(--space-4);
+}
+
+/* ── Dialogs: one layout ──────────────────────────────────────
+   A fixed title bar (the title, one optional line under it), a body that
+   scrolls, and a fixed pale footer: a hint on the left, the buttons on the
+   right, the safe choice first and the main action last.
+   Four widths: question 520, form 680, wide 860, full (the export dialog).
+   Every dialog uses hooks/useDialogFocus. */
 .feedback-modal-overlay {
   position: fixed;
   inset: 0;
@@ -855,81 +1101,131 @@ th.sortable:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: var(--space-4);
 }
 
-.feedback-modal {
+.dialog {
+  display: flex;
+  flex-direction: column;
   width: min(520px, 96vw);
   /* A long message or list scrolls inside the dialog instead of running off
      a 720px-high window with its buttons out of reach. */
   max-height: 94vh;
-  overflow-y: auto;
+  overflow: hidden;
   background: var(--surface);
-  border-radius: var(--radius-lg);
   border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-md);
-  padding: 22px;
 }
-
-.feedback-modal-title {
-  margin: 0 0 10px;
-  color: var(--navy);
-  font-size: 1.1rem;
-  font-weight: 800;
-}
-
-.feedback-modal-body {
-  margin: 0;
-  color: var(--text-secondary);
-  line-height: 1.55;
-  white-space: pre-line;
-}
-
-.feedback-modal-actions {
-  margin-top: 18px;
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-}
-
-/* ── Sailor edit dialog ───────────────────────────────────── */
-.sailor-edit-dialog {
+.dialog--form {
   width: min(680px, 96vw);
-  padding: 0;
+}
+.dialog--wide {
+  width: min(860px, 96vw);
+}
+.dialog--full {
+  width: min(1480px, 97vw);
+  height: min(900px, 95vh);
+  max-height: 95vh;
 }
 
-.sailor-edit-dialog form {
+/* A dialog whose body and footer are one form. */
+.dialog-form {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
-.sailor-edit-head {
+.dialog-head {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--bg-subtle);
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--border);
 }
-
-.sailor-edit-identity {
-  display: flex;
-  align-items: center;
-  gap: 14px;
+.dialog-head-text {
   min-width: 0;
 }
-
-.sailor-edit-identity .feedback-modal-title {
+.dialog-title {
   margin: 0;
+  color: var(--navy);
+  font-size: var(--text-lg);
+  font-weight: 700;
 }
-
-.sailor-edit-sub {
+.dialog-title:focus {
+  outline: none;
+}
+.dialog-subtitle {
   margin: 2px 0 0;
-  color: var(--text-muted);
-  font-weight: 600;
+  color: var(--text-secondary);
+  font-size: var(--text-md);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4) var(--space-5);
+  color: var(--text);
+  line-height: 1.55;
+}
+/* A question or message: its own line breaks are kept. */
+.dialog-body--message {
+  color: var(--text-secondary);
+  white-space: pre-line;
+}
+/* A body made of sections that bring their own padding. */
+.dialog-body--flush {
+  padding: 0;
+}
+/* What stays in view above a scrolling body (a filter, a message). */
+.dialog-fixed {
+  flex: 0 0 auto;
+  padding: var(--space-3) var(--space-5) 0;
+}
+
+.dialog-foot {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+.dialog-hint {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+.dialog-hint kbd {
+  padding: 1px var(--space-1);
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+/* ── Sailor edit dialog ───────────────────────────────────── */
+.sailor-edit-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
 }
 
 .sailor-edit-flag {
@@ -938,7 +1234,7 @@ th.sortable:hover {
   width: 44px;
   height: 30px;
   object-fit: cover;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--bg-subtle);
 }
@@ -946,32 +1242,31 @@ th.sortable:hover {
 .sailor-edit-flag--small {
   width: 30px;
   height: 20px;
-  border-radius: 3px;
 }
 
 .sailor-edit-section {
   margin: 0;
-  padding: 14px 20px 4px;
+  padding: var(--space-3) var(--space-5) var(--space-1);
   border: 0;
   min-width: 0;
 }
 
 .sailor-edit-section + .sailor-edit-section {
-  border-top: 1px solid var(--bg-subtle);
+  border-top: 1px solid var(--border);
 }
 
 .sailor-edit-section legend {
   float: left;
   width: 100%;
-  margin-bottom: 10px;
+  margin-bottom: var(--space-2);
   padding: 0;
   color: var(--navy);
-  font-size: 1rem;
-  font-weight: 800;
+  font-size: var(--text-md);
+  font-weight: 700;
 }
 
 .sailor-edit-section legend .fa {
-  margin-right: 6px;
+  margin-right: var(--space-1);
   color: var(--ocean);
 }
 
@@ -979,7 +1274,7 @@ th.sortable:hover {
   clear: both;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px 14px;
+  gap: var(--space-1) var(--space-4);
 }
 
 .sailor-edit-grid--boat {
@@ -989,13 +1284,7 @@ th.sortable:hover {
 .sailor-edit-grid .sailor-form-field {
   min-width: 0;
   /* Room for one line of error text, so a message does not shift the form. */
-  min-height: 92px;
-}
-
-.sailor-edit-grid .sailor-form-field input[aria-invalid='true'],
-.sailor-edit-grid .sailor-form-field select[aria-invalid='true'] {
-  border-color: var(--danger);
-  box-shadow: 0 0 0 3px rgba(200, 53, 42, 0.14);
+  min-height: 96px;
 }
 
 .sailor-edit-country {
@@ -1004,55 +1293,27 @@ th.sortable:hover {
 
 .sailor-edit-country .sailor-edit-flag {
   position: absolute;
-  left: 12px;
+  left: var(--space-3);
   top: 50%;
   transform: translateY(-50%);
   pointer-events: none;
 }
 
-/* Beats the 0 14px padding every form-grid control gets. */
-.sailor-form-field .sailor-edit-country select {
+.sailor-edit-country select {
   padding-left: 54px;
 }
 
 .sailor-edit-error {
-  margin-top: 4px;
+  margin-top: var(--space-1);
   color: var(--danger);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   line-height: 1.3;
 }
 
 .sailor-edit-optional {
-  font-weight: 500;
+  font-weight: 400;
   color: var(--text-muted);
-}
-
-.sailor-edit-actions {
-  margin: 0;
-  align-items: center;
-  padding: 14px 20px;
-  border-top: 1px solid var(--bg-subtle);
-  background: var(--bg);
-  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
-}
-
-.sailor-edit-hint {
-  margin-right: auto;
-  color: var(--text-muted);
-  font-size: 0.9rem;
-}
-
-.sailor-edit-hint kbd {
-  padding: 1px 6px;
-  border: 1px solid var(--border);
-  border-bottom-width: 2px;
-  border-radius: 4px;
-  background: var(--surface);
-  font-family: inherit;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--text-secondary);
 }
 
 @media (max-width: 640px) {
@@ -1060,84 +1321,40 @@ th.sortable:hover {
   .sailor-edit-grid--boat {
     grid-template-columns: minmax(0, 1fr);
   }
-  .sailor-edit-hint {
+  .dialog-hint {
     display: none;
   }
 }
 
-/* ── Sailor import: boats registered to someone else ─────── */
-.import-owner-conflicts {
-  margin-top: 10px;
-  padding: 8px 12px;
-  border-left: 4px solid var(--amber);
-  border-radius: 6px;
-  background: var(--amber-light);
-  color: var(--amber-strong);
-}
-
-.import-owner-conflicts p,
-.import-owner-conflicts ul {
-  margin: 4px 0;
-}
-
 /* ── Problem report dialog ────────────────────────────────── */
-.problem-report-dialog {
-  width: min(760px, 96vw);
-}
-
-.problem-report-dialog .sailor-edit-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
 .problem-report-dialog .sailor-edit-grid .sailor-form-field {
   min-height: 0;
-  margin-bottom: 10px;
+  margin-bottom: var(--space-3);
 }
 
 .problem-report-text {
-  margin-bottom: 12px;
-}
-
-.problem-report-text textarea {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 10px 14px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  font: inherit;
-  font-size: 0.95rem;
-  color: var(--text);
-  background: var(--surface);
-  resize: vertical;
-}
-
-.problem-report-text textarea[aria-invalid='true'],
-.problem-report-dialog select[aria-invalid='true'],
-.problem-report-dialog input[aria-invalid='true'] {
-  border-color: var(--danger);
-  box-shadow: 0 0 0 3px rgba(200, 53, 42, 0.14);
+  margin-bottom: var(--space-3);
 }
 
 .problem-report-includes {
   clear: both;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-bottom: 12px;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
 }
 
 .problem-report-include {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--space-3);
+  margin: 0;
+  font-weight: 400;
   cursor: pointer;
 }
 
 .problem-report-include input {
-  width: 20px;
-  height: 20px;
   margin-top: 2px;
-  flex: 0 0 auto;
 }
 
 .problem-report-include span {
@@ -1147,38 +1364,34 @@ th.sortable:hover {
 }
 
 .problem-report-include small {
-  color: var(--text-muted);
-  font-size: 0.9rem;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
 }
 
 .problem-report-shot {
   max-width: 260px;
   max-height: 160px;
-  margin-left: 30px;
+  margin-left: var(--space-6);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
 }
 
 .problem-report-send-error {
-  margin: 0;
-  padding: 10px 20px;
-  border-left: 4px solid var(--danger);
-  background: var(--danger-light);
-  color: var(--danger-hover);
-  font-weight: 600;
+  margin: 0 var(--space-5) var(--space-3);
 }
 
 .problem-report-done {
-  padding: 18px 20px;
   color: var(--text-secondary);
-  line-height: 1.55;
+}
+
+.problem-report-done p + p {
+  margin-top: var(--space-2);
 }
 
 .problem-report-done-title {
-  margin-top: 0;
   color: var(--navy);
-  font-size: 1.05rem;
-  font-weight: 800;
+  font-size: var(--text-lg);
+  font-weight: 700;
 }
 
 @media (max-width: 640px) {
@@ -1187,38 +1400,27 @@ th.sortable:hover {
   }
 }
 
-tr.row-editing > td {
+.data-table tr.row-editing > td {
   background: var(--ocean-light);
 }
 
-/* ── Help modal ─────────────────────────────────────────── */
-.help-modal {
-  width: min(640px, 96vw);
-}
-
-.help-modal-body {
-  max-height: 70vh;
-  overflow-y: auto;
-  color: var(--text);
-  line-height: 1.55;
-}
-
+/* ── Help dialog (and the other reading dialogs) ──────────── */
 .help-modal-body section + section {
-  margin-top: 22px;
-  padding-top: 18px;
-  border-top: 1px solid var(--bg-subtle);
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
 }
 
 .help-modal-body h4 {
-  margin: 0 0 10px;
+  margin: 0 0 var(--space-2);
   color: var(--navy);
-  font-size: 1rem;
-  font-weight: 800;
+  font-size: var(--text-md);
+  font-weight: 700;
 }
 
 .help-modal-body ol {
   margin: 0;
-  padding-left: 20px;
+  padding-left: var(--space-5);
   line-height: 1.7;
 }
 
@@ -1226,10 +1428,14 @@ tr.row-editing > td {
   list-style: decimal;
 }
 
+.help-modal-body section > ul > li + li {
+  margin-top: var(--space-2);
+}
+
 .help-terms dt {
   font-weight: 700;
   color: var(--navy);
-  margin-top: 10px;
+  margin-top: var(--space-3);
 }
 
 .help-terms dt:first-child {
@@ -1244,19 +1450,19 @@ tr.row-editing > td {
 .help-glossary {
   margin: 0;
   display: grid;
-  gap: 6px 14px;
+  gap: var(--space-2) var(--space-4);
 }
 
 .help-glossary-row {
   display: grid;
-  grid-template-columns: 58px 1fr;
+  grid-template-columns: 76px 1fr;
   align-items: baseline;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .help-glossary-row dt {
-  font-weight: 800;
-  color: var(--danger, #d63b2f);
+  font-weight: 700;
+  color: var(--danger);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1274,126 +1480,68 @@ tr.row-editing > td {
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
-
-  button:hover,
-  .event-list-item:hover {
-    transform: none;
-  }
-}
-
-/* Force every control inside to the same 42 px height */
-.sailor-form-field input,
-.sailor-form-field select,
-.sailor-form-field .autosuggest-input {
-  height: 42px;
-  padding: 0 14px;
-  font-size: 0.95rem;
-  line-height: 42px;
-  box-sizing: border-box;
 }
 
 /* ── Compare panel ───────────────────────────────────────── */
 .compare-hint {
-  padding: 10px 14px;
-  border-radius: var(--radius);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--surface-2);
-  font-size: 0.9rem;
-  color: var(--text-muted);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
 }
 
 .compare-panel-card {
-  padding: 14px 16px;
+  padding: var(--space-3) var(--space-4);
   border-radius: var(--radius);
   border: 1px solid var(--border);
   background: var(--surface);
-  font-size: 0.88rem;
+  font-size: var(--text-sm);
   color: var(--text);
+}
+
+.compare-panel-card .notice {
+  margin: 0 0 var(--space-2);
 }
 
 .compare-header {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   flex-wrap: wrap;
-  margin-bottom: 10px;
+  margin-bottom: var(--space-3);
 }
 
 .compare-boat-name {
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: var(--text-md);
   color: var(--teal-hover);
-}
-
-.compare-total-pill {
-  padding: 1px 8px;
-  border-radius: var(--radius-sm);
-  background: var(--navy);
-  color: #fff;
-  font-weight: 700;
-  font-size: 0.92rem;
 }
 
 .compare-vs {
   color: var(--text-muted);
-  font-weight: 500;
-}
-
-.compare-status {
-  padding: 8px 10px;
-  border-radius: var(--radius-sm);
-  border: 1px solid transparent;
-  margin-bottom: 8px;
-  line-height: 1.5;
-}
-
-.compare-status-ok {
-  background: var(--teal-light);
-  border-color: rgba(15, 148, 120, 0.34);
-  color: #0b5d4d;
-}
-
-.compare-status-warn {
-  background: var(--danger-light);
-  border-color: rgba(214, 59, 47, 0.3);
-  color: #7a1711;
+  font-weight: 400;
 }
 
 .compare-tied-group-wrap {
-  margin-top: 8px;
+  margin-top: var(--space-2);
 }
 
 .compare-tied-group-title {
   font-weight: 700;
-  color: #6a1a14;
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
 }
 
 .compare-tied-group-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-}
-
-.compare-tied-group-chip {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: var(--radius-sm);
-  background: #fff;
-  border: 1px solid rgba(214, 59, 47, 0.28);
-  color: #6a1a14;
-  font-weight: 700;
-  font-size: 0.8rem;
-}
-
-.compare-status-tied {
-  background: var(--amber-light);
-  border-color: rgba(230, 126, 34, 0.36);
+  gap: var(--space-1);
 }
 
 .compare-status-title {
-  font-weight: 800;
-  color: #a34f08;
+  font-weight: 700;
+  color: var(--amber-strong);
 }
 
 .compare-muted {
@@ -1401,8 +1549,8 @@ tr.row-editing > td {
 }
 
 .compare-route-banner {
-  margin-top: 10px;
-  padding: 10px 12px;
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   border-left: 4px solid var(--ocean);
@@ -1411,22 +1559,13 @@ tr.row-editing > td {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-}
-
-.compare-route-rule {
-  font-weight: 800;
-  color: var(--navy);
-  background: var(--ocean-light);
-  border-radius: var(--radius-pill);
-  padding: 2px 10px;
-  font-size: 0.8rem;
+  gap: var(--space-2);
 }
 
 .compare-steps-wrap {
-  margin-top: 10px;
+  margin-top: var(--space-3);
   display: grid;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .compare-steps-title {
@@ -1439,17 +1578,17 @@ tr.row-editing > td {
   border-left: 4px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--surface-2);
-  padding: 8px 10px;
+  padding: var(--space-2) var(--space-3);
 }
 
 .compare-step-resolved {
   border-left-color: var(--teal);
-  background: #effaf7;
+  background: var(--teal-light);
 }
 
 .compare-step-unresolved {
   border-left-color: var(--danger);
-  background: #fff3f1;
+  background: var(--danger-light);
 }
 
 .compare-step-neutral {
@@ -1459,32 +1598,32 @@ tr.row-editing > td {
 .compare-step-head {
   display: flex;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
   align-items: center;
 }
 
 .compare-step-rule {
-  font-weight: 800;
+  font-weight: 700;
   color: var(--navy);
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
 }
 
 .compare-step-state {
-  font-size: 0.85rem;
-  font-weight: 800;
+  font-size: var(--text-sm);
+  font-weight: 700;
   color: var(--text-muted);
 }
 
 .compare-step-subtitle {
   color: var(--text-secondary);
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   margin-top: 2px;
 }
 
 .compare-step-detail,
 .compare-step-note {
   color: var(--text-secondary);
-  margin-top: 4px;
+  margin-top: var(--space-1);
 }
 
 .compare-name-winner {
@@ -1498,32 +1637,13 @@ tr.row-editing > td {
 }
 
 .compare-detail-section {
-  margin-top: 10px;
-}
-
-.compare-detail-toggle {
-  min-width: 0;
-  min-height: 0;
-  height: auto;
-  padding: 5px 10px;
-  border-radius: var(--radius-pill);
-  background: var(--ocean-light);
-  color: var(--navy);
-  border: 1px solid var(--border);
-  box-shadow: none;
-  font-size: 0.82rem;
-}
-
-.compare-detail-toggle:hover {
-  transform: none;
-  background: #d7eaf9;
-  box-shadow: none;
+  margin-top: var(--space-3);
 }
 
 .compare-grid-shell {
   display: block;
   transition: max-height 0.2s ease;
-  margin-top: 8px;
+  margin-top: var(--space-2);
   overflow: hidden;
   max-height: 0;
 }
@@ -1538,7 +1658,7 @@ tr.row-editing > td {
   overflow: visible;
   display: grid;
   width: max-content;
-  gap: 4px;
+  gap: var(--space-1);
   align-items: stretch;
   justify-content: start;
   opacity: 0;
@@ -1554,10 +1674,10 @@ tr.row-editing > td {
 .compare-grid-score {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 6px 8px;
+  padding: var(--space-1) var(--space-2);
   text-align: center;
-  font-size: 0.8rem;
-  background: #fff;
+  font-size: var(--text-sm);
+  background: var(--surface);
 }
 
 .compare-grid-header-cell {
@@ -1585,48 +1705,35 @@ tr.row-editing > td {
   font-weight: 600;
 }
 
+/* A discarded score: solid muted text on the pale fill (6:1), in brackets.
+   Never faded with opacity (it was 62%, about 3.8:1). */
 .compare-grid-excluded {
-  opacity: 0.62;
+  color: var(--text-muted);
+  background: var(--bg-subtle);
+  font-weight: 400;
 }
 
 .compare-grid-breaker {
   background: var(--amber-light);
-  border-color: rgba(230, 126, 34, 0.5);
+  border-color: var(--amber);
 }
 
 .compare-badges-wrap {
-  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
 }
 
 .compare-badges-label {
-  color: var(--text-muted);
-  font-size: 0.84rem;
-}
-
-.compare-badge {
-  display: inline-block;
-  margin: 2px 3px;
-  padding: 2px 8px;
-  border-radius: var(--radius-sm);
-  font-weight: 700;
-  font-size: 0.82rem;
-}
-
-.compare-badge-qual {
-  background: var(--ocean-light);
-  border: 1px solid rgba(26, 111, 191, 0.35);
-  color: var(--navy);
-}
-
-.compare-badge-final {
-  background: var(--amber-light);
-  border: 1px solid rgba(230, 126, 34, 0.35);
-  color: #8a470c;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
 }
 
 .compare-no-shared {
-  margin-top: 6px;
-  font-size: 0.85rem;
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
 }
 
 /* ── App navbar ───────────────────────────────────────────── */
@@ -1638,59 +1745,65 @@ tr.row-editing > td {
   --navbar-text: #d6e4f2; /* 10.9:1 on --navy */
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   min-height: 64px;
-  padding: 8px 28px;
+  padding: var(--space-2) var(--space-5);
   background: var(--navy);
-  margin-bottom: 24px;
+  margin-bottom: var(--space-5);
   box-shadow: 0 2px 12px rgba(15, 45, 74, 0.25);
 }
 
-.app-navbar button:focus-visible {
+/* The bar's own buttons only: the History and Help dialogs are rendered
+   inside it, and their buttons keep the standard edge and focus ring. */
+button.app-navbar-brand,
+button.app-navbar-section,
+button.app-navbar-tool,
+button.help-menu-item {
+  border: none;
+}
+
+button.app-navbar-brand:focus-visible,
+button.app-navbar-section:focus-visible,
+button.app-navbar-tool:focus-visible {
   outline-color: #fff;
 }
 
 button.app-navbar-brand {
   background: none;
-  border: none;
-  box-shadow: none;
   color: #fff;
-  font-weight: 800;
-  font-size: 1.15rem;
+  font-weight: 700;
+  font-size: var(--text-lg);
   letter-spacing: -0.2px;
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 0 6px;
+  gap: var(--space-2);
+  padding: 0 var(--space-1);
   min-width: 0;
-  margin-right: 14px;
+  margin-right: var(--space-3);
 }
 button.app-navbar-brand:hover {
   background: none;
-  box-shadow: none;
   color: var(--navbar-text);
 }
 
 .app-navbar-sections {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding-left: 18px;
+  gap: var(--space-1);
+  padding-left: var(--space-4);
   border-left: 1px solid rgba(255, 255, 255, 0.22);
 }
 
 button.app-navbar-section {
   background: transparent;
   color: var(--navbar-text);
-  box-shadow: none;
-  font-size: 1rem;
-  padding: 9px 18px;
+  font-size: var(--text-md);
+  padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-sm);
 }
 button.app-navbar-section:hover {
   background: rgba(255, 255, 255, 0.12);
   color: #fff;
-  box-shadow: none;
 }
 button.app-navbar-section[aria-current='page'] {
   background: #fff;
@@ -1711,24 +1824,22 @@ button.app-navbar-section[aria-current='page'] .fa {
 button.app-navbar-tool {
   background: transparent;
   color: var(--navbar-text);
-  box-shadow: none;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   font-weight: 600;
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
 }
 button.app-navbar-tool:hover,
 button.app-navbar-tool[aria-expanded='true'] {
   background: rgba(255, 255, 255, 0.12);
   color: #fff;
-  box-shadow: none;
 }
 
 /* Narrow windows (1024 px): icons only for History and Help (their names
    stay as tooltips and for screen readers), then the app name. */
 @media (max-width: 1180px) {
   .app-navbar {
-    padding: 8px 16px;
+    padding: var(--space-2) var(--space-4);
   }
   .app-navbar-tool-label {
     position: absolute;
@@ -1739,7 +1850,7 @@ button.app-navbar-tool[aria-expanded='true'] {
     white-space: nowrap;
   }
   button.app-navbar-section {
-    padding: 9px 14px;
+    padding: var(--space-2) var(--space-3);
   }
 }
 
@@ -1748,30 +1859,20 @@ button.app-navbar-tool[aria-expanded='true'] {
     display: none;
   }
   button.app-navbar-brand {
-    margin-right: 4px;
+    margin-right: var(--space-1);
   }
   .app-navbar-sections {
-    padding-left: 10px;
+    padding-left: var(--space-2);
   }
-}
-
-.sailor-list-count {
-  margin-left: 10px;
-  padding: 2px 10px;
-  border-radius: var(--radius-pill);
-  background: var(--ocean-light);
-  color: var(--ocean-hover);
-  font-size: 0.9rem;
-  vertical-align: middle;
 }
 
 /* ── Heats summary (entries page) ───────────────────────── */
 .heats-summary {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin-bottom: 18px;
-  padding: 12px 18px;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -1779,13 +1880,13 @@ button.app-navbar-tool[aria-expanded='true'] {
 
 .heats-summary > .fa {
   color: var(--ocean);
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
 }
 
 .heats-summary p {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: var(--space-1) var(--space-3);
   margin: 0;
   color: var(--text);
 }
@@ -1796,7 +1897,7 @@ button.app-navbar-tool[aria-expanded='true'] {
 }
 
 .help-menu-caret {
-  font-size: 0.7rem;
+  font-size: var(--text-xs);
 }
 
 .help-menu-list {
@@ -1805,7 +1906,7 @@ button.app-navbar-tool[aria-expanded='true'] {
   right: 0;
   z-index: 900;
   width: 330px;
-  padding: 6px;
+  padding: var(--space-1);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -1816,12 +1917,11 @@ button.help-menu-item {
   display: flex;
   align-items: flex-start;
   justify-content: flex-start;
-  gap: 12px;
+  gap: var(--space-3);
   width: 100%;
-  padding: 10px 12px;
+  padding: var(--space-2) var(--space-3);
   background: transparent;
   color: var(--text);
-  box-shadow: none;
   border-radius: var(--radius-sm);
   text-align: left;
   white-space: normal;
@@ -1829,7 +1929,6 @@ button.help-menu-item {
 button.help-menu-item:hover,
 button.help-menu-item:focus-visible {
   background: var(--ocean-light);
-  box-shadow: none;
 }
 button.help-menu-item:focus-visible {
   outline-color: var(--ocean);
@@ -1843,29 +1942,23 @@ button.help-menu-item > .fa {
 
 .help-menu-item-title {
   display: block;
-  font-size: 0.95rem;
+  font-size: var(--text-md);
 }
 
 .help-menu-item-note {
   display: block;
   margin-top: 2px;
-  font-size: 0.85rem;
-  font-weight: 500;
+  font-size: var(--text-sm);
+  font-weight: 400;
   color: var(--text-secondary);
-}
-
-/* ── Back link (sub-views, e.g. scoring) ─────────────────── */
-button.back-link {
-  align-self: flex-start;
-  margin-bottom: 14px;
 }
 
 /* ── Form building blocks ────────────────────────────────── */
 .form-grid-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 14px;
-  margin-bottom: 16px;
+  gap: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
 }
 
 @media (max-width: 720px) {
@@ -1878,116 +1971,101 @@ button.back-link {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 8px;
-  margin-bottom: 14px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 
-.checkbox-row input[type='checkbox'] {
-  width: auto;
-  padding: 0;
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-  background: transparent;
-  margin: 0;
+/* Text under a field. `small` inherits ~80% of the parent and, inside a
+   label, its bold: pin the size (>= 15px) and the normal weight, so a hint
+   never looks more important than the field's name. Not paler than
+   --text-secondary (11:1). */
+small.form-error,
+small.form-note,
+small.form-locked-note {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--text-secondary);
 }
 
-/* `small` inherits ~80% of the parent, dropping validation/help text to ~12px.
-   Pin an explicit ≥14px so the most important message on a form stays legible. */
 small.form-error {
-  color: #b42318;
-  display: block;
-  font-size: 0.9rem;
-}
-
-small.form-note {
-  color: #5d6d7e;
-  display: block;
-  font-size: 0.9rem;
+  color: var(--danger-hover);
+  font-weight: 600;
 }
 
 small.form-locked-note {
-  color: var(--text-muted);
-  display: block;
-  font-size: 0.9rem;
+  font-weight: 600;
 }
 
 .inline-edit-form {
-  background: var(--surface);
+  margin: var(--space-2) 0;
+  background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 16px;
+  padding: var(--space-4);
 }
 
 .muted-note {
-  font-size: 0.88rem;
+  font-size: var(--text-sm);
   color: var(--text-muted);
-  margin: 8px 0 0;
+  margin: var(--space-2) 0 0;
 }
 
 /* ── Heats section ───────────────────────────────────────── */
+/* Number of heats and Create / Recreate Heats, inside the round bar. */
 .heat-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
+  gap: var(--space-3);
 }
 
 .heat-count-warning {
   flex-basis: 100%;
-  margin: 0;
-  padding: 8px 12px;
-  border-left: 4px solid var(--amber);
-  border-radius: 6px;
-  background: var(--amber-light);
-  color: var(--amber-strong);
-  font-weight: 600;
 }
 
 .heat-count-label {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 0.88rem;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   white-space: nowrap;
-  text-transform: none;
-  letter-spacing: normal;
   margin-bottom: 0;
 }
 
 .heat-count-label select {
-  width: 72px;
+  width: 76px;
 }
 
 .heat-card-actions {
   margin-top: auto;
-  padding-top: 12px;
-  border-top: 2px solid var(--bg);
+  padding-top: var(--space-3);
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .heat-card-actions button {
   flex: 1 1 0;
-  padding-inline: 12px;
+  padding-inline: var(--space-3);
 }
 
-/* Top of the heats: status left, the next step (green) right. */
-/* Two rows, the same in every phase: status, then actions with the green
-   next step first (a row that wrapped only sometimes moved the buttons). */
+/* Top of the heats. Two rows, the same in every phase: where the series
+   stands, then the actions: the green next step on the left; on the right,
+   apart from it, the round's less frequent actions, all secondary. */
 .round-bar {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  margin-bottom: 18px;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
 }
 
 .section-block .round-bar-status h2 {
-  margin: 0 0 6px;
+  margin: 0 0 var(--space-1);
   padding: 0;
   border: none;
 }
@@ -1996,42 +2074,42 @@ small.form-locked-note {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--space-3);
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--text-md);
   font-weight: 600;
   color: var(--text);
-}
-
-.round-bar-phase {
-  padding: 3px 12px;
-  border-radius: var(--radius-pill);
-  font-size: 0.88rem;
-  font-weight: 700;
-}
-.round-bar-phase.is-qualifying {
-  background: var(--teal-light);
-  color: var(--teal-hover);
-}
-.round-bar-phase.is-final {
-  background: var(--amber-light);
-  color: var(--amber-strong);
 }
 
 .round-bar-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--space-3);
+}
+
+.round-bar-side {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-left: auto;
+}
+
+/* How to move a boat, while the heats can still be changed. */
+.heat-move-hint {
+  margin: 0 0 var(--space-3);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
 }
 
 /* ── Scoring input ───────────────────────────────────────── */
 .scoring-layout {
   display: flex;
   flex-direction: row;
+  align-items: flex-start;
   width: 100%;
-  gap: 24px;
-  padding: 8px 0;
+  gap: var(--space-5);
 }
 
 .scoring-panel {
@@ -2042,39 +2120,37 @@ small.form-locked-note {
 .scoring-panel-right {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-2);
 }
 
 .scoring-panel-title {
-  margin: 0 0 4px;
-  font-size: 1.1rem;
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-lg);
   color: var(--navy);
 }
 
 .scoring-hint {
-  margin: 0 0 12px;
-  /* This one line explains how the whole scoring screen works, so keep it at
-     full size and use the darker secondary text (8:1) rather than muted. */
-  font-size: 0.95rem;
+  margin: 0 0 var(--space-2);
+  /* This one line explains how the whole scoring screen works: the darker
+     secondary text (11:1), not muted. */
+  font-size: var(--text-sm);
   color: var(--text-secondary);
 }
 
 .scoring-table-wrap {
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius);
   overflow: hidden;
   box-shadow: var(--shadow-xs);
 }
 
+/* Fixed layout keeps columns from resizing when the check mark appears or a
+   place cell changes from "—" to a number (the table used to jitter on every
+   click). */
 .scoring-table {
   border-radius: 0;
   box-shadow: none;
-  font-size: 0.9rem;
-  /* Fixed layout keeps columns from resizing when the check mark appears or a
-     place cell changes from "—" to a number, which was causing the table to
-     jitter on every click. */
   table-layout: fixed;
-  width: 100%;
 }
 
 /* Widths for the half-window panel at 1280px (about 590px; 510px at 1100px):
@@ -2082,16 +2158,16 @@ small.form-locked-note {
    for its code, and the name wraps rather than the row growing. */
 .scoring-table th:nth-child(1),
 .scoring-table td:nth-child(1) {
-  width: 29%;
+  width: 31%;
   overflow-wrap: anywhere;
 }
 .scoring-table th:nth-child(2),
 .scoring-table td:nth-child(2) {
-  width: 15%;
+  width: 14%;
 }
 .scoring-table th:nth-child(3),
 .scoring-table td:nth-child(3) {
-  width: 14%;
+  width: 13%;
 }
 .scoring-table th:nth-child(4),
 .scoring-table td:nth-child(4) {
@@ -2104,40 +2180,34 @@ small.form-locked-note {
 
 .scoring-table th {
   position: static;
-  background: var(--surface-2);
-  color: var(--navy);
-  text-transform: none;
-  letter-spacing: normal;
-  font-size: 0.9rem;
-  padding: 8px;
-  white-space: nowrap;
-  border-bottom: 2px solid var(--border);
+  padding: 2px var(--space-2);
+  border-radius: 0;
 }
 
+/* 44px rows: a 10-boat heat shows whole on a 768px screen. */
 .scoring-table td {
-  padding: 8px;
-  border-bottom: 1px solid var(--bg-subtle);
+  padding: 2px var(--space-2);
+  border-radius: 0;
+  line-height: 1.25;
+}
+.scoring-table th:first-child,
+.scoring-table td:first-child {
+  padding-left: var(--space-3);
 }
 
 .scoring-table tbody tr {
-  background: #fff;
   cursor: pointer;
   transition: background 0.15s;
 }
 
-.scoring-table tbody tr:nth-child(even) {
-  background: var(--surface-2);
-}
-.scoring-table tbody tr:hover {
-  background: var(--ocean-light);
-}
 .scoring-table tbody tr.is-added,
 .scoring-table tbody tr.is-added:hover {
   background: var(--teal-light);
-  /* Left accent visible even when background contrast is washed out in bright
-     sunlight on a regatta tablet. */
-  border-left: 4px solid var(--teal-hover);
   cursor: default;
+}
+/* A left accent as well, visible when the tint is washed out in sunlight. */
+.scoring-table tbody tr.is-added td:first-child {
+  box-shadow: inset 4px 0 0 var(--teal-hover);
 }
 .scoring-table tbody tr.is-invalid {
   outline: 2px solid var(--danger);
@@ -2150,22 +2220,14 @@ small.form-locked-note {
 .scoring-table tbody tr.is-missing,
 .scoring-table tbody tr.is-missing:hover {
   background: #ffe8bf;
-  border-left: 4px solid var(--amber-strong);
 }
+.scoring-table tbody tr.is-missing td:first-child {
+  box-shadow: inset 4px 0 0 var(--amber-strong);
+}
+/* Beside the name, not under it: it only drops to the next line when the
+   name leaves no room, so the row does not grow just for the badge. */
 .scoring-missing-badge {
-  /* Beside the name, not under it: it only drops to the next line when the
-     name leaves no room, so the row does not grow just for the badge. */
-  display: inline-block;
-  margin-left: 6px;
-  padding: 0 7px;
-  vertical-align: middle;
-  border-radius: var(--radius-pill);
-  background: var(--amber-strong);
-  color: #fff;
-  font-size: 0.8rem;
-  font-weight: 700;
-  line-height: 1.5;
-  white-space: nowrap;
+  margin-left: var(--space-2);
 }
 
 /* Rows that can be used from the keyboard show where the focus is. */
@@ -2176,10 +2238,10 @@ tr[tabindex]:focus-visible {
 }
 
 .scoring-added-check {
-  margin-left: 6px;
+  margin-left: var(--space-2);
   color: var(--teal-hover);
   font-weight: 700;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
 }
 
 /* Keeps the check's footprint reserved so the row never shifts when added. */
@@ -2187,68 +2249,74 @@ tr[tabindex]:focus-visible {
   visibility: hidden;
 }
 
-.scoring-place-cell {
+.scoring-table .scoring-place-cell {
   text-align: center;
-  font-weight: 600;
+}
+
+.scoring-table td.scoring-place-cell {
+  font-weight: 700;
   color: var(--text-muted);
 }
 
-.scoring-place-cell.is-added {
+.scoring-table td.scoring-place-cell.is-added {
   color: var(--teal-hover);
 }
 
 .scoring-sail-cell {
-  font-weight: 600;
+  font-weight: 700;
 }
 
+/* Fills its fixed-width column instead of growing to the longest option
+   label. 36px high: comfortable on a touchpad, and the row stays 44px. */
 select.penalty-select {
-  /* Fill the (fixed-width) column instead of growing to the longest option
-     label, which previously stretched the table to the right. */
   width: 100%;
   max-width: 100%;
-  box-sizing: border-box;
-  /* 44px minimum touch target (Apple HIG / Material Design) so race officers
-     can reliably tap penalty options on a moving jury boat. */
-  min-height: 44px;
-  padding: 8px 8px;
+  min-height: var(--control-h-sm);
+  padding: 2px var(--space-2);
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  font-size: 0.95rem;
+  font-size: var(--text-sm);
   box-shadow: none;
 }
 
+/* How many boats still have to be scored: the one number that says whether
+   the race can be submitted, so it is large. */
 .finish-progress {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
   margin: 0;
-  font-size: 0.88rem;
+  font-size: var(--text-md);
   font-weight: 600;
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
-.finish-progress.is-done {
-  color: var(--teal-hover);
+.finish-progress-count {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--navy);
+  font-variant-numeric: tabular-nums;
+}
+
+.finish-progress.is-done,
+.finish-progress.is-done .finish-progress-count {
+  color: var(--teal-strong);
 }
 
 .finish-add-row {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .finish-add-row input {
   flex: 1;
 }
 
-button.finish-add-btn {
-  background: transparent;
-  color: var(--ocean);
-  border: 2px solid var(--ocean);
-  border-radius: var(--radius);
-  box-shadow: none;
-  font-size: 0.9rem;
-  padding: 9px 16px;
-}
-button.finish-add-btn:hover {
-  background: var(--ocean);
-  color: #fff;
+/* What was typed and is not a boat of this heat: under the box, in the page,
+   and gone with the next entry. (It used to be a toast on top of the finish
+   list's buttons.) */
+.finish-entry-problem {
+  margin: 0;
 }
 
 .finish-list {
@@ -2258,15 +2326,16 @@ button.finish-add-btn:hover {
   flex: 1;
 }
 
+/* 46px rows with 36px controls. */
 .finish-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 6px;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  background: #fff;
+  background: var(--surface);
   cursor: grab;
   user-select: none;
 }
@@ -2278,36 +2347,26 @@ button.finish-add-btn:hover {
 .finish-place {
   font-weight: 700;
   color: var(--teal-hover);
-  min-width: 28px;
-  font-size: 1rem;
+  min-width: 56px;
+  text-align: center;
+  font-size: var(--text-md);
   font-variant-numeric: tabular-nums;
 }
 
 /* Editable finishing-place field: type a place to move a boat there directly. */
 .finish-place-input {
-  width: 64px;
-  min-width: 64px;
+  width: 56px;
+  min-width: 56px;
   flex-shrink: 0;
-  min-height: 44px;
-  padding: 8px 6px;
+  min-height: var(--control-h-sm);
+  padding: 2px var(--space-1);
   text-align: center;
   font-weight: 700;
   color: var(--teal-hover);
-  font-size: 1rem;
+  font-size: var(--text-md);
   font-variant-numeric: tabular-nums;
-  border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   box-shadow: none;
-}
-/* Hide browser spinner arrows so they don't compete with the touch target inside
-   the already-narrow place-input field. */
-.finish-place-input::-webkit-inner-spin-button,
-.finish-place-input::-webkit-outer-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-.finish-place-input[type='number'] {
-  -moz-appearance: textfield;
 }
 
 .finish-label {
@@ -2315,22 +2374,22 @@ button.finish-add-btn:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 10px;
-  font-size: 1rem;
+  gap: 0 var(--space-3);
+  font-size: var(--text-md);
+  line-height: 1.25;
   color: var(--navy);
 }
 .finish-sail {
-  font-size: 1.1rem;
-  font-weight: 800;
+  font-size: var(--text-lg);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 .finish-name {
   color: var(--text-secondary);
-  font-size: 0.95rem;
+  font-size: var(--text-md);
 }
 
 .finish-not-in-heat {
-  margin-left: 8px;
   color: var(--danger);
   font-weight: 700;
 }
@@ -2338,50 +2397,74 @@ button.finish-add-btn:hover {
 button.finish-move-btn,
 button.finish-tie-btn,
 button.finish-remove-btn {
-  background: #fff;
-  border: 1px solid var(--border);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   color: var(--navy);
-  font-size: 1.05rem;
+  font-size: var(--text-md);
   line-height: 1;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 6px 10px;
-  box-shadow: none;
+  min-width: 40px;
+  min-height: var(--control-h-sm);
+  padding: 2px var(--space-2);
 }
 
 button.finish-move-btn:hover,
 button.finish-tie-btn:hover,
 button.finish-remove-btn:hover {
   background: var(--bg-subtle);
-  box-shadow: none;
 }
 
 button.finish-move-btn:disabled,
 button.finish-tie-btn:disabled {
-  background: #fff;
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  color: var(--text-muted);
   cursor: not-allowed;
 }
 
-/* RRS A7 dead heat: this boat shares a place with the one above. Pressed state
-   needs to read at a glance on a rocking jury boat, so it inverts rather than
-   relying on a subtle tint. */
+/* "Tie with above" / "Untie": the words say what the press does. One width
+   for both, so the buttons of every row stay in line. */
 button.finish-tie-btn {
+  min-width: 128px;
+  font-size: var(--text-sm);
   font-weight: 700;
 }
-button.finish-tie-btn.is-tied {
-  background: var(--ocean);
+
+/* Boats level at the finish (RRS A7 dead heat) are one joined block: a blue
+   left edge and fill, no gap between them, a dashed line where one boat ends
+   and the next begins. Each tied row also says it in words
+   (.finish-level-note), so what "Tie with above" did is on the screen. */
+.finish-item.is-tied,
+.finish-item.has-tie-below {
   border-color: var(--ocean);
-  color: #fff;
+  background: var(--ocean-light);
+  box-shadow: inset 4px 0 0 var(--ocean);
 }
-button.finish-tie-btn.is-tied:hover {
-  background: var(--ocean);
+.finish-item.has-tie-below {
+  margin-bottom: 0;
+  border-bottom: none;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.finish-item.is-tied {
+  border-top: 1px dashed var(--ocean);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+/* --ocean-hover on --ocean-light: 6.3:1. */
+.finish-level-note {
+  flex-basis: 100%;
+  color: var(--ocean-hover);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.finish-level-note > span {
+  white-space: nowrap;
 }
 
 button.finish-remove-btn {
-  border-color: var(--danger-light);
+  border-color: var(--danger);
   color: var(--danger);
-  font-size: 1rem;
 }
 button.finish-remove-btn:hover {
   background: var(--danger-light);
@@ -2396,57 +2479,46 @@ button.finish-remove-btn:hover {
 
 .invalid-count-pill {
   align-self: flex-start;
-  background: var(--danger);
-  color: #fff;
-  padding: 6px 10px;
-  border-radius: var(--radius-pill);
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  box-shadow: 0 1px 4px rgba(214, 59, 47, 0.3);
 }
 
-/* Progress + Submit pinned to the top of the Finish Order panel so they stay
-   visible however long the finish list grows. The solid background masks the
-   list scrolling underneath. */
+/* Progress and Submit, the typing box and its message, pinned to the top of
+   the Finish Order panel: they stay in view however long the finish list
+   grows, so the officer never scrolls back up to type. The solid background
+   masks the list scrolling underneath. */
 .finish-actionbar {
   position: sticky;
-  top: 8px;
+  top: 0;
   z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  background: var(--bg);
+  padding: var(--space-2) 0;
+}
+
+.finish-actionbar-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  background: var(--bg);
-  padding: 6px 0;
-}
-
-.finish-actionbar .finish-progress {
-  margin: 0;
+  gap: var(--space-3);
 }
 
 button.submit-scores-btn {
   flex-shrink: 0;
-  white-space: nowrap;
-  padding: 10px 22px;
-  font-size: 1rem;
+  font-size: var(--text-md);
 }
 
-/* "Unavailable" look while not all boats are scored. The button stays clickable
-   on purpose so the click still surfaces the validation message explaining what
-   is missing — only the appearance is disabled. */
-button.submit-scores-btn.is-unavailable {
+/* "Unavailable" look while not all boats are scored. The button stays
+   clickable on purpose so the click still names what is missing — only the
+   appearance is disabled. Dashed edge: "not ready yet" without a pale fill
+   that is nearly the page colour in sunlight. */
+button.submit-scores-btn.is-unavailable,
+button.submit-scores-btn.is-unavailable:hover {
   background: var(--surface);
   color: var(--text-muted);
-  /* Dashed edge: the button reads as "not ready yet" without relying on a
-     pale fill that is nearly the page colour in sunlight. */
   border: 2px dashed var(--text-muted);
   box-shadow: none;
   cursor: not-allowed;
-}
-
-button.submit-scores-btn.is-unavailable:hover {
-  background: var(--surface);
 }
 
 @media (max-width: 900px) {
@@ -2455,7 +2527,8 @@ button.submit-scores-btn.is-unavailable:hover {
   }
 }
 
-/* Toast messages sometimes carry numbered, multi-line instructions
+/* ── Toasts ───────────────────────────────────────────────────
+   Toast messages sometimes carry numbered, multi-line instructions
    ("1) … 2) … 3) …"). Preserve those line breaks so a slower reader sees real
    steps instead of one run-on sentence. */
 .Toastify__toast-body {
@@ -2463,31 +2536,34 @@ button.submit-scores-btn.is-unavailable:hover {
 }
 
 /* Messages must be readable at a glance in sunshine: dark text, a bold
-   coloured edge for the kind of message and larger type. They sit at the
-   BOTTOM LEFT (bottom RIGHT on the scoring screen, see below), narrow (360px, under 30% of a 1280px window). Every screen puts
-   its controls on the right or across the middle of a row: the leaderboard's
-   result inputs, the row actions (Edit, Remove, Undo) and the sticky Submit
-   Scores bar are right of the sail number and name, while the left edge is the
-   rank, sail number and name, which are only read. The top holds the navbar and
-   the page toolbars, and bottom-right (tried first) sat over the result inputs
-   and the row buttons. A warning whose problem is also marked on the page
-   closes itself after 8 s (userFeedback.reportWarning `inline`); errors and
-   other warnings stay until dismissed. At most four are shown at once
-   (App.tsx) and identical ones are merged (userFeedback.ts). */
+   coloured edge for the kind of message and larger type. One look per
+   meaning: green tick = done (reportSuccess), blue "i" = neutral notice,
+   amber = needs attention, red = error. They sit at the BOTTOM LEFT (bottom
+   RIGHT on the scoring screen, see below), narrow (360px, under 30% of a
+   1280px window). Every screen puts its controls on the right or across the
+   middle of a row: the leaderboard's result inputs, the row actions (Edit,
+   Remove, Undo) and the sticky Submit Scores bar are right of the sail number
+   and name, while the left edge is the rank, sail number and name, which are
+   only read. The top holds the navbar and the page toolbars, and bottom-right
+   (tried first) sat over the result inputs and the row buttons. A warning
+   whose problem is also marked on the page closes itself after 8 s
+   (userFeedback.reportWarning `inline`); errors and other warnings stay until
+   dismissed. At most four are shown at once (App.tsx) and identical ones are
+   merged (userFeedback.ts). */
 .Toastify__toast-container {
   width: min(360px, 94vw);
 }
 .Toastify__toast-container--bottom-left {
-  bottom: 12px;
-  left: 12px;
+  bottom: var(--space-3);
+  left: var(--space-3);
 }
 /* Scoring screen only (userFeedback.toastPosition): there the boat table fills
    the left, and with boats missing it is taller than the finish-order column,
    so a left toast covers the amber "Not scored" rows the judge must click.
    The right column's lower area is free (its Submit bar is at the top). */
 .Toastify__toast-container--bottom-right {
-  bottom: 12px;
-  right: 12px;
+  bottom: var(--space-3);
+  right: var(--space-3);
 }
 /* Leaderboard penalty cell: the code, then its points a step smaller, e.g.
    "ZFP 5.2" or "(DSQ 11)". Same colour as the code, so a discard stays grey. */
@@ -2499,18 +2575,27 @@ button.submit-scores-btn.is-unavailable:hover {
 /* Title as a bold first line, the explanation under it. */
 .toast-message .toast-title {
   display: block;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--navy);
 }
 .toast-message .toast-text {
   margin-top: 2px;
   white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 .Toastify__toast {
+  --toastify-icon-color-success: var(--teal);
+  --toastify-icon-color-info: var(--ocean);
+  --toastify-icon-color-warning: var(--amber-strong);
+  --toastify-icon-color-error: var(--danger);
+  --toastify-color-progress-success: var(--teal);
+  --toastify-color-progress-info: var(--ocean);
+  --toastify-color-progress-warning: var(--amber);
+  --toastify-color-progress-error: var(--danger);
   border: 2px solid var(--border-strong);
   border-left-width: 8px;
   color: var(--text);
-  font-size: 1rem;
+  font-size: var(--text-md);
   line-height: 1.45;
   font-family: inherit;
 }
@@ -2537,7 +2622,7 @@ button.submit-scores-btn.is-unavailable:hover {
   align-items: center;
   justify-content: center;
   min-height: 100vh;
-  padding: 24px;
+  padding: var(--space-5);
   background: var(--bg);
 }
 
@@ -2550,16 +2635,16 @@ button.submit-scores-btn.is-unavailable:hover {
 .error-boundary-icon {
   font-size: 2.2rem;
   color: var(--danger);
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
 }
 
 .error-boundary-title {
-  margin: 0 0 10px;
+  margin: 0 0 var(--space-3);
   color: var(--navy);
 }
 
 .error-boundary-description {
-  margin: 0 0 20px;
+  margin: 0 0 var(--space-5);
   color: var(--text-secondary);
 }
 
@@ -2567,82 +2652,66 @@ button.submit-scores-btn.is-unavailable:hover {
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--space-3);
 }
 
 /* ── Score explanation ("how was this calculated?") ─────── */
-.score-explain-btn {
-  font: inherit;
-  color: inherit;
+/* The Net number itself is the button. It must not take the global button's
+   44px size, edge or hover fill: those made every leaderboard row 61px high. */
+button.score-explain-btn {
+  min-height: 0;
+  min-width: 0;
+  padding: 0 var(--space-1);
   background: none;
   border: none;
-  padding: 0;
-  cursor: pointer;
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+  font: inherit;
+  color: inherit;
+  letter-spacing: 0;
   text-decoration: underline dotted;
   text-underline-offset: 3px;
 }
 
-.score-explain-btn:hover {
+button.score-explain-btn:hover {
+  background: none;
   text-decoration-style: solid;
 }
 
-.score-explain-btn:focus-visible {
+button.score-explain-btn:focus-visible {
   outline: 2px solid var(--teal);
   outline-offset: 2px;
-  border-radius: 3px;
-}
-
-.explain-modal {
-  width: min(860px, 96vw);
-}
-
-.explain-subtitle {
-  margin: -4px 0 12px;
-  color: var(--text-secondary);
 }
 
 .explain-modal .help-modal-body p {
-  margin: 10px 0 0;
+  margin: var(--space-2) 0 0;
 }
 
-.explain-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9rem;
-  background: transparent;
-  border-radius: 0;
-  box-shadow: none;
-}
-
-/* Undo the global data-table header (sticky navy bar, uppercase). */
-.explain-table th,
 .explain-table td {
-  position: static;
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--border);
-  border-radius: 0;
-  background: transparent;
-  text-align: left;
   vertical-align: top;
-  font-size: 0.9rem;
-  text-transform: none;
-  letter-spacing: normal;
-  color: var(--text);
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-2);
+  line-height: 1.35;
 }
 
-.explain-table thead,
-.explain-table tbody th {
-  color: var(--navy);
-}
-
-.explain-table thead th,
-.explain-table tbody th {
-  color: var(--navy);
-  font-weight: 700;
+.explain-table th {
   white-space: nowrap;
 }
 
-.explain-table tbody th,
+/* The race name, at the start of each row. */
+.explain-table tbody th {
+  position: static;
+  background: transparent;
+  color: var(--navy);
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  vertical-align: top;
+  padding-top: var(--space-2);
+}
+.explain-table tbody tr:last-child th {
+  border-bottom: none;
+}
+
 .explain-table td:nth-child(2),
 .explain-table td:nth-child(3) {
   white-space: nowrap;
@@ -2650,30 +2719,20 @@ button.submit-scores-btn.is-unavailable:hover {
 
 .explain-excluded th,
 .explain-excluded td {
-  color: var(--text-secondary);
+  color: var(--text-muted);
 }
 
 .explain-excluded-tag {
-  margin-left: 6px;
-  font-size: 0.85rem;
+  margin-left: var(--space-2);
   font-weight: 700;
 }
 
 .explain-rule {
-  display: inline-block;
   margin-left: 2px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  white-space: nowrap;
-  color: var(--teal-hover, #0b7a63);
-  background: rgba(15, 148, 120, 0.1);
 }
 
 .explain-note {
-  margin-top: 4px;
-  font-size: 0.85rem;
+  margin-top: var(--space-1);
   color: var(--text-secondary);
 }
 
@@ -2683,121 +2742,94 @@ button.submit-scores-btn.is-unavailable:hover {
 }
 
 .explain-ties h5 {
-  margin: 14px 0 6px;
+  margin: var(--space-3) 0 var(--space-1);
   color: var(--navy);
-  font-size: 0.95rem;
+  font-size: var(--text-md);
 }
 
 .explain-ties ul {
   margin: 0;
-  padding-left: 20px;
+  padding-left: var(--space-5);
 }
 
 .explain-ties li {
   list-style: disc;
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
 }
 
-/* ── Event history dialog ─── */
-.backup-file {
-  margin-top: 14px;
-  padding: 14px 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-2);
-}
-
-.backup-file h4 {
-  margin: 0 0 4px;
-  font-size: 1rem;
-  color: var(--navy-light);
-}
-
-.backup-file p {
-  margin: 0 0 10px;
-  font-size: 0.9rem;
-}
-
-.backup-file-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.backup-file p.backup-file-recent {
-  margin: 10px 0 0;
-  font-size: 0.85rem;
-}
-
-.history-modal .help-modal-body {
-  max-height: 60vh;
+/* ── History and backups dialog ───────────────────────────────
+   The list is why the officer opened it, so it gets the height: the title
+   bar, the filter, any message or question, the backup row and Close stay in
+   view and the list scrolls between them. */
+.history-modal .dialog-body {
+  min-height: 120px;
 }
 
 .history-filter {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0 0 12px;
-  font-size: 0.85rem;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
   color: var(--text-secondary);
+  white-space: nowrap;
 }
 
 .history-filter input {
-  max-width: 320px;
+  width: 240px;
+  min-height: var(--control-h-sm);
+  padding: 2px var(--space-3);
 }
 
-/* The help modal numbers its lists; the history is not a numbered list. */
-.help-modal-body .history-list {
+.history-list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.help-modal-body .history-entry {
+.history-entry {
   list-style: none;
-  padding: 10px 0;
+  padding: var(--space-2) 0;
   border-bottom: 1px solid var(--border);
+}
+.history-entry:first-child {
+  padding-top: 0;
 }
 
 .history-entry-head {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 4px 12px;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
   color: var(--navy);
 }
 
 .history-entry-head time {
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   color: var(--text-secondary);
   white-space: nowrap;
 }
 
 .history-lines {
-  margin: 4px 0 0;
-  padding-left: 18px;
-  font-size: 0.9rem;
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-5);
+  font-size: var(--text-sm);
 }
 
-.help-modal-body .history-lines li {
+.history-lines li {
   list-style: disc;
 }
 
 .history-more {
-  margin-top: 4px;
-  padding: 2px 8px;
-  font-size: 0.85rem;
+  margin-top: var(--space-1);
 }
 
 .history-entry-side {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-}
-
-.history-undo {
-  padding: 2px 10px;
-  font-size: 0.85rem;
+  gap: var(--space-2);
 }
 
 .history-undone .history-lines {
@@ -2806,114 +2838,124 @@ button.submit-scores-btn.is-unavailable:hover {
 }
 
 .history-undone-tag {
-  margin-left: 8px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-  background: var(--bg-subtle);
+  margin-left: var(--space-2);
 }
 
-.history-notice,
-.history-error {
-  margin: 0 0 10px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  font-size: 0.9rem;
+.history-modal .dialog-fixed .notice {
+  margin: 0 0 var(--space-2);
 }
 
-.history-notice {
+/* The question before going back to an earlier point. */
+.history-confirm {
+  display: block;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+.history-confirm h4 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
+  color: var(--text);
+}
+.history-confirm p {
+  margin: var(--space-1) 0;
+}
+.history-confirm ul {
+  margin: var(--space-1) 0 var(--space-2) var(--space-5);
+}
+.history-confirm-note {
+  font-size: var(--text-sm);
+}
+.history-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.history-entry.history-target {
+  outline: 3px solid var(--danger);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--danger-light);
+}
+
+/* The backup file: one row above the footer. */
+.backup-file {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-5);
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.backup-file h4 {
+  margin: 0;
+  font-size: var(--text-md);
   color: var(--navy);
-  background: var(--bg-subtle);
-}
-
-.history-error {
-  color: #8a1c1c;
-  background: rgba(200, 40, 40, 0.1);
-}
-
-th.race-in-progress {
-  text-align: center;
-  padding: 7px 10px;
-  font-weight: 600;
-  font-style: italic;
   white-space: nowrap;
-  color: rgba(255, 255, 255, 0.75);
-  background: rgba(255, 255, 255, 0.06);
-  border-left: 1px dashed rgba(255, 255, 255, 0.35);
 }
 
-td.race-in-progress {
-  text-align: center;
-  padding: 8px 10px;
-  font-style: italic;
+.backup-file-hint {
+  flex: 1 1 200px;
+  min-width: 0;
+  margin: 0;
   color: var(--text-secondary);
-  background: repeating-linear-gradient(
-    -45deg,
-    transparent 0 6px,
-    rgba(15, 45, 74, 0.04) 6px 12px
-  );
-  border-left: 1px dashed var(--border);
+  font-size: var(--text-sm);
+  line-height: 1.3;
 }
 
-.race-in-progress-note {
-  margin: 0 0 8px;
-  font-size: 0.85rem;
+.backup-file-recent {
+  flex-basis: 100%;
+  margin: 0;
   color: var(--text-secondary);
+  font-size: var(--text-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* ── Heat cards: status and sail numbers ──────────────────── */
+/* ── Heat cards ───────────────────────────────────────────── */
 .heat-column h4.heat-card-title {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--space-3);
   flex-wrap: wrap;
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
 }
-.heat-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 10px;
-  border-radius: var(--radius-pill);
-  font-size: 0.85rem;
-  font-weight: 800;
-  white-space: nowrap;
-}
-.heat-status-done {
-  background: var(--teal-light);
-  color: #075c4a;
-  border: 2px solid var(--teal);
-}
-.heat-status-waiting {
-  background: var(--amber-light);
-  color: #8a4a06;
-  border: 2px solid var(--amber);
-}
-td.heat-sail-number {
-  font-weight: 800;
-  font-size: 1.05rem;
+.data-table td.heat-sail-number {
+  font-weight: 700;
+  font-size: var(--text-md);
 }
 
-/* Heat card table at 1366px: the flag and its country code never split onto two
-   lines, the "Sail #" header stays on one line, and a long name wraps inside
-   its own column (at spaces, hyphens, or mid-word if a single word is too long)
-   instead of pushing the other columns around. */
+/* Heat card table at 1366px, in the order of the printed heat list: sail
+   number first (boats are looked up by it), then sailor, then country. The
+   flag and its code never split onto two lines and a long name wraps inside
+   its own column (at spaces, hyphens, or mid-word if a single word is too
+   long) instead of pushing the other columns around. */
 .heat-column table {
   table-layout: auto;
+}
+.heat-column .data-table th,
+.heat-column .data-table td {
+  padding-left: var(--space-2);
+  padding-right: var(--space-2);
 }
 .heat-column th.heat-name-cell,
 .heat-column td.heat-name-cell {
   width: 100%;
   overflow-wrap: anywhere;
   hyphens: auto;
+  white-space: normal;
 }
 .heat-column th.heat-country-cell,
 .heat-column td.heat-country-cell,
 .heat-column th.heat-sail-cell,
-.heat-column td.heat-sail-cell {
+.heat-column td.heat-sail-cell,
+.heat-column th.heat-move-cell,
+.heat-column td.heat-move-cell {
   white-space: nowrap;
   width: 1%;
 }
@@ -2921,73 +2963,54 @@ td.heat-sail-number {
   display: inline-block;
   width: 26px;
   height: auto;
-  margin-right: 6px;
+  margin-right: var(--space-2);
   vertical-align: middle;
 }
 .heat-column td.heat-country-cell {
   font-weight: 600;
 }
-
-/* Tick boxes large enough to see and hit on a small, bright screen. */
-input[type='checkbox'] {
-  width: 20px;
-  height: 20px;
-  flex-shrink: 0;
-}
-
-/* ── History: go back to an earlier point ────────────────── */
-.history-go-back {
-  min-height: 36px;
-  padding: 4px 12px;
-  font-size: 0.88rem;
-}
-.history-confirm {
-  margin: 8px 0 12px;
-  padding: 14px 16px;
-  border: 2px solid var(--danger);
-  border-left-width: 8px;
+/* "Move…": the keyboard and touchpad way to change a boat's heat. */
+select.heat-move-select {
+  width: 86px;
+  min-height: 30px;
+  padding: 0 var(--space-1);
+  border-width: 1px;
   border-radius: var(--radius-sm);
-  background: var(--danger-light);
-  color: var(--text);
+  font-size: var(--text-sm);
+  box-shadow: none;
 }
-.history-confirm h4 {
-  margin: 0 0 8px;
-  font-size: 1.05rem;
-  color: var(--text);
-}
-.history-confirm p {
-  margin: 6px 0;
-  color: var(--text);
-}
-.history-confirm ul {
-  margin: 4px 0 8px 20px;
-  list-style: disc;
-}
-.history-confirm-note {
-  font-size: 0.92rem;
-}
-.history-confirm-actions {
+
+/* ── Entries: late boats and the CSV import ───────────────── */
+.unassigned-list li {
   display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
 }
-/* The history fits the window with the question open: the list scrolls,
-   the title, the question and Close stay in view. */
-.history-modal {
-  display: flex;
-  flex-direction: column;
-  max-height: 94vh;
+.unassigned-list select {
+  width: auto;
+  min-height: var(--control-h-sm);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
 }
-.history-modal .help-modal-body {
+
+.import-preview,
+.import-result {
+  margin-bottom: 0;
+}
+.import-preview > div,
+.import-result > div {
   flex: 1 1 auto;
-  min-height: 90px;
-  max-height: none;
-  overflow-y: auto;
+  min-width: 0;
 }
-.help-modal-body .history-entry.history-target {
-  outline: 3px solid var(--danger);
-  outline-offset: 2px;
-  border-radius: var(--radius-sm);
-  background: var(--danger-light);
+.import-preview-table {
+  margin: var(--space-2) 0;
+  overflow-x: auto;
+}
+.import-preview .notice {
+  margin: var(--space-2) 0;
+}
+.import-result-icon {
+  color: var(--teal);
 }

@@ -334,17 +334,94 @@ describe('results HTML document', () => {
     expect(text).toMatch(/SCP\W+Post-race penalty, RRS T1/);
   });
 
-  it('shows penalty points next to the code only when asked', () => {
-    const on = buildResultsModel(
-      qualifyingInput(rows),
-      DEFAULT_RESULTS_OPTIONS,
-    );
-    const off = model(qualifyingInput(rows), { showPenaltyPoints: false });
+  // The jury and the competitors always see the exact points of every
+  // race: this is not an option of the sheet.
+  it('always shows the points next to a code, whatever options an older version saved', () => {
     const texts = (m: ReturnType<typeof model>) =>
       m.sections[0].rows.flatMap((row) => row.cells.map((cell) => cell.text));
-    expect(texts(on)).toContain('ZFP 5.2');
-    expect(texts(off)).toContain('ZFP');
-    expect(texts(off)).not.toContain('ZFP 5.2');
+    expect(
+      texts(buildResultsModel(qualifyingInput(rows), DEFAULT_RESULTS_OPTIONS)),
+    ).toContain('ZFP 5.2');
+    // An option remembered from before it was removed changes nothing.
+    const remembered = {
+      ...DEFAULT_RESULTS_OPTIONS,
+      showPenaltyPoints: false,
+    } as ResultsOptions;
+    const old = texts(buildResultsModel(qualifyingInput(rows), remembered));
+    expect(old).toContain('ZFP 5.2');
+    expect(old).not.toContain('ZFP');
+    expect(DEFAULT_RESULTS_OPTIONS).not.toHaveProperty('showPenaltyPoints');
+  });
+
+  // RRS A7: two boats level on 2nd both hold place 2 and score 2.5.
+  describe('a dead heat', () => {
+    const tied = () =>
+      qualifyingInput([
+        entry(1, [
+          ['2', 'FINISHED', '2.5'],
+          ['(4)', 'FINISHED', '4.5'],
+          ['1', 'FINISHED', '1'],
+        ]),
+        entry(2, [
+          ['2', 'FINISHED', '2.5'],
+          ['1', 'FINISHED', '1'],
+          ['(3)', 'FINISHED', '3'],
+        ]),
+      ]);
+    const cells = (m: ReturnType<typeof model>, row: number) =>
+      m.sections[0].rows[row].cells.map((cell) => cell.text);
+
+    it('prints the shared points beside the place, discarded or not', () => {
+      const sheet = model(tied());
+      expect(cells(sheet, 0)).toEqual(['2 (2.5)', '(4 (4.5))', '1']);
+      expect(cells(sheet, 1)).toEqual(['2 (2.5)', '1', '(3)']);
+      // Still a place, not a penalty.
+      expect(sheet.sections[0].rows[0].cells[0]).toMatchObject({
+        kind: 'place',
+        code: null,
+        discarded: false,
+      });
+      expect(sheet.sections[0].rows[0].cells[1].discarded).toBe(true);
+    });
+
+    it('keeps the points when the discard brackets are left off', () => {
+      expect(cells(model(tied(), { showDiscards: false }), 0)).toEqual([
+        '2 (2.5)',
+        '4 (4.5)',
+        '1',
+      ]);
+    });
+
+    it('is in every format, and the legend says what the brackets mean', async () => {
+      const sheet = model(tied());
+      const { html } = buildResultsDocument(sheet, common(), context(), 'auto');
+      expect(html).toContain('>2 (2.5)<');
+      expect(html).toContain('share the points of their places');
+      const text = buildResultsText(sheet, common(), context());
+      expect(text).toContain('2 (2.5)');
+      expect(text).toContain('(4 (4.5))');
+      expect(buildResultsMarkdown(sheet, common(), context())).toContain(
+        '2 (2.5)',
+      );
+      expect(buildResultsCsv(sheet, 'en')).toContain('2 (2.5)');
+      const hr = buildResultsDocument(
+        sheet,
+        common({ language: 'hr' }),
+        context(),
+        'auto',
+      ).html;
+      expect(hr).toContain('dijele bodove svojih mjesta');
+    });
+
+    it('a sheet without a dead heat has no such legend line', () => {
+      const { html } = buildResultsDocument(
+        model(qualifyingInput(rows)),
+        common(),
+        context(),
+        'auto',
+      );
+      expect(html).not.toContain('share the points of their places');
+    });
   });
 
   it('keeps discards in brackets, or leaves the brackets off', () => {
@@ -575,7 +652,10 @@ describe('results HTML document', () => {
       'auto',
     );
     expect(built.orientation).toBe('landscape');
-    expect((built.html.match(/<tr>/g) ?? []).length).toBeGreaterThanOrEqual(80);
+    // Every second row carries the stripe class.
+    expect(
+      (built.html.match(/<tr(?: class="z")?>/g) ?? []).length,
+    ).toBeGreaterThanOrEqual(80);
   });
 });
 
@@ -1149,7 +1229,7 @@ describe('heat lists and scoring sheets', () => {
     expect((html.match(/<section class="heat new-page">/g) ?? []).length).toBe(
       1,
     );
-    expect(html).toContain('table class="list sheet"');
+    expect(html).toContain('table class="list heat-list sheet"');
   });
 
   it('writes workbooks for both modes', async () => {
@@ -1249,7 +1329,7 @@ describe('continued bands on the next page', () => {
     expect(html).toContain(
       'table.has-band { margin-top: calc(-1 * var(--band-h)); }',
     );
-    expect(html).toContain('<table class="results has-band">');
+    expect(html).toMatch(/<table class="results[^"]* has-band"/);
   });
 
   it('says (nastavak) in Croatian', () => {

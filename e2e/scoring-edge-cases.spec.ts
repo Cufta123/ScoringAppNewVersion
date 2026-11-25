@@ -37,8 +37,8 @@ async function enterFreshScoring(): Promise<void> {
   await leaveScoring(window);
 
   await window
-    .locator('.heat-column', { hasText: 'Heat A1' })
-    .getByRole('button', { name: /^Score race/ })
+    .locator('.heat-column[aria-label="Heat A1"]')
+    .getByRole('button', { name: /^Score (race|this heat)/ })
     .click();
   await expect(
     window.getByRole('button', { name: /Submit Scores/i }),
@@ -69,7 +69,7 @@ test('partial scoring is blocked and names the boats still missing', async () =>
 
   // Score only one of the three boats.
   await window.getByRole('row', { name: /101/ }).click();
-  await expect(window.getByText(/1 of 3 boats scored/i)).toBeVisible();
+  await expect(window.getByText('1 / 3', { exact: true })).toBeVisible();
 
   // Submitting now is blocked; the message must name the unscored boats.
   await window
@@ -89,7 +89,7 @@ test('a penalty can be added, swapped, then cleared back to a finisher', async (
   // Add DNS — the boat joins the finish order showing the DNS code.
   await window.getByLabel('Penalty for sail 101').selectOption('DNS');
   await expect(item.locator('.finish-place')).toContainText('DNS');
-  await expect(window.getByText(/1 of 3 boats scored/i)).toBeVisible();
+  await expect(window.getByText('1 / 3', { exact: true })).toBeVisible();
 
   // Swap the penalty to RET — the code updates in place.
   await window.getByLabel('Penalty for sail 101').selectOption('RET');
@@ -101,7 +101,7 @@ test('a penalty can be added, swapped, then cleared back to a finisher', async (
   // returns to nothing scored.
   await window.getByLabel('Penalty for sail 101').selectOption('');
   await expect(item).toHaveCount(0);
-  await expect(window.getByText(/0 of 3 boats scored/i)).toBeVisible();
+  await expect(window.getByText('0 / 3', { exact: true })).toBeVisible();
 
   // A boat the scorer DID place keeps its place when a penalty is cleared.
   await window.getByRole('row', { name: /102/ }).click();
@@ -111,7 +111,7 @@ test('a penalty can be added, swapped, then cleared back to a finisher', async (
   await expect(placed.locator('.finish-place')).toContainText('RET');
   await window.getByLabel('Penalty for sail 102').selectOption('');
   await expect(placed.getByRole('spinbutton')).toHaveValue('1');
-  await expect(window.getByText(/1 of 3 boats scored/i)).toBeVisible();
+  await expect(window.getByText('1 / 3', { exact: true })).toBeVisible();
 });
 
 test('a non-position-keeping penalty (DNS) sinks below the finishers', async () => {

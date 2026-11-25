@@ -59,13 +59,13 @@ test('create event, score a race, and see it on the leaderboard', async () => {
   await window.getByLabel('Number of heats').selectOption('1');
   await window.getByRole('button', { name: 'Create Heats' }).click();
   await expect(
-    window.locator('.heat-column', { hasText: 'Heat A1' }),
+    window.locator('.heat-column[aria-label="Heat A1"]'),
   ).toBeVisible();
 
   // ── Score the race ────────────────────────────────────────────────────────
   await window
-    .locator('.heat-column', { hasText: 'Heat A1' })
-    .getByRole('button', { name: /^Score race/ })
+    .locator('.heat-column[aria-label="Heat A1"]')
+    .getByRole('button', { name: /^Score (race|this heat)/ })
     .click();
 
   // Click both boat rows to add them to the finish order, then submit.

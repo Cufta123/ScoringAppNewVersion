@@ -4,7 +4,11 @@ import '@testing-library/jest-dom';
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from './helpers/renderWithQuery';
 import SailorList from '../renderer/components/SailorList';
-import { confirmAction, reportInfo } from '../renderer/utils/userFeedback';
+import {
+  confirmAction,
+  reportInfo,
+  reportSuccess,
+} from '../renderer/utils/userFeedback';
 
 jest.mock(
   'react-world-flags',
@@ -18,6 +22,7 @@ jest.mock('../renderer/utils/userFeedback', () => ({
   confirmAction: jest.fn(),
   reportError: jest.fn(),
   reportInfo: jest.fn(),
+  reportSuccess: jest.fn(),
 }));
 
 const sailors = [
@@ -60,10 +65,7 @@ describe('SailorList removing a boat', () => {
     fireEvent.click(screen.getByLabelText('Remove boat 100 from event'));
     await waitFor(() => expect(onRemoveBoat).toHaveBeenCalledWith(1));
     await waitFor(() =>
-      expect(reportInfo).toHaveBeenCalledWith(
-        'Boat removed from event.',
-        'Removed',
-      ),
+      expect(reportSuccess).toHaveBeenCalledWith('Boat removed from the event'),
     );
   });
 

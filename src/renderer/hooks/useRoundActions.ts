@@ -7,6 +7,7 @@ import {
   getErrorMessage,
   reportError,
   reportInfo,
+  reportSuccess,
 } from '../utils/userFeedback';
 import type { EventRow } from '../types';
 import type { EventStatusView, StatusAction } from '../../shared/eventStatus';
@@ -123,9 +124,9 @@ export default function useRoundActions({ event }: Options) {
 
     try {
       const result = await undoLastScoredRace(heat.heat_id);
-      reportInfo(
+      reportSuccess(
+        'Race undone',
         `Race ${result.raceNumber} in "${result.heatName}" has been undone.\n${result.removedScores} score(s) removed.`,
-        'Success',
       );
     } catch (error) {
       reportError('Could not undo last race for selected heat.', error);
@@ -148,9 +149,9 @@ export default function useRoundActions({ event }: Options) {
 
     try {
       const result = await undoLatestRedistribution(event.event_id);
-      reportInfo(
-        `Heat redistribution undone. Removed ${result.removedHeats} heats and ${result.removedAssignments} assignments.`,
-        'Success',
+      reportSuccess(
+        'Round undone',
+        `Removed ${result.removedHeats} heats and ${result.removedAssignments} assignments.`,
       );
     } catch (error) {
       reportError('Could not undo latest heat redistribution.', error);

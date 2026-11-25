@@ -6,6 +6,7 @@ import {
   confirmChoice,
   reportError,
   reportInfo,
+  reportSuccess,
 } from '../utils/userFeedback';
 import { eventDB, heatRaceDB } from '../api/db';
 import { queryKeys } from '../api/queryKeys';
@@ -208,7 +209,7 @@ export default function EventList({ events }: EventListProps) {
     // a recovery path: save a backup file before the irreversible delete.
     const choice = await confirmChoice(
       `This permanently deletes "${event.event_name}" and all its sailors, heats, races and scores. This cannot be undone.\n\n` +
-        'You can save a backup file first. It can be opened again later with "Import event from backup" on this page, on this or another computer.',
+        'You can save a backup file first. It can be opened again later with "Import from backup…" on this page, on this or another computer.',
       'Delete event',
       {
         confirmLabel: 'Delete permanently',
@@ -238,7 +239,7 @@ export default function EventList({ events }: EventListProps) {
 
     try {
       await deleteEvent(eventId);
-      reportInfo('Event deleted successfully.', 'Success');
+      reportSuccess('Event deleted');
     } catch (error) {
       reportError('Could not delete the event.', error);
     }
@@ -350,26 +351,32 @@ export default function EventList({ events }: EventListProps) {
               </div>
             </form>
           ) : (
-            /* ── Event row ─── */
+            /* ── Event row: the whole row opens the event and says so
+                 ("Open" at its right end); edit and delete are two equal
+                 quiet icons beside it. ─── */
             <div className="event-row">
               <button
                 type="button"
                 className="event-list-item"
                 onClick={() => handleEventClick(event)}
               >
-                <span className="event-item-title">
-                  {event.event_name}
-                  <span className="event-item-location">
-                    &mdash; {event.event_location}
+                <span className="event-item-text">
+                  <span className="event-item-title">
+                    {event.event_name}
+                    <span className="event-item-location">
+                      &mdash; {event.event_location}
+                    </span>
+                  </span>
+                  <span className="event-item-meta">
+                    {formatEventDateRange(event.start_date, event.end_date)}
+                    {' · '}
+                    {getAssignmentLabel(event)}
+                    {' | '}
+                    {getOverflowPolicyLabel(event)}
                   </span>
                 </span>
-                <span className="event-item-meta">
-                  {formatEventDateRange(event.start_date, event.end_date)}
-                </span>
-                <span className="event-item-meta">
-                  {getAssignmentLabel(event)}
-                  {' | '}
-                  {getOverflowPolicyLabel(event)}
+                <span className="event-item-open">
+                  Open <i className="fa fa-arrow-right" aria-hidden="true" />
                 </span>
               </button>
 
@@ -378,7 +385,7 @@ export default function EventList({ events }: EventListProps) {
                 aria-label="Edit event"
                 title="Edit event"
                 onClick={(e) => startEdit(e, event)}
-                className="btn-ghost btn-sm"
+                className="icon-action-btn"
               >
                 <i className="fa fa-pencil" aria-hidden="true" />
               </button>
@@ -391,7 +398,7 @@ export default function EventList({ events }: EventListProps) {
                   setEditingId(null);
                   handleDeleteEvent(e, event);
                 }}
-                className="btn-sm btn-icon-danger"
+                className="icon-action-btn btn-icon-danger"
               >
                 <i className="fa fa-trash" aria-hidden="true" />
               </button>

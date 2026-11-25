@@ -11,19 +11,49 @@
  *   history keeps it and an undo can be undone.
  * - Decisions written during an IPC call are tagged with that call's
  *   ChangeActions row afterwards (changeJournal.tagChanges), like the
- *   journal's row changes: `action_id` / `withdrawn_by` are -1 meanwhile.
+ *   journal's row changes: meanwhile `action_id` / `withdrawn_by` hold the
+ *   call's own mark, a negative number (`pendingMark`).
  *
  * A database without the table (a test that builds its own schema) has no
  * stored log: the log is converted from the tables every time, as before.
  */
+import { AsyncLocalStorage } from 'node:async_hooks';
 import type { Decision } from 'regatta-core';
 import { db } from '../database/DBManager';
 import { eventToLog, logDifferences } from './eventLog';
 import { ensureCompleteRaceScoresForEvent } from './raceScoring';
 import { hasFinalSeriesStarted } from './seriesGuards';
 
-/** Marks a row written or withdrawn by the call still running. */
+/**
+ * Marks a row written or withdrawn by a call still running, until the call
+ * is given its action (`tagDecisions`). Every mark is negative; an action
+ * id is positive.
+ *
+ * Each IPC call has its own mark (`newCallMark`, `inCall`), so a call only
+ * ever claims its own decisions. Without that, a call that writes and then
+ * waits (Save backup file… converts an older event, then shows its dialog)
+ * had its decisions claimed by whatever call finished meanwhile, and an
+ * undo of that one would have taken them back too. Outside a call (the
+ * start-up, tests that call a function directly) the mark is PENDING.
+ */
 export const PENDING = -1;
+
+const callMarks = new AsyncLocalStorage<number>();
+let lastCallMark = PENDING;
+
+/** A mark of its own for one call. */
+export function newCallMark(): number {
+  lastCallMark -= 1;
+  return lastCallMark;
+}
+
+/** Run a call's work under its mark (kept across what the call waits on). */
+export function inCall<T>(mark: number, work: () => T): T {
+  return callMarks.run(mark, work);
+}
+
+/** The mark of the call running now. */
+export const pendingMark = (): number => callMarks.getStore() ?? PENDING;
 
 interface Row {
   decision_id: number;
@@ -112,7 +142,7 @@ function convertAndRecord(eventId: number) {
       'INSERT INTO EventLogs (event_id, converted_by, notes, anomalies, changes) VALUES (?, ?, ?, ?, ?)',
     ).run(
       eventId,
-      PENDING,
+      pendingMark(),
       JSON.stringify(converted.notes),
       JSON.stringify(converted.anomalies),
       changes,
@@ -122,7 +152,7 @@ function convertAndRecord(eventId: number) {
       'INSERT INTO EventLogs (event_id, converted_by, notes, anomalies) VALUES (?, ?, ?, ?)',
     ).run(
       eventId,
-      PENDING,
+      pendingMark(),
       JSON.stringify(converted.notes),
       JSON.stringify(converted.anomalies),
     );
@@ -183,9 +213,10 @@ export function saveLog(eventId: number, next: Decision[]) {
     'UPDATE Decisions SET withdrawn_by = ? WHERE decision_id = ?',
   );
   current.forEach((row) => {
-    if (!kept.has(row.decision_id)) withdraw.run(PENDING, row.decision_id);
+    if (!kept.has(row.decision_id))
+      withdraw.run(pendingMark(), row.decision_id);
   });
-  append(eventId, added, PENDING);
+  append(eventId, added, pendingMark());
 }
 
 /**
@@ -198,7 +229,7 @@ export function reconvertEventLog(eventId: number) {
   db.transaction(() => {
     db.prepare(
       'UPDATE Decisions SET withdrawn_by = ? WHERE event_id = ? AND withdrawn_by IS NULL',
-    ).run(PENDING, eventId);
+    ).run(pendingMark(), eventId);
     db.prepare('DELETE FROM EventLogs WHERE event_id = ?').run(eventId);
     convertAndRecord(eventId);
   })();
@@ -222,13 +253,13 @@ export function replaceLog(eventId: number, next: Decision[], note: string) {
   if (known) {
     db.prepare(
       'UPDATE Decisions SET withdrawn_by = ? WHERE event_id = ? AND withdrawn_by IS NULL',
-    ).run(PENDING, eventId);
+    ).run(pendingMark(), eventId);
   } else if (hasColumn('EventLogs', 'changes')) {
     db.prepare(
       'INSERT INTO EventLogs (event_id, converted_by, notes, anomalies, changes) VALUES (?, ?, ?, ?, ?)',
     ).run(
       eventId,
-      PENDING,
+      pendingMark(),
       JSON.stringify([note]),
       '[]',
       JSON.stringify({ refused: null, heats: [], points: [] }),
@@ -236,9 +267,9 @@ export function replaceLog(eventId: number, next: Decision[], note: string) {
   } else {
     db.prepare(
       'INSERT INTO EventLogs (event_id, converted_by, notes, anomalies) VALUES (?, ?, ?, ?)',
-    ).run(eventId, PENDING, JSON.stringify([note]), '[]');
+    ).run(eventId, pendingMark(), JSON.stringify([note]), '[]');
   }
-  append(eventId, next, PENDING);
+  append(eventId, next, pendingMark());
 }
 
 /** Every decision of an event goes with it (deleteEvent). */
@@ -248,19 +279,22 @@ export function deleteEventLog(eventId: number) {
   db.prepare('DELETE FROM EventLogs WHERE event_id = ?').run(eventId);
 }
 
-/** Tag the decisions a call wrote or withdrew with its action. */
-export function tagDecisions(actionId: number) {
+/**
+ * Tag the decisions a call wrote or withdrew with its action (`mark`: the
+ * call's; by default the one running now).
+ */
+export function tagDecisions(actionId: number, mark = pendingMark()) {
   if (!hasLogStore()) return;
   db.prepare('UPDATE Decisions SET action_id = ? WHERE action_id = ?').run(
     actionId,
-    PENDING,
+    mark,
   );
   db.prepare(
     'UPDATE Decisions SET withdrawn_by = ? WHERE withdrawn_by = ?',
-  ).run(actionId, PENDING);
+  ).run(actionId, mark);
   db.prepare(
     'UPDATE EventLogs SET converted_by = ? WHERE converted_by = ?',
-  ).run(actionId, PENDING);
+  ).run(actionId, mark);
 }
 
 /** The action whose call converted the event's tables to its log. */
@@ -274,8 +308,8 @@ export function conversionAction(eventId: number): number | null {
     : null;
 }
 
-/** Whether a call wrote or withdrew decisions not yet tagged. */
-export function hasPendingDecisions(): boolean {
+/** Whether the call (`mark`) wrote or withdrew decisions not yet tagged. */
+export function hasPendingDecisions(mark = pendingMark()): boolean {
   if (!hasLogStore()) return false;
   return Boolean(
     db
@@ -283,8 +317,39 @@ export function hasPendingDecisions(): boolean {
         `SELECT 1 FROM Decisions WHERE action_id = ? OR withdrawn_by = ?
          UNION SELECT 1 FROM EventLogs WHERE converted_by = ? LIMIT 1`,
       )
-      .get(PENDING, PENDING, PENDING),
+      .get(mark, mark, mark),
   );
+}
+
+/**
+ * Decisions of a call that never got its action: the app stopped (a crash,
+ * the power) after the call's write was stored and before it was grouped.
+ * Only asked at start-up, when no call is running.
+ */
+export function hasUnfinishedDecisions(): boolean {
+  if (!hasLogStore()) return false;
+  return Boolean(
+    db
+      .prepare(
+        `SELECT 1 FROM Decisions WHERE action_id < 0 OR withdrawn_by < 0
+         UNION SELECT 1 FROM EventLogs WHERE converted_by < 0 LIMIT 1`,
+      )
+      .get(),
+  );
+}
+
+/** Give every such decision the action `actionId` (start-up only). */
+export function tagUnfinishedDecisions(actionId: number) {
+  if (!hasLogStore()) return;
+  db.prepare('UPDATE Decisions SET action_id = ? WHERE action_id < 0').run(
+    actionId,
+  );
+  db.prepare(
+    'UPDATE Decisions SET withdrawn_by = ? WHERE withdrawn_by < 0',
+  ).run(actionId);
+  db.prepare(
+    'UPDATE EventLogs SET converted_by = ? WHERE converted_by < 0',
+  ).run(actionId);
 }
 
 // ── History on the log (switch phase 4) ────────────────────────────────

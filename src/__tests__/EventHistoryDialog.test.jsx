@@ -49,6 +49,7 @@ jest.mock('../renderer/utils/userFeedback', () => ({
   ...jest.requireActual('../renderer/utils/userFeedback'),
   confirmAction: (...args) => mockConfirm(...args),
   reportInfo: jest.fn(),
+  reportSuccess: jest.fn(),
   reportError: jest.fn(),
 }));
 

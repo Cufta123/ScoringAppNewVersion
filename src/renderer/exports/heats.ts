@@ -37,7 +37,12 @@ import {
   writeSignatures,
   writeTitleBlock,
 } from './excelShared';
-import { allocateWidths, columnNeed, type WidthColumn } from './columnWidths';
+import {
+  allocateWidths,
+  columnNeed,
+  textWidthMm,
+  type WidthColumn,
+} from './columnWidths';
 import { countsFor, stringsFor } from './i18n';
 import type {
   BuiltDocument,
@@ -77,13 +82,38 @@ export interface HeatsOptions {
   onePerPage: boolean;
   /** Scoring sheets: one heat per page with blank Place / Notes columns. */
   scoringSheets: boolean;
+  /**
+   * Extra columns of the heat list (not of the scoring sheets). Off unless
+   * ticked: in a one-design event they repeat "M" and "IOM" on every row and
+   * take the eye off the sail number.
+   */
+  columns?: { subgroup: boolean; boatModel: boolean };
 }
 
 export const DEFAULT_HEATS_OPTIONS: HeatsOptions = {
   round: '',
   onePerPage: false,
   scoringSheets: false,
+  columns: { subgroup: false, boatModel: false },
 };
+
+/** The columns of a heat list, as its options have them. */
+const plainColumns = (options: HeatsOptions): string[] => [
+  'no',
+  'sail',
+  'sailor',
+  'country',
+  ...(options.columns?.subgroup ? ['subgroup'] : []),
+  ...(options.columns?.boatModel ? ['model'] : []),
+];
+
+/**
+ * Sailors find themselves on the notice board by sail number, so it is
+ * printed large and bold; its column is widened by the same factor (the
+ * column widths are measured at the list's 9.5pt).
+ */
+const SAIL_PT = 14;
+const SAIL_SCALE = SAIL_PT / 9.5;
 
 const FINAL_KEY = 'final';
 
@@ -299,7 +329,11 @@ const HEATS_CSS = `
 table.list.sheet td, table.list.sheet th { border: 0.25mm solid #8f9bb0; }
 table.list.sheet td { height: var(--row-h, 9mm); background: #fff !important; }
 table.list.sheet th.writable { background: #24385c; }
-table.list.sheet td.c-sail { font-size: 11pt; }
+table.list.heat-list td { vertical-align: middle; }
+table.list.heat-list td.c-sail { font-size: ${SAIL_PT}pt; font-weight: 700; line-height: 1; }
+/* The larger sail number must not make the list longer: two heats of ten
+   still share a page. */
+table.list.heat-list:not(.sheet) td { padding-top: 0.9mm; padding-bottom: 0.9mm; }
 .scorer {
   display: flex;
   gap: 10mm;
@@ -310,8 +344,6 @@ table.list.sheet td.c-sail { font-size: 11pt; }
 .scorer span { flex: 1 1 0; padding-top: 5mm; border-bottom: 0.3mm solid var(--ink); }
 .scorer span.short { flex: 0 0 38mm; }
 `;
-
-const PLAIN_COLUMNS = ['no', 'sail', 'sailor', 'country', 'subgroup', 'model'];
 
 /** The heat lists as one HTML document. */
 export const buildHeatsDocument = (
@@ -329,7 +361,7 @@ export const buildHeatsDocument = (
   const perPage = pagePerHeat(model);
   const columns = sheets
     ? ['no', 'sail', 'sailor', 'country', 'place', 'notes']
-    : PLAIN_COLUMNS;
+    : plainColumns(model.options);
 
   const headers: Record<string, string> = {
     no: strings.entryNumber,
@@ -365,6 +397,13 @@ export const buildHeatsDocument = (
         key === 'sail' || key === 'sailor',
         key === 'sailor',
       );
+      if (key === 'sail') {
+        const wide = Math.max(
+          need.need,
+          ...allRows.map((row) => textWidthMm(row.sail, true) * SAIL_SCALE),
+        );
+        return { need: wide, min: wide, flex: false };
+      }
       return key === 'country' && hasFlags
         ? { ...need, need: need.need + 7.5, min: need.min + 7.5 }
         : need;
@@ -425,7 +464,7 @@ export const buildHeatsDocument = (
 <div><h3>${escapeHtml(heat.name)}</h3><p class="heat-sub">${escapeHtml(heatSubtitle(heat, model, common.language))}</p></div>
 <p class="heat-event">${escapeHtml(context.event.name)}</p>
 </div>
-<table class="list${sheets ? ' sheet' : ''}"${rowH}>
+<table class="list heat-list${sheets ? ' sheet' : ''}"${rowH}>
 <colgroup>${cols}</colgroup>
 <thead><tr>${head}</tr></thead>
 <tbody>
@@ -509,8 +548,12 @@ export const buildHeatsWorkbook = async (
         { key: 'sail', header: strings.sailNumber, width: 11 },
         { key: 'sailor', header: strings.sailor, width: 32 },
         { key: 'country', header: strings.country, width: 11 },
-        { key: 'subgroup', header: strings.subgroup, width: 12 },
-        { key: 'model', header: strings.boatModel, width: 18 },
+        ...(model.options.columns?.subgroup
+          ? [{ key: 'subgroup', header: strings.subgroup, width: 12 }]
+          : []),
+        ...(model.options.columns?.boatModel
+          ? [{ key: 'model', header: strings.boatModel, width: 18 }]
+          : []),
       ];
   columns.forEach((column, index) => {
     sheet.getColumn(index + 1).width = column.width;

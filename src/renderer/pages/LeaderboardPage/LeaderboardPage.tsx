@@ -22,6 +22,13 @@ import type { EventRow, LeaderboardEntry } from '../../types';
 import useRouteEvent from '../../hooks/useRouteEvent';
 import { sailorFullName } from '../../utils/sailorName';
 
+/** What to do next while comparing, by how many boats are picked. */
+const compareInstruction = (picked: number): string => {
+  if (picked === 0) return 'Click two boats to compare them.';
+  if (picked === 1) return 'Now click a second boat.';
+  return 'The comparison is under the table. Click another boat to change it.';
+};
+
 interface LeaderboardContentProps {
   event: EventRow;
   onUnsavedChange?: ((hasUnsaved: boolean) => void) | null;
@@ -196,18 +203,40 @@ function LeaderboardContent({
 
         <ConversionNotice eventId={eventId} />
 
+        {/* Said as soon as Compare is on (the panel's own hint is under the
+            table, below the screen in a 30-boat event). */}
+        {compareMode && (
+          <div
+            className="notice notice--compact compare-instruction"
+            role="note"
+          >
+            <i className="fa fa-right-left" aria-hidden="true" />
+            <p>
+              {compareInstruction(selectedBoatIds.length)} Press{' '}
+              <strong>Exit Compare</strong> when you are done.
+            </p>
+          </div>
+        )}
+
+        {/* One line while editing; the longer explanation is read once, so it
+            sits behind "How editing works" and does not push the table down. */}
         {editMode && (
-          <div className="edit-mode-banner" role="status">
+          <div
+            className="notice notice--ok notice--compact edit-mode-banner"
+            role="status"
+          >
             <i className="fa fa-pen-to-square" aria-hidden="true" />
             <div>
-              <strong>Editing results.</strong> Type a new place to move the
-              boat there: the other boats in that race move up or down to make
-              room. Pick a code such as DNF or DSQ under it: the boats behind
-              move up one place. Redress (RDG) changes no other boat.
-              <br />
-              What you see is what is saved, when you press{' '}
-              <strong>Save Changes</strong>. <strong>Cancel Editing</strong>{' '}
-              throws the edits away.
+              <strong>Editing:</strong> type a place or pick a code. Nothing is
+              saved until you press <strong>Save Changes</strong>.{' '}
+              <details>
+                <summary>How editing works</summary>
+                Type a new place to move the boat there: the other boats in that
+                race move up or down to make room. Pick a code such as DNF or
+                DSQ beside it: the boats behind move up one place. Redress (RDG)
+                changes no other boat. What you see is what is saved.{' '}
+                <strong>Cancel Editing</strong> throws the edits away.
+              </details>
               {invalidCount > 0 && (
                 <div className="edit-mode-banner-error">
                   {invalidCount === 1
@@ -238,7 +267,7 @@ function LeaderboardContent({
 
         {finalSeriesStarted && (
           <>
-            <SectionDivider label="Final Series" marginTop="20px" />
+            <SectionDivider label="Final Series" />
 
             {!hasFinalData ? (
               <>

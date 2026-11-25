@@ -25,7 +25,7 @@ interface ScoreExplanationDialogProps {
 
 function RuleTag({ rule }: { rule: string }) {
   if (!rule) return null;
-  return <span className="explain-rule">{rule}</span>;
+  return <span className="pill pill--tag explain-rule">{rule}</span>;
 }
 
 function ReasonText({ reason }: { reason: Reason }) {
@@ -67,7 +67,7 @@ function SeriesSection({
         <p>{block.discards.text}</p>
       ) : (
         <>
-          <table className="explain-table">
+          <table className="data-table data-table--compact explain-table">
             <thead>
               <tr>
                 <th scope="col">Race</th>
@@ -211,19 +211,23 @@ function ScoreExplanationDialog({
     >
       <div
         ref={dialogRef}
-        className="feedback-modal help-modal explain-modal"
+        className="dialog dialog--wide explain-modal"
         role="dialog"
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
       >
-        <h3 className="feedback-modal-title">{title}</h3>
-        <p className="explain-subtitle">
-          {target.name}
-          {target.place != null ? ` — place ${target.place}` : ''}
-        </p>
-        <div className="help-modal-body">{body}</div>
-        <div className="feedback-modal-actions">
+        <header className="dialog-head">
+          <div className="dialog-head-text">
+            <h3 className="dialog-title">{title}</h3>
+            <p className="dialog-subtitle">
+              {target.name}
+              {target.place != null ? ` — place ${target.place}` : ''}
+            </p>
+          </div>
+        </header>
+        <div className="dialog-body help-modal-body">{body}</div>
+        <div className="dialog-foot">
           <button
             ref={closeRef}
             type="button"

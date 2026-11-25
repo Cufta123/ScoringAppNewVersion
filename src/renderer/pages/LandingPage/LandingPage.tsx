@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import EventForm from '../../components/EventForm';
 import EventList from '../../components/EventList';
 import Navbar from '../../components/Navbar';
-import { reportError, reportInfo } from '../../utils/userFeedback';
+import { reportError, reportSuccess } from '../../utils/userFeedback';
 import useExclusiveAction from '../../hooks/useExclusiveAction';
 import './LandingPage.css';
 import { heatRaceDB } from '../../api/db';
@@ -37,9 +37,9 @@ function LandingPage() {
       try {
         const result = await importFromFile();
         if (result?.canceled) return;
-        reportInfo(
-          `"${result?.eventName}" was added from the backup file, with its sailors, heats and results.`,
+        reportSuccess(
           'Event imported',
+          `"${result?.eventName}" was added from the backup file, with its sailors, heats and results.`,
         );
       } catch (error) {
         reportError('Could not import the event.', error);
@@ -70,7 +70,7 @@ function LandingPage() {
             <div className="landing-header-actions">
               <button
                 type="button"
-                className="btn-ghost"
+                className="btn-outline"
                 onClick={importEvent}
                 disabled={importing}
                 title="A backup file from this or another computer is added as a new event."
@@ -123,7 +123,7 @@ function LandingPage() {
               {creating && (
                 <button
                   type="button"
-                  className="btn-ghost btn-sm"
+                  className="btn-outline btn-sm"
                   onClick={() => setCreating(false)}
                 >
                   Cancel
@@ -136,7 +136,10 @@ function LandingPage() {
 
         {/* ── Existing events ─── */}
         {hasEvents && (
-          <section className="landing-card" aria-label="Your events">
+          <section
+            className="landing-card landing-card--list"
+            aria-label="Your events"
+          >
             <EventList events={events} />
           </section>
         )}

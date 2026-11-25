@@ -86,14 +86,25 @@ export const resultsTitle = (
 ): string =>
   common.title.trim() || defaultResultsTitle(model.series, common.language);
 
-const hasPointsAfterCode = (model: ResultsModel): boolean =>
+const someCell = (
+  model: ResultsModel,
+  test: (
+    cell: ResultsModel['sections'][number]['rows'][number]['cells'][number],
+  ) => boolean,
+): boolean =>
   model.sections.some((section) =>
-    section.rows.some((row) =>
-      row.cells.some(
-        (cell) => cell.kind === 'penalty' && /[A-Z0-9]+ \d/.test(cell.text),
-      ),
-    ),
+    section.rows.some((row) => row.cells.some(test)),
   );
+
+const hasPointsAfterCode = (model: ResultsModel): boolean =>
+  someCell(
+    model,
+    (cell) => cell.kind === 'penalty' && /[A-Z0-9]+ \d/.test(cell.text),
+  );
+
+/** A dead heat: the place, then its shared points in brackets ("2 (2.5)"). */
+const hasSharedPlaces = (model: ResultsModel): boolean =>
+  someCell(model, (cell) => cell.kind === 'place' && /\d \(\d/.test(cell.text));
 
 /**
  * What the legend explains: only the status codes that occur in the table,
@@ -117,10 +128,17 @@ export const legendItems = (
       kind: code.startsWith('RDG') ? 'redress' : 'penalty',
     });
   });
-  if (model.options.showPenaltyPoints && hasPointsAfterCode(model)) {
+  if (hasPointsAfterCode(model)) {
     items.push({
       term: '#',
       meaning: strings.penaltyPointsNote,
+      kind: 'plain',
+    });
+  }
+  if (hasSharedPlaces(model)) {
+    items.push({
+      term: 'n (p)',
+      meaning: strings.sharedPlaceNote,
       kind: 'plain',
     });
   }

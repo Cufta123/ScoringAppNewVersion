@@ -5,7 +5,7 @@
  * told to the user.
  */
 import { exportDB } from '../api/db';
-import { reportError, reportInfo } from '../utils/userFeedback';
+import { reportError } from '../utils/userFeedback';
 import type { ExportResult } from '../../shared/exportTypes';
 import type { BuiltDocument, HtmlTarget } from './types';
 
@@ -93,29 +93,54 @@ export const printDocument = (job: ExportJob): Promise<ExportResult> => {
   });
 };
 
+/** A file an export wrote: its name, its folder, and the whole path. */
+export interface SavedExport {
+  fileName: string;
+  folder: string;
+  path: string;
+}
+
+/** Split a saved file's path (Windows or POSIX) into folder and name. */
+export const savedExportOf = (filePath: string): SavedExport => {
+  const cut = Math.max(filePath.lastIndexOf('/'), filePath.lastIndexOf('\\'));
+  return {
+    fileName: cut >= 0 ? filePath.slice(cut + 1) : filePath,
+    folder: cut >= 0 ? filePath.slice(0, cut) : '',
+    path: filePath,
+  };
+};
+
 /**
- * Export in one format and tell the user how it ended: "saved to ..." on
- * success, a plain error otherwise, nothing when they cancel the save dialog.
- * `what` names the document in those messages ("results", "starting list").
+ * A folder path short enough for one line: a long one is cut in the middle,
+ * so the drive or home at its start and the last folders stay readable.
+ */
+export const shortenFolder = (folder: string, max = 56): string => {
+  if (folder.length <= max) return folder;
+  const head = Math.ceil((max - 1) * 0.4);
+  const tail = max - 1 - head;
+  return `${folder.slice(0, head)}…${folder.slice(folder.length - tail)}`;
+};
+
+/**
+ * Export in one format. Returns the file that was written, for the dialog to
+ * show beside its Save buttons (a toast used to cover them); null when the
+ * save dialog was cancelled or the export failed (a failure is reported).
+ * `what` names the document in the error message ("results", "starting list").
  */
 export const runExport = async (
   what: string,
   format: ExportFormat,
   createJob: () => ExportJob,
-): Promise<void> => {
+): Promise<SavedExport | null> => {
   try {
     const result = await exportDocumentAs(format, createJob());
-    if (result.status === 'saved') {
-      reportInfo(
-        `The ${what} were saved as ${FORMAT_LABELS[format]}: ${result.filePath}`,
-        'Export complete',
-      );
-    }
+    return result.status === 'saved' ? savedExportOf(result.filePath) : null;
   } catch (error) {
     reportError(
       `Could not export the ${what} as ${FORMAT_LABELS[format]}.`,
       error,
     );
+    return null;
   }
 };
 

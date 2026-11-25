@@ -6,8 +6,8 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 16px;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
 }
 
 .leaderboard-toolbar h2 {
@@ -18,15 +18,216 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--space-3);
 }
-/* LeaderboardPage — page-level styles */
+
+/* What to do while comparing, said as soon as Compare is on. */
+.compare-instruction {
+  margin: 0 0 var(--space-3);
+}
+
+/* A label between table sections ("Final Series"), with a rule beside it. */
+.section-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 var(--space-2);
+  color: var(--navy);
+  font-size: var(--text-md);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.section-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ── One series or fleet: a colour band, then the table ───────
+   As on the printed sheet: the fleet's colour is a band with its name above
+   the table, the heading row is navy, Net is green. The band colours are the
+   darkened ones (white text >= 5:1 on each). */
+.lb-section {
+  margin-bottom: var(--space-4);
+}
+
+.lb-frame {
+  border: 2px solid var(--lb-accent, var(--border-strong));
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.lb-band {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--row-h-compact);
+  padding: var(--space-1) var(--space-3);
+  background: var(--lb-accent, var(--navy));
+  color: #fff;
+}
+
+.lb-band h3 {
+  margin: 0;
+  color: #fff;
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.lb-band label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: #fff;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+/* The table scrolls inside its own box, both ways, so the heading row (Q1,
+   Q2, F1 …) stays at the top of the box however far down the boat is: below
+   the first screen nothing else says which column is which, and in edit mode
+   that is how a result lands in the wrong race. A table shorter than the
+   window has no inner scrolling. */
+.leaderboard-scroll {
+  --lb-rank-w: 72px;
+  --lb-name-w: 210px;
+  --lb-sail-w: 92px;
+  --lb-race-w: 84px;
+  max-height: calc(100vh - 96px);
+  overflow: auto;
+  /* Keyboard focus / scrollIntoView must not park a cell under the sticky
+     columns or the sticky heading row. */
+  scroll-padding-left: calc(
+    var(--lb-rank-w) + var(--lb-name-w) + var(--lb-sail-w) + 8px
+  );
+  scroll-padding-top: var(--row-h);
+}
+
+.lb-table {
+  min-width: 100%;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.lb-table th,
+.lb-table td {
+  padding: var(--space-1) var(--space-3);
+  border-radius: 0 !important;
+}
+
+/* Every race column has one width (a cell that needs more, such as
+   "(RDG (12.3))", widens only its own column); the spare width of the page
+   goes to an empty last column, so the eye runs down evenly spaced columns. */
+.lb-table th.lb-race,
+.lb-table td.lb-race,
+.lb-table th.race-in-progress,
+.lb-table td.race-in-progress {
+  min-width: var(--lb-race-w);
+  width: var(--lb-race-w);
+  text-align: center;
+  white-space: nowrap;
+}
+.lb-table .lb-fill {
+  width: 100%;
+  padding: 0;
+}
+
+/* Race headings: plain navy, white text (14:1), a line between columns. (A
+   15% white layer used to lighten them to about 4:1.) */
+.lb-table th.lb-race {
+  border-left: 1px solid rgba(255, 255, 255, 0.3);
+}
+/* A race both compared boats sailed. */
+.lb-table th.lb-race.is-shared {
+  background: var(--shared);
+  color: var(--navy);
+}
+.lb-table td.lb-race.is-shared {
+  background: var(--shared-light);
+  box-shadow: inset 0 0 0 2px var(--shared);
+}
+
+.lb-table th.lb-total,
+.lb-table th.lb-net,
+.lb-table th.lb-subtotal {
+  text-align: center;
+  cursor: help;
+}
+.lb-table th.lb-total {
+  border-left: 1px solid rgba(255, 255, 255, 0.3);
+}
+/* Net: white on --teal, 5.3:1. */
+.lb-table th.lb-net {
+  background: var(--teal);
+}
+.lb-table th.lb-subtotal {
+  background: var(--navy-light);
+  cursor: default;
+}
+
+/* Gross total: every race added up, discards included. */
+.lb-table td[data-col='total'] {
+  text-align: center;
+  font-weight: 600;
+  color: var(--text-muted);
+  border-left: 2px solid var(--border);
+}
+/* Net (SHRS 5.4): the figure that decides the ranking. */
+.lb-table td[data-col='net'] {
+  text-align: center;
+  font-weight: 700;
+  color: var(--teal-hover);
+  background-color: var(--teal-light);
+  border-left: 2px solid var(--border);
+  border-right: 2px solid var(--border);
+}
+.lb-table td.lb-subtotal {
+  text-align: center;
+  font-weight: 700;
+  color: var(--navy);
+  border-left: 1px solid var(--border);
+  border-right: 2px solid var(--border-strong);
+}
+
+/* In the final-series table the qualifying races are read-only and tinted,
+   and a stronger line starts each series' columns. */
+.lb-table td.lb-qual {
+  background-image: linear-gradient(
+    rgba(26, 111, 191, 0.07),
+    rgba(26, 111, 191, 0.07)
+  );
+}
+.lb-table td.lb-series-start {
+  border-left: 2px solid var(--border-strong);
+}
+
+.lb-table td.lb-rank {
+  font-weight: 700;
+  color: var(--navy);
+}
+.lb-table td.lb-col-sail {
+  font-weight: 700;
+}
+.lb-country {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.lb-country img {
+  width: 24px;
+}
 
 /* Leaderboard rows paint their stripe/selection colour inline on the <tr>,
-   which beats the global `tbody tr:hover` rule. Tint the plain cells on hover
+   which beats the table's own hover rule. Tint the plain cells on hover
    instead so the row under the pointer stays trackable across many columns.
-   Cells with their own inline background (shared/editable) win by specificity
-   and keep their meaning. */
+   Cells with their own background (shared, Net) keep their meaning. */
 .leaderboard-row:hover td {
   background-color: rgba(26, 111, 191, 0.1);
 }
@@ -43,18 +244,8 @@
      the row's stripe colour (--row-bg) plus its selection tint (--row-tint),
      both set inline by leaderboardRowStyle. Hover adds the same blue tint the
      other cells get, as a layer on top of the opaque colour.
-   - Header cells keep their fleet/qualifying colour (inline, opaque) and sit
-     above the scrolling header cells (global th z-index 2) and body cells. */
-.leaderboard-scroll {
-  --lb-rank-w: 80px;
-  --lb-name-w: 210px;
-  --lb-sail-w: 96px;
-  /* Keyboard focus / scrollIntoView must not park a cell under the sticky
-     columns. */
-  scroll-padding-left: calc(
-    var(--lb-rank-w) + var(--lb-name-w) + var(--lb-sail-w) + 8px
-  );
-}
+   - Header cells are navy (opaque) and sit above the scrolling header cells
+     (the table's th z-index 2) and body cells. */
 .lb-col-rank,
 .lb-col-name,
 .lb-col-sail {
@@ -129,105 +320,187 @@ td.lb-col-sail {
     inset 0 -2px 0 var(--teal);
 }
 
+/* ── A round still being sailed (SHRS 1.1) ───────────────────
+   Heading: full white on navy, italic, a dashed edge (it was 75% white on a
+   lightened colour). Cells: hatched, italic. */
+.lb-table th.race-in-progress {
+  font-style: italic;
+  color: #fff;
+  border-left: 2px dashed rgba(255, 255, 255, 0.75);
+}
+
+.lb-table td.race-in-progress {
+  font-style: italic;
+  color: var(--text-secondary);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 6px,
+    rgba(15, 45, 74, 0.05) 6px 12px
+  );
+  border-left: 2px dashed var(--border);
+}
+
+.race-in-progress-note {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
 /* ── Editing results ──────────────────────────────────────── */
 .edit-mode-banner {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  margin: 0 0 14px;
-  padding: 12px 16px;
-  border: 2px solid var(--teal);
-  border-left-width: 6px;
-  border-radius: var(--radius-sm);
-  background: var(--teal-light);
-  color: var(--text);
-  font-size: 1rem;
-  line-height: 1.5;
+  margin: 0 0 var(--space-3);
 }
-.edit-mode-banner > .fa {
-  margin-top: 4px;
-  color: var(--teal-hover);
+.edit-mode-banner summary {
+  display: inline;
+  color: var(--ocean-hover);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.edit-mode-banner summary::-webkit-details-marker {
+  display: none;
+}
+.edit-mode-banner details {
+  display: inline;
+}
+.edit-mode-banner details[open] {
+  display: block;
+  margin-top: var(--space-1);
 }
 .edit-mode-banner-error {
-  margin-top: 6px;
+  margin-top: var(--space-1);
   font-weight: 700;
   color: var(--danger-hover);
 }
 
+/* The place box and the code menu side by side: a row is 49px, not 91px, so
+   six boats show on a 768px screen where three did. */
+.lb-table.is-editing {
+  --lb-race-w: 142px;
+}
+.lb-table.is-editing td.lb-race {
+  padding: var(--space-1);
+  background-color: var(--surface);
+}
+.lb-table.is-editing td.lb-race.is-shared {
+  background-color: var(--shared-light);
+}
+.race-cell-edit {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+}
 .race-cell-input {
-  width: 64px;
-  min-height: 38px;
-  padding: 4px 6px;
+  width: 50px;
+  min-height: var(--control-h-sm);
+  padding: 2px var(--space-1);
   border: 2px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  background: #fff;
+  background: var(--surface);
   color: var(--text);
-  font-size: 1.05rem;
+  font-size: var(--text-md);
   font-weight: 700;
   text-align: center;
   font-variant-numeric: tabular-nums;
+  box-shadow: none;
 }
+/* The points of a cell whose code fixes them (DNS, DSQ, RDG1 …): solid muted
+   text on the pale fill, 6:1. Never faded with opacity (it was 45%, 2.8:1). */
 .race-cell-input:disabled {
-  opacity: 0.45;
+  border-style: dashed;
+  border-color: var(--border);
   background: var(--bg-subtle);
+  color: var(--text-muted);
 }
 .race-cell-input.is-invalid {
   border-color: var(--danger);
   background: var(--danger-light);
   color: var(--danger-hover);
-  box-shadow: 0 0 0 3px rgba(214, 59, 47, 0.25);
+  box-shadow: 0 0 0 3px rgba(200, 53, 42, 0.25);
 }
 .race-cell-error {
-  font-size: 0.85rem;
-  font-weight: 800;
+  flex-basis: 100%;
+  font-size: var(--text-sm);
+  font-weight: 700;
   color: var(--danger-hover);
   white-space: nowrap;
 }
 select.race-cell-status {
-  width: 110px;
-  min-height: 34px;
-  padding: 3px 6px;
-  border: 1px solid var(--border-strong);
+  width: 78px;
+  min-height: var(--control-h-sm);
+  padding: 2px 2px 2px var(--space-1);
+  border: 2px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  font-size: 0.9rem;
+  color: var(--navy);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  box-shadow: none;
+}
+select.race-cell-status.is-code {
+  color: var(--danger);
+}
+select.race-cell-status.is-redress {
+  color: var(--teal-hover);
+}
+.race-cell-shared-tag {
+  flex-basis: 100%;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--navy);
+}
+
+/* ── RDG2: which races to average ─────────────────────────── */
+.rdg2-races {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: var(--space-2);
+}
+.rdg2-race {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-h-sm);
+  margin: 0;
+  padding: 2px var(--space-3);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: var(--text-md);
   font-weight: 600;
+  cursor: pointer;
+}
+.rdg2-race.is-checked {
+  border-color: var(--teal);
+  background: var(--teal-light);
+}
+
+/* ── Redress legend under the tables ──────────────────────── */
+.rdg-legend {
+  display: block;
+}
+.rdg-legend-title {
+  margin: 0 0 var(--space-1);
+  font-weight: 700;
+  color: var(--teal-strong);
+}
+.rdg-legend-row {
+  margin: 0;
+}
+.rdg-legend-row strong:first-child {
+  color: var(--teal-strong);
 }
 
 /* An event moved to regatta-core: what that changed, until confirmed. */
 .conversion-notice {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  margin: 0 0 14px;
-  padding: 12px 16px;
-  border: 2px solid var(--amber);
-  border-left-width: 6px;
-  border-radius: var(--radius-sm);
-  background: var(--amber-light);
-  color: var(--text);
-  font-size: 1rem;
-  line-height: 1.5;
-}
-.conversion-notice > .fa {
-  margin-top: 4px;
-  color: var(--amber-strong);
-}
-.conversion-notice-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
+  margin: 0 0 var(--space-3);
 }
 .conversion-notice-details {
-  margin-top: 10px;
+  margin-top: var(--space-3);
 }
 .conversion-notice-table {
-  border-collapse: collapse;
-  background: #fff;
-}
-.conversion-notice-table th,
-.conversion-notice-table td {
-  padding: 4px 10px;
-  border: 1px solid var(--border-strong);
-  text-align: left;
+  width: auto;
 }

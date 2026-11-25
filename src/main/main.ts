@@ -14,7 +14,10 @@ import './ipcHandlers/ExportHandler';
 import { startProblemReportOutbox } from './ipcHandlers/ProblemReportHandler';
 import { setCallObserver } from './ipcHandlers/handle';
 import { autoBackup, dbPath } from './database/DBManager';
-import { journalObserver } from './functions/changeJournal';
+import {
+  journalObserver,
+  settleUnfinishedCalls,
+} from './functions/changeJournal';
 import convertEventsAtStartup from './functions/startupConversion';
 import { logError, setErrorLogDir } from './errorLog';
 import { newErrorRef } from '../shared/errors/explainError';
@@ -315,6 +318,13 @@ app
     autoBackup.start();
     // Problem reports saved while offline go out once there is a connection.
     startProblemReportOutbox();
+    try {
+      // A write the app stored but could not group before it last stopped
+      // gets its own entry in the history, before anything else writes.
+      settleUnfinishedCalls();
+    } catch (error) {
+      logError('Grouping a change left unfinished at the last stop', error);
+    }
     try {
       // Events from before regatta-core get their log now (each logs its
       // own failure; this only guards the start against the unexpected).

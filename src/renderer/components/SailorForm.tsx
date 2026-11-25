@@ -8,6 +8,7 @@ import {
   reportInfo,
   reportWarning,
   getErrorMessage,
+  reportSuccess,
 } from '../utils/userFeedback';
 
 import IOC_NATIONS from '../constants/iocNations';
@@ -149,7 +150,7 @@ function SailorForm({ eventId }: SailorFormProps) {
       // away without reaching for the mouse.
       nameInputRef.current?.focus();
 
-      reportInfo('Sailor and boat added successfully.', 'Success');
+      reportSuccess('Sailor and boat added');
     } catch (error) {
       reportError('Could not add the sailor and boat.', error);
     } finally {
@@ -188,6 +189,8 @@ function SailorForm({ eventId }: SailorFormProps) {
         <p>No more sailors can be added as a race has already happened.</p>
       ) : (
         <form onSubmit={handleSubmit}>
+          {/* Row 1: who. Row 2: the boat. Tab order: first name, surname,
+              club, sail number, country, subgroup, boat model. */}
           <div className="sailor-form-grid">
             <div className="sailor-form-field">
               <label htmlFor="sf-name">First Name</label>
@@ -195,7 +198,7 @@ function SailorForm({ eventId }: SailorFormProps) {
                 id="sf-name"
                 ref={nameInputRef}
                 type="text"
-                placeholder="e.g. Antonio"
+                placeholder="e.g. Ivan"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
@@ -206,67 +209,10 @@ function SailorForm({ eventId }: SailorFormProps) {
               <input
                 id="sf-surname"
                 type="text"
-                placeholder="e.g. Luksic"
+                placeholder="e.g. Horvat"
                 value={surname}
                 onChange={(e) => setSurname(e.target.value)}
                 required
-              />
-            </div>
-            <div className="sailor-form-field">
-              <label htmlFor="sf-subgroup">Subgroup</label>
-              <select
-                id="sf-subgroup"
-                value={subgroup}
-                onChange={(e) => setSubgroup(e.target.value)}
-                required
-              >
-                <option value="" disabled>
-                  Select subgroup...
-                </option>
-                {SUBGROUP_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="sailor-form-field">
-              <label htmlFor="sf-sail">Sail Number</label>
-              <input
-                id="sf-sail"
-                type="text"
-                placeholder="e.g. 207386"
-                value={sailNumber}
-                onChange={(e) => setSailNumber(e.target.value)}
-                required
-              />
-            </div>
-            <div className="sailor-form-field">
-              <label htmlFor="sf-country">Country</label>
-              <select
-                id="sf-country"
-                value={selectedCountry}
-                onChange={(e) => setSelectedCountry(e.target.value)}
-                required
-              >
-                <option value="" disabled>
-                  Select country…
-                </option>
-                {Object.entries(IOC_NATIONS).map(([code, nation]) => (
-                  <option key={code} value={code}>
-                    {nation.name} ({code})
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="sailor-form-field">
-              <label htmlFor="sf-model">Boat Model</label>
-              <input
-                id="sf-model"
-                type="text"
-                placeholder="e.g. ILCA"
-                value={model}
-                onChange={(e) => setModel(e.target.value)}
               />
             </div>
             <div className="sailor-form-field">
@@ -281,7 +227,7 @@ function SailorForm({ eventId }: SailorFormProps) {
                 renderSuggestion={renderSuggestion}
                 inputProps={{
                   id: 'sf-club',
-                  placeholder: 'e.g. Opatija',
+                  placeholder: 'e.g. JK Opatija',
                   value: club,
                   onChange: onClubChange,
                   required: true,
@@ -299,8 +245,65 @@ function SailorForm({ eventId }: SailorFormProps) {
                 }}
               />
             </div>
+            <div className="sailor-form-field sailor-form-field--quarter">
+              <label htmlFor="sf-sail">Sail Number</label>
+              <input
+                id="sf-sail"
+                type="text"
+                placeholder="e.g. 112"
+                value={sailNumber}
+                onChange={(e) => setSailNumber(e.target.value)}
+                required
+              />
+            </div>
+            <div className="sailor-form-field sailor-form-field--quarter">
+              <label htmlFor="sf-country">Country</label>
+              <select
+                id="sf-country"
+                value={selectedCountry}
+                onChange={(e) => setSelectedCountry(e.target.value)}
+                required
+              >
+                <option value="" disabled>
+                  Select country…
+                </option>
+                {Object.entries(IOC_NATIONS).map(([code, nation]) => (
+                  <option key={code} value={code}>
+                    {nation.name} ({code})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="sailor-form-field sailor-form-field--quarter">
+              <label htmlFor="sf-subgroup">Subgroup</label>
+              <select
+                id="sf-subgroup"
+                value={subgroup}
+                onChange={(e) => setSubgroup(e.target.value)}
+                required
+              >
+                <option value="" disabled>
+                  Select subgroup...
+                </option>
+                {SUBGROUP_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="sailor-form-field sailor-form-field--quarter">
+              <label htmlFor="sf-model">Boat Model</label>
+              <input
+                id="sf-model"
+                type="text"
+                placeholder="e.g. IOM"
+                value={model}
+                onChange={(e) => setModel(e.target.value)}
+              />
+            </div>
           </div>
-          <div style={{ marginTop: '16px' }}>
+          <div className="sailor-form-actions">
             <button type="submit" className="btn-success" disabled={submitting}>
               {submitting ? (
                 <>

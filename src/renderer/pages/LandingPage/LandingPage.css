@@ -5,7 +5,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  padding: 16px 24px 48px;
+  padding: var(--space-4) var(--space-5) var(--space-6);
 }
 
 /* One column: the header, then the cards, all the same width. */
@@ -14,10 +14,10 @@
   align-items: flex-end;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px 20px;
+  gap: var(--space-3) var(--space-5);
   width: 100%;
   max-width: 760px;
-  margin: 8px 0 20px;
+  margin: var(--space-2) 0 var(--space-4);
 }
 
 .landing-header h1 {
@@ -32,15 +32,15 @@
 .landing-header-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--space-3);
 }
 
 .landing-card-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
 }
 
 .landing-card-head > h2 {
@@ -49,13 +49,18 @@
 
 .landing-card {
   background: var(--surface);
-  border: 1px solid rgba(200, 223, 242, 0.6);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
-  padding: 28px 36px;
+  padding: var(--space-5) var(--space-6);
   width: 100%;
   max-width: 760px;
-  margin-bottom: 18px;
+  margin-bottom: var(--space-4);
+}
+
+/* The events: rows run edge to edge inside the card. */
+.landing-card--list {
+  padding: var(--space-2) var(--space-4);
 }
 
 .landing-card > h2 {
@@ -64,7 +69,7 @@
 
 .landing-steps {
   margin: 0;
-  padding-left: 22px;
+  padding-left: var(--space-5);
   line-height: 1.7;
 }
 
@@ -73,14 +78,14 @@
 }
 
 .landing-load-error {
-  border-color: rgba(214, 59, 47, 0.35);
-  background: rgba(214, 59, 47, 0.05);
+  border: 2px solid var(--danger);
+  background: var(--danger-light);
 }
 
 .landing-load-error > h2 {
-  color: var(--danger, #d63b2f);
+  color: var(--danger-hover);
 }
 
 .landing-load-error p {
-  margin: 8px 0 16px;
+  margin: var(--space-2) 0 var(--space-4);
 }

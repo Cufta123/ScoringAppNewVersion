@@ -50,9 +50,9 @@ const ROUNDS = 7;
 async function scoreHeat(label: string): Promise<void> {
   await dismissToasts(window);
   await window
-    .locator('.heat-column', { hasText: label })
+    .locator(`.heat-column[aria-label="${label}"]`)
     .first()
-    .getByRole('button', { name: /^Score race/ })
+    .getByRole('button', { name: /^Score (race|this heat)/ })
     .click();
   await expect(
     window.getByRole('button', { name: /Submit Scores/i }),
@@ -70,7 +70,7 @@ async function scoreHeat(label: string): Promise<void> {
   await window.getByRole('button', { name: /Submit Scores/i }).click();
   // Back on the heat list, the heat card for this round is visible again.
   await expect(
-    window.locator('.heat-column', { hasText: label }),
+    window.locator(`.heat-column[aria-label="${label}"]`),
   ).toBeVisible();
 }
 
@@ -133,7 +133,7 @@ test('advanced settings drive scoring and a 7-race series reaches the final seri
         .getByRole('button', { name: 'Create heats' })
         .click();
       await expect(
-        window.locator('.heat-column', { hasText: `Heat A${round}` }),
+        window.locator(`.heat-column[aria-label="Heat A${round}"]`),
       ).toBeVisible();
     }
     // eslint-disable-next-line no-await-in-loop
@@ -198,9 +198,7 @@ test('advanced settings drive scoring and a 7-race series reaches the final seri
     .click();
 
   // ── The Final Series is created with Gold + Silver only (SHRS 4.1) ────────
-  await expect(
-    window.getByText('Final Series started successfully!'),
-  ).toBeVisible();
+  await expect(window.getByText('Final Series started')).toBeVisible();
   await expect(
     window.locator('.heat-column', { hasText: 'Gold' }),
   ).toBeVisible();

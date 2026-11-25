@@ -44,9 +44,9 @@ const RACES = 4;
 async function scoreHeatInOrder(): Promise<void> {
   await dismissToasts(window);
   await window
-    .locator('.heat-column', { hasText: 'Heat A1' })
+    .locator('.heat-column[aria-label="Heat A1"]')
     .first()
-    .getByRole('button', { name: /^Score race/ })
+    .getByRole('button', { name: /^Score (race|this heat)/ })
     .click();
   await expect(
     window.getByRole('button', { name: /Submit Scores/i }),
@@ -62,7 +62,7 @@ async function scoreHeatInOrder(): Promise<void> {
   }
   await window.getByRole('button', { name: /Submit Scores/i }).click();
   await expect(
-    window.locator('.heat-column', { hasText: 'Heat A1' }),
+    window.locator('.heat-column[aria-label="Heat A1"]'),
   ).toBeVisible();
 }
 

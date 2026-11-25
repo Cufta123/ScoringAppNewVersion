@@ -5,9 +5,9 @@ import {
   conversionAction,
   hasLogStore,
   laterActionsWithoutDecisions,
-  reconvertEventLog,
 } from './decisionStore';
 import { restoreLogToAction } from './logHistory';
+import { reconvertAndProject } from './libraryWrite';
 
 /**
  * The columns that identify a row of each journalled table (journal.ts keys
@@ -200,8 +200,9 @@ export default function restoreToHistoryPoint(
       } else {
         later.forEach(invert);
       }
-      // A point before the log: the restored tables become the log.
-      if (!onLog) reconvertEventLog(event_id);
+      // A point before the log: the restored tables become the log, and
+      // are then written from it (the rules' results, as after the move).
+      if (!onLog) reconvertAndProject(event_id);
 
       const restoreId = tagChanges(mark, 'restoreEventToHistoryPoint');
       if (restoreId != null) {

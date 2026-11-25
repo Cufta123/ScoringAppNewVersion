@@ -47,6 +47,7 @@ export interface Strings {
   netMeaning: string;
   rankInFleetNote: string;
   penaltyPointsNote: string;
+  sharedPlaceNote: string;
   raceOfficer: string;
   juryChair: string;
   signature: string;
@@ -141,6 +142,8 @@ const EN: Strings = {
   netMeaning: 'points after discards; this decides the ranking',
   rankInFleetNote: 'position within the fleet',
   penaltyPointsNote: 'A number after a code is the score the race earned',
+  sharedPlaceNote:
+    'place n, level with another boat at the finish: they share the points of their places, p points each (RRS A7)',
   raceOfficer: 'Race Officer',
   juryChair: 'Jury Chair',
   signature: 'Signature',
@@ -204,6 +207,8 @@ const HR: Strings = {
   netMeaning: 'bodovi nakon odbacivanja; određuje poredak',
   rankInFleetNote: 'mjesto unutar flote',
   penaltyPointsNote: 'Broj iza oznake su bodovi koje je utrka donijela',
+  sharedPlaceNote:
+    'mjesto n, izjednačeno s drugim brodom u cilju: dijele bodove svojih mjesta, svaki p bodova (RRS A7)',
   raceOfficer: 'Voditelj regate',
   juryChair: 'Predsjednik žirija',
   signature: 'Potpis',

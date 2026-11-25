@@ -18,6 +18,13 @@ interface RoundBarProps {
   hasMultipleRounds?: boolean;
   displayLastHeats?: boolean;
   onToggleDisplayMode?: () => void;
+  /**
+   * Number of heats and Create / Recreate Heats, while heats can still be
+   * set up. Before there are heats it is the next step (left, green); after,
+   * it sits with the other round actions on the right.
+   */
+  setup?: React.ReactNode;
+  heatsCreated?: boolean;
 }
 
 /**
@@ -40,7 +47,10 @@ export function roundSummary(status: EventStatusView): string | null {
 
 /**
  * The top of the heats: where the series stands, then its one next step (the
- * green button, first) and the less frequent round actions after it, quieter.
+ * green button, on the left) and, apart from it on the right, the less
+ * frequent round actions, all secondary: Recreate Heats, Export heats…, Undo
+ * round and Start Final Series (which ends the qualifying series, so it is
+ * not the green button's neighbour).
  * What is offered, and whether it may be done, is the status's
  * (regatta-core's eventStatus); a refused action is shown disabled with the
  * reason as its title.
@@ -58,6 +68,8 @@ export default function RoundBar({
   hasMultipleRounds = false,
   displayLastHeats = true,
   onToggleDisplayMode = () => {},
+  setup = null,
+  heatsCreated = true,
 }: RoundBarProps) {
   const next = status?.next ?? null;
   const summary = status ? roundSummary(status) : null;
@@ -76,18 +88,14 @@ export default function RoundBar({
         </h2>
         {status && summary && (
           <p role="status">
-            <span
-              className={`round-bar-phase ${
-                status.series === 'final' ? 'is-final' : 'is-qualifying'
-              }`}
-            >
+            <span className="pill round-bar-phase">
               {status.series === 'final' ? 'Final Series' : 'Qualifying'}
             </span>
             {summary}
             {hasMultipleRounds && (
               <button
                 type="button"
-                className="btn-ghost btn-sm"
+                className="btn-outline btn-sm"
                 onClick={onToggleDisplayMode}
               >
                 {displayLastHeats
@@ -130,46 +138,50 @@ export default function RoundBar({
               Create Round {next.round}
             </button>
           )}
-        {status?.startFinal.offered && (
-          <button
-            type="button"
-            className={
-              next?.kind === 'createRound' ? 'btn-outline' : 'btn-ghost'
-            }
-            onClick={onStartFinalSeries}
-            disabled={busy}
-            title="Split the boats into final fleets (Gold, Silver, …) by the current standings"
-          >
-            <i className="fa fa-flag-checkered" aria-hidden="true" />
-            Start Final Series
-          </button>
-        )}
-        {undoRound?.offered && onUndoRedistribution && (
-          <button
-            type="button"
-            className="btn-ghost"
-            onClick={onUndoRedistribution}
-            disabled={busy || !undoRound.ok}
-            title={
-              undoRound.ok
-                ? "Delete the latest round's heats (built from the leaderboard)"
-                : undoRound.reason
-            }
-          >
-            <i className="fa fa-undo" aria-hidden="true" />
-            Undo round
-          </button>
-        )}
-        <button
-          type="button"
-          className="btn-ghost"
-          onClick={onExport}
-          disabled={noHeats || busy}
-          title={noHeats ? 'Create the heats first' : undefined}
-        >
-          <i className="fa fa-print" aria-hidden="true" />
-          Export heats…
-        </button>
+        {/* No heats yet: creating them is the next step. */}
+        {!heatsCreated && setup}
+        <div className="round-bar-side">
+          {heatsCreated && setup}
+          {!noHeats && (
+            <button
+              type="button"
+              className="btn-outline"
+              onClick={onExport}
+              disabled={busy}
+            >
+              <i className="fa fa-print" aria-hidden="true" />
+              Export heats…
+            </button>
+          )}
+          {undoRound?.offered && onUndoRedistribution && (
+            <button
+              type="button"
+              className="btn-outline"
+              onClick={onUndoRedistribution}
+              disabled={busy || !undoRound.ok}
+              title={
+                undoRound.ok
+                  ? "Delete the latest round's heats (built from the leaderboard)"
+                  : undoRound.reason
+              }
+            >
+              <i className="fa fa-undo" aria-hidden="true" />
+              Undo round
+            </button>
+          )}
+          {status?.startFinal.offered && (
+            <button
+              type="button"
+              className="btn-outline"
+              onClick={onStartFinalSeries}
+              disabled={busy}
+              title="Split the boats into final fleets (Gold, Silver, …) by the current standings"
+            >
+              <i className="fa fa-flag-checkered" aria-hidden="true" />
+              Start Final Series
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

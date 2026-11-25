@@ -12,11 +12,38 @@ function tieButtonTitle(
   isDisplacing: boolean,
   isTied: boolean,
 ): string {
-  if (index === 0) return 'The first boat cannot be tied with a boat above';
+  if (index === 0) return 'The first boat has no boat above to be level with';
   if (isDisplacing) return 'Penalised boats are not tied at the finishing line';
-  if (isTied) return 'Untie from the boat above (RRS A7 dead heat)';
-  return 'Tie with the boat above (RRS A7 dead heat)';
+  if (isTied) {
+    return 'She gets a place of her own again, after the boat above';
+  }
+  return 'She finished level with the boat above: both get its place and share the points (RRS A7)';
 }
+
+/** "12", "12 and 13", "12, 13 and 14". */
+const listOf = (sails: SailNumber[]): string =>
+  sails.length <= 1
+    ? sails.join('')
+    : `${sails.slice(0, -1).join(', ')} and ${sails[sails.length - 1]}`;
+
+/**
+ * The boats above `index` that the boat there is level with: the one directly
+ * above her, and every boat that one is level with in turn.
+ */
+const levelWith = (
+  boatNumbers: SailNumber[],
+  ties: Set<string>,
+  index: number,
+): SailNumber[] => {
+  let first = index;
+  while (
+    first > 0 &&
+    ties.has(tieKey(boatNumbers[first], boatNumbers[first - 1]))
+  ) {
+    first -= 1;
+  }
+  return boatNumbers.slice(first, index);
+};
 
 interface FinishOrderListProps {
   boatNumbers: SailNumber[];
@@ -31,9 +58,14 @@ interface FinishOrderListProps {
 }
 
 /**
- * The ranked finish order: type a place, drag, or use the arrows; "=" marks an
- * RRS A7 dead heat with the boat above. The drag position changes on every
- * dragover, so it lives here rather than redrawing the whole scoring screen.
+ * The ranked finish order: type a place, drag, or use the arrows. "Tie with
+ * above" marks an RRS A7 dead heat with the boat directly above, and the
+ * screen then shows what that did without anyone having to know the rule:
+ * the level boats are drawn as one joined block, and each tied row says in
+ * words whom she is level with and which place they share. (A bare "=" that
+ * only changed a number in the place box was not understood.) The drag
+ * position changes on every dragover, so it lives here rather than redrawing
+ * the whole scoring screen.
  */
 export default function FinishOrderList({
   boatNumbers,
@@ -90,12 +122,19 @@ export default function FinishOrderList({
         const isDisplacing = Boolean(penalty && !holdsPlace(penalty));
         const isTied =
           index > 0 && ties.has(tieKey(number, boatNumbers[index - 1]));
+        // The boat below is level with this one: this row heads (or is inside)
+        // a block of level boats.
+        const tiedBelow =
+          index < boatNumbers.length - 1 &&
+          ties.has(tieKey(boatNumbers[index + 1], number));
         return (
           <React.Fragment key={number}>
             {dropIndex === index && <div className="drop-indicator" />}
             <li
               data-invalid={invalid}
-              className={`finish-item${invalid ? ' is-invalid' : ''}`}
+              className={`finish-item${invalid ? ' is-invalid' : ''}${
+                isTied ? ' is-tied' : ''
+              }${tiedBelow ? ' has-tie-below' : ''}`}
               draggable
               onDragStart={() => setDraggingIndex(index)}
               onDragOver={handleDragOver(index)}
@@ -128,6 +167,17 @@ export default function FinishOrderList({
                 {invalid && (
                   <span className="finish-not-in-heat">Not in this heat</span>
                 )}
+                {isTied && (
+                  <span className="finish-level-note">
+                    {/* Two halves that each stay on one line: in a narrow
+                        window the note breaks between them, never before
+                        the place number. */}
+                    <span>
+                      Level with {listOf(levelWith(boatNumbers, ties, index))}:
+                    </span>{' '}
+                    <span>they share place {placeNumbers[number]}</span>
+                  </span>
+                )}
               </span>
               <button
                 type="button"
@@ -159,14 +209,14 @@ export default function FinishOrderList({
               </button>
               <button
                 type="button"
-                className={`finish-tie-btn${isTied ? ' is-tied' : ''}`}
+                className="finish-tie-btn"
                 aria-label={`Sail ${number} tied with the boat above`}
                 aria-pressed={isTied}
                 onClick={() => onToggleTie(number, index)}
                 disabled={index === 0 || isDisplacing}
                 title={tieButtonTitle(index, isDisplacing, isTied)}
               >
-                =
+                {isTied ? 'Untie' : 'Tie with above'}
               </button>
               <button
                 type="button"

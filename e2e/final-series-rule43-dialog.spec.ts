@@ -54,9 +54,9 @@ const SCORED_ROUNDS = 6;
 async function scoreHeat(label: string): Promise<void> {
   await dismissToasts(window);
   await window
-    .locator('.heat-column', { hasText: label })
+    .locator(`.heat-column[aria-label="${label}"]`)
     .first()
-    .getByRole('button', { name: /^Score race/ })
+    .getByRole('button', { name: /^Score (race|this heat)/ })
     .click();
   await expect(
     window.getByRole('button', { name: /Submit Scores/i }),
@@ -73,7 +73,7 @@ async function scoreHeat(label: string): Promise<void> {
 
   await window.getByRole('button', { name: /Submit Scores/i }).click();
   await expect(
-    window.locator('.heat-column', { hasText: label }),
+    window.locator(`.heat-column[aria-label="${label}"]`),
   ).toBeVisible();
 }
 
@@ -87,7 +87,7 @@ async function createNextRoundOfHeats(round: number): Promise<void> {
     .getByRole('button', { name: 'Create heats' })
     .click();
   await expect(
-    window.locator('.heat-column', { hasText: `Heat A${round}` }),
+    window.locator(`.heat-column[aria-label="Heat A${round}"]`),
   ).toBeVisible();
 }
 
@@ -135,7 +135,7 @@ test('an unsailed new round is undone before the Final Series starts (parity R7)
   // ── Create a 7th round of heats but DO NOT score it (0 races in round 7) ───
   await createNextRoundOfHeats(SCORED_ROUNDS + 1);
   await expect(
-    window.locator('.heat-column', { hasText: 'Heat A7' }),
+    window.locator('.heat-column[aria-label="Heat A7"]'),
   ).toBeVisible();
 
   // ── Start the Final Series ────────────────────────────────────────────────
@@ -161,7 +161,7 @@ test('an unsailed new round is undone before the Final Series starts (parity R7)
     .getByRole('button', { name: 'Undo redistribution' })
     .click();
   await expect(
-    window.locator('.heat-column', { hasText: 'Heat A7' }),
+    window.locator('.heat-column[aria-label="Heat A7"]'),
   ).toHaveCount(0);
   await dismissToasts(window);
   await window.getByRole('button', { name: /Start Final Series/i }).click();

@@ -110,13 +110,15 @@ describe('the round bar', () => {
     // Only the round being sailed is shown, with its own buttons.
     expect(screen.queryByRole('region', { name: 'Heat A1' })).toBeNull();
     expect(
-      within(card('Heat A2')).queryByRole('button', { name: /Score race/ }),
+      within(card('Heat A2')).queryByRole('button', { name: /^Score/ }),
     ).toBeNull();
+    // A round of several heats: each heat sails once, so the cards say "this
+    // heat", not "race 1" (the round bar says "Round 2").
     expect(
-      within(card('Heat A2')).getByRole('button', { name: /Undo race 1/ }),
+      within(card('Heat A2')).getByRole('button', { name: /Undo this heat/ }),
     ).toBeEnabled();
     expect(
-      within(card('Heat B2')).getByRole('button', { name: /Score race 1/ }),
+      within(card('Heat B2')).getByRole('button', { name: /Score this heat/ }),
     ).toBeEnabled();
 
     // Offered but refused: disabled, the reason as its title.

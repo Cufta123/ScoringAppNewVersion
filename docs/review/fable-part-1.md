@@ -18,11 +18,11 @@ protest committee may give redress to a boat that entered late.
 | #   | Severity | What                                                              | Status |
 | --- | -------- | ----------------------------------------------------------------- | ------ |
 | F1  | major    | Boat order depended on the language of the computer               | fixed  |
-| F2  | major    | RDG2 leaves out, without a word, a race the boat has no result in | open   |
+| F2  | major    | RDG2 leaves out, without a word, a race the boat has no result in | fixed  |
 | F3  | major    | A late entry put into a heat that had raced could not be removed  | fixed  |
 | F4  | minor    | Redress for a "no heat" race, decided twice under different heats | fixed  |
 | F5  | minor    | RDG2 with no list of races crashed replay                         | fixed  |
-| F6  | minor    | A decision of the wrong shape crashes replay or is accepted       | open   |
+| F6  | minor    | A decision of the wrong shape crashes replay or is accepted       | fixed  |
 
 F3 is "major" only because the brief counts every wrong refusal as major. In
 practice it is small.
@@ -162,6 +162,15 @@ do not expect one to exist.
   race number.
 
 ### F6. A decision of the wrong shape crashes replay or is accepted (open)
+
+> **Update, 2026-11-11:** fixed, the first way below. `replay` checks the
+> shape of each decision before it applies it (`checkShape` in
+> `event/replay.ts`) and refuses in words: "One of the recorded decisions
+> cannot be read: … The record may be damaged, or was edited by hand." The
+> nine tests pass, with ten more shapes added. Restoring or importing such a
+> file says so and changes nothing (`eventSnapshot.log.integration.test.ts`).
+> The table above was updated for F2 and F6; the text below is as written
+> then.
 
 - **Severity:** minor. The app builds every decision itself, so this needs
   a damaged or hand-edited backup file.

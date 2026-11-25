@@ -7,7 +7,7 @@ import EventHeader from '../../components/shared/EventHeader';
 import LoadingState from '../../components/shared/LoadingState';
 import './HeatRacePage.css';
 import { reportWarning } from '../../utils/userFeedback';
-import type { HeatWithBoats } from '../../utils/heatView';
+import { nextRaceCode, type HeatWithBoats } from '../../utils/heatView';
 import useRouteEvent from '../../hooks/useRouteEvent';
 import useHeatList from '../../hooks/useHeatList';
 import useRoundActions from '../../hooks/useRoundActions';
@@ -59,6 +59,14 @@ function HeatRacePage() {
     return <LoadingState label="Loading event…" />;
   }
 
+  // The race being scored, as the paper names it ("Q4", "F2").
+  const raceCode = selectedHeat
+    ? nextRaceCode(selectedHeat, {
+        final: finalSeriesStarted,
+        oneRacePerHeat: heatList.numQualifyingGroups > 1,
+      })
+    : null;
+
   // A heat card's or the round bar's Score button: straight to the entry.
   const scoreHeat = (heat: HeatWithBoats) => {
     scoring.selectHeat(heat);
@@ -89,30 +97,33 @@ function HeatRacePage() {
           />
         ) : (
           <>
-            <button
-              type="button"
-              className="btn-ghost back-link"
-              onClick={scoring.backToHeats}
-              disabled={scoring.isSubmitting}
-              aria-busy={scoring.isSubmitting}
-            >
-              <i className="fa fa-arrow-left" aria-hidden="true" /> Back to
-              Heats
-            </button>
-            {/* Persistent context so the scorer always knows which event and
-                which series (Qualifying vs Final) they are scoring — the two
-                have different SHRS scoring rules. */}
-            <div className="scoring-context" role="status">
-              <span
-                className={`scoring-context-phase ${
-                  finalSeriesStarted ? 'is-final' : 'is-qualifying'
-                }`}
+            {/* One line: the way back, and the persistent context so the
+                scorer always knows which series (Qualifying and Final have
+                different SHRS scoring rules), which heat and which race, as
+                the printed sheet names it. */}
+            <div className="scoring-context">
+              <button
+                type="button"
+                className="btn-outline btn-sm"
+                onClick={scoring.backToHeats}
+                disabled={scoring.isSubmitting}
+                aria-busy={scoring.isSubmitting}
               >
+                <i className="fa fa-arrow-left" aria-hidden="true" /> Back to
+                Heats
+              </button>
+              <span className="pill scoring-context-phase">
                 {finalSeriesStarted ? 'Final Series' : 'Qualifying Series'}
               </span>
               {selectedHeat && (
-                <span className="scoring-context-heat">
+                <span className="scoring-context-heat" role="status">
                   {selectedHeat.heat_name}
+                  {raceCode && (
+                    <span className="scoring-context-race">
+                      {' '}
+                      · race {raceCode}
+                    </span>
+                  )}
                 </span>
               )}
             </div>
@@ -120,6 +131,7 @@ function HeatRacePage() {
               <ScoringInputComponent
                 eventId={event.event_id}
                 heat={selectedHeat}
+                raceCode={raceCode}
                 onSubmit={scoring.submitScores}
                 onDirtyChange={scoring.setHasUnsavedEntry}
               />

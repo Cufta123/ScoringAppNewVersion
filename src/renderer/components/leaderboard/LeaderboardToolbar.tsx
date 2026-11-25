@@ -81,7 +81,7 @@ function LeaderboardToolbar({
             </button>
             <button
               type="button"
-              className={compareMode ? 'btn-success' : 'btn-outline'}
+              className="btn-outline"
               onClick={onToggleCompare}
               aria-pressed={compareMode}
             >

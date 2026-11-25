@@ -30,8 +30,8 @@ async function enterFreshScoring(): Promise<void> {
   await leaveScoring(window);
 
   await window
-    .locator('.heat-column', { hasText: 'Heat A1' })
-    .getByRole('button', { name: /^Score race/ })
+    .locator('.heat-column[aria-label="Heat A1"]')
+    .getByRole('button', { name: /^Score (race|this heat)/ })
     .click();
   await expect(
     window.getByRole('button', { name: /Submit Scores/i }),
@@ -60,7 +60,7 @@ test.afterAll(async () => {
 test('submit is guarded until every boat is scored, with live progress', async () => {
   await enterFreshScoring();
 
-  await expect(window.getByText(/0 of 3 boats scored/i)).toBeVisible();
+  await expect(window.getByText('0 / 3', { exact: true })).toBeVisible();
 
   // Submitting early is blocked with a helpful message. The button is only
   // aria-disabled (still clickable), so force the click to exercise the guard.
@@ -74,12 +74,10 @@ test('submit is guarded until every boat is scored, with live progress', async (
 
   // Click boat rows to add them; the progress indicator tracks the count.
   await window.getByRole('row', { name: /101/ }).click();
-  await expect(window.getByText(/1 of 3 boats scored/i)).toBeVisible();
+  await expect(window.getByText('1 / 3', { exact: true })).toBeVisible();
   await window.getByRole('row', { name: /102/ }).click();
   await window.getByRole('row', { name: /103/ }).click();
-  await expect(
-    window.getByText(/All 3 boats scored — ready to submit/i),
-  ).toBeVisible();
+  await expect(window.getByText('All 3 scored', { exact: true })).toBeVisible();
 });
 
 test('selecting a non-finish penalty auto-adds the boat to the finish order', async () => {
@@ -90,7 +88,7 @@ test('selecting a non-finish penalty auto-adds the boat to the finish order', as
   await expect(
     window.locator('.finish-list li', { hasText: 'Sail #101' }),
   ).toBeVisible();
-  await expect(window.getByText(/1 of 3 boats scored/i)).toBeVisible();
+  await expect(window.getByText('1 / 3', { exact: true })).toBeVisible();
 
   // The boat's row reflects the DNS code in the place column.
   await expect(window.getByRole('row', { name: /101/ })).toContainText('DNS');
@@ -132,14 +130,14 @@ test('a boat can be removed from the finish order', async () => {
   await window.getByRole('row', { name: /101/ }).click();
   await window.getByRole('row', { name: /102/ }).click();
   await window.getByRole('row', { name: /103/ }).click();
-  await expect(window.getByText(/All 3 boats scored/i)).toBeVisible();
+  await expect(window.getByText('All 3 scored', { exact: true })).toBeVisible();
 
   await window
     .getByRole('button', { name: 'Remove sail 102 from finish order' })
     .click();
 
   await expect(window.getByText('Sail #102')).toHaveCount(0);
-  await expect(window.getByText(/2 of 3 boats scored/i)).toBeVisible();
+  await expect(window.getByText('2 / 3', { exact: true })).toBeVisible();
 });
 
 test('manual sail-number entry rejects numbers not in the heat', async () => {
@@ -148,9 +146,10 @@ test('manual sail-number entry rejects numbers not in the heat', async () => {
   await window.getByLabel('Add sail numbers manually').fill('999');
   await window.getByLabel('Add sail number to finish order').click();
 
-  await expect(
-    window.getByText(/These sail numbers are not in Heat/i),
-  ).toBeVisible();
+  // Said under the typing box, in the page (not in a toast).
+  await expect(window.getByText('Unknown sail numbers.')).toBeVisible();
+  await expect(window.getByText(/Not in Heat A1: 999\./)).toBeVisible();
+  await expect(window.locator('.Toastify__toast')).toHaveCount(0);
   // Nothing was added to the finish order.
   await expect(window.getByText('Sail #999')).toHaveCount(0);
 });
@@ -163,12 +162,13 @@ test('submitting a complete race records it and locks roster edits', async () =>
   await window.getByRole('row', { name: /103/ }).click();
   await window.getByRole('button', { name: /Submit Scores/i }).click();
 
-  // Back on the heat list, the heat now shows a completed Race 1.
-  await expect(
-    window
-      .locator('.heat-column', { hasText: 'Heat A1' })
-      .locator('.heat-status-done'),
-  ).toHaveText(/Scored/);
+  // Back on the heat list, Race 1 is recorded: the one fleet's card now
+  // speaks about the race being sailed (race 2) and offers to undo race 1.
+  const card = window.locator('.heat-column[aria-label="Heat A1"]');
+  await expect(card.locator('.heat-status')).toHaveText(
+    /Race 2 not scored yet/,
+  );
+  await expect(card.getByRole('button', { name: /Undo race 1/ })).toBeVisible();
 
   // SHRS rule: once a race is scored, no more sailors/boats may be added.
   await window
@@ -176,6 +176,6 @@ test('submitting a complete race records it and locks roster edits', async () =>
     .getByRole('button', { name: 'Entries' })
     .click();
   await expect(
-    window.getByText(/No more sailors or boats can be added/i),
+    window.getByText(/Entries are closed: a race has been scored/i),
   ).toBeVisible();
 });

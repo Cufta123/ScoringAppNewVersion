@@ -90,56 +90,54 @@ export default function UnassignedEntriesNotice({
   }
 
   return (
-    <div className="info-banner" role="status">
-      <i
-        className="fa fa-exclamation-triangle"
-        aria-hidden="true"
-        style={{ marginRight: '8px' }}
-      />
-      <strong>
-        {unassigned.length === 1
-          ? '1 entered boat is not in any heat'
-          : `${unassigned.length} entered boats are not in any heat`}{' '}
-        of the current round.
-      </strong>{' '}
-      {guidance}
-      <ul style={{ margin: '8px 0 0 24px' }}>
-        {unassigned.map((boat) => (
-          <li key={boat.boat_id} style={{ marginBottom: '4px' }}>
-            {label(boat)}
-            {raceHappened && openHeats.length > 0 && (
-              <>
-                {' '}
-                <select
-                  aria-label={`Heat for sail ${boat.sail_number}`}
-                  value={targets[boat.boat_id] ?? suggested ?? ''}
-                  onChange={(event) =>
-                    setTargets((prev) => ({
-                      ...prev,
-                      [boat.boat_id]: Number(event.target.value),
-                    }))
-                  }
-                  disabled={busy}
-                >
-                  {openHeats.map((heat) => (
-                    <option key={heat.heat_id} value={heat.heat_id}>
-                      {heat.heat_name} ({heat.boats.length} boats)
-                    </option>
-                  ))}
-                </select>{' '}
-                <button
-                  type="button"
-                  className="btn-ghost"
-                  onClick={() => addToHeat(boat)}
-                  disabled={busy}
-                >
-                  Add to heat
-                </button>
-              </>
-            )}
-          </li>
-        ))}
-      </ul>
+    <div className="notice notice--warn" role="status">
+      <i className="fa fa-triangle-exclamation" aria-hidden="true" />
+      <div>
+        <strong>
+          {unassigned.length === 1
+            ? '1 entered boat is not in any heat'
+            : `${unassigned.length} entered boats are not in any heat`}{' '}
+          of the current round.
+        </strong>{' '}
+        {guidance}
+        <ul className="unassigned-list">
+          {unassigned.map((boat) => (
+            <li key={boat.boat_id}>
+              {label(boat)}
+              {raceHappened && openHeats.length > 0 && (
+                <>
+                  {' '}
+                  <select
+                    aria-label={`Heat for sail ${boat.sail_number}`}
+                    value={targets[boat.boat_id] ?? suggested ?? ''}
+                    onChange={(event) =>
+                      setTargets((prev) => ({
+                        ...prev,
+                        [boat.boat_id]: Number(event.target.value),
+                      }))
+                    }
+                    disabled={busy}
+                  >
+                    {openHeats.map((heat) => (
+                      <option key={heat.heat_id} value={heat.heat_id}>
+                        {heat.heat_name} ({heat.boats.length} boats)
+                      </option>
+                    ))}
+                  </select>{' '}
+                  <button
+                    type="button"
+                    className="btn-outline btn-sm"
+                    onClick={() => addToHeat(boat)}
+                    disabled={busy}
+                  >
+                    Add to heat
+                  </button>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
