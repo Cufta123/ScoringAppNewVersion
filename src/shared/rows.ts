@@ -152,18 +152,17 @@ export type LeaderboardBoatColumns = {
   country: string | null;
 };
 
-/**
- * Per race, comma-joined in race order (null when the boat has no race):
- * place ('' for none), points, race id, status, kept place ('' for none, RRS
- * A6.2) and 1 where the score is excluded (SHRS 5.4).
- */
+/** Per race, in race order (empty when the boat has no race). */
 export type LeaderboardRaceColumns = {
-  race_positions: string | null;
-  race_points: string | null;
-  race_ids: string | null;
-  race_statuses: string | null;
-  race_held_places: string | null;
-  race_excluded: string | null;
+  /** Place as stored (the points, for an RDG / DPI); null for none. */
+  race_positions: (number | null)[];
+  race_points: number[];
+  race_ids: (number | null)[];
+  race_statuses: string[];
+  /** RRS A6.2: the place an RDG / DPI kept; null for none. */
+  race_held_places: (number | null)[];
+  /** True where the score is excluded (SHRS 5.4). */
+  race_excluded: boolean[];
 };
 
 /** readLeaderboard: the Qualifying Series (or the one-fleet event). */

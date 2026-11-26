@@ -108,7 +108,7 @@ describe('standings count completed rounds only, and are never stale', () => {
     const afterRound2 = await standings(eventId);
     afterRound2.forEach((row: any) => {
       expect(row.pending).toEqual([]);
-      expect(String(row.races).split(',')).toHaveLength(2);
+      expect(row.races).toHaveLength(2);
     });
   });
 
@@ -119,9 +119,10 @@ describe('standings count completed rounds only, and are never stale', () => {
     await event.scoreHeat(eventId, 'Heat A2', true);
     const rows = await standings(eventId);
     rows.forEach((row: any) => {
-      const sum = String(row.races)
-        .split(',')
-        .reduce((total: number, points: string) => total + Number(points), 0);
+      const sum = row.races.reduce(
+        (total: number, points: number) => total + points,
+        0,
+      );
       expect(row.total).toBe(sum); // under 4 races: no discard
     });
     const totals = rows.map((row: any) => row.total);

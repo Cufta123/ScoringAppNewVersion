@@ -142,10 +142,10 @@ describe('T1 integration: scoring flow to leaderboard display', () => {
           name: boat.name,
           surname: boat.surname,
           country: boat.country,
-          race_positions: String(row.position),
-          race_points: String(row.points),
-          race_ids: String(row.raceId),
-          race_statuses: row.status,
+          race_positions: [row.position],
+          race_points: [row.points],
+          race_ids: [row.raceId],
+          race_statuses: [row.status],
         };
       });
     };

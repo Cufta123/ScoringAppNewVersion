@@ -334,8 +334,9 @@ Important migration details:
   the app last stopped"), before anything else writes.
   Reads: `readLeaderboard`, `readFinalLeaderboard`, `readOverallLeaderboard`
   (`libraryStandings`: the library's places, totals, race points and
-  `race_excluded`, in the old row shapes; the place, status and kept place
-  shown in each race are the projected ones), `explainBoatScore` /
+  `race_excluded`, in the old row shapes with one array per race column; the
+  place, status and kept place shown in each race are the projected ones),
+  `explainBoatScore` /
   `explainTieBreak` (`libraryExplain`), `readEventStatus`
   (`libraryEvent`: regatta-core's `eventStatus`, see the round bar in §10). Undo from the history and "go back to a point" work on
   the log (`logHistory`); a point before the event's conversion uses the
@@ -534,7 +535,7 @@ updateFinalLeaderboard)` and accepts nothing but whole races. There is no
   that race until then (a value Save accepts: above 0, at most 99; the
   library ignores it and averages from the races, RRS A9). A change the rules
   refuse comes back as `{ ok: false, reason }` and is shown as a warning.
-  Reads carry `race_excluded` (1 per excluded score); `processLeaderboardEntry`
+  Reads carry `race_excluded` (true per excluded score); `processLeaderboardEntry`
   brackets those and takes the library's total. Nothing in the renderer
   works discards out.
 - **Points** — `noPlacePoints` (SHRS 5.2), `penaltyPoints` (RRS 44.3(c) /

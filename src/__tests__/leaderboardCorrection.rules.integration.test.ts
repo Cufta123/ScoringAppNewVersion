@@ -166,17 +166,18 @@ const boatNo = (boatId: number) => boatIds.indexOf(Number(boatId)) + 1;
 async function shownColumn() {
   const rows: any[] = await call('readLeaderboard', eventId);
   return rows.flatMap((row) => {
-    const split = (value: unknown) => String(value ?? '').split(',');
-    const i = split(row.race_ids).indexOf(String(raceId));
+    const i = (row.race_ids as (number | null)[]).findIndex(
+      (id) => String(id) === String(raceId),
+    );
     if (i === -1) return [];
-    const held = split(row.race_held_places)[i];
+    const held = row.race_held_places[i];
     return [
       {
         boat: boatNo(row.boat_id),
-        position: Number(split(row.race_positions)[i]),
-        points: Number(split(row.race_points)[i]),
-        status: split(row.race_statuses)[i] || 'FINISHED',
-        heldPlace: held === '' ? null : Number(held),
+        position: Number(row.race_positions[i]),
+        points: Number(row.race_points[i]),
+        status: row.race_statuses[i] || 'FINISHED',
+        heldPlace: held === null ? null : Number(held),
       },
     ];
   });

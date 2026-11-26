@@ -3,8 +3,9 @@
  * from the event's decision log (phase 2 of docs/regatta-core-switch.md).
  *
  * The rows keep the shape the screens read: the boat columns, and per race
- * the comma-joined place, points, race id, status and kept place. Places,
- * totals and every race's points come from the library; the place, status
+ * (one array each, in race order) the place, points, race id, status, kept
+ * place and whether the score is excluded. Places, totals, every race's
+ * points and the excluded scores come from the library; the place, status
  * and kept place shown in a race come from the stored result (what the
  * race office and the committee entered), which the library scores.
  */
@@ -24,6 +25,7 @@ import { getHeatRoundFromName } from '../../shared/heatNames';
 import type { PendingRace } from '../../shared/raceProgress';
 import type {
   FinalLeaderboardRow,
+  LeaderboardRaceColumns,
   OverallLeaderboardRow,
   QualifyingLeaderboardRow,
 } from '../../shared/rows';
@@ -148,7 +150,7 @@ function raceColumns(
   scores: Score[],
   raceIdOf: (ref: RaceRef) => number | undefined,
   cells: ReturnType<typeof storedResults>,
-) {
+): LeaderboardRaceColumns {
   const columns = scores.map((score) => {
     const raceId = score.ref ? raceIdOf(score.ref) : undefined;
     // A race she had no heat in: the app files her DNC under one of the
@@ -158,26 +160,24 @@ function raceColumns(
         ? cells.byRace.get(`${raceId}|${boat}`)
         : cells.byRound.get(`${score.round}#${score.raceNumber}|${boat}`);
     return {
-      race_id: cell?.race_id ?? raceId ?? '',
-      position: cell?.position ?? '',
+      race_id: cell?.race_id ?? raceId ?? null,
+      position: cell?.position ?? null,
       // As stored; a code of an older rule book as it is today (DGM: DNE).
       status: currentCode(cell?.status ?? 'DNC'),
-      held_place: cell?.held_place ?? '',
+      held_place: cell?.held_place ?? null,
       points: score.points,
-      excluded: score.excluded ? 1 : 0,
+      excluded: score.excluded === true,
     };
   });
-  const join = (key: keyof (typeof columns)[number]) =>
-    columns.length === 0 ? null : columns.map((c) => c[key]).join(',');
   return {
-    race_positions: join('position'),
-    race_points: join('points'),
-    race_ids: join('race_id'),
-    race_statuses: join('status'),
-    race_held_places: join('held_place'),
-    // 1 where the score is excluded (SHRS 5.4): the screens mark these and
-    // never work the discards out themselves.
-    race_excluded: join('excluded'),
+    race_positions: columns.map((c) => c.position),
+    race_points: columns.map((c) => c.points),
+    race_ids: columns.map((c) => c.race_id),
+    race_statuses: columns.map((c) => c.status),
+    race_held_places: columns.map((c) => c.held_place),
+    // True where the score is excluded (SHRS 5.4): the screens mark these
+    // and never work the discards out themselves.
+    race_excluded: columns.map((c) => c.excluded),
   };
 }
 

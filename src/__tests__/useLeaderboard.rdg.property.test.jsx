@@ -72,12 +72,10 @@ function buildRandomBoatRow(prng, boatId, raceCount = 6) {
     boat_type: 'IOM',
     place: 1,
     total_points_event: races.reduce((s, v) => s + v, 0),
-    race_positions: races.join(','),
-    race_points: races.join(','),
-    race_ids: Array.from({ length: raceCount }, (_v, i) =>
-      String(1000 + i),
-    ).join(','),
-    race_statuses: statuses.join(','),
+    race_positions: races,
+    race_points: races,
+    race_ids: Array.from({ length: raceCount }, (_v, i) => 1000 + i),
+    race_statuses: statuses,
   };
 }
 

@@ -383,7 +383,7 @@ describe('scoring agrees with an independent reading of the rules', () => {
         const context = `seed ${seed} round ${round} sail ${boat.sail}`;
         expect({
           context,
-          races: String(row.race_points).split(',').map(Number),
+          races: row.race_points,
         }).toEqual({ context, races: boat.races.map((r) => r.points) });
         expect({ context, net: tenth(Number(row.total_points_event)) }).toEqual(
           {

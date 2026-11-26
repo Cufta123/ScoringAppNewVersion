@@ -230,7 +230,7 @@ export const buildCompareInfo = (
           (e) => String(e.boat_id) === String(res.winnerBoatId),
         ) || null
       : null;
-  // Race IDs are strings in the leaderboard rows (CSV-split), so the
+  // Race IDs are strings in the shown leaderboard rows, so the
   // shared-race highlight sets must be strings to match table cells.
   const sharedIds = new Set(
     (res.sharedRacePairs || []).map((pair) => String(pair.raceId)),

@@ -113,7 +113,7 @@ function seed() {
   return db;
 }
 
-/** The `race_points` / `race_statuses` CSVs the fleet-assignment read builds. */
+/** The points and statuses (`race_points` / `race_statuses`) the fleet-assignment read builds. */
 function scoresFor(db: any, boat_id: number) {
   return db
     .prepare(

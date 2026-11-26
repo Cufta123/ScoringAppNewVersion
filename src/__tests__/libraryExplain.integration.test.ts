@@ -60,12 +60,8 @@ const cover = (kind: string, n = 1) => {
   COVERED[kind] = (COVERED[kind] ?? 0) + n;
 };
 
-const ids = (csv: unknown) =>
-  new Set(
-    String(csv ?? '')
-      .split(',')
-      .filter((id) => id !== ''),
-  );
+const ids = (raceIds: (number | null)[] | null | undefined) =>
+  new Set((raceIds ?? []).filter((id) => id !== null).map((id) => String(id)));
 
 /** The boat placed higher, or null when they share the place. */
 const higher = (a: any, b: any, rank: (row: any) => number) => {

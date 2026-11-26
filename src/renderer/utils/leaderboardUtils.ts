@@ -56,9 +56,9 @@ export const grossPointValues = (
 const markExcluded = (
   rawPositions: string[],
   scoreValues: string[],
-  excludedFlags: string[],
+  excludedFlags: boolean[],
 ): { markedRaces: string[]; total: number } => {
-  const excluded = (i: number) => excludedFlags[i] === '1';
+  const excluded = (i: number) => excludedFlags[i] === true;
   return {
     markedRaces: rawPositions.map((race, i) =>
       excluded(i)
@@ -73,33 +73,45 @@ const markExcluded = (
   };
 };
 
+/** One race value as the screens read it: a number as text, '' for none. */
+const raceText = (value: number | string | null): string =>
+  value === null ? '' : String(value);
+
 /**
- * A row from the main process as the screen shows it: the race columns
- * split, the scores regatta-core excluded in brackets, and its net total.
+ * A row from the main process as the screen shows it: the race columns as
+ * text, the scores regatta-core excluded in brackets, and its net total.
  * Every read carries the excluded scores (`race_excluded`); a row without
  * them has none marked (nothing here works discards out).
  */
 export const processLeaderboardEntry = (
   entry: RawLeaderboardEntry,
 ): LeaderboardEntry => {
-  const races = entry.race_positions ? entry.race_positions.split(',') : [];
-  const race_points = entry.race_points ? entry.race_points.split(',') : races;
-  const race_ids = entry.race_ids ? entry.race_ids.split(',') : [];
-  const race_statuses = entry.race_statuses
-    ? entry.race_statuses.split(',')
+  const races = (entry.race_positions ?? []).map(raceText);
+  // A partial row (a test's) without points or statuses: the places, and
+  // every race finished.
+  const race_points = entry.race_points?.length
+    ? entry.race_points.map(raceText)
+    : races;
+  const race_ids = (entry.race_ids ?? []).map(raceText);
+  const race_statuses = entry.race_statuses?.length
+    ? [...entry.race_statuses]
     : races.map(() => 'FINISHED');
-  // RRS A6.2 kept places, split like the other columns (absent: none).
-  const { race_held_places: heldCsv, ...columns } = entry;
-  const heldPlaces =
-    typeof heldCsv === 'string' ? { race_held_places: heldCsv.split(',') } : {};
-  const excludedCsv =
-    typeof entry.race_excluded === 'string' ? entry.race_excluded : '';
+  // RRS A6.2 kept places (absent, or a boat with no race: none). The raw
+  // places are not carried on: `races` is what is shown.
+  const {
+    race_positions: _positions,
+    race_held_places: held,
+    race_excluded: excludedFlags,
+    ...shown
+  } = entry;
+  const heldPlaces = held?.length
+    ? { race_held_places: held.map(raceText) }
+    : {};
   const { markedRaces, total } = markExcluded(
     races,
     race_points,
-    excludedCsv.split(','),
+    excludedFlags ?? [],
   );
-  const { race_excluded: _excluded, ...shown } = columns;
   return {
     ...shown,
     races: markedRaces,

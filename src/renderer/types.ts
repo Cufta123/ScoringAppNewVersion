@@ -62,9 +62,10 @@ export interface CompareEntry {
  * A raw leaderboard row: what `readLeaderboard` / `readFinalLeaderboard`
  * return (`QualifyingLeaderboardRow` / `FinalLeaderboardRow` in
  * shared/rows.ts, both assignable to this), or a partial row built by a test
- * — identity + display columns joined with comma-separated race columns
- * (`race_positions` etc.). `processLeaderboardEntry` turns this into a
- * `LeaderboardEntry`. The sailor is LEFT JOINed, so her name can be null.
+ * — identity + display columns with one array per race column
+ * (`race_positions` etc., in race order). `processLeaderboardEntry` turns
+ * this into a `LeaderboardEntry`. The sailor is LEFT JOINed, so her name can
+ * be null.
  */
 export interface RawLeaderboardEntry {
   boat_id: number;
@@ -75,14 +76,15 @@ export interface RawLeaderboardEntry {
   boat_type?: string | null;
   place?: number | null;
   placement_group?: PlacementGroup | null;
-  race_positions?: string | null;
-  race_points?: string | null;
-  race_ids?: string | null;
-  race_statuses?: string | null;
-  /** RRS A6.2: the place each RDG / DPI cell kept ('' for none), as CSV. */
-  race_held_places?: string | null;
-  /** 1 where the score is excluded (SHRS 5.4, decided by regatta-core). */
-  race_excluded?: string | null;
+  /** Per race: the place as stored (null for none). */
+  race_positions?: (number | string | null)[] | null;
+  race_points?: (number | string | null)[] | null;
+  race_ids?: (number | string | null)[] | null;
+  race_statuses?: string[] | null;
+  /** RRS A6.2: the place each RDG / DPI cell kept (null for none). */
+  race_held_places?: (number | string | null)[] | null;
+  /** True where the score is excluded (SHRS 5.4, decided by regatta-core). */
+  race_excluded?: boolean[] | null;
   total_points_final?: number | null;
   total_points_event?: number | null;
   /** Results of a qualifying round still being sailed (not counted). */
@@ -92,10 +94,11 @@ export interface RawLeaderboardEntry {
 
 /**
  * A display-ready leaderboard row as produced by `processLeaderboardEntry` and
- * carried through the `useLeaderboard` hook. The CSV string columns from the DB
- * (`race_positions` etc.) are split into arrays here; `computed_total` is the
- * series total. Extra DB columns are retained via the index signature, so reads
- * of un-modelled columns are `unknown` (callers must narrow) rather than `any`.
+ * carried through the `useLeaderboard` hook. The race columns of the raw row
+ * (`race_positions` etc.) become arrays of strings here ('' for none);
+ * `computed_total` is the series total. Extra DB columns are retained via the
+ * index signature, so reads of un-modelled columns are `unknown` (callers must
+ * narrow) rather than `any`.
  */
 export interface LeaderboardEntry {
   boat_id: number;

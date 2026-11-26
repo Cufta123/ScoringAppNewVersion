@@ -7,11 +7,11 @@ describe('processLeaderboardEntry shows the library’s discards', () => {
     const entry = {
       boat_id: 1,
       total_points_event: 7,
-      race_positions: '3,2,1,4',
-      race_points: '5,2,1,4',
-      race_ids: '1,2,3,4',
-      race_statuses: 'ZFP,FINISHED,FINISHED,FINISHED',
-      race_excluded: '1,0,0,0',
+      race_positions: [3, 2, 1, 4],
+      race_points: [5, 2, 1, 4],
+      race_ids: [1, 2, 3, 4],
+      race_statuses: ['ZFP', 'FINISHED', 'FINISHED', 'FINISHED'],
+      race_excluded: [true, false, false, false],
     };
 
     const processed = processLeaderboardEntry(entry);
@@ -25,11 +25,17 @@ describe('processLeaderboardEntry shows the library’s discards', () => {
     const entry = {
       boat_id: 7,
       total_points_event: 10,
-      race_positions: '5,4,3,2,1',
-      race_points: '5,4,3,2,1',
-      race_ids: '1,2,3,4,5',
-      race_statuses: 'FINISHED,FINISHED,FINISHED,FINISHED,FINISHED',
-      race_excluded: '1,0,0,0,0',
+      race_positions: [5, 4, 3, 2, 1],
+      race_points: [5, 4, 3, 2, 1],
+      race_ids: [1, 2, 3, 4, 5],
+      race_statuses: [
+        'FINISHED',
+        'FINISHED',
+        'FINISHED',
+        'FINISHED',
+        'FINISHED',
+      ],
+      race_excluded: [true, false, false, false, false],
     };
     const processed = processLeaderboardEntry(entry);
     expect(processed.computed_total).toBe(10);
@@ -39,10 +45,16 @@ describe('processLeaderboardEntry shows the library’s discards', () => {
   it('works no discards out for a row without the library’s flags', () => {
     const entry = {
       boat_id: 2,
-      race_positions: '5,4,3,2,1',
-      race_points: '5,4,3,2,1',
-      race_ids: '1,2,3,4,5',
-      race_statuses: 'FINISHED,FINISHED,FINISHED,FINISHED,FINISHED',
+      race_positions: [5, 4, 3, 2, 1],
+      race_points: [5, 4, 3, 2, 1],
+      race_ids: [1, 2, 3, 4, 5],
+      race_statuses: [
+        'FINISHED',
+        'FINISHED',
+        'FINISHED',
+        'FINISHED',
+        'FINISHED',
+      ],
     };
     const processed = processLeaderboardEntry(entry);
     expect(processed.races).toEqual(['5', '4', '3', '2', '1']);

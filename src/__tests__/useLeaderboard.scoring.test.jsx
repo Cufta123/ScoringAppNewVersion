@@ -40,10 +40,10 @@ const baseLeaderboardRows = [
     boat_type: 'IOM',
     place: 1,
     total_points_event: 1,
-    race_positions: '1',
-    race_points: '1',
-    race_ids: '101',
-    race_statuses: 'FINISHED',
+    race_positions: [1],
+    race_points: [1],
+    race_ids: [101],
+    race_statuses: ['FINISHED'],
   },
   {
     boat_id: 'b2',
@@ -54,10 +54,10 @@ const baseLeaderboardRows = [
     boat_type: 'IOM',
     place: 2,
     total_points_event: 2,
-    race_positions: '2',
-    race_points: '2',
-    race_ids: '101',
-    race_statuses: 'FINISHED',
+    race_positions: [2],
+    race_points: [2],
+    race_ids: [101],
+    race_statuses: ['FINISHED'],
   },
   {
     boat_id: 'b3',
@@ -68,10 +68,10 @@ const baseLeaderboardRows = [
     boat_type: 'IOM',
     place: 3,
     total_points_event: 3,
-    race_positions: '3',
-    race_points: '3',
-    race_ids: '101',
-    race_statuses: 'FINISHED',
+    race_positions: [3],
+    race_points: [3],
+    race_ids: [101],
+    race_statuses: ['FINISHED'],
   },
 ];
 
@@ -274,10 +274,10 @@ describe('useLeaderboard scoring/edit flow', () => {
       placement_group: group,
       total_points_event: position,
       total_points_final: position,
-      race_positions: String(position),
-      race_points: String(position),
-      race_ids: group === 'Gold' ? '201' : '202',
-      race_statuses: 'FINISHED',
+      race_positions: [position],
+      race_points: [position],
+      race_ids: group === 'Gold' ? [201] : [202],
+      race_statuses: ['FINISHED'],
     });
 
     const finalRows = [
@@ -333,8 +333,8 @@ describe('useLeaderboard scoring/edit flow', () => {
           row.boat_id === 'b3'
             ? {
                 ...row,
-                race_positions: '1',
-                race_points: '1',
+                race_positions: [1],
+                race_points: [1],
                 total_points_final: 1,
               }
             : row,
@@ -454,11 +454,11 @@ describe('useLeaderboard scoring/edit flow', () => {
       boat_type: 'IOM',
       placement_group: group,
       total_points_final: total,
-      race_positions: positions.join(','),
-      race_points: positions.join(','),
-      race_ids: positions.map((_v, i) => String(raceIdBase + i)).join(','),
-      race_statuses: positions.map(() => 'FINISHED').join(','),
-      race_excluded: excluded.join(','),
+      race_positions: positions,
+      race_points: positions,
+      race_ids: positions.map((_v, i) => raceIdBase + i),
+      race_statuses: positions.map(() => 'FINISHED'),
+      race_excluded: excluded,
     });
 
     const finalRows = [
@@ -468,7 +468,7 @@ describe('useLeaderboard scoring/edit flow', () => {
         'Gold',
         [8, 7, 6, 5, 4, 3, 2, 1],
         800,
-        [1, 1, 0, 0, 0, 0, 0, 0],
+        [true, true, false, false, false, false, false, false],
         21,
       ),
       makeFinalRow(
@@ -477,7 +477,7 @@ describe('useLeaderboard scoring/edit flow', () => {
         'Silver',
         [5, 4, 3, 2, 1],
         900,
-        [1, 0, 0, 0, 0],
+        [true, false, false, false, false],
         10,
       ),
     ];
@@ -570,10 +570,10 @@ describe('useLeaderboard scoring/edit flow', () => {
       boat_type: 'IOM',
       placement_group: 'Gold',
       total_points_final: finalPoints.reduce((s, v) => s + v, 0),
-      race_positions: finalPoints.join(','),
-      race_points: finalPoints.join(','),
-      race_ids: finalPoints.map((_v, i) => String(300 + i)).join(','),
-      race_statuses: finalPoints.map(() => 'FINISHED').join(','),
+      race_positions: finalPoints,
+      race_points: finalPoints,
+      race_ids: finalPoints.map((_v, i) => 300 + i),
+      race_statuses: finalPoints.map(() => 'FINISHED'),
     });
 
     beforeEach(() => {
@@ -592,10 +592,10 @@ describe('useLeaderboard scoring/edit flow', () => {
           boat_type: 'IOM',
           place: 1,
           total_points_event: 180,
-          race_positions: '90,90',
-          race_points: '90,90',
-          race_ids: '101,102',
-          race_statuses: 'FINISHED,FINISHED',
+          race_positions: [90, 90],
+          race_points: [90, 90],
+          race_ids: [101, 102],
+          race_statuses: ['FINISHED', 'FINISHED'],
         },
       ]);
       window.electron.sqlite.heatRaceDB.readFinalLeaderboard.mockResolvedValue([
@@ -675,10 +675,10 @@ describe('useLeaderboard scoring/edit flow', () => {
       placement_group: group,
       total_points_event: position,
       total_points_final: position,
-      race_positions: String(position),
-      race_points: String(position),
-      race_ids: '201',
-      race_statuses: 'FINISHED',
+      race_positions: [position],
+      race_points: [position],
+      race_ids: [201],
+      race_statuses: ['FINISHED'],
     });
 
     beforeEach(() => {
@@ -774,10 +774,10 @@ describe('useLeaderboard scoring/edit flow', () => {
         boat_type: 'IOM',
         place: 1,
         total_points_event: 10,
-        race_positions: '1,2,3,4',
-        race_points: '1,2,3,4',
-        race_ids: '101,102,103,104',
-        race_statuses: 'FINISHED,FINISHED,FINISHED,FINISHED',
+        race_positions: [1, 2, 3, 4],
+        race_points: [1, 2, 3, 4],
+        race_ids: [101, 102, 103, 104],
+        race_statuses: ['FINISHED', 'FINISHED', 'FINISHED', 'FINISHED'],
       },
       {
         boat_id: 'b2',
@@ -788,10 +788,10 @@ describe('useLeaderboard scoring/edit flow', () => {
         boat_type: 'IOM',
         place: 2,
         total_points_event: 10,
-        race_positions: '2,1,4,3',
-        race_points: '2,1,4,3',
-        race_ids: '101,102,103,104',
-        race_statuses: 'FINISHED,FINISHED,FINISHED,FINISHED',
+        race_positions: [2, 1, 4, 3],
+        race_points: [2, 1, 4, 3],
+        race_ids: [101, 102, 103, 104],
+        race_statuses: ['FINISHED', 'FINISHED', 'FINISHED', 'FINISHED'],
       },
       {
         boat_id: 'b3',
@@ -802,10 +802,10 @@ describe('useLeaderboard scoring/edit flow', () => {
         boat_type: 'IOM',
         place: 3,
         total_points_event: 10,
-        race_positions: '3,4,1,2',
-        race_points: '3,4,1,2',
-        race_ids: '101,102,103,104',
-        race_statuses: 'FINISHED,FINISHED,FINISHED,FINISHED',
+        race_positions: [3, 4, 1, 2],
+        race_points: [3, 4, 1, 2],
+        race_ids: [101, 102, 103, 104],
+        race_statuses: ['FINISHED', 'FINISHED', 'FINISHED', 'FINISHED'],
       },
       {
         boat_id: 'b4',
@@ -816,10 +816,10 @@ describe('useLeaderboard scoring/edit flow', () => {
         boat_type: 'IOM',
         place: 4,
         total_points_event: 10,
-        race_positions: '4,3,2,1',
-        race_points: '4,3,2,1',
-        race_ids: '101,102,103,104',
-        race_statuses: 'FINISHED,FINISHED,FINISHED,FINISHED',
+        race_positions: [4, 3, 2, 1],
+        race_points: [4, 3, 2, 1],
+        race_ids: [101, 102, 103, 104],
+        race_statuses: ['FINISHED', 'FINISHED', 'FINISHED', 'FINISHED'],
       },
     ]);
 
@@ -927,10 +927,10 @@ describe('useLeaderboard scoring/edit flow', () => {
         boat_type: 'IOM',
         place: 1,
         total_points_event: 7,
-        race_positions: '1,2,4',
-        race_points: '1,2,4',
-        race_ids: '101,102,103',
-        race_statuses: 'FINISHED,FINISHED,FINISHED',
+        race_positions: [1, 2, 4],
+        race_points: [1, 2, 4],
+        race_ids: [101, 102, 103],
+        race_statuses: ['FINISHED', 'FINISHED', 'FINISHED'],
       },
       {
         boat_id: 'b2',
@@ -941,10 +941,10 @@ describe('useLeaderboard scoring/edit flow', () => {
         boat_type: 'IOM',
         place: 2,
         total_points_event: 7,
-        race_positions: '2,1,4',
-        race_points: '2,1,4',
-        race_ids: '101,102,103',
-        race_statuses: 'FINISHED,FINISHED,FINISHED',
+        race_positions: [2, 1, 4],
+        race_points: [2, 1, 4],
+        race_ids: [101, 102, 103],
+        race_statuses: ['FINISHED', 'FINISHED', 'FINISHED'],
       },
       {
         boat_id: 'b3',
@@ -955,10 +955,10 @@ describe('useLeaderboard scoring/edit flow', () => {
         boat_type: 'IOM',
         place: 3,
         total_points_event: 7,
-        race_positions: '3,3,1',
-        race_points: '3,3,1',
-        race_ids: '101,102,103',
-        race_statuses: 'FINISHED,FINISHED,FINISHED',
+        race_positions: [3, 3, 1],
+        race_points: [3, 3, 1],
+        race_ids: [101, 102, 103],
+        race_statuses: ['FINISHED', 'FINISHED', 'FINISHED'],
       },
       {
         boat_id: 'b4',
@@ -969,10 +969,10 @@ describe('useLeaderboard scoring/edit flow', () => {
         boat_type: 'IOM',
         place: 4,
         total_points_event: 9,
-        race_positions: '4,4,1',
-        race_points: '4,4,1',
-        race_ids: '101,102,103',
-        race_statuses: 'FINISHED,FINISHED,FINISHED',
+        race_positions: [4, 4, 1],
+        race_points: [4, 4, 1],
+        race_ids: [101, 102, 103],
+        race_statuses: ['FINISHED', 'FINISHED', 'FINISHED'],
       },
     ]);
 
@@ -1020,10 +1020,10 @@ describe('useLeaderboard scoring/edit flow', () => {
         boat_type: 'IOM',
         place: 1,
         total_points_event: 5,
-        race_positions: '1,4',
-        race_points: '1,4',
-        race_ids: '101,102',
-        race_statuses: 'FINISHED,FINISHED',
+        race_positions: [1, 4],
+        race_points: [1, 4],
+        race_ids: [101, 102],
+        race_statuses: ['FINISHED', 'FINISHED'],
       },
       {
         boat_id: 'b2',
@@ -1034,15 +1034,15 @@ describe('useLeaderboard scoring/edit flow', () => {
         boat_type: 'IOM',
         place: 2,
         total_points_event: 5,
-        race_positions: '2,3',
-        race_points: '2,3',
-        race_ids: '101,102',
-        race_statuses: 'FINISHED,FINISHED',
+        race_positions: [2, 3],
+        race_points: [2, 3],
+        race_ids: [101, 102],
+        race_statuses: ['FINISHED', 'FINISHED'],
       },
     ]);
 
     // Backend returns numeric race ids; the hook must coerce them to strings so
-    // they match the CSV-split (string) race_ids the leaderboard cells use.
+    // they match the (string) race_ids the leaderboard cells use.
     window.electron.sqlite.heatRaceDB.explainTieBreak.mockResolvedValueOnce({
       tied: true,
       totalA: 5,
@@ -1169,7 +1169,7 @@ describe('useLeaderboard scoring/edit flow', () => {
     window.electron.sqlite.heatRaceDB.readLeaderboard.mockResolvedValue(
       baseLeaderboardRows.map((row) =>
         row.boat_id === 'b3'
-          ? { ...row, race_statuses: 'DNF', race_points: '4' }
+          ? { ...row, race_statuses: ['DNF'], race_points: [4] }
           : row,
       ),
     );
@@ -1347,10 +1347,10 @@ describe('useLeaderboard scoring/edit flow', () => {
           boat_type: 'IOM',
           place: 1,
           total_points_final: 1,
-          race_positions: '1',
-          race_points: '1',
-          race_ids: '201',
-          race_statuses: 'FINISHED',
+          race_positions: [1],
+          race_points: [1],
+          race_ids: [201],
+          race_statuses: ['FINISHED'],
         },
       ]);
 
@@ -1429,10 +1429,10 @@ describe('useLeaderboard scoring/edit flow', () => {
           placement_group: 'Gold',
           place: 1,
           total_points_final: 1,
-          race_positions: '1',
-          race_points: '1',
-          race_ids: '201',
-          race_statuses: 'FINISHED',
+          race_positions: [1],
+          race_points: [1],
+          race_ids: [201],
+          race_statuses: ['FINISHED'],
         },
       ];
       window.electron.sqlite.heatRaceDB.readFinalLeaderboard.mockResolvedValue(
@@ -1485,10 +1485,10 @@ describe('useLeaderboard scoring/edit flow', () => {
           boat_type: 'IOM',
           place: 1,
           total_points_event: 1,
-          race_positions: '1',
-          race_points: '1',
-          race_ids: '101',
-          race_statuses: 'FINISHED',
+          race_positions: [1],
+          race_points: [1],
+          race_ids: [101],
+          race_statuses: ['FINISHED'],
         },
         {
           boat_id: 'b2',
@@ -1499,10 +1499,10 @@ describe('useLeaderboard scoring/edit flow', () => {
           boat_type: 'IOM',
           place: 2,
           total_points_event: 3,
-          race_positions: '2',
-          race_points: '3',
-          race_ids: '101',
-          race_statuses: 'ZFP',
+          race_positions: [2],
+          race_points: [3],
+          race_ids: [101],
+          race_statuses: ['ZFP'],
         },
         {
           boat_id: 'b3',
@@ -1513,10 +1513,10 @@ describe('useLeaderboard scoring/edit flow', () => {
           boat_type: 'IOM',
           place: 3,
           total_points_event: 3,
-          race_positions: '3',
-          race_points: '3',
-          race_ids: '101',
-          race_statuses: 'FINISHED',
+          race_positions: [3],
+          race_points: [3],
+          race_ids: [101],
+          race_statuses: ['FINISHED'],
         },
         {
           boat_id: 'b4',
@@ -1527,10 +1527,10 @@ describe('useLeaderboard scoring/edit flow', () => {
           boat_type: 'IOM',
           place: 4,
           total_points_event: 4,
-          race_positions: '4',
-          race_points: '4',
-          race_ids: '101',
-          race_statuses: 'FINISHED',
+          race_positions: [4],
+          race_points: [4],
+          race_ids: [101],
+          race_statuses: ['FINISHED'],
         },
       ]);
 

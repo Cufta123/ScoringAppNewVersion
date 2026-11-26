@@ -163,11 +163,14 @@ describe('the fifth final fleet', () => {
       );
       const iron = rows.filter((row) => row.placement_group === 'Iron');
       expect(iron).toHaveLength(2);
-      expect(iron.map((row) => row.race_ids)).toEqual([
+      expect(iron.map((row) => row.race_ids.join(','))).toEqual([
         String(firstRace),
         String(firstRace),
       ]);
-      expect(iron.map((row) => row.race_positions)).toEqual(['1', '2']);
+      expect(iron.map((row) => row.race_positions.join(','))).toEqual([
+        '1',
+        '2',
+      ]);
       expect(rows.some((row) => row.placement_group === 'Fleet 5')).toBe(false);
       // Reading changes nothing.
       expect(heatRow('Final Fleet 5')!.heat_id).toBe(heatId);
@@ -183,7 +186,7 @@ describe('the fifth final fleet', () => {
         eventId,
       );
       const iron = rows.filter((row) => row.placement_group === 'Iron');
-      expect(iron.map((row) => row.race_positions).sort()).toEqual([
+      expect(iron.map((row) => row.race_positions.join(',')).sort()).toEqual([
         '1,2',
         '2,1',
       ]);
@@ -237,8 +240,8 @@ describe('the fifth final fleet', () => {
         eventId,
       );
       const byBoat = new Map(after.map((row) => [row.boat_id, row]));
-      expect(byBoat.get(winner.boat_id)!.race_statuses).toBe('DNF');
-      expect(byBoat.get(second.boat_id)!.race_positions).toBe('1');
+      expect(byBoat.get(winner.boat_id)!.race_statuses.join(',')).toBe('DNF');
+      expect(byBoat.get(second.boat_id)!.race_positions.join(',')).toBe('1');
       expect(raceIds(heatId)).toEqual([firstRace]);
     });
   });
@@ -295,8 +298,8 @@ describe('a result stored as DGM', () => {
       eventId,
     );
     const hers = rows.find((row) => row.boat_id === boatId)!;
-    expect(hers.race_statuses).toBe('DNE');
-    expect(hers.race_points).toBe('5');
+    expect(hers.race_statuses.join(',')).toBe('DNE');
+    expect(hers.race_points.join(',')).toBe('5');
     const explained = await call('explainBoatScore', eventId, boatId);
     const text = JSON.stringify(explained);
     expect(text).toContain('DNE');

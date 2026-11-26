@@ -342,7 +342,7 @@ describe('moving events to the new scoring at start-up', () => {
     const row = rows.find(
       (r: any) => String(r.boat_number) === String(third.sail_number),
     );
-    expect(row.race_points).toBe('2.5');
+    expect(row.race_points.join(',')).toBe('2.5');
     const report = await call('readConversionReport', eventId);
     expect(report.points).toEqual([]);
     expect(report.notes).toEqual([

@@ -751,10 +751,7 @@ describe('chaos: random race-office sessions keep the data whole', () => {
       }
       // Every total equals its races minus the discards (no DNE/DGM here).
       rows.forEach((row) => {
-        const points = String(row.race_points ?? '')
-          .split(',')
-          .filter(Boolean)
-          .map(Number);
+        const points: number[] = row.race_points ?? [];
         const n = points.length;
         let drop = 0;
         if (n >= 4) drop = n < 8 ? 1 : 2 + Math.floor((n - 8) / 8);
@@ -772,9 +769,7 @@ describe('chaos: random race-office sessions keep the data whole', () => {
             JSON.stringify({
               boat: row.boat_id,
               total: row.total_points_event,
-              counts: rows.map(
-                (r: any) => String(r.race_points).split(',').length,
-              ),
+              counts: rows.map((r: any) => r.race_points.length),
               races: db
                 .prepare(
                   `SELECT h.heat_name, r.race_id, sc.points, sc.status FROM Scores sc
@@ -786,7 +781,7 @@ describe('chaos: random race-office sessions keep the data whole', () => {
                 .prepare('SELECT race_id FROM CountedRaces WHERE event_id = ?')
                 .all(eventId),
               four: rows
-                .filter((r: any) => String(r.race_points).split(',').length > 3)
+                .filter((r: any) => r.race_points.length > 3)
                 .map((r: any) =>
                   db
                     .prepare(
