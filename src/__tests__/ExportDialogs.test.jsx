@@ -190,6 +190,35 @@ describe('export dialogs', () => {
       await waitForPreview('badge-official');
     });
 
+    it('results marked Official are provisional again once they change', async () => {
+      const { rerender } = render(<ResultsExportDialog {...resultsProps} />);
+      const status = screen.getByLabelText('Status');
+      fireEvent.change(status, { target: { value: 'official' } });
+      expect(status).toHaveValue('official');
+      const [first, second] = resultsProps.eventLeaderboard;
+      const corrected = {
+        ...resultsProps,
+        eventLeaderboard: [
+          { ...first, races: ['DSQ'], race_statuses: ['DSQ'] },
+          second,
+        ],
+      };
+      rerender(<ResultsExportDialog {...corrected} />);
+      expect(status).toHaveValue('provisional');
+      expect(
+        screen.getByText(/changed since they were marked Official/),
+      ).toBeInTheDocument();
+      await waitForPreview('badge-provisional');
+      // The correction taken back: these are the official results again.
+      rerender(<ResultsExportDialog {...resultsProps} />);
+      expect(status).toHaveValue('official');
+      // Marked anew, the corrected results are official and nothing is said.
+      rerender(<ResultsExportDialog {...corrected} />);
+      fireEvent.change(status, { target: { value: 'official' } });
+      expect(status).toHaveValue('official');
+      expect(screen.queryByText(/changed since/)).not.toBeInTheDocument();
+    });
+
     it('the title and the signature labels can be added to and typed anew', async () => {
       render(<ResultsExportDialog {...resultsProps} />);
       fireEvent.click(screen.getByLabelText('Include signature lines'));

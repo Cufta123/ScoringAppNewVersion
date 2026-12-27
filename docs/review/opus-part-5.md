@@ -757,3 +757,18 @@ true })`) waits behind an open dialog and is there when it closes.
 - **Where:** `components/export/HeatsExportDialog.tsx` (`titleRound`).
 - **Test:** `ExportDialogs.test.jsx`, "a typed title with the round in it is
   not used for the next round".
+
+## B56. Results stayed "Official" after another race or a correction
+
+- **Severity:** important; a published sheet claimed something nobody decided.
+- **What happened:** the status chosen in "Export results" was remembered for
+  the event. Once Saturday's results were marked Official (or Final), every
+  later sheet said so too: with Sunday's races in it, or after a protest
+  changed a result.
+- **Now:** the status belongs to the results it was chosen for. When any result
+  changes, the document is Provisional again and the dialog says why. If the
+  change is taken back, the results are Official as before.
+- **Where:** `components/export/ResultsExportDialog.tsx` (`resultsMark`,
+  `statusFor`).
+- **Test:** `ExportDialogs.test.jsx`, "results marked Official are provisional
+  again once they change".

@@ -40,11 +40,33 @@ const FORMATS: ExportFormat[] = ['pdf', 'xlsx', 'html', 'csv', 'txt', 'md'];
 interface ResultsSettings {
   common: CommonSettings;
   doc: ResultsOptions;
+  /** The results (`resultsMark`) the status was chosen for. */
+  statusFor: string;
 }
+
+/** A short text that changes with any result of any boat. */
+const resultsMark = (rows: ReadonlyArray<LeaderboardEntry>): string => {
+  const text = JSON.stringify(
+    rows
+      .map((row) => [
+        row.boat_id,
+        row.races,
+        row.race_points,
+        row.race_statuses,
+      ])
+      .sort((a, b) => Number(a[0]) - Number(b[0])),
+  );
+  let hash = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    hash = (hash * 31 + text.charCodeAt(i)) % 4294967291;
+  }
+  return `${text.length}-${hash}`;
+};
 
 const DEFAULT_SETTINGS: ResultsSettings = {
   common: DEFAULT_COMMON_SETTINGS,
   doc: DEFAULT_RESULTS_OPTIONS,
+  statusFor: '',
 };
 
 const SERIES_CHOICES: ReadonlyArray<{ value: ResultsSeries; label: string }> = [
@@ -87,7 +109,24 @@ export default function ResultsExportDialog({
     'results',
     DEFAULT_SETTINGS,
   );
-  const { common, doc } = settings;
+  const { doc, statusFor } = settings;
+  // "Official" and "Final" are said of the results they were chosen for: after
+  // another race or a correction the document is provisional again.
+  const mark = useMemo(
+    () => `${resultsMark(eventLeaderboard)}/${resultsMark(leaderboard)}`,
+    [eventLeaderboard, leaderboard],
+  );
+  const statusEnded =
+    settings.common.status !== 'provisional' &&
+    statusFor !== '' &&
+    statusFor !== mark;
+  const common = useMemo<CommonSettings>(
+    () =>
+      statusEnded
+        ? { ...settings.common, status: 'provisional' }
+        : settings.common,
+    [settings.common, statusEnded],
+  );
   const logo = useEventLogo(eventId, open);
 
   // The Club column needs the club of each boat, which the standings rows do
@@ -221,6 +260,16 @@ export default function ResultsExportDialog({
     preview?.orientation ??
     (common.orientation === 'portrait' ? 'portrait' : 'landscape');
 
+  let notice: string | null = null;
+  if (hasUnsavedEdits) {
+    notice =
+      'Unsaved edits are not included: the documents show the saved results.';
+  } else if (statusEnded) {
+    notice = `The results have changed since they were marked ${
+      settings.common.status === 'final' ? 'Final' : 'Official'
+    }, so the status is Provisional again.`;
+  }
+
   return (
     <ExportDialog
       open={open}
@@ -233,19 +282,16 @@ export default function ResultsExportDialog({
       onExport={exportAs}
       onPrint={print}
       saved={saved}
-      notice={
-        hasUnsavedEdits
-          ? 'Unsaved edits are not included: the documents show the saved results.'
-          : null
-      }
+      notice={notice}
     >
       <CommonOptionsFields
         settings={common}
         onChange={(update) =>
-          setSettings((current) => ({
-            ...current,
-            common: update(current.common),
-          }))
+          setSettings((current) => {
+            // The other options are changed on top of the status shown.
+            const next = update({ ...current.common, status: common.status });
+            return { ...current, common: next, statusFor: mark };
+          })
         }
         defaultTitle={defaultTitle}
         statuses={['provisional', 'official', 'final']}
