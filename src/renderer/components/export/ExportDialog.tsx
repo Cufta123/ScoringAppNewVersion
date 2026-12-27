@@ -10,52 +10,49 @@ import {
 import type { Orientation } from '../../exports/types';
 import './ExportDialog.css';
 
+/** The document as it is now and what can be done with it. */
+interface DocumentOutput {
+  /** The exact HTML document the formats are made from. */
+  previewHtml: string;
+  orientation: Orientation;
+  /** An export or print is running: every button waits. */
+  busy: boolean;
+  /** The file the last export wrote, shown above the buttons. */
+  saved: SavedExport | null;
+  onExport: (format: ExportFormat) => void;
+  onPrint: () => void;
+}
+
 interface ExportDialogProps {
-  open: boolean;
   /** "Export results": names the dialog for screen readers and sighted users. */
   title: string;
   onClose: () => void;
   /** The option controls (left pane). */
   children: React.ReactNode;
-  /** The exact HTML document the formats are made from. */
-  previewHtml: string;
-  orientation: Orientation;
   formats: ExportFormat[];
-  /** An export or print is running: every button waits. */
-  busy: boolean;
-  onExport: (format: ExportFormat) => void;
-  onPrint: () => void;
+  output: DocumentOutput;
   /** One line above the buttons (for example a warning about unsaved edits). */
   notice?: string | null;
-  /** The file the last export wrote, shown above the buttons. */
-  saved?: SavedExport | null;
 }
 
 /**
  * The frame of every export dialog, in the one dialog layout: the title bar,
  * the options on the left and the live preview of the document on the right,
  * and in the footer the format buttons, Print, what was saved last, and Close.
- * What the options are, and how the document is built, is the caller's.
+ * It is mounted only while it is open. What the options are, and how the document is built, is the caller's.
  */
 export default function ExportDialog({
-  open,
   title,
   onClose,
   children,
-  previewHtml,
-  orientation,
   formats,
-  busy,
-  onExport,
-  onPrint,
+  output,
   notice = null,
-  saved = null,
 }: ExportDialogProps) {
+  const { previewHtml, orientation, busy, saved, onExport, onPrint } = output;
   const dialogRef = useRef<HTMLDivElement>(null);
   // Focus in, Tab trapped, Escape closes, focus handed back on close.
-  useDialogFocus(dialogRef, open, onClose);
-
-  if (!open) return null;
+  useDialogFocus(dialogRef, true, onClose);
 
   return (
     <div

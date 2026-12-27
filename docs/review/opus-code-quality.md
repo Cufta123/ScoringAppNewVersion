@@ -49,3 +49,15 @@ or more (most of them in the exports and their dialogs), and no unused CSS.
 - **Check:** the same 4332 documents as in Q2, identical byte for byte (for
   Excel every file inside the .xlsx, apart from its "modified" time).
 - **Test:** `exportDocuments.test.ts`.
+
+## Q4. The three export dialogs share one hook
+
+- Each dialog had its own copy of reading the logo, making the flags, building
+  the preview, the export job and the print job. `useDocumentExport` does it;
+  a dialog now holds its options and its model.
+- "Official holds only for what it was chosen for" (B56, B61) was written
+  twice; it is `useMarkedStatus`.
+- The dialogs are mounted only while they are open, so their `open` switch,
+  passed through five files, always said yes. Removed.
+- **Test:** `ExportDialogs.test.jsx` (24 tests, unchanged but for `open`) and
+  the export run in the real app (`e2e/export-layout.spec.ts`).

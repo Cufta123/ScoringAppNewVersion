@@ -1300,9 +1300,11 @@ For most feature/fix requests, do this in order:
   leaderboard, "Export starting list…" on the event page, "Export heats…" on
   the Scoring page) with the options on the left and a live preview on the right (a
   sandboxed `<iframe srcdoc>` of the exact document, rebuilt 200 ms after the
-  last change). `src/renderer/exports/` holds pure builders from plain data and
+  last change); a dialog has only its options and its model, the rest (logo,
+  flags, preview, buttons) is `useDocumentExport`. `src/renderer/exports/` holds pure builders from plain data and
   options to one self-contained HTML string (`resultsDocument`, `startingList`,
-  `heats`; shared `documentShell` header / print CSS / signatures; EN and HR
+  `heats`; shared `documentShell` `buildDocument`: header / print CSS /
+  signatures, words shared by every format in `documentCopy`; EN and HR
   wording in `i18n.ts`, codes and Q1/F1 labels never translated), the text
   formats (`resultsText`: TXT, Markdown, CSV) and the styled workbooks
   (`resultsExcel`, and the Excel writers inside `startingList` / `heats`, over
@@ -1323,7 +1325,8 @@ For most feature/fix requests, do this in order:
   `LeaderboardPage.test.jsx`). Options are remembered per event and document
   type in localStorage (`useExportOptions`, never required), except the round
   of the heat lists, which is the latest unless chosen by hand. A remembered
-  status holds for the results it was chosen for (`statusFor`), a typed title
+  status holds for the results or entries it was chosen for
+  (`useMarkedStatus`), a typed title
   that names a round for that round (`titleRound`). The **event logo**
   is `Events.export_logo` (migration 7; a PNG/JPEG data URL shrunk to 600 px by
   `exports/logo.ts`, refused over 5 MB or if not a picture): kept out of

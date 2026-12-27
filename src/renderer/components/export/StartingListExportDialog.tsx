@@ -4,18 +4,19 @@ import ExportDialog from './ExportDialog';
 import CommonOptionsFields from './CommonOptionsFields';
 import { CheckField, OptionSection, SelectField } from './OptionFields';
 import useExportOptions from '../../hooks/useExportOptions';
-import useDocumentPreview from '../../hooks/useDocumentPreview';
-import useEventLogo from '../../hooks/useEventLogo';
-import useExportRunner from '../../hooks/useExportRunner';
+import useDocumentExport, {
+  type DocumentBuilders,
+  type ExportedEvent,
+} from '../../hooks/useDocumentExport';
+import useMarkedStatus, {
+  type MarkedSettings,
+} from '../../hooks/useMarkedStatus';
 import { queries, useReportQueryError } from '../../api/queries';
 import {
   DEFAULT_COMMON_SETTINGS,
   contentMark,
-  eventInfoOf,
   toCommonOptions,
-  type CommonSettings,
 } from '../../exports/commonSettings';
-import flagImages from '../../exports/flags';
 import {
   DEFAULT_STARTING_LIST_OPTIONS,
   buildStartingListDocument,
@@ -26,9 +27,7 @@ import {
   type StartingListOptions,
   type StartingListSort,
 } from '../../exports/startingList';
-import type { ExportFormat, ExportJob } from '../../exports/exportActions';
-import type { DocumentContext, HtmlTarget } from '../../exports/types';
-import type { EventRow } from '../../types';
+import type { ExportFormat } from '../../exports/exportActions';
 
 const FORMATS: ExportFormat[] = ['pdf', 'xlsx', 'html'];
 
@@ -38,12 +37,14 @@ const SORTS: ReadonlyArray<{ value: StartingListSort; label: string }> = [
   { value: 'surname', label: 'Surname' },
 ];
 
-interface Settings {
-  common: CommonSettings;
+interface Settings extends MarkedSettings {
   doc: StartingListOptions;
-  /** The entries (`contentMark`) the status was chosen for. */
-  statusFor: string;
 }
+
+const BUILDERS: DocumentBuilders<ReturnType<typeof buildStartingListModel>> = {
+  document: buildStartingListDocument,
+  workbook: buildStartingListWorkbook,
+};
 
 const DEFAULT_SETTINGS: Settings = {
   common: DEFAULT_COMMON_SETTINGS,
@@ -52,19 +53,14 @@ const DEFAULT_SETTINGS: Settings = {
 };
 
 interface StartingListExportDialogProps {
-  open: boolean;
   onClose: () => void;
-  event: Pick<
-    EventRow,
-    'event_id' | 'event_name' | 'event_location' | 'start_date' | 'end_date'
-  >;
+  event: ExportedEvent;
 }
 
 /** The export dialog of the event page's entry list. */
 const NO_BOATS: StartingListBoat[] = [];
 
 export default function StartingListExportDialog({
-  open,
   onClose,
   event,
 }: StartingListExportDialogProps) {
@@ -74,16 +70,13 @@ export default function StartingListExportDialog({
     'startingList',
     DEFAULT_SETTINGS,
   );
-  const { doc, statusFor } = settings;
-  const logo = useEventLogo(eventId, open);
+  const { doc } = settings;
 
   // Always the entries as saved now (read again after any change to them).
-  const entries = useQuery({ ...queries.entries(eventId), enabled: open });
+  const entries = useQuery(queries.entries(eventId));
   useReportQueryError(entries, 'Could not read the entries.');
   const boats: StartingListBoat[] = entries.data ?? NO_BOATS;
 
-  // "Official" is said of the entries it was chosen for: after a late entry or
-  // a changed sail number the list is provisional again.
   const mark = useMemo(
     () =>
       contentMark(
@@ -103,22 +96,15 @@ export default function StartingListExportDialog({
       ),
     [boats],
   );
-  const statusEnded =
-    entries.data !== undefined &&
-    settings.common.status !== 'provisional' &&
-    statusFor !== '' &&
-    statusFor !== mark;
-  const common = useMemo<CommonSettings>(
-    () =>
-      statusEnded
-        ? { ...settings.common, status: 'provisional' }
-        : settings.common,
-    [settings.common, statusEnded],
+  // Before the entries are read there is nothing to mark.
+  const { common, statusEnded, changeCommon } = useMarkedStatus(
+    settings,
+    setSettings,
+    entries.data ? mark : null,
   );
 
-  const flags = useMemo(
-    () =>
-      flagImages(boats.map((boat) => boat.country ?? boat.boat_country ?? '')),
+  const countries = useMemo(
+    () => boats.map((boat) => boat.country ?? boat.boat_country ?? ''),
     [boats],
   );
   // The starting list has no "Final" status: it is Provisional or Official.
@@ -135,62 +121,18 @@ export default function StartingListExportDialog({
   );
   const defaultTitle = startingListTitle({ ...commonOptions, title: '' });
 
-  const buildFor = useCallback(
-    (target: HtmlTarget, generatedAt: Date) => {
-      const model = buildStartingListModel(boats, doc);
-      const context: DocumentContext = {
-        event: eventInfoOf(event, logo.logo),
-        generatedAt,
-        flags,
-        target,
-      };
-      return { model, context };
-    },
-    [boats, doc, event, logo.logo, flags],
-  );
-
-  const preview = useDocumentPreview(
-    open,
-    useCallback(() => {
-      const { model, context } = buildFor('screen', new Date());
-      return buildStartingListDocument(
-        model,
-        commonOptions,
-        context,
-        common.orientation,
-      );
-    }, [buildFor, commonOptions, common.orientation]),
-  );
-
-  const createJob = useCallback((): ExportJob => {
-    const generatedAt = new Date();
-    const { orientation } = common;
-    return {
-      buildDocument: (target) => {
-        const { model, context } = buildFor(target, generatedAt);
-        return buildStartingListDocument(
-          model,
-          commonOptions,
-          context,
-          orientation,
-        );
-      },
-      buildWorkbook: () => {
-        const { model, context } = buildFor('screen', generatedAt);
-        return buildStartingListWorkbook(
-          model,
-          commonOptions,
-          context,
-          orientation,
-        );
-      },
-    };
-  }, [buildFor, commonOptions, common]);
-
-  const { busy, saved, exportAs, print } = useExportRunner(
-    'starting list',
-    createJob,
-  );
+  const { logo, output } = useDocumentExport({
+    event,
+    what: 'starting list',
+    common: commonOptions,
+    orientation: common.orientation,
+    countries,
+    buildModel: useCallback(
+      () => buildStartingListModel(boats, doc),
+      [boats, doc],
+    ),
+    builders: BUILDERS,
+  });
 
   const setDoc = (
     update: (current: StartingListOptions) => StartingListOptions,
@@ -203,16 +145,10 @@ export default function StartingListExportDialog({
 
   return (
     <ExportDialog
-      open={open}
       title="Export starting list"
       onClose={onClose}
-      previewHtml={preview?.html ?? ''}
-      orientation={preview?.orientation ?? 'portrait'}
+      output={output}
       formats={FORMATS}
-      busy={busy}
-      onExport={exportAs}
-      onPrint={print}
-      saved={saved}
       notice={
         statusEnded
           ? 'The entries have changed since the list was marked Official, so the status is Provisional again.'
@@ -221,18 +157,7 @@ export default function StartingListExportDialog({
     >
       <CommonOptionsFields
         settings={common}
-        onChange={(update) =>
-          setSettings((current) => {
-            // The other options are changed on top of the status shown.
-            const next = update({ ...current.common, status: common.status });
-            return {
-              ...current,
-              common: next,
-              // Before the entries are read there is nothing to mark.
-              statusFor: entries.data ? mark : current.statusFor,
-            };
-          })
-        }
+        onChange={changeCommon}
         defaultTitle={defaultTitle}
         statuses={['provisional', 'official']}
         logo={logo}

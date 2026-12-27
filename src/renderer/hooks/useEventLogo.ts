@@ -13,8 +13,8 @@ import { reportError, reportWarning } from '../utils/userFeedback';
  * as it was and says why. A change is read back through the query cache
  * before the dialog shows it, so a slow read can never overwrite it.
  */
-export default function useEventLogo(eventId: number, open: boolean) {
-  const query = useQuery({ ...queries.exportLogo(eventId), enabled: open });
+export default function useEventLogo(eventId: number) {
+  const query = useQuery(queries.exportLogo(eventId));
   useReportQueryError(query, 'Could not read the event logo.');
   const logo = query.data ?? null;
   const [busy, setBusy] = useState(false);

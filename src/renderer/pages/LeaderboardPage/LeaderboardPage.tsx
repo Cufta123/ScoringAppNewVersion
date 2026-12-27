@@ -193,7 +193,6 @@ function LeaderboardContent({
             starts from the options remembered for this event. */}
         {exportOpen && (
           <ResultsExportDialog
-            open
             onClose={() => setExportOpen(false)}
             event={event}
             finalSeriesStarted={finalSeriesStarted}

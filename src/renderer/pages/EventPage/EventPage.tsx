@@ -350,7 +350,6 @@ function EventPage() {
             now and starts from the options remembered for this event. */}
         {exportOpen && (
           <StartingListExportDialog
-            open
             onClose={() => setExportOpen(false)}
             event={event}
           />

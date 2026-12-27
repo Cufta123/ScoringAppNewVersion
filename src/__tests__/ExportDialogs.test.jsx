@@ -535,7 +535,7 @@ describe('export dialogs', () => {
   describe('starting list', () => {
     it('a list marked Official is provisional again after a late entry', async () => {
       const dialog = (
-        <StartingListExportDialog open onClose={jest.fn()} event={event} />
+        <StartingListExportDialog onClose={jest.fn()} event={event} />
       );
       const { unmount } = render(dialog);
       await waitForPreview('Ana A');
@@ -564,9 +564,7 @@ describe('export dialogs', () => {
     });
 
     it('previews the entries as saved and exports PDF and Excel', async () => {
-      render(
-        <StartingListExportDialog open onClose={jest.fn()} event={event} />,
-      );
+      render(<StartingListExportDialog onClose={jest.fn()} event={event} />);
       expect(
         screen.getByRole('dialog', { name: 'Export starting list' }),
       ).toBeInTheDocument();
@@ -629,12 +627,7 @@ describe('export dialogs', () => {
 
     it('defaults to the latest round and lists the rounds', async () => {
       render(
-        <HeatsExportDialog
-          open
-          onClose={jest.fn()}
-          event={event}
-          heats={heats}
-        />,
+        <HeatsExportDialog onClose={jest.fn()} event={event} heats={heats} />,
       );
       expect(
         screen.getByRole('dialog', { name: 'Export heats' }),
@@ -656,12 +649,7 @@ describe('export dialogs', () => {
 
     it('goes back to the latest round once a new round is made', async () => {
       const dialog = (list) => (
-        <HeatsExportDialog
-          open
-          onClose={jest.fn()}
-          event={event}
-          heats={list}
-        />
+        <HeatsExportDialog onClose={jest.fn()} event={event} heats={list} />
       );
       const { rerender, unmount } = render(dialog(heats));
       // An older round is printed again.
@@ -684,12 +672,7 @@ describe('export dialogs', () => {
 
     it('a typed title with the round in it is not used for the next round', async () => {
       const dialog = (list) => (
-        <HeatsExportDialog
-          open
-          onClose={jest.fn()}
-          event={event}
-          heats={list}
-        />
+        <HeatsExportDialog onClose={jest.fn()} event={event} heats={list} />
       );
       const next = { ...heats[1], heat_id: 3, heat_name: 'Heat A3' };
       const { rerender } = render(dialog(heats));
@@ -716,12 +699,7 @@ describe('export dialogs', () => {
 
     it('scoring sheets switch on blank Place/Notes columns and one heat per page', async () => {
       render(
-        <HeatsExportDialog
-          open
-          onClose={jest.fn()}
-          event={event}
-          heats={heats}
-        />,
+        <HeatsExportDialog onClose={jest.fn()} event={event} heats={heats} />,
       );
       await waitForPreview('Heat A2');
       expect(preview()).not.toContain('>Place<');
@@ -745,7 +723,7 @@ describe('export dialogs', () => {
 
     it('with no heats it says so and still opens', async () => {
       render(
-        <HeatsExportDialog open onClose={jest.fn()} event={event} heats={[]} />,
+        <HeatsExportDialog onClose={jest.fn()} event={event} heats={[]} />,
       );
       expect(
         screen.getByText('There are no heats to export yet.'),

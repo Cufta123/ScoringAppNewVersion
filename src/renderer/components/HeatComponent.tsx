@@ -194,7 +194,6 @@ function HeatComponent({
           options remembered for this event. */}
       {exportOpen && (
         <HeatsExportDialog
-          open
           onClose={() => setExportOpen(false)}
           event={event}
           heats={heats}

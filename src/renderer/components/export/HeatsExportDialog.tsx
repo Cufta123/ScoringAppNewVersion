@@ -3,16 +3,15 @@ import ExportDialog from './ExportDialog';
 import CommonOptionsFields from './CommonOptionsFields';
 import { CheckField, OptionSection, SelectField } from './OptionFields';
 import useExportOptions from '../../hooks/useExportOptions';
-import useDocumentPreview from '../../hooks/useDocumentPreview';
-import useEventLogo from '../../hooks/useEventLogo';
-import useExportRunner from '../../hooks/useExportRunner';
+import useDocumentExport, {
+  type DocumentBuilders,
+  type ExportedEvent,
+} from '../../hooks/useDocumentExport';
 import {
   DEFAULT_COMMON_SETTINGS,
-  eventInfoOf,
   toCommonOptions,
   type CommonSettings,
 } from '../../exports/commonSettings';
-import flagImages from '../../exports/flags';
 import {
   DEFAULT_HEATS_OPTIONS,
   buildHeatsDocument,
@@ -25,9 +24,7 @@ import {
   type HeatForExport,
   type HeatsOptions,
 } from '../../exports/heats';
-import type { ExportFormat, ExportJob } from '../../exports/exportActions';
-import type { DocumentContext, HtmlTarget } from '../../exports/types';
-import type { EventRow } from '../../types';
+import type { ExportFormat } from '../../exports/exportActions';
 
 const FORMATS: ExportFormat[] = ['pdf', 'xlsx', 'html'];
 
@@ -51,6 +48,11 @@ const namesRound = (title: string, key: string): boolean => {
   });
 };
 
+const BUILDERS: DocumentBuilders<ReturnType<typeof buildHeatsModel>> = {
+  document: buildHeatsDocument,
+  workbook: buildHeatsWorkbook,
+};
+
 const DEFAULT_SETTINGS: Settings = {
   common: DEFAULT_COMMON_SETTINGS,
   doc: DEFAULT_HEATS_OPTIONS,
@@ -58,19 +60,14 @@ const DEFAULT_SETTINGS: Settings = {
 };
 
 interface HeatsExportDialogProps {
-  open: boolean;
   onClose: () => void;
-  event: Pick<
-    EventRow,
-    'event_id' | 'event_name' | 'event_location' | 'start_date' | 'end_date'
-  >;
+  event: ExportedEvent;
   /** Every heat of the event, with its boats. */
   heats: HeatForExport[];
 }
 
 /** The export dialog of the heats: heat lists and scoring sheets. */
 export default function HeatsExportDialog({
-  open,
   onClose,
   event,
   heats,
@@ -81,7 +78,6 @@ export default function HeatsExportDialog({
     'heats',
     DEFAULT_SETTINGS,
   );
-  const logo = useEventLogo(eventId, open);
 
   const rounds = useMemo(() => listHeatRounds(heats), [heats]);
   // The latest round, or another one chosen by hand. The choice is not
@@ -115,65 +111,21 @@ export default function HeatsExportDialog({
     [settings.doc, roundKey],
   );
 
-  const flags = useMemo(
-    () =>
-      flagImages(
-        heats.flatMap((heat) => heat.boats.map((b) => b.country ?? '')),
-      ),
+  const countries = useMemo(
+    () => heats.flatMap((heat) => heat.boats.map((b) => b.country ?? '')),
     [heats],
   );
   const commonOptions = useMemo(() => toCommonOptions(common, false), [common]);
-  const defaultTitle = heatsTitle(buildHeatsModel(heats, doc), {
-    ...commonOptions,
-    title: '',
+  const model = useMemo(() => buildHeatsModel(heats, doc), [heats, doc]);
+  const { logo, output } = useDocumentExport({
+    event,
+    what: doc.scoringSheets ? 'scoring sheets' : 'heat lists',
+    common: commonOptions,
+    orientation: common.orientation,
+    countries,
+    buildModel: useCallback(() => model, [model]),
+    builders: BUILDERS,
   });
-
-  const buildFor = useCallback(
-    (target: HtmlTarget, generatedAt: Date) => {
-      const model = buildHeatsModel(heats, doc);
-      const context: DocumentContext = {
-        event: eventInfoOf(event, logo.logo),
-        generatedAt,
-        flags,
-        target,
-      };
-      return { model, context };
-    },
-    [heats, doc, event, logo.logo, flags],
-  );
-
-  const preview = useDocumentPreview(
-    open,
-    useCallback(() => {
-      const { model, context } = buildFor('screen', new Date());
-      return buildHeatsDocument(
-        model,
-        commonOptions,
-        context,
-        common.orientation,
-      );
-    }, [buildFor, commonOptions, common.orientation]),
-  );
-
-  const createJob = useCallback((): ExportJob => {
-    const generatedAt = new Date();
-    const { orientation } = common;
-    return {
-      buildDocument: (target) => {
-        const { model, context } = buildFor(target, generatedAt);
-        return buildHeatsDocument(model, commonOptions, context, orientation);
-      },
-      buildWorkbook: () => {
-        const { model, context } = buildFor('screen', generatedAt);
-        return buildHeatsWorkbook(model, commonOptions, context, orientation);
-      },
-    };
-  }, [buildFor, commonOptions, common]);
-
-  const { busy, saved, exportAs, print } = useExportRunner(
-    doc.scoringSheets ? 'scoring sheets' : 'heat lists',
-    createJob,
-  );
 
   const heatColumns = doc.columns ?? { subgroup: false, boatModel: false };
   const setDoc = (update: (current: HeatsOptions) => HeatsOptions) =>
@@ -181,16 +133,10 @@ export default function HeatsExportDialog({
 
   return (
     <ExportDialog
-      open={open}
       title="Export heats"
       onClose={onClose}
-      previewHtml={preview?.html ?? ''}
-      orientation={preview?.orientation ?? 'portrait'}
+      output={output}
       formats={FORMATS}
-      busy={busy}
-      onExport={exportAs}
-      onPrint={print}
-      saved={saved}
     >
       <CommonOptionsFields
         settings={common}
@@ -207,7 +153,7 @@ export default function HeatsExportDialog({
             };
           })
         }
-        defaultTitle={defaultTitle}
+        defaultTitle={heatsTitle(model, { ...commonOptions, title: '' })}
         statuses={null}
         logo={logo}
       />

@@ -4,18 +4,19 @@ import ExportDialog from './ExportDialog';
 import CommonOptionsFields from './CommonOptionsFields';
 import { CheckField, OptionSection, SelectField } from './OptionFields';
 import useExportOptions from '../../hooks/useExportOptions';
-import useDocumentPreview from '../../hooks/useDocumentPreview';
-import useEventLogo from '../../hooks/useEventLogo';
-import useExportRunner from '../../hooks/useExportRunner';
+import useDocumentExport, {
+  type DocumentBuilders,
+  type ExportedEvent,
+} from '../../hooks/useDocumentExport';
+import useMarkedStatus, {
+  type MarkedSettings,
+} from '../../hooks/useMarkedStatus';
 import { queries, useReportQueryError } from '../../api/queries';
 import {
   DEFAULT_COMMON_SETTINGS,
   contentMark,
-  eventInfoOf,
   toCommonOptions,
-  type CommonSettings,
 } from '../../exports/commonSettings';
-import flagImages from '../../exports/flags';
 import {
   DEFAULT_RESULTS_OPTIONS,
   buildResultsModel,
@@ -32,18 +33,24 @@ import {
 } from '../../exports/resultsText';
 import buildResultsWorkbook from '../../exports/resultsExcel';
 import { defaultResultsTitle } from '../../exports/resultsCopy';
-import type { ExportFormat, ExportJob } from '../../exports/exportActions';
-import type { DocumentContext, HtmlTarget } from '../../exports/types';
-import type { EventRow, LeaderboardEntry } from '../../types';
+import type { ExportFormat } from '../../exports/exportActions';
+import type { LeaderboardEntry } from '../../types';
 
 const FORMATS: ExportFormat[] = ['pdf', 'xlsx', 'html', 'csv', 'txt', 'md'];
 
-interface ResultsSettings {
-  common: CommonSettings;
+interface ResultsSettings extends MarkedSettings {
   doc: ResultsOptions;
-  /** The results (`resultsMark`) the status was chosen for. */
-  statusFor: string;
 }
+
+const BUILDERS: DocumentBuilders<ReturnType<typeof buildResultsModel>> = {
+  document: buildResultsDocument,
+  workbook: buildResultsWorkbook,
+  text: (format, model, common, context) => {
+    if (format === 'csv') return buildResultsCsv(model, common.language);
+    if (format === 'md') return buildResultsMarkdown(model, common, context);
+    return buildResultsText(model, common, context);
+  },
+};
 
 /** A short text that changes with any result of any boat. */
 const resultsMark = (rows: ReadonlyArray<LeaderboardEntry>): string =>
@@ -71,12 +78,8 @@ const SERIES_CHOICES: ReadonlyArray<{ value: ResultsSeries; label: string }> = [
 ];
 
 interface ResultsExportDialogProps {
-  open: boolean;
   onClose: () => void;
-  event: Pick<
-    EventRow,
-    'event_id' | 'event_name' | 'event_location' | 'start_date' | 'end_date'
-  >;
+  event: ExportedEvent;
   finalSeriesStarted: boolean;
   /**
    * The SAVED standings, never the edit draft: an export made while results
@@ -90,7 +93,6 @@ interface ResultsExportDialogProps {
 
 /** The export dialog of the leaderboard / results page. */
 export default function ResultsExportDialog({
-  open,
   onClose,
   event,
   finalSeriesStarted,
@@ -104,29 +106,20 @@ export default function ResultsExportDialog({
     'results',
     DEFAULT_SETTINGS,
   );
-  const { doc, statusFor } = settings;
-  // "Official" and "Final" are said of the results they were chosen for: after
-  // another race or a correction the document is provisional again.
+  const { doc } = settings;
   const mark = useMemo(
     () => `${resultsMark(eventLeaderboard)}/${resultsMark(leaderboard)}`,
     [eventLeaderboard, leaderboard],
   );
-  const statusEnded =
-    settings.common.status !== 'provisional' &&
-    statusFor !== '' &&
-    statusFor !== mark;
-  const common = useMemo<CommonSettings>(
-    () =>
-      statusEnded
-        ? { ...settings.common, status: 'provisional' }
-        : settings.common,
-    [settings.common, statusEnded],
+  const { common, statusEnded, changeCommon } = useMarkedStatus(
+    settings,
+    setSettings,
+    mark,
   );
-  const logo = useEventLogo(eventId, open);
 
   // The Club column needs the club of each boat, which the standings rows do
-  // not carry: read from the entry list (as saved now) while the dialog is open.
-  const entries = useQuery({ ...queries.entries(eventId), enabled: open });
+  // not carry: read from the entry list (as saved now) when the dialog opens.
+  const entries = useQuery(queries.entries(eventId));
   useReportQueryError(entries, 'Could not read the clubs of the boats.');
   const clubs = useMemo(() => {
     const byBoat: Record<number, string> = {};
@@ -148,11 +141,8 @@ export default function ResultsExportDialog({
     [finalSeriesStarted, leaderboard, eventLeaderboard, clubs],
   );
   const fleets = useMemo(() => finalFleetNames(input), [input]);
-  const flags = useMemo(
-    () =>
-      flagImages(
-        [...eventLeaderboard, ...leaderboard].map((row) => row.country ?? ''),
-      ),
+  const countries = useMemo(
+    () => [...eventLeaderboard, ...leaderboard].map((row) => row.country ?? ''),
     [eventLeaderboard, leaderboard],
   );
 
@@ -173,61 +163,18 @@ export default function ResultsExportDialog({
 
   const commonOptions = useMemo(() => toCommonOptions(common, true), [common]);
 
-  /** One document, built from the options as they are right now. */
-  const buildFor = useCallback(
-    (target: HtmlTarget, generatedAt: Date) => {
-      const model = buildResultsModel(input, effective);
-      const context: DocumentContext = {
-        event: eventInfoOf(event, logo.logo),
-        generatedAt,
-        flags,
-        target,
-      };
-      return { model, context };
-    },
-    [input, effective, event, logo.logo, flags],
-  );
-
-  const preview = useDocumentPreview(
-    open,
-    useCallback(() => {
-      const { model, context } = buildFor('screen', new Date());
-      return buildResultsDocument(
-        model,
-        commonOptions,
-        context,
-        common.orientation,
-      );
-    }, [buildFor, commonOptions, common.orientation]),
-  );
-
-  const createJob = useCallback((): ExportJob => {
-    const generatedAt = new Date();
-    const { orientation, language } = common;
-    return {
-      buildDocument: (target) => {
-        const { model, context } = buildFor(target, generatedAt);
-        return buildResultsDocument(model, commonOptions, context, orientation);
-      },
-      buildWorkbook: () => {
-        const { model, context } = buildFor('screen', generatedAt);
-        return buildResultsWorkbook(model, commonOptions, context, orientation);
-      },
-      buildText: (format) => {
-        const { model, context } = buildFor('screen', generatedAt);
-        if (format === 'csv') return buildResultsCsv(model, language);
-        if (format === 'md') {
-          return buildResultsMarkdown(model, commonOptions, context);
-        }
-        return buildResultsText(model, commonOptions, context);
-      },
-    };
-  }, [buildFor, commonOptions, common]);
-
-  const { busy, saved, exportAs, print } = useExportRunner(
-    'results',
-    createJob,
-  );
+  const { logo, output } = useDocumentExport({
+    event,
+    what: 'results',
+    common: commonOptions,
+    orientation: common.orientation,
+    countries,
+    buildModel: useCallback(
+      () => buildResultsModel(input, effective),
+      [input, effective],
+    ),
+    builders: BUILDERS,
+  });
 
   const setDoc = (update: (current: ResultsOptions) => ResultsOptions) =>
     setSettings((current) => ({ ...current, doc: update(current.doc) }));
@@ -251,10 +198,6 @@ export default function ResultsExportDialog({
   const showFleets =
     finalSeriesStarted && series !== 'qualifying' && fleets.length > 1;
 
-  const orientation =
-    preview?.orientation ??
-    (common.orientation === 'portrait' ? 'portrait' : 'landscape');
-
   let notice: string | null = null;
   if (hasUnsavedEdits) {
     notice =
@@ -267,27 +210,15 @@ export default function ResultsExportDialog({
 
   return (
     <ExportDialog
-      open={open}
       title="Export results"
       onClose={onClose}
-      previewHtml={preview?.html ?? ''}
-      orientation={orientation}
+      output={output}
       formats={FORMATS}
-      busy={busy}
-      onExport={exportAs}
-      onPrint={print}
-      saved={saved}
       notice={notice}
     >
       <CommonOptionsFields
         settings={common}
-        onChange={(update) =>
-          setSettings((current) => {
-            // The other options are changed on top of the status shown.
-            const next = update({ ...current.common, status: common.status });
-            return { ...current, common: next, statusFor: mark };
-          })
-        }
+        onChange={changeCommon}
         defaultTitle={defaultTitle}
         statuses={['provisional', 'official', 'final']}
         logo={logo}
