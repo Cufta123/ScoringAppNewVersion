@@ -379,3 +379,12 @@ put in on purpose and found each.
   the missing one up in front of them.
 - **Test:** `sailInput.test.ts`, `e2e/scoring.spec.ts` ("rejects numbers not in the
   heat").
+
+## N25. A sail number typed twice
+
+- **Found the same way:** in "101 205 101" one of the two is another boat,
+  misread on the water or mistyped. The second was dropped, and unless nothing
+  at all was added nobody was told; the boat really meant was found missing at
+  the end and got the last place.
+- **Now:** "Typed twice. Already in the finish order, and left where they were: 101. If you meant another boat, add her and move her to her place."
+- **Test:** `sailInput.test.ts`, `e2e/scoring.spec.ts`.

@@ -194,12 +194,13 @@ test('manual sail-number entry rejects numbers not in the heat', async () => {
     window.getByText(/so too high now: 102\..*in front of 102/),
   ).toBeVisible();
   // All three are in: the number typed too much is not a missing boat.
-  await window.getByLabel('Add sail numbers manually').fill('998 103');
+  await window.getByLabel('Add sail numbers manually').fill('998 103 101');
   await window.getByLabel('Add sail number to finish order').click();
   await expect(
     window.getByText(/No boat of this event has 998\./),
   ).toBeVisible();
   await expect(window.getByText('Check the places.')).toBeHidden();
+  await expect(window.getByText(/left where they were: 101\./)).toBeVisible();
 });
 
 test('submitting a complete race records it and locks roster edits', async () => {

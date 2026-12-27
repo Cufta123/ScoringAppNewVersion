@@ -2,6 +2,7 @@ import {
   resolveTypedSails,
   tokenizeSailInput,
   typedAfterSkipped,
+  typedAgain,
   whereUnknown,
 } from '../renderer/utils/sailInput';
 import { entryKeysFor } from '../shared/boatKeys';
@@ -98,6 +99,26 @@ describe('typedAfterSkipped', () => {
     ['101 cro205', []],
   ])('%s', (typed, after) => {
     expect(typedAfterSkipped(tokenizeSailInput(typed), boats)).toEqual(after);
+  });
+});
+
+describe('typedAgain', () => {
+  const boats = [101, 205, 7].map((sail) => ({
+    boat_id: sail,
+    sail_number: sail,
+    country: 'CRO',
+    key: String(sail),
+  }));
+  it.each([
+    ['101 205', [], []],
+    ['101 205 CRO101', [], ['101']],
+    ['07 205 7 7', [], ['7']],
+    ['205 101', ['101'], ['101']],
+    ['45 45 205', [], []],
+  ])('%s with %j scored', (typed, scored, again) => {
+    expect(
+      typedAgain(tokenizeSailInput(typed), boats, new Set(scored)),
+    ).toEqual(again);
   });
 });
 

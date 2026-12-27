@@ -90,6 +90,24 @@ export function typedAfterSkipped(
   return typed.slice(skipped).flatMap((boat) => (boat ? [boat.key] : []));
 }
 
+/** The boats typed once more, after they were `scored` or typed already. */
+export function typedAgain(
+  tokens: string[],
+  boats: TypedBoat[],
+  scored: ReadonlySet<string>,
+): string[] {
+  const byName = boatsByEntryName(boats);
+  const seen = new Set(scored);
+  const again = new Set<string>();
+  tokens.forEach((token) => {
+    const key = byName.get(normalizeEntryKey(token))?.key;
+    if (key === undefined) return;
+    if (seen.has(key)) again.add(key);
+    seen.add(key);
+  });
+  return [...again];
+}
+
 interface RoundHeat {
   heat_id: number;
   heat_name: string;

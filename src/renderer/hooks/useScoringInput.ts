@@ -36,6 +36,7 @@ import {
   resolveTypedSails,
   tokenizeSailInput,
   typedAfterSkipped,
+  typedAgain,
   whereUnknown,
 } from '../utils/sailInput';
 
@@ -267,6 +268,15 @@ export default function useScoringInput({
         tone: 'info',
         title: 'No change.',
         text: `Already in the finish order: ${validKeys.join(', ')}.`,
+      });
+    }
+    // "101 205 101": one of the two is another boat, misread or mistyped.
+    const again = typedAgain(tokens, boats, alreadyInOrder);
+    if (again.length > 0 && newlyAdded.length > 0) {
+      notes.push({
+        tone: 'info',
+        title: 'Typed twice.',
+        text: `Already in the finish order, and left where they were: ${again.join(', ')}. If you meant another boat, add her and move her to her place.`,
       });
     }
     setTypedNotes(notes);
