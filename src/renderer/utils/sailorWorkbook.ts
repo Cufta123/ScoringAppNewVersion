@@ -21,9 +21,17 @@ function cellText(value: ExcelJS.CellValue): string {
   return '';
 }
 
-/** Every row of a sheet from the first, the empty ones too. */
-function rowsOf(sheet: ExcelJS.Worksheet): string[][] {
+interface SheetRows {
+  /** Every row from the first, the empty ones too. */
+  rows: string[][];
+  /** Rows with something in them that Excel does not show (a filter). */
+  hidden: number;
+}
+
+/** What Excel shows of a sheet: a hidden row is as good as empty. */
+function rowsOf(sheet: ExcelJS.Worksheet): SheetRows {
   const rows: string[][] = [];
+  let hidden = 0;
   sheet.eachRow((row, number) => {
     while (rows.length < number - 1) rows.push([]);
     const cells: string[] = [];
@@ -31,9 +39,12 @@ function rowsOf(sheet: ExcelJS.Worksheet): string[][] {
       // One line per row, whatever is in the cells.
       cells[column - 1] = cellText(cell.value).replace(/\s+/g, ' ').trim();
     });
-    rows.push(Array.from(cells, (cell) => cell ?? ''));
+    const found = Array.from(cells, (cell) => cell ?? '');
+    const leftOut = row.hidden && !isHeadingRow(found);
+    if (leftOut && found.some(Boolean)) hidden += 1;
+    rows.push(leftOut ? [] : found);
   });
-  return rows;
+  return { rows, hidden };
 }
 
 const PROTECTED =
@@ -85,8 +96,13 @@ const isOldWorkbook = (bytes: Uint8Array): boolean =>
 export const isWorkbook = (bytes: Uint8Array): boolean =>
   (bytes[0] === 0x50 && bytes[1] === 0x4b) || isOldWorkbook(bytes);
 
-/** The sheet with the sailors as CSV text; without one, the first in use. */
-export async function workbookToCsv(bytes: Uint8Array): Promise<string> {
+/**
+ * The sheet with the sailors as CSV text; without one, the first in use. A
+ * sheet that is hidden in Excel (last year's) comes after those that are not.
+ */
+export async function readWorkbook(
+  bytes: Uint8Array,
+): Promise<{ csv: string; hiddenRows: number }> {
   if (isOldWorkbook(bytes)) throw new Error(PROTECTED);
   const workbook = new (await excel()).Workbook();
   readOnlyCells(workbook.xlsx);
@@ -95,20 +111,25 @@ export async function workbookToCsv(bytes: Uint8Array): Promise<string> {
   } catch {
     throw new Error(PROTECTED);
   }
-  const sheets = workbook.worksheets.map(rowsOf);
-  const rows =
-    sheets.find((sheet) => sheet.some(isHeadingRow)) ??
-    sheets.find((sheet) => sheet.length > 0) ??
-    [];
+  const isShown = (sheet: ExcelJS.Worksheet) => sheet.state === 'visible';
+  const sheets = [
+    ...workbook.worksheets.filter(isShown),
+    ...workbook.worksheets.filter((sheet) => !isShown(sheet)),
+  ].map(rowsOf);
+  const { rows, hidden } = sheets.find((sheet) =>
+    sheet.rows.some(isHeadingRow),
+  ) ??
+    sheets.find((sheet) => sheet.rows.length > 0) ?? { rows: [], hidden: 0 };
   // As wide as the widest: a short row is not a damaged one here.
   const width = Math.max(0, ...rows.map((row) => row.length));
-  return Papa.unparse(
+  const csv = Papa.unparse(
     rows.map((row) =>
       row.some(Boolean)
         ? Array.from({ length: width }, (_, i) => row[i] ?? '')
         : [],
     ),
   );
+  return { csv, hiddenRows: hidden };
 }
 
 const TEMPLATE = [

@@ -207,10 +207,19 @@ country` was taken. A list with "Ime, Prezime, Broj jedra", or with a title
   says whether the history came. An older file, or a history that cannot be
   read, imports as before, without it; an older version of the app opens the
   new file too, and leaves the history out.
-- **Not in it:** changes of the event's name and place or of a sailor's club,
+- **Not in it:** changes of the event's name and place or of a sailor's details,
   and points from before an old event was moved to the new scoring.
 - **Checked:** 2892 random regattas (72 000 actions): the same history, and the
   same event at 15 000 points and after 5 000 undos on both computers. A very
   large event (80 boats, 60 races, over 200 actions) imports in 0.4 s here.
 - **Test:** `eventSnapshot.log.integration.test.ts` ("its history"),
   `e2e/usb-copy.spec.ts`.
+
+## N15. An Excel list: what Excel hides is not imported
+
+- **Found:** a club's list of members filtered to those who are coming brought
+  in every member, also the rows the filter hides; and a hidden sheet (last
+  year's) was taken before the one on the screen.
+- **Now:** only the rows Excel shows are imported. The question before the
+  import says how many hidden rows are left out and how to get them in.
+- **Test:** `SailorImport.test.tsx`; looked at in the app.

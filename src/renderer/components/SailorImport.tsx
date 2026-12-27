@@ -5,10 +5,13 @@ import { useWrite } from '../api/writes';
 import { decodeCsv, readSailors } from '../utils/sailorCsv';
 import {
   isWorkbook,
+  readWorkbook,
   sailorsTemplate,
-  workbookToCsv,
 } from '../utils/sailorWorkbook';
-import ImportPreview, { type PendingImport } from './import/ImportPreview';
+import ImportPreview, {
+  hiddenRowsNote,
+  type PendingImport,
+} from './import/ImportPreview';
 import ImportResult from './import/ImportResult';
 
 /** The file's bytes (FileReader: jsdom's File has no arrayBuffer). */
@@ -68,9 +71,11 @@ function SailorImport({ eventId }: SailorImportProps) {
     setPending(null);
 
     let csv: string;
+    let hiddenRows = 0;
     try {
       const bytes = await readBytes(file);
-      csv = isWorkbook(bytes) ? await workbookToCsv(bytes) : decodeCsv(bytes);
+      if (isWorkbook(bytes)) ({ csv, hiddenRows } = await readWorkbook(bytes));
+      else csv = decodeCsv(bytes);
     } catch (error) {
       setBusy(false);
       fail([describeError(error, 'reading the sailors file')]);
@@ -84,7 +89,11 @@ function SailorImport({ eventId }: SailorImportProps) {
     const read = readSailors(csv);
     setBusy(false);
     if (!read.ok) {
-      fail(read.problems);
+      fail(
+        hiddenRows > 0
+          ? [...read.problems, hiddenRowsNote(hiddenRows)]
+          : read.problems,
+      );
       return;
     }
     // Stage for the confirm step instead of importing straight away, with the
@@ -106,6 +115,7 @@ function SailorImport({ eventId }: SailorImportProps) {
         line: sailors[conflict.line - 2]?.line ?? conflict.line,
       })),
       incomplete,
+      hiddenRows,
     });
   };
 

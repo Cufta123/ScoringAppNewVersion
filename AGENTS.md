@@ -482,7 +482,8 @@ directory:
   `importSailors(rows, { ownerConflicts: 'skip' | 'use-registered' })`), and a
   row without club or subgroup leaves a known sailor's as they were.
   The file is Excel or CSV: a workbook (`renderer/utils/sailorWorkbook.ts`)
-  becomes CSV text, row for line, and both go through `sailorCsv.ts`. The
+  becomes CSV text, row for line (rows and sheets hidden in Excel left out,
+  which the preview says), and both go through `sailorCsv.ts`. The
   headings may be a club's own, English or Croatian, under a title
   (`sailorColumns.ts`: add a heading there); a full name in one column is
   refused, never split.
@@ -529,7 +530,7 @@ directory:
   ones taken back, and the action each belongs to) is made again by the
   import, action by action under its own name and time, so the event can be
   taken back to any point on the other computer too. Not in it: changes that
-  are not decisions (name, place, a club) and anything before the event's
+  are not decisions (the event's name and place, a sailor's details) and anything before the event's
   conversion. A missing, damaged or refused history never stops an import:
   the event comes in with one action (`withHistory: false`). This is also how a problem report's
   `event-snapshot.json` is opened, and how an event deleted after "Back up,

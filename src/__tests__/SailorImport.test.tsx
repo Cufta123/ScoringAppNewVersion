@@ -339,6 +339,42 @@ describe('SailorImport: a list the club already has', () => {
     });
   });
 
+  it('takes only what Excel shows: not the rows a filter hides, nor a hidden sheet', async () => {
+    const book = new ExcelJS.Workbook();
+    const heading = ['First name', 'Surname', 'Country', 'Sail number'];
+    const old = book.addWorksheet('2025', { state: 'hidden' });
+    old.addRows([heading, ['Old', 'List', 'CRO', 99]]);
+    const members = book.addWorksheet('Members');
+    members.addRows([
+      heading,
+      ['Ana', 'A', 'CRO', 7],
+      ['Not', 'Coming', 'CRO', 8],
+      ['Also', 'Not', 'CRO', 9],
+      ['Iva', 'B', 'Slovenia', 10],
+    ]);
+    members.getRow(3).hidden = true;
+    members.getRow(4).hidden = true;
+    const bytes = async () => new Uint8Array(await book.xlsx.writeBuffer());
+
+    // The rows keep their numbers.
+    choose(await bytes());
+    expect(await screen.findByText(/Line 5 .*"Slovenia"/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/^2 rows hidden in Excel .* are left out/),
+    ).toBeInTheDocument();
+
+    members.getCell('C5').value = 'SLO';
+    choose(await bytes());
+    expect(await screen.findByText('Import 2 sailors')).toBeInTheDocument();
+    expect(
+      screen.getByText(/^2 rows hidden in Excel .* are left out/),
+    ).toBeInTheDocument();
+    expect(sentRows().map((row: { name: string }) => row.name)).toEqual([
+      'Ana',
+      'Iva',
+    ]);
+  });
+
   it('an empty workbook has no sailors', async () => {
     choose(await workbook([]));
     expect(

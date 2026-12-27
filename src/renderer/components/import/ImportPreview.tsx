@@ -12,7 +12,16 @@ export interface PendingImport {
   conflicts: ImportOwnerConflict[];
   /** Rows that will not be entered, and what each lacks. */
   incomplete: string[];
+  /** Rows Excel does not show (a filter), left out. */
+  hiddenRows: number;
 }
+
+export const hiddenRowsNote = (count: number) =>
+  `${plural(count, 'row')} hidden in Excel (by a filter, for example) ${
+    count === 1 ? 'is' : 'are'
+  } left out. To import ${
+    count === 1 ? 'it' : 'them'
+  } too, show all rows in Excel, save the file and choose it again.`;
 
 interface ImportPreviewProps {
   pending: PendingImport;
@@ -26,7 +35,7 @@ interface ImportPreviewProps {
  * file (last year's roster) is not imported with one click.
  */
 export default function ImportPreview({
-  pending: { rows, fileName, conflicts, incomplete },
+  pending: { rows, fileName, conflicts, incomplete, hiddenRows },
   busy,
   onConfirm,
   onCancel,
@@ -70,6 +79,12 @@ export default function ImportPreview({
           <p className="muted-note">
             …and {plural(rows.length - 5, 'more row')}.
           </p>
+        )}
+        {hiddenRows > 0 && (
+          <div className="notice notice--compact" role="status">
+            <i className="fa fa-circle-info" aria-hidden="true" />
+            <p>{hiddenRowsNote(hiddenRows)}</p>
+          </div>
         )}
         {incomplete.length > 0 && (
           <div
