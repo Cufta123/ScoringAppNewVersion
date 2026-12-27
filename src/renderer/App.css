@@ -2582,8 +2582,10 @@ button.submit-scores-btn.is-unavailable:hover {
    (userFeedback.reportWarning `inline`); errors and other warnings stay until
    dismissed. At most four are shown at once (App.tsx) and identical ones are
    merged (userFeedback.ts). */
+/* Only the messages take clicks, not the frame around them. */
 .Toastify__toast-container {
   width: min(360px, 94vw);
+  pointer-events: none;
 }
 .Toastify__toast-container--bottom-left {
   bottom: var(--space-3);
@@ -2616,6 +2618,7 @@ button.submit-scores-btn.is-unavailable:hover {
   overflow-wrap: anywhere;
 }
 .Toastify__toast {
+  pointer-events: auto;
   --toastify-icon-color-success: var(--teal);
   --toastify-icon-color-info: var(--ocean);
   --toastify-icon-color-warning: var(--amber-strong);
@@ -2630,6 +2633,11 @@ button.submit-scores-btn.is-unavailable:hover {
   font-size: var(--text-md);
   line-height: 1.45;
   font-family: inherit;
+}
+/* On the page behind an open dialog (utils/toastsBehindDialog.ts). */
+.Toastify__toast[data-behind-dialog] {
+  visibility: hidden;
+  pointer-events: none;
 }
 .Toastify__toast--error {
   border-color: var(--danger);

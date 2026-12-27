@@ -1,4 +1,8 @@
 import { useEffect, useRef, type RefObject } from 'react';
+import {
+  bringToastsBack,
+  putToastsBehindDialog,
+} from '../utils/toastsBehindDialog';
 
 /** What Tab may land on inside a dialog. */
 const FOCUSABLE_SELECTOR = [
@@ -50,7 +54,8 @@ export function refocusIfLost(
  *  - Tab and Shift+Tab cycle inside it and never reach the page behind, even
  *    when focus was lost to the page body,
  *  - Escape calls `onClose` (only for the newest of stacked dialogs),
- *  - when it closes, the element that had focus before is given it back.
+ *  - when it closes, the element that had focus before is given it back,
+ *  - toasts from before it opened are out of its way (toastsBehindDialog).
  *
  * `dialogRef` must point at an element with tabIndex={-1}. `onClose` may change
  * on every render; it never re-runs the effect or takes focus again.
@@ -71,6 +76,7 @@ export default function useDialogFocus(
 
     const token = Symbol('dialog');
     openDialogs.push(token);
+    putToastsBehindDialog();
     const lastFocused = document.activeElement as HTMLElement | null;
 
     const initial = initialFocusRef?.current ?? focusablesIn(dialog)[0];
@@ -114,6 +120,7 @@ export default function useDialogFocus(
       document.removeEventListener('keydown', onKeyDown);
       const at = openDialogs.indexOf(token);
       if (at >= 0) openDialogs.splice(at, 1);
+      if (openDialogs.length === 0) bringToastsBack();
       if (lastFocused?.isConnected && typeof lastFocused.focus === 'function') {
         lastFocused.focus();
       }

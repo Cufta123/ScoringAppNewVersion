@@ -211,3 +211,34 @@ test('submitting a complete race records it and locks roster edits', async () =>
     window.getByText(/Entries are closed: a race has been scored/i),
   ).toBeVisible();
 });
+
+test('the message about the saved race is not in the way of undoing it', async () => {
+  // A small laptop: the toast's corner is where the dialog has its buttons.
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0].setContentSize(1024, 700);
+  });
+  await window
+    .getByRole('navigation', { name: 'Event sections' })
+    .getByRole('button', { name: 'Scoring' })
+    .click();
+  await enterFreshScoring();
+  await window.getByRole('row', { name: /101/ }).click();
+  await window.getByRole('row', { name: /102/ }).click();
+  await window.getByRole('row', { name: /103/ }).click();
+  await window.getByRole('button', { name: /Submit Scores/i }).click();
+  const saved = window.getByText('Race saved', { exact: true });
+  await expect(saved).toBeVisible();
+
+  await window.getByRole('button', { name: 'Undo / History' }).click();
+  const dialog = window.getByRole('dialog', { name: /Undo and history/i });
+  await expect(saved).toBeHidden({ timeout: 1500 });
+  await dialog
+    .getByRole('button', { name: /^Undo last change/ })
+    .click({ timeout: 2000 });
+  await dialog
+    .getByRole('button', { name: /^Yes, undo/ })
+    .click({ timeout: 2000 });
+  await expect(
+    dialog.getByText(/Done\. The results were worked out again/),
+  ).toBeVisible();
+});

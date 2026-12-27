@@ -2,6 +2,7 @@ import React from 'react';
 import { toast } from 'react-toastify';
 import type { ToastOptions, ToastPosition } from 'react-toastify';
 import ToastMessage from '../components/shared/ToastMessage';
+import { bringToastBack } from './toastsBehindDialog';
 import { requestConfirm, type ConfirmChoice } from './confirmController';
 import {
   isTechnicalText,
@@ -117,6 +118,7 @@ const showToast = (
   const placed = { ...options, position: toastPosition() };
   if (toast.isActive(toastId)) {
     toast.update(toastId, { render: content, ...placed });
+    bringToastBack(toastId);
     return;
   }
   toast[kind](content, { ...placed, toastId });

@@ -421,3 +421,21 @@ boats on one place by sail number only, without the national letters first
   PDF of three pages: the table is flush, the repeated band has its stripe.
 - **Where:** `exports/documentShell.ts` (`continuedBandRow`).
 - **Test:** `e2e/export-layout.spec.ts` (left and right edges of each fleet).
+
+## B33. "Race saved" lay over the buttons of the Undo dialog
+
+- **Severity:** important for the people who use the app: on a small laptop
+  the moment they most need Undo, right after saving a wrong race.
+- **How it was found:** a "monkey" clicking at random in the real app got
+  stuck in front of a dialog.
+- **What happened:** toasts are drawn above everything. In a 1024 px window
+  "Race saved" (5 seconds) covered both "Cancel" and "Yes, go back"; an error
+  or a warning that stays until dismissed covered them until someone closed
+  it. The invisible frame around the messages also swallowed clicks.
+- **Now:** messages from before a dialog opened are hidden while it is open
+  and are back when it closes; their time still runs out. What the dialog
+  itself reports is shown. Only the messages take clicks, not their frame.
+- **Where:** `utils/toastsBehindDialog.ts` (new), `useDialogFocus.ts`,
+  `userFeedback.ts`, `App.css`; AGENTS.md updated.
+- **Test:** `toastsBehindDialog.test.tsx`; `e2e/scoring.spec.ts` saves a race
+  and undoes it at once in a 1024 x 700 window.
