@@ -710,3 +710,14 @@ true })`) waits behind an open dialog and is there when it closes.
 - **Now:** the boat type wraps too.
 - **Where:** `exports/resultsDocument.ts` (`RESULTS_CSS`).
 - **Test:** `e2e/export-layout.spec.ts`, "a long boat type is shown whole".
+
+## B52. Event list: the end of a long event name was hidden
+
+- **Severity:** minor; the wrong event could be opened, or deleted.
+- **What happened:** the name and the venue were kept on one line and ended in
+  "…", with no way to see the rest. Two events of the same series, "… proljeće"
+  and "… jesen", looked the same; the venue was not shown at all.
+- **Now:** the name and the venue wrap and are shown whole.
+- **Where:** `App.css` (`.event-item-title`).
+- **Test:** `e2e/event-management.spec.ts`, "a long event name is shown whole
+  in the list, with its place".

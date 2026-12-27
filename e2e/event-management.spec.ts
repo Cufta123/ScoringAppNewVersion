@@ -39,6 +39,21 @@ test.beforeEach(async () => {
   await openCreateForm(window);
 });
 
+test('a long event name is shown whole in the list, with its place', async () => {
+  await createEvent(
+    window,
+    uniqueName('Open Championship of the Adriatic, Captain Memorial Trophy'),
+  );
+  const title = window.locator('.event-item-title', {
+    hasText: 'Captain Memorial Trophy',
+  });
+  const { needed, wide } = await title.evaluate((span) => ({
+    needed: span.scrollWidth,
+    wide: span.clientWidth,
+  }));
+  expect(needed).toBeLessThanOrEqual(wide);
+});
+
 test('duplicate event name is rejected (case-insensitive)', async () => {
   const name = uniqueName('Dup Regatta');
   await createEvent(window, name);
