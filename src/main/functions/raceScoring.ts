@@ -316,6 +316,9 @@ function storedCell(row: {
   };
 }
 
+const boatsSailed = (count: number) =>
+  count === 1 ? '1 boat' : `${count} boats`;
+
 /**
  * The finishing place an RDG / DPI cell keeps (RRS A6.2): as sent by the
  * edit screen, or, from an older client, the place she held before.
@@ -337,7 +340,7 @@ function keptPlace(
   );
   if (place > boats) {
     throw new Error(
-      `${context}: place ${place} is not possible, only ${boats} boats sailed this race.`,
+      `${context}: place ${place} is not possible, only ${boatsSailed(boats)} sailed this race.`,
     );
   }
   return { heldPlace: place };
@@ -414,7 +417,7 @@ export function checkedRaceColumn(
       );
       if (place > raceRows.length) {
         throw new Error(
-          `${context}: place ${place} is not possible, only ${raceRows.length} boats sailed this race.`,
+          `${context}: place ${place} is not possible, only ${boatsSailed(raceRows.length)} sailed this race.`,
         );
       }
       cells[i] = { position: place, points: place, status };

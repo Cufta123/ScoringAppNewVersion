@@ -132,6 +132,13 @@ describe('HeatComponent heat-count default', () => {
     ).toBeVisible();
   });
 
+  it('speaks of one boat as one boat', async () => {
+    setup(1);
+    await waitFor(() => expect(heatSelect()).toHaveValue('1'));
+    fireEvent.change(heatSelect(), { target: { value: '2' } });
+    expect(screen.getByText(/^1 boat fits in 1 heat of/)).toBeVisible();
+  });
+
   it('asks before creating more heats than needed, and stops on "Go back"', async () => {
     setup(12);
     await waitFor(() => expect(heatSelect()).toHaveValue('1'));

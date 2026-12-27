@@ -454,3 +454,18 @@ true })`) waits behind an open dialog and is there when it closes.
 - **Where:** `userFeedback.ts`, `ToastMessage.tsx`, `toastsBehindDialog.ts`;
   used in `HeatRacePage.tsx`, `useLeaderboardEdit.ts`, `App.tsx`.
 - **Test:** `toastsBehindDialog.test.tsx`.
+
+## B35. "There are 1 boats"
+
+- **Severity:** cosmetic, but the first place typed in every heat can show it.
+- **What happened:** with one boat in the finish order, typing another place
+  answered "There are 1 boats in the finish order, so the place must be 1 to
+  1". The heat note ("1 boats fit in 1 heat"), the red result cell and two
+  refusals had the same plural.
+- **Now:** one boat is one boat, and the finish order says what to do: "Sail 12
+  is the only boat in the finish order so far, so she stays at place 1. Add
+  the others first."
+- **Where:** `FinishPlaceInput.tsx`, `raceCellInput.ts`,
+  `useHeatManagement.ts`, `raceScoring.ts`, regatta-core `event/replay.ts`.
+- **Test:** `FinishPlaceInput.test.tsx` (new), `raceCellInput.test.ts`,
+  `HeatComponent.heatCountDefault.test.jsx`.

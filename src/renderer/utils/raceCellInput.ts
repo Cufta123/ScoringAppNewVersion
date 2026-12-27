@@ -50,7 +50,9 @@ export function checkRaceCellInput(
     return { ok: true, value: points };
   }
 
-  const range = maxPlace > 0 ? `1–${maxPlace}` : '1 or more';
+  let range = '1 or more';
+  if (maxPlace === 1) range = '1';
+  else if (maxPlace > 1) range = `1–${maxPlace}`;
   if (value === '') return fail(range, `Enter a place (${range}).`);
   if (!/^\d+$/.test(value)) {
     return fail(range, `A place is a whole number (${range}).`);
@@ -60,7 +62,9 @@ export function checkRaceCellInput(
   if (maxPlace > 0 && place > maxPlace) {
     return fail(
       range,
-      `Only ${maxPlace} boats sailed this race, so the place must be ${range}.`,
+      maxPlace === 1
+        ? 'Only 1 boat sailed this race, so the place must be 1.'
+        : `Only ${maxPlace} boats sailed this race, so the place must be ${range}.`,
     );
   }
   return { ok: true, value: place };

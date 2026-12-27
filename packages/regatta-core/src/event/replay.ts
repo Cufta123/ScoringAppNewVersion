@@ -361,7 +361,9 @@ function createHeats(
   }
   const boats = state.boats.length;
   if (boats < heatCount)
-    refuse(`${boats} boats cannot fill ${heatCount} heats.`);
+    refuse(
+      `${boats} ${boats === 1 ? 'boat' : 'boats'} cannot fill ${heatCount} heats.`,
+    );
   if (Math.ceil(boats / heatCount) > MAX_HEAT_SIZE) {
     refuse(
       `${heatCount} heats would put more than ${MAX_HEAT_SIZE} boats in a heat (SHRS 2.3).`,

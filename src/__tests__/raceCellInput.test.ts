@@ -22,6 +22,14 @@ describe('checkRaceCellInput: a finishing place', () => {
   );
 });
 
+it('speaks of one boat as one boat', () => {
+  expect(checkRaceCellInput('2', 'place', 1)).toEqual({
+    ok: false,
+    short: '1',
+    message: 'Only 1 boat sailed this race, so the place must be 1.',
+  });
+});
+
 describe('checkRaceCellInput: protest-committee points', () => {
   it.each([
     ['4', 4],

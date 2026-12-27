@@ -32,7 +32,9 @@ export default function FinishPlaceInput({
     // somewhere the scorer did not ask for, so the order stays as it was.
     if (!/^\d+$/.test(typed)) {
       reportWarning(
-        `"${typed}" is not a place. Type a whole number from 1 to ${max}.`,
+        max === 1
+          ? `"${typed}" is not a place. The only boat in the finish order is place 1.`
+          : `"${typed}" is not a place. Type a whole number from 1 to ${max}.`,
         'Place not changed',
       );
       return;
@@ -40,7 +42,9 @@ export default function FinishPlaceInput({
     const parsed = Number(typed);
     if (parsed < 1 || parsed > max) {
       reportWarning(
-        `There are ${max} boats in the finish order, so the place must be 1 to ${max}. Sail ${sail} stays at place ${place}.`,
+        max === 1
+          ? `Sail ${sail} is the only boat in the finish order so far, so she stays at place 1. Add the others first.`
+          : `There are ${max} boats in the finish order, so the place must be 1 to ${max}. Sail ${sail} stays at place ${place}.`,
         'Place not changed',
       );
       return;
