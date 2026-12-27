@@ -14,6 +14,8 @@ interface HeatMoveTarget {
 
 interface HeatColumnProps {
   heat: HeatWithBoats;
+  /** Boats in a finish order typed for it and not submitted yet. */
+  boatsInKeptOrder?: number;
   /** Boats may be moved to another heat (no race scored, no final series). */
   boatsDraggable: boolean;
   onBoatDrop: (e: React.DragEvent, toHeatId: number) => void;
@@ -61,11 +63,20 @@ const NO_TARGETS: HeatMoveTarget[] = [];
 /** Whether this heat still has to sail, readable at a glance. */
 function HeatStatus({
   heat,
+  boatsInKeptOrder,
   raceBeingSailed,
 }: {
   heat: HeatWithBoats;
+  boatsInKeptOrder: number;
   raceBeingSailed: number | null;
 }) {
+  if (boatsInKeptOrder > 0) {
+    return (
+      <span className="pill pill--warn heat-status heat-status-waiting">
+        Not submitted: {boatsInKeptOrder} of {heat.boats.length} boats
+      </span>
+    );
+  }
   if (raceBeingSailed != null) {
     return heat.raceNumber >= raceBeingSailed ? (
       <span className="pill pill--ok heat-status heat-status-done">
@@ -100,6 +111,7 @@ function HeatStatus({
  */
 function HeatColumn({
   heat,
+  boatsInKeptOrder = 0,
   boatsDraggable,
   onBoatDrop,
   moveTargets = NO_TARGETS,
@@ -127,7 +139,11 @@ function HeatColumn({
     >
       <h4 className="heat-card-title">
         <span>{heat.heat_name}</span>
-        <HeatStatus heat={heat} raceBeingSailed={raceBeingSailed} />
+        <HeatStatus
+          heat={heat}
+          boatsInKeptOrder={boatsInKeptOrder}
+          raceBeingSailed={raceBeingSailed}
+        />
       </h4>
       <table className="data-table data-table--compact">
         <thead>

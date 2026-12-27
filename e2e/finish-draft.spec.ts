@@ -126,6 +126,9 @@ test('a wrong sail number is corrected in the middle of a finish order', async (
   await expect(form).toBeHidden();
 
   await window.getByRole('button', { name: 'Scoring', exact: true }).click();
+  // The heat says that something waits in it.
+  const waits = window.getByText('Not submitted: 2 of 3 boats');
+  await expect(waits).toBeVisible();
   await score(window);
   await expect(window.getByText(BACK)).toBeVisible();
   await expect(places(window)).toHaveCount(2);
@@ -134,5 +137,6 @@ test('a wrong sail number is corrected in the middle of a finish order', async (
   await type(window, '102');
   await window.getByRole('button', { name: /Submit Scores/i }).click();
   await expect(window.getByText('Race saved')).toBeVisible();
+  await expect(waits).toBeHidden();
   await closeApp(app);
 });

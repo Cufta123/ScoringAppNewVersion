@@ -388,3 +388,11 @@ put in on purpose and found each.
   the end and got the last place.
 - **Now:** "Typed twice. Already in the finish order, and left where they were: 101. If you meant another boat, add her and move her to her place."
 - **Test:** `sailInput.test.ts`, `e2e/scoring.spec.ts`.
+
+## N26. A finish order that waits is shown on its heat
+
+- **Follows from N23:** an order left for later was not to be seen anywhere until
+  that heat was opened again. Forgotten, the heat simply looked not scored.
+- **Now:** the heat's card says "Not submitted: 12 of 20 boats" in place of "Not
+  scored yet". After a power cut too.
+- **Test:** `e2e/finish-draft.spec.ts`.

@@ -5,6 +5,7 @@ import useHeatManagement from '../hooks/useHeatManagement';
 import useHeatSnapshots from '../hooks/useHeatSnapshots';
 import useFinalSeriesStart from '../hooks/useFinalSeriesStart';
 import useEventStatus from '../hooks/useEventStatus';
+import useKeptOrders from '../hooks/useKeptOrders';
 import type { HeatWithBoats } from '../utils/heatView';
 import AppModal from './shared/AppModal';
 import UnassignedEntriesNotice from './UnassignedEntriesNotice';
@@ -95,6 +96,8 @@ function HeatComponent({
       statusFailed ? heats : heats.filter((heat) => current.has(heat.heat_id)),
     [heats, current, statusFailed],
   );
+  // Only these can still be scored: the orders of older heats are done.
+  const keptOrders = useKeptOrders(eventId, lastHeats);
   const heatsToDisplay = displayLastHeats ? lastHeats : heats;
   const hasMultipleRounds = heats.length > lastHeats.length;
 
@@ -282,6 +285,7 @@ function HeatComponent({
               <HeatColumn
                 key={heat.heat_id}
                 heat={heat}
+                boatsInKeptOrder={keptOrders.get(heat.heat_id) ?? 0}
                 boatsDraggable={canSetUp}
                 onBoatDrop={management.dropBoat}
                 moveTargets={moveTargets}
