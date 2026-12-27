@@ -783,3 +783,17 @@ true })`) waits behind an open dialog and is there when it closes.
 - **Where:** `exports/resultsExcel.ts` (`hasPoints`).
 - **Test:** `exportDocuments.test.ts`, "has room for a discarded redress,
   brackets included"; drawn with LibreOffice.
+
+## B58. PDF results: scores with points were cut in narrow race columns
+
+- **Severity:** important; the points of a dead heat, or the bracket of a
+  discard, were missing on the published sheet.
+- **What happened:** only penalties and redress could wrap, and only from about
+  eight races on. "RDG (12.5)" was already cut with six races on a portrait
+  page, "12 (12.5)" (level at the finish, RRS A7) with sixteen.
+- **Now:** any score that does not fit takes a second line at its space. In the
+  very narrow columns of a sheet of twenty races or more it is also printed
+  smaller, so that neighbours do not touch.
+- **Where:** `exports/resultsDocument.ts` (`RESULTS_CSS`, `NARROW_RACE_MM`).
+- **Test:** `e2e/export-layout.spec.ts`, "a score with points is shown whole in
+  a narrow race column"; sheets of 6 to 24 races measured: nothing is cut.

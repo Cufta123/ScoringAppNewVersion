@@ -129,3 +129,24 @@ test('a long boat type is shown whole', async () => {
   }));
   expect(needed).toBeLessThanOrEqual(wide);
 });
+
+test('a score with points is shown whole in a narrow race column', async () => {
+  const cut = await sheet()
+    .locator('table.results')
+    .first()
+    .evaluate((table) => {
+      // As narrow as the columns of a sheet of sixteen races.
+      const cells = [
+        ...table.querySelectorAll<HTMLElement>('tbody tr:first-child td.r'),
+      ];
+      const cols = [...table.querySelectorAll<HTMLElement>('col')];
+      cols[cols.length - cells.length].style.width = '10.5mm';
+      return ['12 (12.5)', '(12 (12.5))', 'RDG (12.5)', '(ZFP 14.4)'].filter(
+        (text) => {
+          cells[0].textContent = text;
+          return cells[0].scrollWidth > cells[0].clientWidth;
+        },
+      );
+    });
+  expect(cut).toEqual([]);
+});

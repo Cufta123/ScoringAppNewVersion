@@ -83,8 +83,10 @@ export const resolveResultsOrientation = (
 const BASE_ROW_PT = 8.8;
 const LARGE_ROW_PT = 10.5;
 const LARGE_RACE_LIMIT = 8;
-/** A race column narrower than this (at the base size) wraps its codes. */
+/** What a race column needs at the base size for most codes on one line. */
 const ROOMY_RACE_MM = 13.5;
+/** Below this even a score on two lines ("RDG" over "(12.5)") is too wide. */
+const NARROW_RACE_MM = 9;
 const NAME_MIN_MM = 38;
 
 interface ColumnWidths {
@@ -99,6 +101,7 @@ interface ColumnWidths {
   total: number;
   net: number;
   race: number;
+  /** Race columns so narrow that a score with points is printed smaller. */
   compact: boolean;
 }
 
@@ -149,8 +152,7 @@ export const layoutColumns = (
     ...widths,
     race,
     name: Math.max(nameMin, widthMm - fixed - race * races),
-    // A hair of tolerance: the scale is chosen so the races just fit.
-    compact: races > 0 && race < ROOMY_RACE_MM * scale - 0.05,
+    compact: races > 0 && race < NARROW_RACE_MM,
   };
 };
 
@@ -166,6 +168,7 @@ const renderCell = (
   const classes = ['r', `r-${cell.kind}`];
   if (cell.discarded) classes.push('discarded');
   if (firstOfGroup) classes.push('group-start');
+  if (cell.text.includes(' ')) classes.push('two-part');
   const description = cell.code
     ? penaltyDescription(cell.code, language)
     : null;
@@ -393,7 +396,12 @@ table.results th.group {
   background: #24385c;
   border-bottom: 0.25mm solid rgba(255, 255, 255, 0.35);
 }
-table.results th.race { font-weight: 600; background: #1c2e4e; }
+table.results th.race {
+  padding-left: 0.4mm;
+  padding-right: 0.4mm;
+  font-weight: 600;
+  background: #1c2e4e;
+}
 table.results th.group-start,
 table.results td.group-start { border-left: 0.5mm solid #8fa3c4; }
 table.results th.net-head { background: #0b6b57; }
@@ -440,11 +448,19 @@ table.results td.net {
   border-left: 0.3mm solid #b5d9cf;
   border-right: 0.3mm solid #b5d9cf;
 }
-table.results td.r { padding-left: 0.4mm; padding-right: 0.4mm; font-size: 0.97em; }
+/* A score is never cut: "RDG (12.5)" or "12 (12.5)" takes a second line in a
+   column too narrow for it. */
+table.results td.r {
+  padding-left: 0.4mm;
+  padding-right: 0.4mm;
+  font-size: 0.97em;
+  white-space: normal;
+  overflow: visible;
+  line-height: 1.12;
+}
+table.results.compact td.two-part { font-size: 0.78em; }
 table.results td.r-penalty,
 table.results td.r-redress { font-weight: 600; }
-table.results.compact td.r-penalty,
-table.results.compact td.r-redress { white-space: normal; line-height: 1.12; }
 table.results td.r-penalty { color: var(--danger); }
 table.results td.r-redress { color: var(--accent); }
 table.results td .pp { font-size: 0.88em; }
