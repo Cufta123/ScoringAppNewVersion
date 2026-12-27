@@ -76,12 +76,12 @@ describe('failStartup advice', () => {
     expect(mockPragma).toHaveBeenCalledWith('synchronous = FULL');
   });
 
-  it('says a damaged file needs the latest backup', () => {
+  it('says what to do when a damaged file has no good safety copy', () => {
     const body = startWithFailure(
       sqliteError('SQLITE_CORRUPT', 'database disk image is malformed'),
     );
     expect(body).toMatch(
-      /^The data file is damaged\. Restore the latest backup/,
+      /^The data file is damaged\. There is no good safety copy .* USB stick/,
     );
   });
 

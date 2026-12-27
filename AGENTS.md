@@ -213,8 +213,17 @@ runs on better-sqlite3 and node:sqlite).
 Backups (`backup.ts`) go to `<db folder>/backups`: on start-up, every 5 min
 while data changes, and on quit, via `VACUUM INTO`. The newest 24 `auto-*`
 copies are kept plus the last one of each earlier day; `pre-migration-*` are
-never pruned. Help → Open Backups Folder opens the folder. To restore: quit,
-copy a backup over `scoring_app.db`.
+never pruned. Help → Open Backups Folder opens the folder. To go back to one
+by hand: quit, copy a backup over `scoring_app.db`.
+
+`openDatabase.ts` opens the data file at the start. When its pages are damaged
+(`PRAGMA quick_check`; unused space and odd values do not count) or it is gone
+or empty, the newest good backup is put in its place, the damaged file stays
+beside it as `scoring_app.damaged-<time>.db`, and the window says once from
+when the copy is (`RecoveredDataHandler.ts`, `RecoveredNotice.tsx`). The USB
+copy then writes under new names, so newer files on the stick are kept. With
+no good backup the app refuses to start and changes nothing. The connection
+runs with `synchronous = FULL`: a saved race survives a power cut.
 
 Those are on the computer's own disk. The copy outside it is the **USB copy**
 (`main/functions/usbCopy.ts`, wired in `ipcHandlers/UsbCopyHandler.ts`): the

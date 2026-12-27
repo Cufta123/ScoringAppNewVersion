@@ -77,6 +77,11 @@ export interface UsbCopy {
   copyNow(): Promise<UsbCopyStatus>;
   /** Changes not on the stick yet, with a stick to put them on. */
   isBehind(): boolean;
+  /**
+   * The data went back to an older safety copy: from now on this is another
+   * computer to the stick, so its newer files are not written over.
+   */
+  keepWhatIsThere(): void;
   start(): void;
 }
 
@@ -474,6 +479,9 @@ export default function createUsbCopy({
     },
     copyNow: () => copy(true),
     isBehind,
+    keepWhatIsThere() {
+      remember({ ...memory, computer: randomUUID() });
+    },
     start() {
       copy(false);
       const timer = setInterval(() => {

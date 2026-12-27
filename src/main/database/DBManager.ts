@@ -14,6 +14,7 @@ import {
   hasUserData,
   writeBackup,
 } from './backup';
+import openDatabase from './openDatabase';
 import { DB_FILE, resolveDataDir, resolveDevDataDir } from './dataLocation';
 
 /**
@@ -62,12 +63,6 @@ const dataDir = path.dirname(dbPath);
 console.log(`Database path: ${dbPath}`);
 fs.mkdirSync(dataDir, { recursive: true });
 
-export const db: Db = new Database(dbPath);
-db.pragma('journal_mode = WAL');
-// Wait for the disk at every commit. better-sqlite3 does not in WAL mode, and
-// a laptop whose battery dies would then lose the last races it had saved.
-db.pragma('synchronous = FULL');
-
 // What to tell the person when the app cannot start, by kind of failure. The
 // kinds come from the shared explainer (the same recognition as the messages
 // in the window); the advice is worded for startup, when no menu is reachable.
@@ -75,7 +70,7 @@ const CANNOT_WRITE =
   'The data file cannot be opened for writing. Check that the drive is connected and not read-only.\n\n';
 const STARTUP_ADVICE: Record<DatabaseFailure, string> = {
   damaged:
-    'The data file is damaged. Restore the latest backup from the backups folder below (copy it over the database file while the app is closed).\n\n',
+    'The data file is damaged. There is no good safety copy of it on this computer. If you have a copy on a USB stick: move the data file below to another folder, start the app again and press "Import from backup…".\n\n',
   busy: 'The data file is in use, probably because the app is already open. Close the other window and start the app again.\n\n',
   full: 'The disk is full. Free some space and start the app again.\n\n',
   readonly: CANNOT_WRITE,
@@ -107,6 +102,34 @@ function failStartup(error: unknown): never {
   app.exit(1);
   throw error;
 }
+
+const connect = (file: string): Db => {
+  const connection = new Database(file);
+  try {
+    connection.pragma('journal_mode = WAL');
+    // Wait for the disk at every commit. better-sqlite3 does not in WAL mode,
+    // and a laptop whose battery dies would then lose the last races it had
+    // saved.
+    connection.pragma('synchronous = FULL');
+  } catch (error) {
+    connection.close();
+    throw error;
+  }
+  return connection;
+};
+
+const openOrStop = () => {
+  try {
+    return openDatabase(dbPath, connect);
+  } catch (error) {
+    return failStartup(error);
+  }
+};
+const opened = openOrStop();
+
+export const { db } = opened;
+/** Set when the data file was damaged or gone and a safety copy was opened. */
+export const { recovered } = opened;
 
 try {
   const result = migrate(db, {

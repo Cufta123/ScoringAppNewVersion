@@ -43,6 +43,7 @@ describe('preload / handler contract', () => {
     require('../main/ipcHandlers/HeatRaceHandler');
     require('../main/ipcHandlers/ExportHandler');
     require('../main/ipcHandlers/ProblemReportHandler');
+    require('../main/ipcHandlers/RecoveredDataHandler');
     require('../main/ipcHandlers/UsbCopyHandler');
   });
 
@@ -60,6 +61,7 @@ describe('preload / handler contract', () => {
       'exportDB',
       'heatRaceDB',
       'problemReportDB',
+      'recoveredDB',
       'sailorDB',
       'usbCopyDB',
     ]);

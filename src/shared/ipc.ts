@@ -65,6 +65,7 @@ import type {
   SnapshotImportResult,
 } from './rows';
 import type { BoatScoreExplanation } from './scoring/explain';
+import type { RecoveredData } from './recoveredData';
 import type { UsbCopyStatus } from './usbCopy';
 import type { TieBreakExplanation } from './scoring/tieBreakTypes';
 
@@ -266,6 +267,12 @@ interface ProblemReportChannels {
   sendProblemReport(request: ProblemReportRequest): ProblemReportResult;
 }
 
+/** A safety copy opened at the start (main/ipcHandlers/RecoveredDataHandler). */
+interface RecoveredChannels {
+  /** What to tell the user; null when nothing, or once it was asked for. */
+  takeRecoveredData(): RecoveredData | null;
+}
+
 /** The copy of every event on a USB stick (main/ipcHandlers/UsbCopyHandler). */
 interface UsbCopyChannels {
   readUsbCopyStatus(): UsbCopyStatus;
@@ -287,6 +294,7 @@ export interface IpcContract {
   exportDB: ExportChannels;
   problemReportDB: ProblemReportChannels;
   usbCopyDB: UsbCopyChannels;
+  recoveredDB: RecoveredChannels;
 }
 
 export type IpcGroup = keyof IpcContract;
@@ -299,7 +307,8 @@ interface IpcChannels
     HeatRaceChannels,
     ExportChannels,
     ProblemReportChannels,
-    UsbCopyChannels {}
+    UsbCopyChannels,
+    RecoveredChannels {}
 
 export type IpcChannel = keyof IpcChannels;
 

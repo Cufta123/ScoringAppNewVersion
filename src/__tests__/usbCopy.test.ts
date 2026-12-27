@@ -314,3 +314,20 @@ it('never removes the copy just made, however the stick spells its name', async 
   await copy.copyNow();
   expect(resultsIn('Kup Šibenika.json')).toBe('two races');
 });
+
+it("keeps the stick's newer files after the computer went back to a safety copy", async () => {
+  await copy.use(stick);
+  copy.keepWhatIsThere();
+  events[0].results = 'none yet';
+  count += 1;
+  await copy.copyNow();
+  expect(resultsIn('Kup Šibenika.json')).toBe('one race');
+  expect(resultsIn('Kup Šibenika (2).json')).toBe('none yet');
+  // Also after the next start of the app.
+  copy.stop();
+  copy = make();
+  events[0].results = 'one again';
+  await copy.use(stick);
+  expect(resultsIn('Kup Šibenika.json')).toBe('one race');
+  expect(resultsIn('Kup Šibenika (2).json')).toBe('one again');
+});
