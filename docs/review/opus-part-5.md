@@ -287,3 +287,13 @@ boats on one place by sail number only, without the national letters first
 - **Where:** `src/renderer/components/SailorImport.tsx`.
 - **Test:** `SailorImport.test.tsx`; `sailorEntry.integration.test.ts` holds
   that preview and import agree in that case.
+
+## B21. A comparison that failed showed two other boats
+
+- **Severity:** minor (only when the comparison cannot be read).
+- **What happened:** when the tie-break of a newly picked pair could not be
+  read, an error was reported but the panel kept the names, totals and rule of
+  the pair before.
+- **Now:** "There is no comparison of these two to show."
+- **Where:** `useLeaderboardCompare.ts`, `ComparePanel.tsx`.
+- **Test:** `useLeaderboardCompare.test.tsx`.

@@ -70,13 +70,14 @@ export default function useLeaderboardCompare(
   useReportQueryError(tieBreak, 'Could not compute tie-break comparison.');
 
   // Until the decision for a new pair (or the standings read again) arrives,
-  // the panel keeps showing the last one, as it always did.
+  // the panel keeps showing the last one. When it cannot be read there is
+  // nothing to show: the last one is about two other boats.
   const lastInfoRef = useRef<CompareInfo | null>(null);
   const compareInfo = useMemo(() => {
-    if (!base) return null;
+    if (!base || tieBreak.isError) return null;
     if (!tieBreak.data) return lastInfoRef.current;
     return buildCompareInfo(base, tieBreak.data);
-  }, [base, tieBreak.data]);
+  }, [base, tieBreak.data, tieBreak.isError]);
   lastInfoRef.current = compareInfo;
 
   return {

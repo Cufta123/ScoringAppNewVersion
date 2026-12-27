@@ -79,13 +79,13 @@ function ComparePanel({
 
   const inner = (() => {
     if (!displayed) {
-      return (
-        <div className="compare-hint">
-          {selectedBoatIds.length === 0
-            ? 'Click two rows to compare (SHRS 5.7 tie-breaking).'
-            : 'Select one more competitor to compare.'}
-        </div>
-      );
+      let hint = 'Click two rows to compare (SHRS 5.7 tie-breaking).';
+      if (selectedBoatIds.length === 1) {
+        hint = 'Select one more competitor to compare.';
+      } else if (selectedBoatIds.length > 1) {
+        hint = 'There is no comparison of these two to show.';
+      }
+      return <div className="compare-hint">{hint}</div>;
     }
 
     const {
