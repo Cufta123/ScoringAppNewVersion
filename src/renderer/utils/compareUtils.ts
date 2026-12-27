@@ -137,7 +137,7 @@ const getCompareTotal = (
     : (entry.computed_total ?? 0);
 
 /** What the compare panel shows before the main process has explained the tie. */
-export interface CompareBase {
+interface CompareBase {
   allEntries: LeaderboardEntry[];
   boatA: LeaderboardEntry;
   boatB: LeaderboardEntry;

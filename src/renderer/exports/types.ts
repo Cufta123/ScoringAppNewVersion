@@ -27,7 +27,7 @@ export interface ExportEventInfo {
 }
 
 /** Labels of the signature lines, as the user typed them. */
-export interface SignatureOptions {
+interface SignatureOptions {
   enabled: boolean;
   /** Left and right label; empty text falls back to the language default. */
   labels: [string, string];

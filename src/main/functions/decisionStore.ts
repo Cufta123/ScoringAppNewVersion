@@ -37,7 +37,7 @@ import { hasFinalSeriesStarted } from './seriesGuards';
  * undo of that one would have taken them back too. Outside a call (the
  * start-up, tests that call a function directly) the mark is PENDING.
  */
-export const PENDING = -1;
+const PENDING = -1;
 
 const callMarks = new AsyncLocalStorage<number>();
 let lastCallMark = PENDING;
@@ -433,7 +433,7 @@ export function eventsWithoutLog(): number[] {
   ).map((row) => Number(row.event_id));
 }
 
-export interface ConversionRecord {
+interface ConversionRecord {
   convertedAt: string;
   anomalies: string[];
   changes: {

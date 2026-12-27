@@ -13,7 +13,6 @@ import type {
   ClubRow,
   EntryInput,
   EventBoatRow,
-  SailorWithDetails,
 } from '../../shared/rows';
 import {
   cleanEntry,
@@ -21,24 +20,6 @@ import {
   findBoat,
   ownerConflict,
 } from '../functions/sailorEntry';
-
-handle('readAllSailors', () => {
-  const rows = db
-    .prepare(
-      `
-SELECT
-s.sailor_id, s.name, s.surname, s.birthday, s.category_id, s.club_id,
-b.sail_number, b.model,
-c.club_name, cat.category_name
-FROM Sailors s
-LEFT JOIN Clubs c ON s.club_id = c.club_id
-LEFT JOIN Categories cat ON s.category_id = cat.category_id
-LEFT JOIN Boats b ON s.sailor_id = b.sailor_id
-  `,
-    )
-    .all() as SailorWithDetails[];
-  return rows;
-});
 
 handle('readAllCategories', () => {
   const rows = db.prepare('SELECT * FROM Categories').all() as CategoryRow[];

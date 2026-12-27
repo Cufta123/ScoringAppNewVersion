@@ -8,7 +8,6 @@
 /** Penalty / redress status codes a score can carry (SHRS + RRS Appendix A). */
 import type { PendingRace } from '../shared/raceProgress';
 import type {
-  TieBreakComparison,
   TieBreakExplanation,
   TieBreakRaceGridCell,
   TieBreakRacePair,
@@ -21,14 +20,8 @@ import type {
   EventBoatRow,
   EventRow,
   HeatBoatRow,
-  HeatRow,
-  HeatType,
-  InsertResult,
-  LeaderboardEditPreview,
   OrderSlot,
   PlacementGroup,
-  RaceRow,
-  SailorWithDetails,
 } from '../shared/rows';
 
 export type {
@@ -37,13 +30,7 @@ export type {
   EventBoatRow,
   EventRow,
   HeatBoatRow,
-  HeatRow,
-  HeatType,
-  InsertResult,
-  LeaderboardEditPreview,
   PlacementGroup,
-  RaceRow,
-  SailorWithDetails,
 };
 
 // --- Leaderboard shapes -----------------------------------------------------
@@ -151,13 +138,7 @@ export interface OverallLeaderboardEntry {
 // Defined once in src/shared/scoring/tieBreakTypes.ts (the main process builds
 // it); these are the renderer's names for the same types.
 
-export type {
-  TieBreakComparison,
-  TieBreakRacePair,
-  TieBreakRoute,
-  TieBreakStep,
-};
-export type RaceGridCell = TieBreakRaceGridCell;
+type RaceGridCell = TieBreakRaceGridCell;
 export type TieBreakResult = TieBreakExplanation;
 
 // --- Leaderboard edit-mode UI state (shared by the hook and its components) --

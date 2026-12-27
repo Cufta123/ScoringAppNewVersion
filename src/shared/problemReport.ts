@@ -29,8 +29,8 @@ export const APP_AREAS = [
   { value: 'other', label: 'Somewhere else' },
 ] as const;
 
-export type ProblemKind = (typeof PROBLEM_KINDS)[number]['value'];
-export type AppArea = (typeof APP_AREAS)[number]['value'];
+type ProblemKind = (typeof PROBLEM_KINDS)[number]['value'];
+type AppArea = (typeof APP_AREAS)[number]['value'];
 
 export interface ProblemReportForm {
   kind: ProblemKind | '';

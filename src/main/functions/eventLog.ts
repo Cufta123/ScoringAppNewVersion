@@ -54,7 +54,7 @@ import {
 } from '../../shared/eventSettings';
 import { toDiscardProfile } from '../../shared/discardProfile';
 import { getHeatRoundFromName } from '../../shared/heatNames';
-import { normalizeScoreStatus } from './scoreStatus';
+import normalizeScoreStatus from './scoreStatus';
 import { boatLabel } from './labels';
 import {
   COMMITTEE_DSQ,
@@ -99,7 +99,7 @@ const fleetPrecedence = (name: string) => {
 export const discardProfile = (stored: unknown): DiscardProfile =>
   toDiscardProfile(stored);
 
-export interface EventLog {
+interface EventLog {
   decisions: Decision[];
   /** How the record was read (no effect on any score). */
   notes: string[];
@@ -606,7 +606,7 @@ export function eventToLog(eventId: number): EventLog {
 }
 
 /** A race result the converted log scores differently from the tables. */
-export interface PointsDifference {
+interface PointsDifference {
   raceId: number;
   heat: string;
   race: number;
@@ -620,13 +620,13 @@ export interface PointsDifference {
   stored: string;
 }
 
-export interface HeatDifference {
+interface HeatDifference {
   heat: string;
   stored: string[];
   log: string[] | null;
 }
 
-export interface LogDifferences {
+interface LogDifferences {
   /** The log is refused (it cannot be replayed at all). */
   refused: string | null;
   heats: HeatDifference[];

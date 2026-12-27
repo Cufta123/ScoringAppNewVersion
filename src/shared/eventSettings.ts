@@ -11,7 +11,7 @@ export const QUALIFYING_ASSIGNMENT_MODES = [
 ] as const;
 export type QualifyingAssignmentMode =
   (typeof QUALIFYING_ASSIGNMENT_MODES)[number];
-export const DEFAULT_QUALIFYING_ASSIGNMENT_MODE: QualifyingAssignmentMode =
+const DEFAULT_QUALIFYING_ASSIGNMENT_MODE: QualifyingAssignmentMode =
   'progressive';
 
 /** SHRS 2.3: what to do when the boats do not fit the heat count within 20 a heat. */
@@ -20,7 +20,7 @@ export const HEAT_OVERFLOW_POLICIES = [
   'confirm-allow-oversize',
 ] as const;
 export type HeatOverflowPolicy = (typeof HEAT_OVERFLOW_POLICIES)[number];
-export const DEFAULT_HEAT_OVERFLOW_POLICY: HeatOverflowPolicy = 'auto-increase';
+const DEFAULT_HEAT_OVERFLOW_POLICY: HeatOverflowPolicy = 'auto-increase';
 
 function pickAllowed<T extends string>(
   value: unknown,

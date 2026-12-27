@@ -39,13 +39,13 @@ export interface Migration {
   up(db: SqlConnection): void;
 }
 
-export interface MigrateResult {
+interface MigrateResult {
   from: number;
   to: number;
   applied: number[];
 }
 
-export interface MigrateOptions {
+interface MigrateOptions {
   /** Called once, before the first pending migration (to take a backup). */
   beforeMigrating?: (fromVersion: number, toVersion: number) => void;
 }

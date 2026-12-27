@@ -14,7 +14,7 @@ import type {
 } from './types';
 
 export const NAVY = 'FF14233F';
-export const ZEBRA = 'FFF5F7FB';
+const ZEBRA = 'FFF5F7FB';
 export const RULE = 'FFCDD5E0';
 export const WHITE = 'FFFFFFFF';
 export const INK = 'FF1B2433';

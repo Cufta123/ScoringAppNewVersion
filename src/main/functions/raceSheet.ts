@@ -59,7 +59,7 @@ export interface SheetRow {
   frozen?: { position: number | null; status: string };
 }
 
-export interface Sheet {
+interface Sheet {
   lines: RaceLine[];
   /** Rows that are the protest committee's decisions. */
   committee: SheetRow[];

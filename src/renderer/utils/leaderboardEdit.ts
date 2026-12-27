@@ -45,10 +45,7 @@ export const largestHeatFor = (maxHeatSize: number, entryCount: number) =>
   maxHeatSize || entryCount;
 
 /** The points a boat holds in one race, as the leaderboard shows them. */
-export function currentPoints(
-  entry: LeaderboardEntry,
-  raceIndex: number,
-): number {
+function currentPoints(entry: LeaderboardEntry, raceIndex: number): number {
   const points = parseFloat(
     stripExclusionParens(entry.race_points?.[raceIndex] ?? ''),
   );

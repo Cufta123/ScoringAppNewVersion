@@ -97,7 +97,7 @@ function boatColumns(eventId: number) {
 }
 
 /** One stored result: a Scores row with its race and heat. */
-export interface StoredResult {
+interface StoredResult {
   race_id: number;
   boat_id: number;
   race_number: number;

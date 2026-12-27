@@ -11,7 +11,7 @@ import eventPath from '../utils/eventPath';
 import type { EventRow } from '../types';
 
 /** The three screens of an event, in the order a regatta uses them. */
-export type EventSection = 'entries' | 'scoring' | 'leaderboard';
+type EventSection = 'entries' | 'scoring' | 'leaderboard';
 
 const SECTIONS: {
   id: EventSection;

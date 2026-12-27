@@ -8,7 +8,7 @@ import {
 } from '../utils/userFeedback';
 import { eventDB, heatRaceDB } from '../api/db';
 import { queries, useReportQueryError } from '../api/queries';
-import { queryKeys } from '../api/queryKeys';
+import queryKeys from '../api/queryKeys';
 import { useWrite } from '../api/writes';
 import { formatDateTime, formatEventDateRange } from '../utils/formatDate';
 import type { DeletedEventRow } from '../../shared/rows';

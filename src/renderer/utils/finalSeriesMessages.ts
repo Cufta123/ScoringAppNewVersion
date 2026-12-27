@@ -14,7 +14,7 @@ import type { FinalSeriesEligibility as SharedFinalSeriesEligibility } from '../
  * (shared/finalSeriesEligibility); here they are all optional and `reason`
  * may be any text, so an unfamiliar verdict still gets an actionable prompt.
  */
-export type FinalSeriesEligibility = Partial<
+type FinalSeriesEligibility = Partial<
   Omit<SharedFinalSeriesEligibility, 'reason'>
 > & { reason?: string };
 

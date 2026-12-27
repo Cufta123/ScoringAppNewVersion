@@ -4,7 +4,7 @@
  * part too many, which no route matches (a blank page), and "#" or "?" cut
  * the name short. The router decodes the name again (`useParams`).
  */
-export type EventScreen = 'heat-race' | 'leaderboard';
+type EventScreen = 'heat-race' | 'leaderboard';
 
 export default function eventPath(
   eventName: string,

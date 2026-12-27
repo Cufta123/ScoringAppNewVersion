@@ -11,7 +11,7 @@ import './ipcHandlers/SailorHandler';
 import './ipcHandlers/EventHandler';
 import './ipcHandlers/HeatRaceHandler';
 import './ipcHandlers/ExportHandler';
-import { startProblemReportOutbox } from './ipcHandlers/ProblemReportHandler';
+import startProblemReportOutbox from './ipcHandlers/ProblemReportHandler';
 import { setCallObserver } from './ipcHandlers/handle';
 import { autoBackup, dbPath } from './database/DBManager';
 import {

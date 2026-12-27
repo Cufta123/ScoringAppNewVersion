@@ -7,7 +7,7 @@
  * migrations). The app's handlers use the full better-sqlite3 type (`Db` in
  * DBManager.ts) instead.
  */
-export interface SqlStatement {
+interface SqlStatement {
   get(...params: unknown[]): unknown;
   all(...params: unknown[]): unknown[];
   run(...params: unknown[]): unknown;

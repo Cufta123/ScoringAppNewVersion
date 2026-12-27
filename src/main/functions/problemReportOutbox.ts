@@ -29,7 +29,7 @@ export type Fetcher = (
   },
 ) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
 
-export type SendOutcome =
+type SendOutcome =
   | { status: 'sent' }
   /** Try again later: no connection, a timeout, the service busy or down. */
   | { status: 'retry'; reason: string }
@@ -66,7 +66,7 @@ const reasonFor = (status: number, body: string): string => {
 };
 
 /** Send one gzipped report body to the service. Never throws. */
-export async function sendReportBody(
+async function sendReportBody(
   body: Uint8Array,
   reportId: string,
   endpoint: ReportEndpoint,

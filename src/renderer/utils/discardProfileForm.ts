@@ -17,7 +17,7 @@ import {
 import type { DiscardConfig } from '../../shared/discardProfile';
 import type { EventRow } from '../types';
 
-export interface DiscardModeAndConfig {
+interface DiscardModeAndConfig {
   mode: string;
   thresholdsInput: string;
 }

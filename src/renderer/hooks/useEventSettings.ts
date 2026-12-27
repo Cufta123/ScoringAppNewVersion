@@ -130,7 +130,7 @@ export const reportInvalidSettings = (invalid: {
       : 'Invalid final thresholds',
   );
 
-export interface LoadedEventSettings {
+interface LoadedEventSettings {
   advanced: boolean;
   assignment: string;
   overflow: string;

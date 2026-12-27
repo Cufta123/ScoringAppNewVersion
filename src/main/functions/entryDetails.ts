@@ -227,7 +227,7 @@ export function restoreDetails(eventId: number, changeId: number): number[] {
 }
 
 /** What an action changed of the details, for one event. */
-export function detailChanges(changes: HistoryChange[]): HistoryChange[] {
+function detailChanges(changes: HistoryChange[]): HistoryChange[] {
   return netChanges(changes).filter((change) =>
     DETAIL_TABLES.includes(change.table_name),
   );

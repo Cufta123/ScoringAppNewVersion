@@ -31,7 +31,7 @@ export const normalizeBoatNumber = (value: SailNumber): string =>
 export const tieKey = (lower: SailNumber, upper: SailNumber): string =>
   `${normalizeBoatNumber(lower)}::${normalizeBoatNumber(upper)}`;
 
-export const compareBoatNumbers = (a: SailNumber, b: SailNumber): number =>
+const compareBoatNumbers = (a: SailNumber, b: SailNumber): number =>
   normalizeBoatNumber(a).localeCompare(normalizeBoatNumber(b), undefined, {
     numeric: true,
     sensitivity: 'base',
@@ -146,7 +146,7 @@ export const reorderBoats = (
   return { boats: ordered, ties, places: buildPlaceNumbers(ordered, ties) };
 };
 
-export interface ScoredRaceInput {
+interface ScoredRaceInput {
   /** The typed finish order. */
   boatNumbers: SailNumber[];
   penalties: Record<string, string>;
@@ -156,7 +156,7 @@ export interface ScoredRaceInput {
   validBoats: SailNumber[];
 }
 
-export interface ScoredRace {
+interface ScoredRace {
   boatPlaces: ScoredBoat[];
   /** Boats with neither a finishing place nor a penalty; empty means ready. */
   missingBoats: SailNumber[];

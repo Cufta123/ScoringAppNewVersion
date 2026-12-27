@@ -16,7 +16,7 @@ import projectEvent from './projectEvent';
 import { lastChangeId, tagChanges } from './changeJournal';
 import { logError } from '../errorLog';
 
-export const CONVERSION_CHANNEL = 'convertEventLog';
+const CONVERSION_CHANNEL = 'convertEventLog';
 
 export default function convertEventsAtStartup(): {
   converted: number[];

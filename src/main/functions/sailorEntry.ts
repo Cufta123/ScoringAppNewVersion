@@ -65,7 +65,7 @@ export function cleanEntry(raw: EntryInput): EntryInput {
 const plain = (value: unknown) => text(value).normalize('NFC').toLowerCase();
 const sameText = (a: unknown, b: unknown) => plain(a) === plain(b);
 
-export interface RegisteredBoat {
+interface RegisteredBoat {
   boat_id: number;
   sailor_id: number | null;
   name: string | null;
@@ -131,7 +131,7 @@ export function ownerConflict(
  * The club with this name in this country, created when missing. "JK SPLIT"
  * in a CSV is the "JK Split" on file; written exactly alike goes first.
  */
-export function resolveClub(rawName: string, country: string): number {
+function resolveClub(rawName: string, country: string): number {
   const clubName = text(rawName) || NO_CLUB;
   const clubs = db
     .prepare(
@@ -154,7 +154,7 @@ export function resolveClub(rawName: string, country: string): number {
  * created when missing. A sailor found keeps one record; her subgroup becomes
  * the one entered now (sailors move up the age groups).
  */
-export function resolveSailor(
+function resolveSailor(
   entry: EntryInput,
   clubId: number,
 ): { sailorId: number; created: boolean } {
@@ -211,10 +211,7 @@ export function resolveSailor(
  * Refuse a boat no screen could tell apart from one already entered (the same
  * national letters and sail number). ITA 12 and CRO 12 are fine.
  */
-export function refuseIndistinguishableEntry(
-  boatId: number,
-  eventId: number,
-): void {
+function refuseIndistinguishableEntry(boatId: number, eventId: number): void {
   const boat = db
     .prepare(
       'SELECT boat_id, sail_number, country FROM Boats WHERE boat_id = ?',

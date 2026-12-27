@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { queryOptions } from '@tanstack/react-query';
 import { eventDB, heatRaceDB, sailorDB } from './db';
-import { queryKeys } from './queryKeys';
+import queryKeys from './queryKeys';
 import { reportError } from '../utils/userFeedback';
 import type { HeatWithBoats } from '../utils/heatView';
 import type { HeatType } from '../../shared/rows';

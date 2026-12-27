@@ -12,7 +12,7 @@ import {
   within,
 } from './helpers/renderWithQuery';
 import EventHistoryDialog from '../renderer/components/EventHistoryDialog';
-import { queryKeys } from '../renderer/api/queryKeys';
+import queryKeys from '../renderer/api/queryKeys';
 import Navbar from '../renderer/components/Navbar';
 
 const mockReadHistory = jest.fn();

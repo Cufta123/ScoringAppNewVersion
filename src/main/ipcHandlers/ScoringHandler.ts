@@ -9,10 +9,10 @@ import {
 import { db } from '../database/DBManager';
 import handle from './handle';
 import { applyToEvent, previewOnEvent } from '../functions/libraryWrite';
-import { correctionDecisions } from '../functions/libraryCorrection';
+import correctionDecisions from '../functions/libraryCorrection';
 import { sanitizePositiveInteger } from '../functions/validation';
 import { coreHeatId } from '../functions/eventLog';
-import { normalizeScoreStatus } from '../functions/scoreStatus';
+import normalizeScoreStatus from '../functions/scoreStatus';
 import { logError } from '../errorLog';
 import { explainError } from '../../shared/errors/explainError';
 import {

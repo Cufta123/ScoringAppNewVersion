@@ -8,7 +8,7 @@ import { db } from '../database/DBManager';
 import type { BackupFileEntry } from '../../shared/backupFiles';
 
 /** The newest few are shown; older rows stay but are not listed. */
-export const SHOWN_BACKUP_FILES = 5;
+const SHOWN_BACKUP_FILES = 5;
 
 export function recordBackupFile(eventId: number, filePath: string) {
   db.prepare('INSERT INTO BackupFiles (event_id, file_path) VALUES (?, ?)').run(

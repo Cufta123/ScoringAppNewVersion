@@ -22,7 +22,7 @@ import {
   type ProblemReportRequest,
 } from '../../shared/problemReport';
 
-export interface ReportAttachment {
+interface ReportAttachment {
   filename: string;
   contentType: string;
   /** base64 of the file's bytes. */
@@ -43,11 +43,11 @@ export interface ProblemReportPayload {
 }
 
 /** Largest error log part sent (the newest end of the log is kept). */
-export const ERROR_LOG_TAIL_BYTES = 512 * 1024;
+const ERROR_LOG_TAIL_BYTES = 512 * 1024;
 /** Largest history sent; older actions are left out past this. */
-export const HISTORY_MAX_CHARS = 8 * 1024 * 1024;
+const HISTORY_MAX_CHARS = 8 * 1024 * 1024;
 /** Largest screenshot accepted from the window (characters of data URL). */
-export const SCREENSHOT_MAX_CHARS = 6 * 1024 * 1024;
+const SCREENSHOT_MAX_CHARS = 6 * 1024 * 1024;
 
 const SCREENSHOT_PATTERN =
   /^data:image\/(jpeg|png);base64,([A-Za-z0-9+/]+={0,2})$/;
@@ -70,7 +70,7 @@ const jsonAttachment = (filename: string, value: unknown): ReportAttachment =>
   );
 
 /** The newest `maxBytes` of a file ('' when it does not exist). */
-export function readFileTail(file: string, maxBytes: number): string {
+function readFileTail(file: string, maxBytes: number): string {
   let handle: number | null = null;
   try {
     const { size } = fs.statSync(file);
@@ -113,7 +113,7 @@ export function readErrorLog(logDir: string | null): string {
  * looked at (or loaded into an empty database) without the user's other
  * events. The export logo is left out: it is a picture, not a clue.
  */
-export function buildReportSnapshot(eventId: number) {
+function buildReportSnapshot(eventId: number) {
   const snapshot = buildEventSnapshot(eventId);
   const events = snapshot.tables.Events.map((row) => {
     const { export_logo: logo, ...rest } = row as Record<string, unknown>;
@@ -123,7 +123,7 @@ export function buildReportSnapshot(eventId: number) {
 }
 
 /** The history as the History dialog words it, newest first. */
-export function historyAsText(actions: HistoryAction[]): string {
+function historyAsText(actions: HistoryAction[]): string {
   return actions
     .map((action) => {
       const { label, lines } = summarizeAction(action);
@@ -159,7 +159,7 @@ const eventNameOf = (eventId: number | null): string | null => {
   return row?.event_name ?? null;
 };
 
-export interface BuildReportOptions {
+interface BuildReportOptions {
   reportId: string;
   createdAt?: Date;
   /** The computer and the app; gathered by the handler (Electron APIs). */

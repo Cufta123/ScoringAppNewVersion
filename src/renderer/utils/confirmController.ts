@@ -20,9 +20,7 @@ export interface ConfirmRequest {
   extraClassName?: string;
 }
 
-export type ConfirmHandler = (
-  request: ConfirmRequest,
-) => Promise<ConfirmChoice>;
+type ConfirmHandler = (request: ConfirmRequest) => Promise<ConfirmChoice>;
 
 let activeHandler: ConfirmHandler | null = null;
 

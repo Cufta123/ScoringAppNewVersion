@@ -26,7 +26,7 @@ export function errorLogDir(): string | null {
   return logDir;
 }
 
-export function errorLogFile(): string | null {
+function errorLogFile(): string | null {
   return logDir ? path.join(logDir, 'errors.log') : null;
 }
 

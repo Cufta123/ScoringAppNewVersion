@@ -27,7 +27,7 @@ export function decodeCsv(bytes: ArrayBuffer | Uint8Array): string {
 const text = (value: unknown) => String(value ?? '').trim();
 
 /** A row of the file with the line it is on, as Excel numbers it. */
-export interface CsvRow {
+interface CsvRow {
   line: number;
   row: Record<string, string>;
 }

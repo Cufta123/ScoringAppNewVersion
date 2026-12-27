@@ -26,7 +26,7 @@ import {
 } from '../../shared/problemReport';
 
 /** Next to the database, like the backups and the error log. */
-export const problemReportOutboxDir = (): string =>
+const problemReportOutboxDir = (): string =>
   path.join(path.dirname(dbPath), 'problem-reports');
 
 /** Electron's own fetch: it goes through the computer's proxy settings. */
@@ -43,7 +43,7 @@ const flushInBackground = () => {
 };
 
 /** Retry saved reports shortly after start-up, then every 10 minutes. */
-export function startProblemReportOutbox(): void {
+export default function startProblemReportOutbox(): void {
   setTimeout(flushInBackground, 30_000).unref?.();
   setInterval(flushInBackground, RETRY_EVERY_MS).unref?.();
 }

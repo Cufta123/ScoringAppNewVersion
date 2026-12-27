@@ -7,7 +7,7 @@ import type { HeatBoatRow } from '../../types';
 import { sailorFullName } from '../../utils/sailorName';
 
 /** Another heat a boat can be moved to. */
-export interface HeatMoveTarget {
+interface HeatMoveTarget {
   heat_id: number;
   heat_name: string;
 }

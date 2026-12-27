@@ -21,7 +21,7 @@ export function requireHeat(heat_id: unknown): HeatRow {
   return row;
 }
 
-export interface LatestRace {
+interface LatestRace {
   race_id: number;
   race_number: number;
 }
@@ -31,9 +31,7 @@ export interface LatestRace {
  * on a tie). The statement is prepared once, so a caller looping over heats
  * does not prepare it per heat.
  */
-export function latestRaceReader(): (
-  heat_id: number,
-) => LatestRace | undefined {
+function latestRaceReader(): (heat_id: number) => LatestRace | undefined {
   const query = db.prepare(
     `SELECT race_id, race_number
      FROM Races

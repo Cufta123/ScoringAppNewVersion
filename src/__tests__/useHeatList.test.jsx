@@ -3,7 +3,7 @@
 import '@testing-library/jest-dom';
 import { act, renderHook, waitFor } from './helpers/renderWithQuery';
 import useHeatList from '../renderer/hooks/useHeatList';
-import { queryKeys } from '../renderer/api/queryKeys';
+import queryKeys from '../renderer/api/queryKeys';
 
 // A write to the event (here, or in the history) invalidates it: the list is
 // read again (api/writes.ts).

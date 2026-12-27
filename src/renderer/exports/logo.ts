@@ -16,7 +16,7 @@ const ACCEPTED_TYPES = ['image/png', 'image/jpeg'];
 
 export class LogoRefusal extends Error {}
 
-export interface LogoFile {
+interface LogoFile {
   size: number;
   type: string;
 }

@@ -60,7 +60,6 @@ import type {
   QualifyingLeaderboardRow,
   RaceRow,
   SailorEdit,
-  SailorWithDetails,
   SaveRaceOperation,
   SnapshotFileResult,
   SnapshotImportResult,
@@ -72,8 +71,7 @@ import type { TieBreakExplanation } from './scoring/tieBreakTypes';
 type Channel = (...args: never[]) => unknown;
 
 /** Sailors, clubs, categories and boats (main/ipcHandlers/SailorHandler.ts). */
-export interface SailorChannels {
-  readAllSailors(): SailorWithDetails[];
+interface SailorChannels {
   /** The sailor is found through the boat (boat_id), not by name. */
   updateSailor(edit: SailorEdit): {
     sailorChanges: number;
@@ -103,7 +101,7 @@ export interface SailorChannels {
 }
 
 /** Events, their entries and history (main/ipcHandlers/EventHandler.ts). */
-export interface EventChannels {
+interface EventChannels {
   readAllEvents(): EventRow[];
   /** The four settings are normalized; a missing one takes its default. */
   insertEvent(
@@ -167,7 +165,7 @@ export interface EventChannels {
  * Heats, races, scoring, standings, the Final Series and backups
  * (main/ipcHandlers/HeatRaceHandler.ts and the five files it imports).
  */
-export interface HeatRaceChannels {
+interface HeatRaceChannels {
   readAllHeats(eventId: number): HeatRow[];
   /** A late entry into a heat of the current round; the Heat_Boat rowid. */
   insertHeatBoat(heatId: number, boatId: number): InsertResult;
@@ -258,14 +256,14 @@ export interface HeatRaceChannels {
 }
 
 /** Saving and printing the exported documents (main/ipcHandlers/ExportHandler). */
-export interface ExportChannels {
+interface ExportChannels {
   exportDocumentPdf(request: ExportPdfRequest): ExportResult;
   exportDocumentFile(request: ExportFileRequest): ExportResult;
   printDocument(request: PrintDocumentRequest): ExportResult;
 }
 
 /** Help > Report a problem (main/ipcHandlers/ProblemReportHandler.ts). */
-export interface ProblemReportChannels {
+interface ProblemReportChannels {
   /** A JPEG data URL of the window, or null. */
   captureProblemScreenshot(): string | null;
   sendProblemReport(request: ProblemReportRequest): ProblemReportResult;
@@ -287,7 +285,7 @@ export interface IpcContract {
 export type IpcGroup = keyof IpcContract;
 
 /** Every invoke channel, whatever its group. */
-export interface IpcChannels
+interface IpcChannels
   extends
     SailorChannels,
     EventChannels,

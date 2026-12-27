@@ -1,0 +1,23 @@
+# Code quality: less code, no copies
+
+Started on 2026-12-27 by Claude Opus 5.6, on branch
+`refactor/code-quality-dec-2026` (from `fix/bug-hunt-dec-2026`). The app
+behaves as before; a change is only made when it removes code, removes a copy
+or measurably speeds something up. One piece, one commit; the newest entry is
+last.
+
+**Measured at the start** (outside the tests): almost no dead functions, but
+about 150 names exported for nobody, some twenty copied blocks of 45 tokens
+or more (most of them in the exports and their dialogs), and no unused CSS.
+
+## Q1. What nobody uses is gone or private
+
+- 140 functions, constants and types were exported but used only in their own
+  file. They are private now, so the compiler and the reader can see at once
+  that nothing else depends on them.
+- The `readAllSailors` call had a handler, a query and a type, and no screen
+  that called it. Removed.
+- The renderer's `types.ts` passed on nine types nobody imported from it.
+- Six files left with one export use a default export, the convention here.
+- **Test:** the whole unit suite; the call's own test now covers
+  `readAllBoats` alone.

@@ -17,9 +17,9 @@
  * error crosses to the window, and by the window for its own errors.
  */
 
-export type ErrorKind = 'refusal' | 'database' | 'file' | 'unexpected';
+type ErrorKind = 'refusal' | 'database' | 'file' | 'unexpected';
 
-export interface ExplainedError {
+interface ExplainedError {
   kind: ErrorKind;
   /** What to tell the user. */
   message: string;
@@ -28,7 +28,7 @@ export interface ExplainedError {
 }
 
 /** Text that only a developer can read; never shown as a reason. */
-export const TECHNICAL_TEXT: RegExp[] = [
+const TECHNICAL_TEXT: RegExp[] = [
   /SQLITE/i,
   /constraint failed/i,
   /\b(Type|Reference|Syntax|Range|Eval)Error\b/,

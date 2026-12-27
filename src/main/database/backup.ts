@@ -21,7 +21,7 @@ import type { SqlConnection } from './connection';
 
 // Recent rolling copies (about two hours of busy scoring at the 5-minute
 // interval). Older ones thin out to one per day — see pruneAutoBackups.
-export const MAX_AUTO_BACKUPS = 24;
+const MAX_AUTO_BACKUPS = 24;
 
 const timestamp = (date: Date = new Date()): string =>
   // 2026-10-27T14-05-09-123Z — sortable, and legal in Windows file names.
@@ -133,19 +133,19 @@ export function pruneAutoBackups(
  * not churn out identical files. Call `start()` once the app is running and
  * `stop()` + `backupIfChanged()` on quit.
  */
-export interface BackupStatusReport {
+interface BackupStatusReport {
   ok: boolean;
   error?: unknown;
 }
 
-export type BackupStatusListener = (status: BackupStatusReport) => void;
+type BackupStatusListener = (status: BackupStatusReport) => void;
 
-export interface AutoBackupOptions {
+interface AutoBackupOptions {
   intervalMs?: number;
   onStatus?: BackupStatusListener | null;
 }
 
-export interface AutoBackup {
+interface AutoBackup {
   /** The backups folder. */
   dir: string;
   /** Called with { ok, error } when backups fail, and when they recover. */

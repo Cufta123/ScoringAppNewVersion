@@ -22,7 +22,7 @@ import { DB_FILE, resolveDataDir, resolveDevDataDir } from './dataLocation';
  * which row type of the IPC contract (`src/shared/rows.ts`, `ipc.ts`) the
  * SQL returns, e.g. `db.prepare(sql).all(eventId) as EventBoatRow[]`.
  */
-export type Db = Database.Database;
+type Db = Database.Database;
 
 // Define the path for the database file.
 //

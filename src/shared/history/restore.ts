@@ -83,7 +83,7 @@ export function undoneActions(actions: ActionRef[]): Set<number> {
   );
 }
 
-export interface RestorePreview<T> {
+interface RestorePreview<T> {
   /** In effect now, gone after going back (newest first). */
   undo: T[];
   /** Undone now, back in effect after going back (oldest first). */
@@ -118,7 +118,7 @@ export function restorePreview<T extends ActionRef>(
   };
 }
 
-export interface TimelineRow {
+interface TimelineRow {
   /** Something done in the event, or (between them) that it was taken back. */
   kind: 'change' | 'wentBack';
   action: HistoryAction;
@@ -128,7 +128,7 @@ export interface TimelineRow {
   takenBack: boolean;
 }
 
-export interface Timeline {
+interface Timeline {
   /** Newest first. */
   rows: TimelineRow[];
   /**

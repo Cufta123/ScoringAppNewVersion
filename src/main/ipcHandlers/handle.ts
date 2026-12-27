@@ -28,7 +28,7 @@ import { logError } from '../errorLog';
  * their own inner try/catch and register through this wrapper as well, so the
  * rethrow path stays uniform for everything they choose to propagate.
  */
-export interface CallObserver<Mark = unknown> {
+interface CallObserver<Mark = unknown> {
   before: (channel: string) => Mark;
   /**
    * Runs the call's handler (`work`), so the observer can keep something
@@ -58,7 +58,7 @@ export function setCallObserver<Mark>(next: CallObserver<Mark> | null): void {
  * from the window and are not trusted at runtime, so a listener still
  * converts and checks them.
  */
-export type ChannelListener<C extends IpcChannel> = (
+type ChannelListener<C extends IpcChannel> = (
   event: IpcMainInvokeEvent,
   ...args: ChannelArgs<C>
 ) => ChannelResult<C> | Promise<ChannelResult<C>>;

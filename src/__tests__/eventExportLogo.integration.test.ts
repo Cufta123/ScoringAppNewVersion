@@ -38,7 +38,7 @@ import {
   restoreEventSnapshot,
 } from '../main/functions/eventSnapshot';
 // eslint-disable-next-line import/first, import/order
-import { isAcceptableLogo } from '../main/functions/exportLogo';
+import isAcceptableLogo from '../main/functions/exportLogo';
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const { migrate, getSchemaVersion } = require('../main/database/schema');

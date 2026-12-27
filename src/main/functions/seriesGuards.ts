@@ -30,7 +30,7 @@ export function hasFinalSeriesStarted(event_id: number): boolean {
  * Names of the qualifying heats built AFTER `heat`'s round from the same base
  * letters — i.e. the rounds whose assignment was seeded from this one.
  */
-export function laterRoundHeatNames(heat: HeatRow): string[] {
+function laterRoundHeatNames(heat: HeatRow): string[] {
   const heats = db
     .prepare(
       `SELECT heat_name FROM Heats

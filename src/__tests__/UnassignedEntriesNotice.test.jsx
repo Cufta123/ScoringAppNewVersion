@@ -4,7 +4,7 @@ import '@testing-library/jest-dom';
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from './helpers/renderWithQuery';
 import UnassignedEntriesNotice from '../renderer/components/UnassignedEntriesNotice';
-import { queryKeys } from '../renderer/api/queryKeys';
+import queryKeys from '../renderer/api/queryKeys';
 
 jest.mock('../renderer/utils/userFeedback', () => ({
   ...jest.requireActual('../renderer/utils/userFeedback'),

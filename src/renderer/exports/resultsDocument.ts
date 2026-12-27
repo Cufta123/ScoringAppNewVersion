@@ -110,7 +110,7 @@ interface ColumnWidths {
  * races share what the identity columns leave, and a long name wraps instead
  * of pushing the table off the page.
  */
-export const layoutColumns = (
+const layoutColumns = (
   model: ResultsModel,
   widthMm: number,
   hasFlags: boolean,

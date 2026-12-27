@@ -60,7 +60,7 @@ interface Options {
  * What the typing box could not use: shown under the box, in the page, until
  * the next entry. (A toast for it sat on the finish list's buttons.)
  */
-export interface TypedSailNote {
+interface TypedSailNote {
   tone: 'danger' | 'info';
   title: string;
   text: string;

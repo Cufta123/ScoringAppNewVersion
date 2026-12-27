@@ -26,7 +26,6 @@ type ChannelNamesByGroup = {
  */
 const SQLITE_CHANNELS = {
   sailorDB: [
-    'readAllSailors',
     'updateSailor',
     'readAllCategories',
     'readAllClubs',
@@ -102,7 +101,7 @@ type _ChannelListCheck = ExactlyTheContract<
 >;
 
 /** Channels the renderer may invoke. */
-export type Channels = IpcChannel;
+type Channels = IpcChannel;
 
 /** The import summary says why, in words the user can act on. */
 const toErrorMessage = (error: unknown): string => explainError(error).message;

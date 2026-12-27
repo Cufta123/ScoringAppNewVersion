@@ -10,7 +10,7 @@ import {
 } from '../../shared/eventSnapshot';
 import { loadLog } from './decisionStore';
 import { logError } from '../errorLog';
-import { isAcceptableLogo } from './exportLogo';
+import isAcceptableLogo from './exportLogo';
 import { reconvertAndProject, replaceEventLog } from './libraryWrite';
 import { enterSailor } from './sailorEntry';
 import { parseRedressRaceIds } from './raceSheet';
@@ -36,7 +36,7 @@ const logBoatIds = (log: Decision[]): number[] =>
  * and removed again), their sailors and clubs, and the category names:
  * what another computer needs to know who raced.
  */
-export function buildEventPeople(
+function buildEventPeople(
   event_id: number,
   log: Decision[] = [],
 ): SnapshotPeople {

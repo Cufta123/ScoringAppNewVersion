@@ -37,7 +37,7 @@ export const isDetailsOnly = (changes: HistoryChange[]): boolean =>
   changes.every((change) => DETAIL_TABLES.includes(change.table_name));
 
 /** The tables an undo may write, with the columns that identify a row. */
-export const REVERTABLE_TABLES: Record<string, string[]> = {
+const REVERTABLE_TABLES: Record<string, string[]> = {
   Scores: ['score_id'],
   RaceAssignmentSnapshots: ['race_id', 'rank'],
 };
@@ -105,7 +105,7 @@ const onlyOneWayEventFields = (change: HistoryChange) => {
  * are scored again and the tables are written from the log once more
  * (`reconvertAndProject`), which sets them.
  */
-export function derivedScoreColumns(row: JournalRow | null): string[] {
+function derivedScoreColumns(row: JournalRow | null): string[] {
   const status = String(row?.status ?? '');
   if (status === 'RDG1') return ['position', 'points'];
   if (status === 'RDG2' && row?.rdg_race_ids != null) {

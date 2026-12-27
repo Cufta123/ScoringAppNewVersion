@@ -14,9 +14,9 @@ import type { HeatType } from '../../shared/rows';
  * typed by the IPC contract (src/shared/ipc.ts).
  */
 
-export type StandingsSeries = 'qualifying' | 'final' | 'overall';
+type StandingsSeries = 'qualifying' | 'final' | 'overall';
 
-export const queryKeys = {
+const queryKeys = {
   /** readAllEvents */
   events: () => ['events'] as const,
   /** readDeletedEvents: read again with the events list. */
@@ -76,3 +76,5 @@ export const queryKeys = {
   /** readEventExportLogo */
   exportLogo: (eventId: number) => ['event', eventId, 'exportLogo'] as const,
 };
+
+export default queryKeys;

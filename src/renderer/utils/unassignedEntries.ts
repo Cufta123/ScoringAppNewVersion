@@ -11,11 +11,11 @@ export interface HeatForAssignment {
   boats: { boat_id: number }[];
 }
 
-export interface EntryForAssignment {
+interface EntryForAssignment {
   boat_id: number;
 }
 
-export interface UnassignedEntries<E> {
+interface UnassignedEntries<E> {
   /** Entered boats that are in no heat of the current qualifying round. */
   unassigned: E[];
   /** Current-round heats that have not raced yet — a boat may still join. */

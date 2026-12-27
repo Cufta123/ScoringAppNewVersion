@@ -5,7 +5,7 @@ import React from 'react';
  * that cannot be saved (e.g. place 15 in a 10-boat heat), so Save can refuse
  * and say which cells to fix. `report(key, null)` clears the cell.
  */
-export type ReportInvalidCell = (key: string, message: string | null) => void;
+type ReportInvalidCell = (key: string, message: string | null) => void;
 
 const EditValidityContext = React.createContext<ReportInvalidCell>(() => {});
 

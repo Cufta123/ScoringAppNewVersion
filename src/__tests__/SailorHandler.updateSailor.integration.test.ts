@@ -281,24 +281,12 @@ describe('SailorHandler SQL handlers (real SQLite)', () => {
     expect(db.prepare('SELECT COUNT(*) AS c FROM Clubs').get().c).toBe(1);
   });
 
-  it('readAllSailors and readAllBoats JOIN queries execute on real SQLite', async () => {
+  it('readAllBoats JOIN query executes on real SQLite', async () => {
     const db = mockDbHolder.current;
     addSailorWithBoat(db, { name: 'Ema', surname: 'Novak', sail: 12 });
 
-    // These queries also cross Sailors/Boats — a regression that reintroduced an
+    // This query also crosses Sailors/Boats — a regression that reintroduced an
     // unqualified column would throw here too.
-    const sailors = await handlerRegistry.readAllSailors();
-    expect(sailors).toEqual([
-      expect.objectContaining({
-        sailor_id: 1,
-        name: 'Ema',
-        surname: 'Novak',
-        club_name: 'YC Split',
-        category_name: 'SENIOR',
-        sail_number: 12,
-      }),
-    ]);
-
     const boats = await handlerRegistry.readAllBoats();
     expect(boats).toEqual([
       expect.objectContaining({

@@ -17,7 +17,7 @@ import {
   reportInfo,
   reportWarning,
 } from '../renderer/utils/userFeedback';
-import { queryKeys } from '../renderer/api/queryKeys';
+import queryKeys from '../renderer/api/queryKeys';
 
 jest.mock(
   '../renderer/components/Navbar',

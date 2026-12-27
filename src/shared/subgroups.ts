@@ -3,7 +3,7 @@
 // import so they all speak the same vocabulary (M / GM / L / U25 / U16) instead
 // of drifting between subgroup codes and raw category names.
 
-export interface SubgroupOption {
+interface SubgroupOption {
   value: string;
   label: string;
   categoryId: number;

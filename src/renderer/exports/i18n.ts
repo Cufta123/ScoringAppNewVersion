@@ -17,7 +17,7 @@ export const EXPORT_LANGUAGES: ReadonlyArray<{
 ];
 
 /** Plain words that do not depend on a number. */
-export interface Strings {
+interface Strings {
   rank: string;
   name: string;
   country: string;
@@ -81,7 +81,7 @@ export interface Strings {
 }
 
 /** Wording that depends on a number (races, discards, entries ...). */
-export interface Counts {
+interface Counts {
   racesSailed(count: number): string;
   discards(count: number): string;
   entries(count: number): string;

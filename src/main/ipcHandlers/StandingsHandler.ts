@@ -5,7 +5,7 @@ import {
   overallRows,
   qualifyingRows,
 } from '../functions/libraryStandings';
-import { readEventStatus } from '../functions/libraryEvent';
+import readEventStatus from '../functions/libraryEvent';
 import { getMaxHeatSize } from '../functions/raceScoring';
 
 // SHRS 5.2: the boats in the largest heat, for the edit screen's points

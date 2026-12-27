@@ -23,12 +23,12 @@ export type {
   SnapshotFileResult,
 } from '../../shared/rows';
 
-export type SailorDB = IpcGroupApi<'sailorDB'>;
-export type EventDB = IpcGroupApi<'eventDB'>;
-export type HeatRaceDB = IpcGroupApi<'heatRaceDB'>;
+type SailorDB = IpcGroupApi<'sailorDB'>;
+type EventDB = IpcGroupApi<'eventDB'>;
+type HeatRaceDB = IpcGroupApi<'heatRaceDB'>;
 /** Saving and printing the exported documents (main/ipcHandlers/ExportHandler). */
-export type ExportDB = IpcGroupApi<'exportDB'>;
-export type ProblemReportDB = IpcGroupApi<'problemReportDB'>;
+type ExportDB = IpcGroupApi<'exportDB'>;
+type ProblemReportDB = IpcGroupApi<'problemReportDB'>;
 
 type UntypedGroup = Record<string, (...args: unknown[]) => Promise<unknown>>;
 

@@ -143,7 +143,7 @@ export const buildResultsCsv = (
 };
 
 /** The header block of the text formats, one entry per line. */
-export const textHeaderLines = (
+const textHeaderLines = (
   common: CommonDocumentOptions,
   context: DocumentContext,
   title: string,

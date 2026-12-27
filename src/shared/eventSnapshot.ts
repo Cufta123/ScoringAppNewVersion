@@ -37,7 +37,7 @@ export interface SnapshotPeople {
  * The event's rows: its Events row (logo included) and its projection. A
  * type, not an interface, so a file as written is a file as read.
  */
-export type SnapshotTables = {
+type SnapshotTables = {
   Events: SnapshotRow[];
   Boat_Event: SnapshotRow[];
   Heats: SnapshotRow[];

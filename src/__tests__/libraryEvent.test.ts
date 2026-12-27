@@ -27,7 +27,7 @@ jest.mock('../main/functions/libraryStandings', () => ({
 }));
 
 /* eslint-disable import/first */
-import { readEventStatus } from '../main/functions/libraryEvent';
+import readEventStatus from '../main/functions/libraryEvent';
 import { appHeatName } from '../main/functions/eventLog';
 /* eslint-enable import/first */
 

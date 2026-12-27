@@ -118,23 +118,6 @@ export interface HeatBoatRow {
   category_name: string | null;
 }
 
-/**
- * A sailor joined with club, category and boat (`readAllSailors`). All three
- * are LEFT JOINs: a sailor may have no boat, club or category yet.
- */
-export interface SailorWithDetails {
-  sailor_id: number;
-  name: string;
-  surname: string;
-  birthday: string;
-  category_id: number | null;
-  club_id: number | null;
-  sail_number: number | null;
-  model: string | null;
-  club_name: string | null;
-  category_name: string | null;
-}
-
 /** The id of the row an insert-like call made (or found). */
 export interface InsertResult {
   lastInsertRowid: number;
@@ -143,7 +126,7 @@ export interface InsertResult {
 // --- Leaderboard reads (main/functions/libraryStandings.ts) ------------------
 
 /** The boat columns of every leaderboard row (sailor LEFT JOINed). */
-export type LeaderboardBoatColumns = {
+type LeaderboardBoatColumns = {
   boat_id: number;
   boat_number: string | number | null;
   boat_type: string | null;

@@ -3,7 +3,7 @@
  * (src/main/functions/scoreStatus.ts). What each code scores, and the SHRS
  * 5.3 order, are regatta-core's (packages/regatta-core/test).
  */
-import { normalizeScoreStatus } from '../main/functions/scoreStatus';
+import normalizeScoreStatus from '../main/functions/scoreStatus';
 
 describe('normalizeScoreStatus', () => {
   it('defaults blank or non-string input to FINISHED', () => {

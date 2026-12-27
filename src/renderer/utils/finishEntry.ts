@@ -398,7 +398,7 @@ export function findSubmittedStrangers(
   return [...enteredBoats(state)].filter((boat) => !valid.has(boat));
 }
 
-export interface PlaceFormat {
+interface PlaceFormat {
   sep?: string;
   placeSuffix?: string;
   emptyFallback?: string;

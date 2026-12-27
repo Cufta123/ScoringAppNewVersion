@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { heatRaceDB } from '../api/db';
 import { useWrite } from '../api/writes';
 import { queries } from '../api/queries';
-import { queryKeys } from '../api/queryKeys';
+import queryKeys from '../api/queryKeys';
 import {
   confirmAction,
   reportError,

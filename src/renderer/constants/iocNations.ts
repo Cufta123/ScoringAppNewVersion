@@ -10,7 +10,7 @@
  * and adding a nation meant remembering both files. One entry per nation now.
  */
 
-export interface IocNation {
+interface IocNation {
   name: string;
   /** ISO 3166-1 alpha-2, which is what the flag icons are keyed by. */
   flag: string;

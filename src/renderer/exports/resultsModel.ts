@@ -67,7 +67,7 @@ export interface ResultsInput {
   clubs: Record<number, string>;
 }
 
-export type ResultCellKind = 'place' | 'penalty' | 'redress';
+type ResultCellKind = 'place' | 'penalty' | 'redress';
 
 export interface ResultCell {
   /**

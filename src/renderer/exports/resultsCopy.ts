@@ -8,7 +8,7 @@ import { countsFor, penaltyDescription, stringsFor } from './i18n';
 import type { RaceCount, ResultsModel, ResultsSeries } from './resultsModel';
 import type { CommonDocumentOptions, ExportLanguage } from './types';
 
-export interface LegendItem {
+interface LegendItem {
   /** "DNF", "(7)" or "Total": printed in bold. */
   term: string;
   meaning: string;

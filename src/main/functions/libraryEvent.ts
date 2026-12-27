@@ -25,7 +25,7 @@ import { appHeatName } from './eventLog';
  * shape the Scoring page words its questions from. The library decides;
  * this only names the heats as the screen does.
  */
-export function toEligibility(
+function toEligibility(
   start: FinalSeriesStatus,
   round: number | null,
 ): FinalSeriesEligibility {
@@ -60,7 +60,7 @@ const action = (offer: Offer): StatusAction =>
  * `readEventStatus`: regatta-core's `eventStatus` on the event's log, with
  * its heats named by the app's heat ids (the projection of the same log).
  */
-export function readEventStatus(eventId: number): EventStatusView {
+export default function readEventStatus(eventId: number): EventStatusView {
   const { state } = replayEvent(eventId);
   const status = eventStatus(state);
   const ids = new Map(

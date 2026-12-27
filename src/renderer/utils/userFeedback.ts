@@ -12,13 +12,13 @@ import {
   unexpectedMessage,
 } from '../../shared/errors/explainError';
 
-export interface ConfirmOptions {
+interface ConfirmOptions {
   confirmLabel?: string;
   cancelLabel?: string;
   confirmClassName?: string;
 }
 
-export interface ConfirmChoiceOptions extends ConfirmOptions {
+interface ConfirmChoiceOptions extends ConfirmOptions {
   extraLabel?: string;
   extraClassName?: string;
 }
@@ -163,7 +163,7 @@ export const reportSuccess = (title: string, message?: string): void => {
 };
 
 /** How long a warning whose problem is also marked on the page stays up. */
-export const INLINE_WARNING_MS = 8000;
+const INLINE_WARNING_MS = 8000;
 
 // Blocking validation the user must act on (e.g. "these sail numbers are not in
 // this heat", "some boats are not scored yet"). Unlike reportInfo these do NOT

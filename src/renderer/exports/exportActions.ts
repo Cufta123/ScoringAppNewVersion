@@ -47,7 +47,7 @@ const saveFile = (
   });
 
 /** Produce one format and hand it to the main process to be saved. */
-export const exportDocumentAs = async (
+const exportDocumentAs = async (
   format: ExportFormat,
   job: ExportJob,
 ): Promise<ExportResult> => {
@@ -85,7 +85,7 @@ export const exportDocumentAs = async (
 };
 
 /** Open the operating system's print dialog for the document. */
-export const printDocument = (job: ExportJob): Promise<ExportResult> => {
+const printDocument = (job: ExportJob): Promise<ExportResult> => {
   const document = job.buildDocument('screen');
   return exportDB.printDocument({
     html: document.html,
@@ -101,7 +101,7 @@ export interface SavedExport {
 }
 
 /** Split a saved file's path (Windows or POSIX) into folder and name. */
-export const savedExportOf = (filePath: string): SavedExport => {
+const savedExportOf = (filePath: string): SavedExport => {
   const cut = Math.max(filePath.lastIndexOf('/'), filePath.lastIndexOf('\\'));
   return {
     fileName: cut >= 0 ? filePath.slice(cut + 1) : filePath,

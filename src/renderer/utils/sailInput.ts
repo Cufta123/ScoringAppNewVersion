@@ -23,7 +23,7 @@ export function tokenizeSailInput(input: string): string[] {
   return tokens;
 }
 
-export interface TypedBoat {
+interface TypedBoat {
   boat_id: number | string;
   sail_number: SailNumber;
   country?: string | null;
@@ -31,7 +31,7 @@ export interface TypedBoat {
   key: string;
 }
 
-export interface TypedSailResolution {
+interface TypedSailResolution {
   /** Entry keys of the boats the input names, each once. */
   validKeys: string[];
   /** Numbers that name more than one boat of the heat, with the names that do. */

@@ -12,9 +12,9 @@ import path from 'path';
 export const DB_FILE = 'scoring_app.db';
 
 /** Folder names earlier builds used, newest first. */
-export const LEGACY_FOLDERS = ['electron-react-boilerplate', 'ElectronReact'];
+const LEGACY_FOLDERS = ['electron-react-boilerplate', 'ElectronReact'];
 
-export interface DataLocation {
+interface DataLocation {
   /** Electron's data folder for this build (`app.getPath('userData')`). */
   userData: string;
   /** The folder the data folders of all apps live in (`app.getPath('appData')`). */
@@ -43,14 +43,14 @@ export function resolveDataDir({
  * database, relative to the repository: git-ignored, because it holds real
  * names.
  */
-export const DEV_DATA_DIR = path.join('public', 'Database', 'data');
+const DEV_DATA_DIR = path.join('public', 'Database', 'data');
 
 /**
  * Where the webpack dev build (before electron-vite, Nov 2026) kept it: next
  * to its main bundle in .erb/dll, so in practice there and not in
  * DEV_DATA_DIR.
  */
-export const LEGACY_DEV_DATA_DIRS = [
+const LEGACY_DEV_DATA_DIRS = [
   path.join('.erb', 'dll', 'public', 'Database', 'data'),
 ];
 

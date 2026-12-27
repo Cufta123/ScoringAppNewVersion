@@ -10,7 +10,7 @@ import {
   within,
 } from './helpers/renderWithQuery';
 import SailorList from '../renderer/components/SailorList';
-import { queryKeys } from '../renderer/api/queryKeys';
+import queryKeys from '../renderer/api/queryKeys';
 import { confirmAction } from '../renderer/utils/userFeedback';
 
 jest.mock(

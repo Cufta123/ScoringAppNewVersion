@@ -2,7 +2,7 @@
  * The summary `importSailors` returns for a bulk sailor import. Defined once;
  * the main process builds it and the import screen shows it.
  */
-export interface ImportSailorsSummary {
+interface ImportSailorsSummary {
   /** New boats added to the database. */
   created: number;
   /** Existing boats newly added to this event. */
@@ -65,7 +65,7 @@ export interface ImportSailorsOptions {
  * resolves this instead of throwing, so the import screen shows the reason in
  * its summary (src/main/preload.ts).
  */
-export interface ImportSailorsFailure {
+interface ImportSailorsFailure {
   imported: 0;
   skipped: 0;
   errors: string[];

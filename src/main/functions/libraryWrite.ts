@@ -19,7 +19,7 @@ import {
   saveLog,
 } from './decisionStore';
 
-export interface Applied {
+interface Applied {
   before: EventState;
   after: EventState;
   log: Decision[];

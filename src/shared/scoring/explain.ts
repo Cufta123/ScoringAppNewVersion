@@ -5,7 +5,7 @@
  */
 
 /** One race of the boat's series, in race order. */
-export interface ExplainRaceInput {
+interface ExplainRaceInput {
   race_id: number;
   race_number: number;
   /** Column label on the leaderboard, e.g. "Q3" or "F2". */
@@ -30,7 +30,7 @@ export interface ExplainedRace extends ExplainRaceInput {
   exclusionNote?: Reason;
 }
 
-export interface SeriesExplanation {
+interface SeriesExplanation {
   races: ExplainedRace[];
   discards: Reason & { count: number };
   gross: number;

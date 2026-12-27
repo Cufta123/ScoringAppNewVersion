@@ -8,7 +8,7 @@ import {
   reportSuccess,
 } from '../utils/userFeedback';
 import { eventDB } from '../api/db';
-import { queryKeys } from '../api/queryKeys';
+import queryKeys from '../api/queryKeys';
 import { useWrite } from '../api/writes';
 import type { EventRow } from '../types';
 import useEventSettings, {

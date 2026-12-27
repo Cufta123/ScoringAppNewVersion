@@ -4,7 +4,7 @@ import '@testing-library/jest-dom';
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from './helpers/renderWithQuery';
 import SailorForm from '../renderer/components/SailorForm';
-import { queryKeys } from '../renderer/api/queryKeys';
+import queryKeys from '../renderer/api/queryKeys';
 import {
   confirmAction,
   reportError,

@@ -15,7 +15,7 @@ import {
 import { db } from '../database/DBManager';
 import { logError } from '../errorLog';
 import { getHeatRoundFromName } from '../../shared/heatNames';
-import { normalizeScoreStatus } from './scoreStatus';
+import normalizeScoreStatus from './scoreStatus';
 import { sanitizePositiveFinite, sanitizePositiveInteger } from './validation';
 import { boatLabel, raceLabel } from './labels';
 

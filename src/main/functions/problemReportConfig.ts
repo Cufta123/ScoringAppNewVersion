@@ -6,11 +6,11 @@
  * requests out; it is kept out of the public repository all the same. The service also limits how
  * often one address may send and how large a report may be.
  */
-export const PROBLEM_REPORT_ENDPOINT =
+const PROBLEM_REPORT_ENDPOINT =
   'https://iom-report.antonio-luksic2002.workers.dev/report';
 // Put in at build time (electron.vite.config.ts) from IOM_REPORT_KEY or
 // the git-ignored .report-key file: the repository is public, the key is not.
-export const PROBLEM_REPORT_APP_KEY = process.env.IOM_REPORT_KEY ?? '';
+const PROBLEM_REPORT_APP_KEY = process.env.IOM_REPORT_KEY ?? '';
 
 export interface ReportEndpoint {
   url: string;

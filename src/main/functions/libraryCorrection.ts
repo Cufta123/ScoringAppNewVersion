@@ -29,7 +29,7 @@ import {
 import { db } from '../database/DBManager';
 import { checkedRaceColumn, type RaceColumnCell } from './raceScoring';
 import { coreHeatId } from './eventLog';
-import { normalizeScoreStatus } from './scoreStatus';
+import normalizeScoreStatus from './scoreStatus';
 import { boatLabel, raceLabel } from './labels';
 import {
   COMMITTEE_DSQ,
@@ -40,7 +40,7 @@ import {
 } from './raceSheet';
 
 /** The library's name for an app race. */
-export function raceRefOf(raceId: number): RaceRef | undefined {
+function raceRefOf(raceId: number): RaceRef | undefined {
   const row = db
     .prepare(
       `SELECT h.heat_name, r.race_number FROM Races r
@@ -72,7 +72,7 @@ const sameOutcome = (a?: ProtestOutcome, b?: ProtestOutcome) =>
   JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /** The decisions one saved race makes, against the event as it is. */
-export function correctionDecisions(
+export default function correctionDecisions(
   eventId: number,
   state: EventState,
   raceId: number,

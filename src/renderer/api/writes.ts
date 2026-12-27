@@ -6,7 +6,7 @@ import {
   type QueryClient,
   type QueryKey,
 } from '@tanstack/react-query';
-import { queryKeys } from './queryKeys';
+import queryKeys from './queryKeys';
 
 /**
  * THE refresh rule of the renderer: a write says what it changed, and once it
@@ -25,12 +25,12 @@ import { queryKeys } from './queryKeys';
  * keeps its draft (see useLeaderboardEdit: a change underneath an edit makes
  * Save refuse, it never replaces the draft).
  */
-export type Affected =
+type Affected =
   | { eventId: number | null | undefined }
   | 'events'
   | 'everything';
 
-export async function invalidateAffected(
+async function invalidateAffected(
   queryClient: QueryClient,
   affected: Affected,
 ): Promise<void> {

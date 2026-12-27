@@ -57,7 +57,7 @@ import type {
   OrientationChoice,
 } from './types';
 
-export interface HeatBoat {
+interface HeatBoat {
   name?: string | null;
   surname?: string | null;
   country?: string | null;
@@ -131,7 +131,7 @@ const roundOf = (heat: Pick<HeatForExport, 'heat_name'>): number | null => {
   return round || 1;
 };
 
-export interface RoundChoice {
+interface RoundChoice {
   key: string;
   /** Round number, or null for the Final Series. */
   round: number | null;
@@ -175,7 +175,7 @@ export const roundLabel = (
     : `${strings.round} ${choice.round}`;
 };
 
-export interface HeatBlockRow {
+interface HeatBlockRow {
   number: number;
   sail: string;
   sailor: string;
@@ -184,14 +184,14 @@ export interface HeatBlockRow {
   model: string;
 }
 
-export interface HeatBlock {
+interface HeatBlock {
   name: string;
   /** "Q3" for the third qualifying race, "F2" for the second final race. */
   race: string;
   rows: HeatBlockRow[];
 }
 
-export interface HeatsModel {
+interface HeatsModel {
   choice: RoundChoice | null;
   heats: HeatBlock[];
   options: HeatsOptions;
@@ -305,18 +305,14 @@ const heatSubtitle = (
   return parts.filter(Boolean).join('  ·  ');
 };
 
-export const resolveHeatsOrientation = (
-  choice: OrientationChoice,
-): Orientation => (choice === 'landscape' ? 'landscape' : 'portrait');
+const resolveHeatsOrientation = (choice: OrientationChoice): Orientation =>
+  choice === 'landscape' ? 'landscape' : 'portrait';
 
 /** Heat lists and scoring sheets print one heat per page. */
 const pagePerHeat = (model: HeatsModel): boolean =>
   model.options.scoringSheets || model.options.onePerPage;
 
-export const heatsFileBase = (
-  model: HeatsModel,
-  context: DocumentContext,
-): string => {
+const heatsFileBase = (model: HeatsModel, context: DocumentContext): string => {
   const event = safeFileName(context.event.name);
   const what = model.options.scoringSheets ? 'scoring_sheets' : 'heats';
   if (!model.choice) return `${event}_${what}`;

@@ -79,7 +79,7 @@ export const DEFAULT_STARTING_LIST_OPTIONS: StartingListOptions = {
   totalEntries: true,
 };
 
-export interface StartingListRow {
+interface StartingListRow {
   /** Running number in the printed order. */
   number: number;
   name: string;
@@ -91,13 +91,13 @@ export interface StartingListRow {
   model: string;
 }
 
-export interface StartingListSection {
+interface StartingListSection {
   /** The country of the band, or null when the list is not grouped. */
   country: string | null;
   rows: StartingListRow[];
 }
 
-export interface StartingListModel {
+interface StartingListModel {
   sections: StartingListSection[];
   total: number;
   nations: number;
@@ -276,9 +276,8 @@ const widthsOf = (
   );
 };
 
-export const resolveListOrientation = (
-  choice: OrientationChoice,
-): Orientation => (choice === 'landscape' ? 'landscape' : 'portrait');
+const resolveListOrientation = (choice: OrientationChoice): Orientation =>
+  choice === 'landscape' ? 'landscape' : 'portrait';
 
 const renderRows = (
   rows: StartingListRow[],

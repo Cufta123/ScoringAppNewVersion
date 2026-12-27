@@ -20,8 +20,8 @@ import type {
 } from './types';
 
 /** A4 in millimetres, and the margins every document is printed with. */
-export const PAGE_MM = { width: 210, height: 297 };
-export const MARGIN_MM = { top: 12, right: 10, bottom: 17, left: 10 };
+const PAGE_MM = { width: 210, height: 297 };
+const MARGIN_MM = { top: 12, right: 10, bottom: 17, left: 10 };
 
 /** Width of the printable area of an A4 page, in millimetres. */
 export const contentWidthMm = (orientation: Orientation): number =>
@@ -44,7 +44,7 @@ const STATUS_BADGE: Record<
  * <style> element: quotes and backslashes are escaped, and "<" / ">" become CSS
  * escapes, so an event called "</style><script>" can never close the element.
  */
-export const cssString = (value: string): string =>
+const cssString = (value: string): string =>
   `"${value
     .replace(/\\/g, '\\\\')
     .replace(/"/g, '\\"')

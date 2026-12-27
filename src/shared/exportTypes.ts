@@ -21,7 +21,7 @@ export interface ExportPdfRequest {
   footer: PdfFooterText;
 }
 
-export type ExportFileExtension = 'xlsx' | 'html' | 'csv' | 'txt' | 'md';
+type ExportFileExtension = 'xlsx' | 'html' | 'csv' | 'txt' | 'md';
 
 export interface ExportFileRequest {
   /** Text (HTML, CSV, text, Markdown) or the bytes of a workbook. */

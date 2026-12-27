@@ -12,7 +12,7 @@
  */
 export type RaceCellInputKind = 'place' | 'points';
 
-export type RaceCellInputCheck =
+type RaceCellInputCheck =
   | { ok: true; value: number }
   | { ok: false; short: string; message: string };
 

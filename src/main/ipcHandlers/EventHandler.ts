@@ -9,7 +9,7 @@ import { readEventHistory } from '../functions/changeJournal';
 import revertHistoryAction from '../functions/revertHistoryAction';
 import restoreToHistoryPoint from '../functions/restoreToHistoryPoint';
 import retryWhenBusy from '../functions/retryWhenBusy';
-import { isAcceptableLogo } from '../functions/exportLogo';
+import isAcceptableLogo from '../functions/exportLogo';
 import { enterBoat } from '../functions/sailorEntry';
 import { applyToEvent } from '../functions/libraryWrite';
 import { discardProfile } from '../functions/eventLog';
