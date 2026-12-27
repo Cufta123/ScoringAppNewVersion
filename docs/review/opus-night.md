@@ -281,6 +281,10 @@ country` was taken. A list with "Ime, Prezime, Broj jedra", or with a title
   back on the first, picks the name without a number: the older copy.
 - **Now:** if the folder has a newer copy of the same event, the app says when
   each was saved and asks which to open. The newer one is the green button.
+- **Then:** every .json in the folder was read whole to find it. Twenty files of
+  9 MB of another program (a Downloads folder) froze this Mac for 0.4 s, an old
+  laptop for longer. Now the first 600 bytes tell when a backup was saved, and
+  only a newer one is read.
 - **Test:** `eventSnapshot.log.integration.test.ts` ("beside another copy"),
   `useEventImport.test.tsx`, `e2e/usb-copy.spec.ts` with two computers.
 

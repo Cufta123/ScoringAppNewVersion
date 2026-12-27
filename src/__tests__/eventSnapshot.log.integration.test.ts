@@ -974,6 +974,26 @@ describe('a backup file with the decision log (schemaVersion 3)', () => {
       expect(eventNames()).toEqual(['Kup Jadrana']);
     });
 
+    it('reads whole only the newer copies: the folder may be Downloads', async () => {
+      const [first, second, older] = copies({
+        'Kup.json': SATURDAY,
+        'Kup (2).json': SUNDAY,
+        'Kup (3).json': '2026-05-01T18:00:00.000Z',
+      });
+      const other = path.join(path.dirname(first), 'map.json');
+      fs.writeFileSync(other, `{"points": [${'1, '.repeat(5000)}1]}`);
+      const whole = jest.spyOn(fs, 'readFileSync');
+      pickFile(first);
+      expect(await call('importEventSnapshotFromFile')).toMatchObject({
+        status: 'askWhich',
+      });
+      const read = whole.mock.calls.map(([file]) => file);
+      whole.mockRestore();
+      expect(read).toEqual(expect.arrayContaining([first, second]));
+      expect(read).not.toContain(other);
+      expect(read).not.toContain(older);
+    });
+
     it('does not ask about an older copy, or another event', async () => {
       const [older, newer] = copies({
         'Kup.json': SATURDAY,
