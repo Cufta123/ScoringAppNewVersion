@@ -126,7 +126,7 @@ export default function useRoundActions({ event }: Options) {
       const result = await undoLastScoredRace(heat.heat_id);
       reportSuccess(
         'Race undone',
-        `Race ${result.raceNumber} in "${result.heatName}" has been undone.\n${result.removedScores} score(s) removed.`,
+        `The results of race ${result.raceNumber} in ${result.heatName} are taken back. To get them again, open Undo / History.`,
       );
     } catch (error) {
       reportError('Could not undo last race for selected heat.', error);
@@ -141,17 +141,17 @@ export default function useRoundActions({ event }: Options) {
       return;
     }
     const confirmed = await confirmAction(
-      'Undo the latest round of heats?\n\nThis deletes the latest qualifying heats and all their boat assignments. You can bring them back in Undo / History.',
+      'Undo the latest round of heats?\n\nThis deletes the latest qualifying heats. You can bring them back in Undo / History.',
       'Undo round',
       { confirmLabel: 'Undo round', confirmClassName: 'btn-danger' },
     );
     if (!confirmed) return;
 
     try {
-      const result = await undoLatestRedistribution(event.event_id);
+      await undoLatestRedistribution(event.event_id);
       reportSuccess(
         'Round undone',
-        `Removed ${result.removedHeats} heats and ${result.removedAssignments} assignments.`,
+        'The latest round of heats is removed. To get it again, open Undo / History.',
       );
     } catch (error) {
       reportError('Could not undo the latest round.', error);

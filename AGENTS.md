@@ -511,7 +511,7 @@ Shared (renderer + main) — plain TypeScript both processes run; no rules
 What the app imports from `regatta-core` instead of keeping its own copy
 (each was an app module until the library took it over):
 
-- **Correcting a result in place** — `applyRaceColumnEdit`,
+- **Correcting a result in place** — `applyRaceColumnEdit`, `returnToOrder`,
   `scoreRaceColumn`, `holdsPlace`, `keepsProvidedPoints`, `slotOf`
   (`packages/regatta-core/src/rules/correction.ts`, tests in
   `test/correction.test.ts`). A correction gives the race the result it
@@ -522,7 +522,9 @@ What the app imports from `regatta-core` instead of keeping its own copy
   A6.1, and the same for every other no-place code); a place for a boat that
   had none pushes the boats from that place down; RDG/DPI change no other
   boat and keep her place in the order (A6.2, A10); ZFP/SCP/T1 keep the
-  place. `scoreRaceColumn` scores a column from places and codes (A7
+  place. A code changed again (in the same edit, or a saved DSQ / DNE taken
+  back) first puts the boat back where she stood (`returnToOrder`; the row's
+  `race_left_slots` says where for a saved one). `scoreRaceColumn` scores a column from places and codes (A7
   averages, 44.3(c), SHRS 5.2) and never compacts a gap that fits. The
   leaderboard's Save sends every touched race WHOLE (`{ raceId, cells }`);
   the main process checks the input and scores it again

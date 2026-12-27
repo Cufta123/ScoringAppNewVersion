@@ -590,3 +590,15 @@ true })`) waits behind an open dialog and is there when it closes.
   (`race_left_slots`), `useLeaderboardEdit.ts`.
 - **Test:** `leaderboardEdit.wysiwyg.integration.test.jsx`, "a saved DSQ taken
   back".
+
+## B43. Messages after an undo spoke of "assignments" and "score(s)"
+
+- **Severity:** minor (wording), but it is what one reads right after undoing
+  something.
+- **What happened:** "Removed 3 heats and 24 assignments." after a round was
+  undone, "8 score(s) removed." after a race, and "Heat A: 2 race(s)" when the
+  Final Series cannot start.
+- **Now:** "The latest round of heats is removed. To get it again, open Undo /
+  History." and the same for a race; counts have their own singular.
+- **Where:** `useRoundActions.ts`, `finalSeriesMessages.ts`, `HeatHandler.ts`.
+- **Test:** `HeatRacePage.roundActions.test.jsx`, `finalSeriesMessages.test.ts`.

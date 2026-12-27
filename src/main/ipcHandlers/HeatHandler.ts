@@ -97,7 +97,7 @@ function checkInitialHeats(event_id: number, num_heats: unknown) {
 
   if (Math.ceil(boats.length / numHeats) > MAX_HEAT_SIZE) {
     throw new Error(
-      `${boats.length} boats in ${numHeats} heat(s) would exceed ` +
+      `${boats.length} boats in ${numHeats} ${numHeats === 1 ? 'heat' : 'heats'} would exceed ` +
         `${MAX_HEAT_SIZE} boats per heat (SHRS). ` +
         `Use at least ${fewestHeats(boats.length)} heats.`,
     );

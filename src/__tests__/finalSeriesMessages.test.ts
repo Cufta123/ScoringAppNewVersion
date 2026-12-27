@@ -49,8 +49,8 @@ describe('finalSeriesBlockedMessage', () => {
         { name: 'Heat B', count: 2 },
       ],
     });
-    expect(message).toContain('Heat A: 3 race(s)');
-    expect(message).toContain('Heat B: 2 race(s)');
+    expect(message).toContain('Heat A: 3 races');
+    expect(message).toContain('Heat B: 2 races');
   });
 
   it('falls back to the uneven-rounds wording for an unknown reason', () => {

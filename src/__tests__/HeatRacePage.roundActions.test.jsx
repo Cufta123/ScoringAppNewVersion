@@ -258,6 +258,11 @@ describe('HeatRacePage round-level actions', () => {
       await act(async () => {
         gate.resolve({ raceNumber: 1, heatName: 'Heat A1' });
       });
+      // Done: said in plain words, with the way back.
+      const { reportSuccess } = require('../renderer/utils/userFeedback'); // eslint-disable-line global-require
+      const [, message] = reportSuccess.mock.calls[0];
+      expect(message).toMatch(/To get (it|them) again, open Undo \/ History/);
+      expect(message).not.toMatch(/\(s\)|assignment|undefined/);
     },
   );
 
