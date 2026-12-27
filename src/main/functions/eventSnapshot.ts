@@ -283,6 +283,15 @@ export function restoreEventSnapshot(
     );
   }
 
+  const eventRow = eventRows[0];
+  // Events are opened by name: when another event has taken the name this
+  // one had then, it comes back as "Name (restored)", as when going back.
+  const eventName = freeEventName(
+    String(eventRow.event_name ?? ''),
+    'restored',
+    Number(event_id),
+  );
+
   const log = fileLog(snapshot, 'restored');
   if (log) {
     // The log names this database's boats; a file from another computer
@@ -325,7 +334,6 @@ export function restoreEventSnapshot(
           )}${differing.length > 5 ? ', …' : ''}), so nothing was restored. If the file was made on another computer, or those boats' sail numbers were changed since, use “Import from backup…” on the event list instead.`,
       );
     }
-    const eventRow = eventRows[0];
     db.transaction(() => {
       db.prepare(
         `UPDATE Events
@@ -333,7 +341,7 @@ export function restoreEventSnapshot(
              shrs_version = ?
          WHERE event_id = ?`,
       ).run(
-        eventRow.event_name,
+        eventName,
         eventRow.event_location,
         eventRow.start_date,
         eventRow.end_date,
@@ -383,7 +391,6 @@ export function restoreEventSnapshot(
     db.prepare('DELETE FROM Heats WHERE event_id = ?').run(event_id);
     db.prepare('DELETE FROM Boat_Event WHERE event_id = ?').run(event_id);
 
-    const eventRow = eventRows[0];
     db.prepare(
       `UPDATE Events
        SET event_name = ?,
@@ -397,7 +404,7 @@ export function restoreEventSnapshot(
            shrs_heat_overflow_policy = ?
        WHERE event_id = ?`,
     ).run(
-      eventRow.event_name,
+      eventName,
       eventRow.event_location,
       eventRow.start_date,
       eventRow.end_date,

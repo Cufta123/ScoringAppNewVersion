@@ -61,3 +61,16 @@ without the fix.
   after the split: what is shown is what is saved, the fleets stay),
   `LeaderboardToolbar.test.jsx`, `LeaderboardPage.test.jsx`, and the real app in
   `e2e/full-event-rules.spec.ts`.
+
+## B5. Restoring a backup file could give two events the same name
+
+- **Severity:** minor (two events nobody can tell apart in the list; a page
+  opened by the name in its address opens the first one).
+- **What happened:** the event form, bringing a deleted event back, going back
+  in the history and importing a file all keep event names different. Restore
+  from file wrote the file's name without looking: "Kup" renamed to "Kup 2025",
+  a new "Kup" made, the old backup restored, and there were two "Kup".
+- **Now:** it comes back as "Kup (restored)", as when going back. Checked for
+  both kinds of backup file.
+- **Where:** `src/main/functions/eventSnapshot.ts` (`restoreEventSnapshot`).
+- **Test:** `eventSnapshot.log.integration.test.ts`.

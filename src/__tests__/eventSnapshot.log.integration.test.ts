@@ -633,6 +633,33 @@ describe('a backup file with the decision log (schemaVersion 3)', () => {
     expect(await call('readBackupFiles', eventId)).toEqual([]);
   });
 
+  it.each([3, 2])(
+    'does not take a name another event has now (schemaVersion %i)',
+    async (version) => {
+      const file = JSON.parse(JSON.stringify(backup.contents));
+      if (version === 2) {
+        delete file.log;
+        file.schemaVersion = 2;
+      }
+      const details = ['Split', '2026-05-01', '2026-05-03'];
+      await call('updateEvent', eventId, 'Kup Jadrana 2025', ...details);
+      await call('insertEvent', 'kup jadrana', ...details);
+      restoreEventSnapshot(eventId, file);
+      expect(
+        all('SELECT event_name FROM Events ORDER BY event_id').map(
+          (row) => row.event_name,
+        ),
+      ).toEqual(['Kup Jadrana (restored)', 'kup jadrana']);
+      // Its own name, or one nobody has, comes back as it was.
+      await call('updateEvent', 2, 'Another', ...details);
+      restoreEventSnapshot(eventId, file);
+      expect(
+        one('SELECT event_name FROM Events WHERE event_id = ?', eventId)
+          .event_name,
+      ).toBe('Kup Jadrana');
+    },
+  );
+
   it('refuses a file from a newer version of the app', async () => {
     pickFile(
       writeFile(`newer-${Date.now()}.json`, {
