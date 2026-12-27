@@ -38,5 +38,14 @@ test('a club’s own Excel list is imported as it is', async () => {
   await window.getByRole('button', { name: 'Import 2 sailors' }).click();
   await expect(window.getByText('146', { exact: true })).toBeVisible();
   await expect(window.getByText(/Lukšić/).first()).toBeVisible();
+
+  // One made by a website, with a table, a comment and a chart in it.
+  await window
+    .getByLabel('Choose sailors file')
+    .setInputFiles(
+      path.join(__dirname, 'fixtures', 'entries-from-a-website.xlsx'),
+    );
+  await window.getByRole('button', { name: 'Import 2 sailors' }).click();
+  await expect(window.getByText('46', { exact: true })).toBeVisible();
   await closeApp(app);
 });

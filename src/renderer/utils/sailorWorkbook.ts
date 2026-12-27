@@ -37,7 +37,45 @@ function rowsOf(sheet: ExcelJS.Worksheet): string[][] {
 }
 
 const PROTECTED =
-  'This Excel file could not be read. If it has a password, or is an old .xls file, open it in Excel, choose File > Save As, pick “Excel Workbook (.xlsx)” with no password, and choose the new file here.';
+  'This Excel file could not be read. If it has a password, or is an old .xls file, open it in Excel, choose File > Save As, pick “Excel Workbook (.xlsx)” with no password, and choose the new file here. If that file cannot be read either, save it as CSV.';
+
+/** What ExcelJS has read before it puts the workbook together. */
+interface WorkbookParts {
+  worksheets: { drawing?: unknown; tables?: unknown[] }[];
+  /** Per sheet, the other parts of the file it points to. */
+  worksheetRels: Record<string, { Type: string }[]>;
+  drawings: object;
+  tables: object;
+}
+
+interface Reader {
+  reconcile: (model: WorkbookParts, options: unknown) => void;
+}
+
+/**
+ * Only the cells matter. ExcelJS finds the comments, tables and charts of a
+ * file made by Excel, but fails on one from a website or a program that names
+ * their place in the file in the other permitted way ("/xl/tables/…"). They
+ * are left out before it looks for them; it has no option for that.
+ */
+function readOnlyCells(xlsx: ExcelJS.Xlsx): void {
+  const reader = xlsx as unknown as Reader;
+  const putTogether = reader.reconcile.bind(reader);
+  reader.reconcile = (model, options) => {
+    model.worksheets.forEach((sheet) => {
+      sheet.drawing = undefined;
+      sheet.tables = [];
+    });
+    Object.entries(model.worksheetRels).forEach(([sheet, parts]) => {
+      model.worksheetRels[sheet] = parts.filter(({ Type }) =>
+        Type.endsWith('/hyperlink'),
+      );
+    });
+    model.drawings = {};
+    model.tables = {};
+    putTogether(model, options);
+  };
+}
 
 /** Whether the bytes are an old .xls (or a workbook with a password). */
 const isOldWorkbook = (bytes: Uint8Array): boolean =>
@@ -51,6 +89,7 @@ export const isWorkbook = (bytes: Uint8Array): boolean =>
 export async function workbookToCsv(bytes: Uint8Array): Promise<string> {
   if (isOldWorkbook(bytes)) throw new Error(PROTECTED);
   const workbook = new (await excel()).Workbook();
+  readOnlyCells(workbook.xlsx);
   try {
     await workbook.xlsx.load(bytes.slice().buffer as ExcelJS.Buffer);
   } catch {

@@ -176,3 +176,21 @@ country` was taken. A list with "Ime, Prezime, Broj jedra", or with a title
 - **Now:** there they are on top and stay pinned, the boats under them, then
   the finish order. The usual two columns are as before.
 - **Test:** `e2e/scoring-one-column.spec.ts`.
+
+## Checked: random clicking in the real app
+
+- 12 runs, about 22 000 random clicks and entries (scoring, editing, undo, going
+  back, deleting, exports): no unexpected error, no blank screen, nothing in
+  the error log. After six of them the event was taken back to its start, its
+  middle and one step, and forward again: the same tables each time.
+
+## N13. An Excel list made by a website is read too
+
+- **Found** by trying 26 kinds of workbooks (LibreOffice, two Python
+  libraries): a file whose parts are named the other permitted way, with a
+  table, a comment or a chart in it, was refused as "has a password or is an
+  old .xls". Such files come from websites and other programs, not from Excel.
+- **Now:** only the cells are read, the rest is left out before it can fail.
+  If a file still cannot be read, the message also offers CSV.
+- **Test:** `SailorImport.test.tsx` and `e2e/import-sailors.spec.ts`, with
+  `e2e/fixtures/entries-from-a-website.xlsx` (made-up names).

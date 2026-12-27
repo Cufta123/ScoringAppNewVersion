@@ -1,6 +1,8 @@
 /** @jest-environment jsdom */
 import './helpers/jsdomGlobals';
 import '@testing-library/jest-dom';
+import fs from 'fs';
+import path from 'path';
 import { TextDecoder as NodeTextDecoder } from 'util';
 import ExcelJS from 'exceljs';
 import { fireEvent, render, screen, waitFor } from './helpers/renderWithQuery';
@@ -315,6 +317,26 @@ describe('SailorImport: a list the club already has', () => {
     expect(
       await screen.findByText(/choose File > Save As, pick “Excel Workbook/),
     ).toBeInTheDocument();
+  });
+
+  it('reads a list from a website, with a table, a comment and a chart', async () => {
+    choose(
+      new Uint8Array(
+        fs.readFileSync(
+          path.join(
+            __dirname,
+            '../../e2e/fixtures/entries-from-a-website.xlsx',
+          ),
+        ),
+      ),
+    );
+    expect(await screen.findByText('Import 2 sailors')).toBeInTheDocument();
+    expect(sentRows()[0]).toMatchObject({
+      name: 'Ana',
+      surname: 'Lukšić',
+      sail_number: '45',
+      club_name: 'JK Split',
+    });
   });
 
   it('an empty workbook has no sailors', async () => {
