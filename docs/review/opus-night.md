@@ -120,3 +120,24 @@ Nothing to change.
 - **Now:** it is written whole beside the old one and then takes its place (as
   the automatic USB copy already did), and a saved backup is reported as saved.
 - **Test:** `saveBackupFile.integration.test.ts`.
+
+## Checked: random races and speed
+
+- 1945 random races (codes, penalties, dead heats) taken back, brought back and
+  submitted again: all the same, point for point.
+- 969 random regattas with undo, going back and moving to another computer,
+  after the change in N7: no difference.
+- An event of 80 boats, 12 qualifying and 6 final races, with the processor
+  slowed down six times: every screen opens in about a second or less.
+
+## N9. A stick that cannot be read is not "a wrong file"
+
+- **Found:** opening a backup from a stick that was pulled out or is going bad
+  said "This file is not an event backup made by this app". On the day the
+  computer broke, somebody could throw away a good copy.
+- **Now:** "The computer could not read or write this file… take the stick out,
+  put it back in (or in another port) and try again." Half a file says to
+  choose another copy.
+- Help, "Fixing a mistake", now says how to enter two boats that finished level
+  (words only, no test of its own).
+- **Test:** `saveBackupFile.integration.test.ts`, `explainError.test.ts`.

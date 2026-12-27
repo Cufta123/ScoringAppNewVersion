@@ -1,7 +1,8 @@
 /** @jest-environment node */
 /**
- * "Save backup file…": the file is whole or not touched, and a backup that is
- * saved is reported as saved. Real handler, real SQLite, real files.
+ * "Save backup file…" and opening one again: the file is whole or not touched,
+ * a backup that is saved is reported as saved, and a stick that cannot be read
+ * is not called a wrong file. Real handler, real SQLite, real files.
  */
 import fs from 'fs';
 import os from 'os';
@@ -12,7 +13,7 @@ import { realEvent } from './fixtures/realEvent';
 
 jest.mock('electron', () => ({
   ...jest.requireActual('./helpers/mainProcess').electronMock(),
-  dialog: { showSaveDialog: jest.fn() },
+  dialog: { showSaveDialog: jest.fn(), showOpenDialog: jest.fn() },
 }));
 jest.mock('../main/database/DBManager', () =>
   jest.requireActual('./helpers/mainProcess').dbManagerMock(),
@@ -89,4 +90,43 @@ it('is saved even when the app cannot note it in its list', async () => {
   }) as any);
   expect(await save()).toEqual({ success: true, filePath: file });
   expect(files()).toEqual([path.basename(file)]);
+});
+
+describe('opening a backup file', () => {
+  beforeEach(() => {
+    jest
+      .mocked(dialog.showOpenDialog)
+      .mockResolvedValue({ canceled: false, filePaths: [file] });
+  });
+  const open = () => call('importEventSnapshotFromFile');
+
+  it('a stick that cannot be read: says so, not that the file is wrong', async () => {
+    await save();
+    const read = fs.readFileSync.bind(fs);
+    jest.spyOn(fs, 'readFileSync').mockImplementation(((
+      from: string,
+      ...rest: any[]
+    ) => {
+      if (from === file) {
+        throw Object.assign(new Error('EIO: i/o error, read'), {
+          code: 'EIO',
+        });
+      }
+      return (read as any)(from, ...rest);
+    }) as any);
+    await expect(open()).rejects.toThrow(/take the stick out, put it back in/);
+  });
+
+  it('a stick that is gone', async () => {
+    await expect(open()).rejects.toThrow(/USB stick may have been taken out/);
+  });
+
+  it('half a file: another copy may be whole', async () => {
+    await save();
+    const text = fs.readFileSync(file, 'utf8');
+    fs.writeFileSync(file, text.slice(0, text.length / 2));
+    await expect(open()).rejects.toThrow(
+      /not a whole event backup.*Choose another copy/,
+    );
+  });
 });

@@ -22,15 +22,15 @@ const pickBackupFile = async (
   });
   if (openResult.canceled || openResult.filePaths.length === 0) return null;
   const filePath = openResult.filePaths[0];
+  // Outside the try: a stick that cannot be read says nothing about the file
+  // (shared/errors/explainError has the words for it).
+  const text = fs.readFileSync(filePath, 'utf-8');
   try {
-    return {
-      filePath,
-      snapshot: JSON.parse(fs.readFileSync(filePath, 'utf-8')),
-    };
+    return { filePath, snapshot: JSON.parse(text) };
   } catch {
     // A SyntaxError would reach the screen as an "unexpected problem".
     throw new Error(
-      'This file is not an event backup made by this app (it could not be read), so nothing was changed.',
+      'This file is not a whole event backup made by this app, so nothing was changed. Choose another copy, if there is one.',
     );
   }
 };

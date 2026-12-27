@@ -199,6 +199,9 @@ export function classifyDatabaseFailure(
     : null;
 }
 
+/** What a stick pulled out, or going bad, answers (Windows also: UNKNOWN). */
+const STICK_FAILURES = new Set(['EIO', 'ENODEV', 'ENXIO', 'UNKNOWN']);
+
 /**
  * A file the user chose (an export, a backup file) that could not be read or
  * written. Node's own text ("EBUSY: resource busy or locked, open 'C:\\…'")
@@ -216,6 +219,9 @@ function explainFile(error: unknown, text: string): string | null {
   }
   if (code === 'ENOSPC') {
     return 'The disk is full. Free some space or choose another drive, then try again.';
+  }
+  if (STICK_FAILURES.has(code)) {
+    return 'The computer could not read or write this file. If it is on a USB stick, take the stick out, put it back in (or in another port) and try again.';
   }
   if (code === 'ENOENT') {
     return 'The file or its folder cannot be found (a USB stick may have been taken out). Choose it again.';

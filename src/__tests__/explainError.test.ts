@@ -126,6 +126,8 @@ describe('explainError: a file that cannot be written or read', () => {
     ['EPERM', 'operation not permitted', /another folder/],
     ['EACCES', 'permission denied', /another folder/],
     ['ENOSPC', 'no space left on device', /disk is full/],
+    ['EIO', 'i/o error, read', /take the stick out, put it back in/],
+    ['UNKNOWN', 'unknown error, read', /take the stick out, put it back in/],
     ['ENOENT', 'no such file or directory', /cannot be found/],
   ])('explains %s', (code, words, expected) => {
     const error = Object.assign(

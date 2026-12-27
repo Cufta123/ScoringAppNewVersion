@@ -87,6 +87,12 @@ function HelpModal({ onClose }: HelpModalProps) {
               .
             </li>
             <li>
+              <strong>Two boats finished level:</strong> while scoring press{' '}
+              <em>Tie with above</em> on the second one. Later, in{' '}
+              <em>Edit Results</em>, pick <em>Level with the boat ahead</em> in
+              her menu.
+            </li>
+            <li>
               <strong>A race entered wrongly:</strong> on the <em>Scoring</em>{' '}
               page press <em>Undo</em> on that heat&apos;s card, then score it
               again. <em>Bring the order back</em> puts the old finish order on
