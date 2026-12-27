@@ -3,7 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import { queries, useReportQueryError } from '../api/queries';
 import { entryKeysFor } from '../../shared/boatKeys';
 import useExclusiveAction from './useExclusiveAction';
+import useFinishDraft from './useFinishDraft';
 import {
+  confirmAction,
   describeError,
   reportError,
   reportInfo,
@@ -73,7 +75,8 @@ const applyEdit = (state: FinishEntryState, edit: EntryEdit) => edit(state);
  * State and actions behind the scoring-entry screen: the boats of the heat as
  * the database has them, the finish order being typed in, and the submit.
  * The finish-order rules are in utils/finishEntry and utils/finishOrder; this
- * wires them to React and to the heat's IPC read.
+ * wires them to React and to the heat's IPC read. For one heat: the screen is
+ * made anew for another (ScoringInputComponent).
  */
 export default function useScoringInput({
   eventId,
@@ -125,13 +128,34 @@ export default function useScoringInput({
     return byKey;
   }, [heat.boats, entryKeyOf]);
 
-  // A new heat starts from an empty finish order.
-  useEffect(() => {
+  // A finish order typed in before the app stopped is brought back.
+  const boatKeys = useMemo(() => [...heatKeys.values()], [heatKeys]);
+  const { restoredFrom, hideRestored } = useFinishDraft({
+    eventId,
+    heatId: heat.heat_id,
+    heatName: heat.heat_name,
+    raceNumber: heat.raceNumber ?? 0,
+    boatKeys,
+    entry,
+    onRestore: (restored) => edit(() => restored),
+  });
+  const startAgain = async () => {
+    const sure = await confirmAction(
+      'The finish order on the screen will be cleared, and you enter the race from the first boat.',
+      'Start again?',
+      {
+        confirmLabel: 'Clear and start again',
+        cancelLabel: 'Keep it',
+        confirmClassName: 'btn-danger',
+      },
+    );
+    if (!sure) return;
     edit(() => emptyFinishEntry());
     setInvalidBoatNumbers([]);
     setMissingMarked([]);
     setTypedNotes([]);
-  }, [heat.heat_id]);
+    hideRestored();
+  };
 
   // Tell the parent whenever an unsubmitted finish order exists so it can warn
   // before navigating away (a place or a penalty counts as work-in-progress).
@@ -322,6 +346,9 @@ export default function useScoringInput({
     isMissingSail,
     missingToken,
     typedNotes,
+    restoredFrom,
+    hideRestored,
+    startAgain,
     getPlaceDisplay,
     addBoat,
     addTyped,

@@ -42,7 +42,7 @@ for (const [how, break_, words] of [
         name: 'Your data is back from a safety copy',
       });
       await expect(notice).toContainText(words);
-      await expect(notice).toContainText(/made Today \d\d:\d\d/);
+      await expect(notice).toContainText(/made today at \d\d:\d\d/);
       await window.getByRole('button', { name: 'OK, I will check' }).click();
       await expect(notice).toBeHidden();
       await expect(window.getByText(name).first()).toBeVisible();

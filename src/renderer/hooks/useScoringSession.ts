@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { heatRaceDB } from '../api/db';
+import { keepDraft } from '../api/finishDrafts';
 import { queries } from '../api/queries';
 import { useReadNow, useWrite } from '../api/writes';
 import {
@@ -50,6 +51,13 @@ export default function useScoringSession({
     (_result, [scores]) => ({ eventId: scores.event_id }),
   );
 
+  /** The finish order was submitted or thrown away: do not bring it back. */
+  const forgetEntry = () => {
+    if (event && selectedHeat) {
+      keepDraft(event.event_id, selectedHeat.heat_id, null);
+    }
+  };
+
   const startScoring = useCallback(() => {
     setHasUnsavedEntry(false);
     setIsScoring(true);
@@ -73,7 +81,7 @@ export default function useScoringSession({
     const inFlight = submitInFlightRef.current;
     if (inFlight) return inFlight;
     if (!isScoring || !hasUnsavedEntry) return true;
-    return confirmAction(
+    const discard = await confirmAction(
       'You have entered a finish order that has not been submitted yet. ' +
         'Leaving will discard it.',
       'Discard finish order?',
@@ -83,6 +91,8 @@ export default function useScoringSession({
         confirmClassName: 'btn-danger',
       },
     );
+    if (discard) forgetEntry();
+    return discard;
   };
 
   // Navigate away from the scoring view, confirming first if there is unsaved
@@ -166,6 +176,7 @@ export default function useScoringSession({
         return false;
       }
 
+      forgetEntry();
       setHasUnsavedEntry(false);
       setIsScoring(false);
       setSelectedHeat({ ...selectedHeat, raceNumber: result.raceNumber });

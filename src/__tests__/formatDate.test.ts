@@ -3,6 +3,7 @@ import {
   formatDateTimeShort,
   formatEventDate,
   formatEventDateRange,
+  formatDayAndTime,
 } from '../renderer/utils/formatDate';
 
 describe('formatEventDate: one human date format on screen', () => {
@@ -62,5 +63,16 @@ describe('formatDateTimeShort: the "as of" moment without seconds', () => {
   it('leaves a missing or unreadable value as formatDateTime does', () => {
     expect(formatDateTimeShort(null)).toBe('');
     expect(formatDateTimeShort('not a date')).toBe('not a date');
+  });
+});
+
+describe('formatDayAndTime: a moment inside a sentence', () => {
+  const now = new Date(2026, 11, 27, 22, 0);
+
+  it('says today, or the day with its date', () => {
+    const today = new Date(2026, 11, 27, 9, 5).toISOString();
+    expect(formatDayAndTime(today, now)).toBe('today at 09:05');
+    const before = new Date(2026, 11, 26, 9, 10).toISOString();
+    expect(formatDayAndTime(before, now)).toBe('Saturday 26.12.2026 at 09:10');
   });
 });

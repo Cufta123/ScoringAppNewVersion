@@ -65,6 +65,10 @@ export const formatTimeOfDay = (value: string): string => {
   return /^\d{2}\.\d{2}\.\d{4} /.test(full) ? full.slice(11, 16) : full;
 };
 
+/** "today at 15:40", "Saturday 26.12.2026 at 09:10": inside a sentence. */
+export const formatDayAndTime = (value: string, now = new Date()): string =>
+  `${formatDay(value, now).replace('Today', 'today')} at ${formatTimeOfDay(value)}`;
+
 /**
  * A moment without the seconds: "29.10.2026 10:55", for the "Results as of"
  * line of an exported document. Same rules as `formatDateTime`.

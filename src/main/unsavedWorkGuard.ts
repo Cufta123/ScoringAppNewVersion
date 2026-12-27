@@ -15,7 +15,7 @@ export default function guardUnsavedWork(window: BrowserWindow): void {
       title: 'Results not saved',
       message: 'There are results on this page that are not saved.',
       detail:
-        'Go back to submit or save them. If you close now, they are lost; everything saved before stays.',
+        'Go back to submit or save them. If you close now, changes to the leaderboard are lost. A finish order you have started is here when you score that heat again.',
       buttons: ['Go back', 'Close without saving'],
       defaultId: 0,
       cancelId: 0,

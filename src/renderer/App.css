@@ -1210,6 +1210,9 @@ th.sortable .fa-sort {
   color: var(--text-secondary);
   white-space: pre-line;
 }
+.dialog-body--message > p + p {
+  margin-top: var(--space-3);
+}
 /* A body made of sections that bring their own padding. */
 .dialog-body--flush {
   padding: 0;

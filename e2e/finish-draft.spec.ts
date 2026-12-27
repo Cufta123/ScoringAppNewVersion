@@ -1,0 +1,82 @@
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { test, expect, type Page } from '@playwright/test';
+import {
+  launchApp,
+  closeApp,
+  createEvent,
+  openEvent,
+  addSailor,
+  createHeats,
+  uniqueName,
+} from './helpers';
+
+const score = async (window: Page) => {
+  await window
+    .locator('.heat-column[aria-label="Heat A1"]')
+    .getByRole('button', { name: /^Score (race|this heat)/ })
+    .click();
+  await expect(
+    window.getByRole('button', { name: /Submit Scores/i }),
+  ).toBeVisible();
+};
+const type = async (window: Page, sails: string) => {
+  const box = window.getByLabel('Add sail numbers manually');
+  await box.fill(sails);
+  await box.press('Enter');
+};
+const places = (window: Page) => window.locator('.finish-item');
+const BACK = 'Your finish order is back.';
+
+test('a finish order typed in when the app is killed is there again', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'iom-draft-'));
+  const env = { SCORING_APP_DB_PATH: path.join(dir, 'scoring_app.db') };
+  const name = uniqueName('Draft');
+  let { app, window } = await launchApp(env);
+  await createEvent(window, name);
+  await openEvent(window, name);
+  await addSailor(window, { name: 'Alice', surname: 'Skipper', sail: '101' });
+  await addSailor(window, { name: 'Bob', surname: 'Helm', sail: '102' });
+  await addSailor(window, { name: 'Cara', surname: 'Crew', sail: '103' });
+  await window.getByRole('button', { name: /Go to Scoring/i }).click();
+  await createHeats(window, 1);
+  await score(window);
+  await expect(window.getByText(BACK)).toBeHidden();
+  await type(window, '103 101');
+  await expect(places(window)).toHaveCount(2);
+  await window.waitForTimeout(300);
+
+  // As a power cut: no goodbye.
+  const gone = app.waitForEvent('close');
+  app.process().kill('SIGKILL');
+  await gone;
+
+  ({ app, window } = await launchApp(env));
+  await openEvent(window, name);
+  await window.getByRole('button', { name: /Go to Scoring/i }).click();
+  await score(window);
+  await expect(window.getByText(BACK)).toBeVisible();
+  await expect(window.getByText(/2 boats, last change today at/)).toBeVisible();
+  await expect(places(window)).toHaveCount(2);
+  await expect(places(window).first()).toContainText('103');
+  await window.getByRole('button', { name: 'OK, go on' }).click();
+  await expect(window.getByText(BACK)).toBeHidden();
+
+  // Submitted: the next race starts empty.
+  await type(window, '102');
+  await window.getByRole('button', { name: /Submit Scores/i }).click();
+  await expect(window.getByText('Race saved')).toBeVisible();
+  await score(window);
+  await expect(places(window)).toHaveCount(0);
+
+  // Thrown away: it does not come back.
+  await type(window, '101');
+  await window.getByRole('button', { name: /Back to Heats/i }).click();
+  await window.getByRole('button', { name: 'Discard' }).click();
+  await score(window);
+  await expect(places(window)).toHaveCount(0);
+  await expect(window.getByText(BACK)).toBeHidden();
+  await closeApp(app);
+  fs.rmSync(dir, { recursive: true, force: true });
+});

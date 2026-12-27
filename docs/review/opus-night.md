@@ -28,3 +28,17 @@ commit, with its test; the newest entry is last.
   swapped for an older copy.
 - **Test:** `openDatabase.test.ts` (real files), `RecoveredData.integration`,
   `RecoveredNotice.ui`, `usbCopy.test.ts`, `e2e/data-file.spec.ts`.
+
+## N3. A half-typed finish order survives a crash
+
+- **Found:** the order being typed in lived only on the screen. A laptop dying
+  with 70 of 80 boats entered meant starting over, often without the paper in
+  the right order any more.
+- **Now:** every change is kept in a small file beside the database (whole or
+  not at all, forced onto the disk). Scoring the heat again brings it back,
+  with ties and codes, and a notice: how many boats, from when, "OK, go on" or
+  "Start again". Submitting or "Discard" removes it. It never becomes a result
+  by itself.
+- The question when closing the window over unsaved work says so too.
+- **Test:** `finishDrafts.test.ts`, `finishDraft.ui.test.tsx`,
+  `e2e/finish-draft.spec.ts` (the app is killed with SIGKILL).

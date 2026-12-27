@@ -12,6 +12,7 @@ import './ipcHandlers/EventHandler';
 import './ipcHandlers/HeatRaceHandler';
 import './ipcHandlers/ExportHandler';
 import startProblemReportOutbox from './ipcHandlers/ProblemReportHandler';
+import './ipcHandlers/FinishDraftHandler';
 import './ipcHandlers/RecoveredDataHandler';
 import usbCopy from './ipcHandlers/UsbCopyHandler';
 import { setCallObserver } from './ipcHandlers/handle';

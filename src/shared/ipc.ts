@@ -65,6 +65,7 @@ import type {
   SnapshotImportResult,
 } from './rows';
 import type { BoatScoreExplanation } from './scoring/explain';
+import type { FinishDraft } from './finishDraft';
 import type { RecoveredData } from './recoveredData';
 import type { UsbCopyStatus } from './usbCopy';
 import type { TieBreakExplanation } from './scoring/tieBreakTypes';
@@ -267,6 +268,17 @@ interface ProblemReportChannels {
   sendProblemReport(request: ProblemReportRequest): ProblemReportResult;
 }
 
+/** Finish orders not submitted yet (main/ipcHandlers/FinishDraftHandler). */
+interface FinishDraftChannels {
+  readFinishDraft(eventId: number, heatId: number): FinishDraft | null;
+  /** null: submitted or thrown away. */
+  keepFinishDraft(
+    eventId: number,
+    heatId: number,
+    draft: FinishDraft | null,
+  ): void;
+}
+
 /** A safety copy opened at the start (main/ipcHandlers/RecoveredDataHandler). */
 interface RecoveredChannels {
   /** What to tell the user; null when nothing, or once it was asked for. */
@@ -295,6 +307,7 @@ export interface IpcContract {
   problemReportDB: ProblemReportChannels;
   usbCopyDB: UsbCopyChannels;
   recoveredDB: RecoveredChannels;
+  finishDraftDB: FinishDraftChannels;
 }
 
 export type IpcGroup = keyof IpcContract;
@@ -308,7 +321,8 @@ interface IpcChannels
     ExportChannels,
     ProblemReportChannels,
     UsbCopyChannels,
-    RecoveredChannels {}
+    RecoveredChannels,
+    FinishDraftChannels {}
 
 export type IpcChannel = keyof IpcChannels;
 

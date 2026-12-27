@@ -1,6 +1,7 @@
 /* eslint-disable no-nested-ternary */
 import React, { useEffect, useRef, useState } from 'react';
 import FinishOrderList from './FinishOrderList';
+import RestoredEntryNotice from './RestoredEntryNotice';
 import type { ScoringProgress } from '../../utils/finishEntry';
 import type {
   ScoringHeat,
@@ -189,8 +190,16 @@ export default function FinishOrderPanel({
           onSubmit={scoring.submit}
         />
 
-        {/* Keyed by heat: a new heat starts with an empty, focused field. */}
-        <AddSailRow key={heat.heat_id} onAdd={scoring.addTyped} />
+        <AddSailRow onAdd={scoring.addTyped} />
+
+        {scoring.restoredFrom && (
+          <RestoredEntryNotice
+            boats={scoring.scoredCount}
+            savedAt={scoring.restoredFrom}
+            onOk={scoring.hideRestored}
+            onStartAgain={scoring.startAgain}
+          />
+        )}
 
         <div id="finish-entry-notes" aria-live="polite">
           {scoring.typedNotes.map((note) => (

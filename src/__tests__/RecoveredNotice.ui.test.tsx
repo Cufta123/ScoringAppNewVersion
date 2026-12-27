@@ -31,7 +31,7 @@ it('says from when the copy is and what to check, until OK', async () => {
   show({ why: 'damaged', copyFrom, newerOnUsb: null });
   const dialog = await screen.findByRole('dialog', { name: TITLE });
   expect(dialog).toHaveTextContent('was damaged');
-  expect(dialog).toHaveTextContent('made Today 00:05');
+  expect(dialog).toHaveTextContent('made today at 00:05');
   expect(dialog).toHaveTextContent('check the last races');
   expect(dialog).not.toHaveTextContent('USB');
   fireEvent.click(screen.getByRole('button', { name: 'OK, I will check' }));

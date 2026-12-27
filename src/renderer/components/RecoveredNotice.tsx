@@ -2,14 +2,10 @@ import { useEffect, useState } from 'react';
 import Dialog from './shared/Dialog';
 import { recoveredDB } from '../api/db';
 import { reportError } from '../utils/userFeedback';
-import { formatDay, formatTimeOfDay } from '../utils/formatDate';
+import { formatDayAndTime } from '../utils/formatDate';
 import type { RecoveredData } from '../../shared/recoveredData';
 
-const when = (moment: string) => (
-  <strong>
-    {formatDay(moment)} {formatTimeOfDay(moment)}
-  </strong>
-);
+const when = (moment: string) => <strong>{formatDayAndTime(moment)}</strong>;
 
 /**
  * Said once at the start, when the data file was damaged or gone and the app

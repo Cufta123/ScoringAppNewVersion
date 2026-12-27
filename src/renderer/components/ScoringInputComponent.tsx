@@ -21,13 +21,13 @@ interface ScoringInputComponentProps {
 
 const ignoreDirtyChange = () => {};
 
-function ScoringInputComponent({
+function HeatScoring({
   eventId,
   heat,
   onSubmit,
-  onDirtyChange = ignoreDirtyChange,
-  raceCode = null,
-}: ScoringInputComponentProps) {
+  onDirtyChange,
+  raceCode,
+}: Required<ScoringInputComponentProps>) {
   const scoring = useScoringInput({ eventId, heat, onSubmit, onDirtyChange });
 
   return (
@@ -49,6 +49,26 @@ function ScoringInputComponent({
       />
       <FinishOrderPanel heat={heat} scoring={scoring} raceCode={raceCode} />
     </div>
+  );
+}
+
+/** Made anew for another heat, so it starts from an empty finish order. */
+function ScoringInputComponent({
+  eventId,
+  heat,
+  onSubmit,
+  onDirtyChange = ignoreDirtyChange,
+  raceCode = null,
+}: ScoringInputComponentProps) {
+  return (
+    <HeatScoring
+      key={heat.heat_id}
+      eventId={eventId}
+      heat={heat}
+      onSubmit={onSubmit}
+      onDirtyChange={onDirtyChange}
+      raceCode={raceCode}
+    />
   );
 }
 

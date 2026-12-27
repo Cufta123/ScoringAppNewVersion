@@ -90,6 +90,7 @@ const SQLITE_CHANNELS = {
     'stopUsbCopy',
   ],
   recoveredDB: ['takeRecoveredData'],
+  finishDraftDB: ['readFinishDraft', 'keepFinishDraft'],
 } as const satisfies ChannelNamesByGroup;
 
 type Listed<G extends IpcGroup> = (typeof SQLITE_CHANNELS)[G][number];

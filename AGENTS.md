@@ -225,6 +225,13 @@ copy then writes under new names, so newer files on the stick are kept. With
 no good backup the app refuses to start and changes nothing. The connection
 runs with `synchronous = FULL`: a saved race survives a power cut.
 
+A finish order typed in but not submitted is kept after every change in
+`finish-drafts.json` beside the database (`main/functions/finishDrafts.ts`,
+`hooks/useFinishDraft.ts`), and is back when that heat is scored again, with a
+notice. It is not a result and not in the history. Submitting or discarding
+removes it; one of a heat raced, renamed or without one of its boats since is
+not brought back.
+
 Those are on the computer's own disk. The copy outside it is the **USB copy**
 (`main/functions/usbCopy.ts`, wired in `ipcHandlers/UsbCopyHandler.ts`): the
 user picks a stick once, and every event's backup file (the one "Import from

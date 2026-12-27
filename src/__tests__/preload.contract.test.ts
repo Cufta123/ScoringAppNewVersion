@@ -43,6 +43,7 @@ describe('preload / handler contract', () => {
     require('../main/ipcHandlers/HeatRaceHandler');
     require('../main/ipcHandlers/ExportHandler');
     require('../main/ipcHandlers/ProblemReportHandler');
+    require('../main/ipcHandlers/FinishDraftHandler');
     require('../main/ipcHandlers/RecoveredDataHandler');
     require('../main/ipcHandlers/UsbCopyHandler');
   });
@@ -59,6 +60,7 @@ describe('preload / handler contract', () => {
     expect(Object.keys(exposed.electron.sqlite).sort()).toEqual([
       'eventDB',
       'exportDB',
+      'finishDraftDB',
       'heatRaceDB',
       'problemReportDB',
       'recoveredDB',

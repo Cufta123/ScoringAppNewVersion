@@ -26,6 +26,7 @@ import {
   type UsbCopyStatus,
 } from '../../shared/usbCopy';
 import { cleanFileName } from './exportDocument';
+import writeWhole from './writeWhole';
 
 /** The mark at the start of every file. */
 interface Mark {
@@ -184,24 +185,6 @@ async function look(file: string): Promise<FileThere | null> {
     throw error;
   } finally {
     await handle.close();
-  }
-}
-
-/** Whole or not at all: see the top of this file. */
-async function writeWhole(file: string, text: string): Promise<void> {
-  const unfinished = `${file}.unfinished`;
-  try {
-    const handle = await fs.promises.open(unfinished, 'w');
-    try {
-      await handle.writeFile(text, 'utf8');
-      await handle.sync();
-    } finally {
-      await handle.close();
-    }
-    await fs.promises.rename(unfinished, file);
-  } catch (error) {
-    await fs.promises.rm(unfinished, { force: true }).catch(() => {});
-    throw error;
   }
 }
 
