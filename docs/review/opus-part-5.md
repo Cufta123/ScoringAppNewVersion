@@ -218,3 +218,17 @@ without the fix.
 - **Where:** `src/renderer/utils/sailorCsv.ts` (`missingInRow`),
   `SailorImport.tsx`.
 - **Test:** `SailorImport.test.tsx`.
+
+## B16. The same boat twice in the CSV: the second sailor disappeared
+
+- **Severity:** major (a sailor missing from the event).
+- **What happened:** a mistyped sail number gave two rows "CRO 7" with two
+  different sailors. The first was entered and the second only counted in
+  "1 left out", after the import and without a name; the preview did not see it,
+  because the boat was not on file yet.
+- **Now:** the file is refused with the line, the boat and both sailors
+  ("CRO 7 is Eva C, but on line 2 she is Ana A"). "07" and "7" are the same
+  boat, and the same sailor twice is still entered once.
+- **Where:** `src/renderer/utils/sailorCsv.ts` (`repeatedBoats`),
+  `SailorImport.tsx`.
+- **Test:** `SailorImport.test.tsx`.

@@ -3,6 +3,7 @@
  * rows before anything is imported.
  */
 import IOC_NATIONS from '../constants/iocNations';
+import { normalizeEntryKey } from '../../shared/boatKeys';
 import {
   categoryNameToSubgroup,
   subgroupToCategoryName,
@@ -127,5 +128,29 @@ export function csvRowProblems(rows: CsvRow[]): string[] {
       );
     }
     return problems;
+  });
+}
+
+/**
+ * One sentence per boat the file has twice under different sailors (a sail
+ * number mistyped): only the first would be entered, and the other sailor
+ * would be missing. The same sailor twice is only entered once.
+ */
+export function repeatedBoats(rows: CsvRow[]): string[] {
+  const seen = new Map<string, { line: number; who: string }>();
+  return rows.flatMap(({ row, line }) => {
+    if (missingInRow(row).length > 0) return [];
+    const boat = `${text(row.country).toUpperCase()} ${normalizeEntryKey(row.sail_number)}`;
+    const who = `${text(row.name)} ${text(row.surname)}`;
+    const first = seen.get(boat);
+    if (!first) {
+      seen.set(boat, { line, who });
+      return [];
+    }
+    return first.who.toLocaleLowerCase() === who.toLocaleLowerCase()
+      ? []
+      : [
+          `Line ${line} of the file: ${boat} is ${who}, but on line ${first.line} she is ${first.who}. Correct one of the two.`,
+        ];
   });
 }

@@ -125,6 +125,20 @@ describe('SailorImport', () => {
     expect(sailorDB.previewSailorImport).not.toHaveBeenCalled();
   });
 
+  it('asks about a boat that is in the file twice, under two sailors', async () => {
+    choose(
+      `${HEADER}Ana,A,7,CRO,JK,M\nIva,B,7,SLO,JK,\nEva,C,07,cro,JK,\nana,a,7,CRO,JK,M\n`,
+    );
+    expect(
+      await screen.findByText(
+        'Line 4 of the file: CRO 7 is Eva C, but on line 2 she is Ana A. Correct one of the two.',
+      ),
+    ).toBeInTheDocument();
+    // SLO 7 is another boat, and Ana twice is only Ana.
+    expect(screen.queryByText(/Line [35] of the file/)).toBeNull();
+    expect(sailorDB.previewSailorImport).not.toHaveBeenCalled();
+  });
+
   it('accepts its own template', async () => {
     let template: Blob | undefined;
     Object.assign(URL, {

@@ -10,6 +10,7 @@ import {
   decodeCsv,
   filledRows,
   missingInRow,
+  repeatedBoats,
   REQUIRED_COLUMNS,
 } from '../utils/sailorCsv';
 
@@ -120,7 +121,7 @@ function SailorImport({ eventId }: SailorImportProps) {
           fail(['There are no sailors in this file.']);
           return;
         }
-        const problems = csvRowProblems(filled);
+        const problems = [...csvRowProblems(filled), ...repeatedBoats(filled)];
         if (problems.length > 0) {
           fail(problems);
           return;
