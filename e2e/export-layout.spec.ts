@@ -99,3 +99,24 @@ test('every meaning in the Croatian legend starts at the same place', async () =
   expect(gaps.length).toBeGreaterThan(2);
   expect(new Set(gaps).size).toBe(1);
 });
+
+test('a fleet table is exactly as wide as the band above it', async () => {
+  const edges = await sheet()
+    .locator('section.fleet')
+    .evaluateAll((fleets) =>
+      fleets.map((fleet) => {
+        const band = fleet.querySelector('.band')!.getBoundingClientRect();
+        const cells = [...fleet.querySelectorAll('tbody tr:first-child td')];
+        const first = cells[0].getBoundingClientRect();
+        const last = cells[cells.length - 1].getBoundingClientRect();
+        return {
+          left: Math.round(first.left - band.left),
+          right: Math.round(last.right - band.right),
+        };
+      }),
+    );
+  expect(edges).toEqual([
+    { left: 0, right: 0 },
+    { left: 0, right: 0 },
+  ]);
+});

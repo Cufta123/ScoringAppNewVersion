@@ -408,3 +408,16 @@ boats on one place by sail number only, without the national letters first
 - **Where:** `exports/documentShell.ts` (`.legend`).
 - **Test:** `e2e/export-layout.spec.ts` (new; measures the preview, which is
   the HTML the PDF is printed from).
+
+## B32. Fleet tables stood 1.1 mm to the right of their coloured band
+
+- **Severity:** cosmetic, on every final results sheet and on the starting
+  list grouped by country.
+- **What happened:** the "(continued)" row that repeats on the next page had
+  a 2.2 mm left border. In a collapsed table half of a cell's border lies
+  outside the cells, so the whole table moved right, on the first page too,
+  where that row is hidden under the band.
+- **Now:** the stripe is painted in the row's background. Checked on a real
+  PDF of three pages: the table is flush, the repeated band has its stripe.
+- **Where:** `exports/documentShell.ts` (`continuedBandRow`).
+- **Test:** `e2e/export-layout.spec.ts` (left and right edges of each fleet).

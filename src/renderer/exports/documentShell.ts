@@ -103,7 +103,11 @@ export const renderBand = (opts: {
 }): string =>
   `<div class="band" style="background:${opts.background};border-left-color:${opts.border}"><span class="band-name">${opts.labelHtml}</span>${opts.metaHtml ? `<span class="band-meta">${opts.metaHtml}</span>` : ''}</div>`;
 
-/** The hidden-then-repeated "(continued)" row for a table's <thead>. */
+/**
+ * The hidden-then-repeated "(continued)" row for a table's <thead>. Its edge
+ * stripe is painted, not a border: in a collapsed table half of a cell's
+ * border lies outside, which moved the whole table 1.1 mm off its band.
+ */
 export const continuedBandRow = (opts: {
   colspan: number;
   labelHtml: string;
@@ -111,7 +115,7 @@ export const continuedBandRow = (opts: {
   background: string;
   border: string;
 }): string =>
-  `<tr class="cont-row"><th class="cont-band" colspan="${opts.colspan}" style="background:${opts.background};border-left-color:${opts.border}">${opts.labelHtml} <span class="cont-text">${escapeHtml(opts.continuedText)}</span></th></tr>`;
+  `<tr class="cont-row"><th class="cont-band" colspan="${opts.colspan}" style="background:linear-gradient(to right, ${opts.border} 2.2mm, ${opts.background} 2.2mm)">${opts.labelHtml} <span class="cont-text">${escapeHtml(opts.continuedText)}</span></th></tr>`;
 
 /** A flag followed by the country code, or the code alone without a flag. */
 export const countryCell = (
@@ -239,8 +243,7 @@ table.has-band { margin-top: calc(-1 * var(--band-h)); }
 table.has-band th.cont-band {
   height: var(--band-h);
   box-sizing: border-box;
-  padding: 0 3mm;
-  border-left: 2.2mm solid;
+  padding: 0 3mm 0 5.2mm;
   color: #fff;
   font-size: 10.5pt;
   font-weight: 700;
