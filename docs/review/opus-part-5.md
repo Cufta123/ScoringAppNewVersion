@@ -797,3 +797,14 @@ true })`) waits behind an open dialog and is there when it closes.
 - **Where:** `exports/resultsDocument.ts` (`RESULTS_CSS`, `NARROW_RACE_MM`).
 - **Test:** `e2e/export-layout.spec.ts`, "a score with points is shown whole in
   a narrow race column"; sheets of 6 to 24 races measured: nothing is cut.
+
+## B59. "Edit Final" showed no field to type in
+
+- **Severity:** medium; the banner said "type a place" with nothing to type in.
+- **What happened:** the final races stand to the right of all the qualifying
+  races, which are read-only there. On a 1024-pixel screen, or on any screen
+  after a long qualifying series, only grey Q columns were in sight.
+- **Now:** when editing starts, each fleet's table moves sideways to F1, unless
+  it is in sight already.
+- **Where:** `components/leaderboard/FinalFleetTable.tsx`.
+- **Test:** `e2e/edit-final-in-sight.spec.ts`.

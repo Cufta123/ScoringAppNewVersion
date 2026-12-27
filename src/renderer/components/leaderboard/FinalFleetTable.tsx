@@ -1,6 +1,6 @@
 /* eslint-disable react/no-array-index-key */
 /* eslint-disable no-nested-ternary */
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { sumPoints } from 'regatta-core';
 import ScoreCell from './ScoreCell';
 import ComparePanel from './ComparePanel';
@@ -69,6 +69,23 @@ function FinalFleetTable({
   onExplain = undefined,
 }: FinalFleetTableProps) {
   const [showTotals, setShowTotals] = useState(false);
+  const scrollBox = useRef<HTMLDivElement>(null);
+
+  // The final races come after all the qualifying ones, which cannot be edited
+  // here: on a small screen "Edit Final" opened no field in sight. Bring F1
+  // next to the sticky columns, sideways only.
+  useLayoutEffect(() => {
+    const box = scrollBox.current;
+    const firstFinal = box?.querySelector(
+      'tbody .lb-series-start:not(.lb-qual)',
+    );
+    if (!editMode || !box || !firstFinal) return;
+    const cell = firstFinal.getBoundingClientRect();
+    const view = box.getBoundingClientRect();
+    if (cell.right <= view.right) return;
+    const sticky = parseFloat(getComputedStyle(box).scrollPaddingLeft) || 0;
+    box.scrollLeft += cell.left - view.left - sticky;
+  }, [editMode]);
 
   if (!entries?.length) return null;
 
@@ -112,7 +129,7 @@ function FinalFleetTable({
           </label>
         </div>
 
-        <div className="leaderboard-scroll">
+        <div className="leaderboard-scroll" ref={scrollBox}>
           <table
             className={`data-table lb-table${editMode ? ' is-editing' : ''}`}
           >
