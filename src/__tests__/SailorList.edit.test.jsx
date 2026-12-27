@@ -132,6 +132,24 @@ describe('SailorList: the edit dialog', () => {
     expect(updateSailor).not.toHaveBeenCalled();
   });
 
+  it('a sail number with letters: hers are left out, others are refused', async () => {
+    const dialog = openEdit();
+    const sail = within(dialog).getByLabelText('Sail number');
+    const country = within(dialog).getByLabelText('Country');
+    fireEvent.change(country, { target: { value: 'ITA' } });
+    fireEvent.change(sail, { target: { value: 'CRO 201' } });
+    fireEvent.click(within(dialog).getByText('Save changes'));
+    expect(
+      await within(dialog).findByText(/letters CRO, but the country is ITA/),
+    ).toBeVisible();
+    fireEvent.change(sail, { target: { value: 'ita 200' } });
+    fireEvent.click(within(dialog).getByText('Save changes'));
+    expect(
+      await within(dialog).findByText(/ITA 200 is already sailed by Ben B/),
+    ).toBeVisible();
+    expect(updateSailor).not.toHaveBeenCalled();
+  });
+
   it('allows the same number under another country', async () => {
     const dialog = openEdit();
     fireEvent.change(within(dialog).getByLabelText('Sail number'), {

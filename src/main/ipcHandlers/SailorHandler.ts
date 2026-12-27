@@ -1,6 +1,6 @@
 import { db } from '../database/DBManager';
 import { recordBoatInEvents } from '../functions/entryDetails';
-import { storedSail } from '../../shared/boatKeys';
+import { typedSail } from '../../shared/boatKeys';
 import { subgroupToCategoryName } from '../../shared/subgroups';
 import handle from './handle';
 import retryWhenBusy from '../functions/retryWhenBusy';
@@ -85,7 +85,7 @@ handle('updateSailor', async (event, sailorData) => {
   const sail_number =
     sailorData.sail_number == null
       ? sailorData.sail_number
-      : storedSail(sailorData.sail_number);
+      : sailFromForm(sailorData.sail_number, country);
 
   // One transaction: a new club, the sailor row and the boat row change
   // together or not at all. A failure part-way (e.g. on the boat update)
@@ -166,6 +166,13 @@ handle('updateSailor', async (event, sailorData) => {
 });
 
 const text = (value: unknown) => String(value ?? '').trim();
+
+/** The sail number a form sent, as it is stored; a wrong one is refused. */
+function sailFromForm(value: unknown, country: unknown): string {
+  const { sail, problem } = typedSail(value, country);
+  if (problem) throw new Error(problem);
+  return sail;
+}
 
 /** The subgroup of a row: a code ("M") or a full name ("VETERAN"); null if none. */
 function categoryIdForRow(categoryName: unknown): number | null {
@@ -314,6 +321,7 @@ handle(
         'The sailor was not added: first name, surname, sail number and country are needed.',
       );
     }
+    clean.sailNumber = sailFromForm(clean.sailNumber, clean.country);
     // A backup copy running at that moment can hold the file for a moment.
     return retryWhenBusy(() =>
       db.transaction(() =>

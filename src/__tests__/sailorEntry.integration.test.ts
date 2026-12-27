@@ -366,6 +366,20 @@ describe('a sail number typed with a leading zero (stored as a number)', () => {
     expect(count('Boats')).toBe(1);
   });
 
+  it('"CRO 7" typed as the number is that boat too, "ITA 7" is refused', async () => {
+    const eventId = await createEvent('Kup');
+    await call('enterSailorInEvent', entry({ sailNumber: '7' }), eventId);
+    expect(
+      await call('enterSailorInEvent', entry({ sailNumber: 'CRO 7' }), eventId),
+    ).toMatchObject({ status: 'alreadyEntered' });
+    await expect(
+      Promise.resolve().then(() =>
+        call('enterSailorInEvent', entry({ sailNumber: 'ITA 7' }), eventId),
+      ),
+    ).rejects.toThrow(/letters ITA, but the country is CRO/);
+    expect(count('Boats')).toBe(1);
+  });
+
   it('cannot give two boats of an event the same number by an edit', async () => {
     const eventId = await createEvent('Kup');
     await call('enterSailorInEvent', entry({ sailNumber: '12' }), eventId);

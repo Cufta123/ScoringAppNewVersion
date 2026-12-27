@@ -4,7 +4,7 @@ import Flag from 'react-world-flags';
 import useDialogFocus from '../hooks/useDialogFocus';
 import IOC_NATIONS from '../constants/iocNations';
 import { getFlagCode } from '../utils/leaderboardUtils';
-import { storedSail } from '../../shared/boatKeys';
+import { storedSail, typedSail } from '../../shared/boatKeys';
 import { SUBGROUP_OPTIONS, toSubgroupLabel } from '../../shared/subgroups';
 import { sailorDB } from '../api/db';
 import { queries } from '../api/queries';
@@ -247,17 +247,16 @@ export default function SailorEditDialog({
       if (!draft[field].trim()) found[field] = message;
     });
     if (!found.sail_number && !found.country) {
+      const typed = typedSail(draft.sail_number, draft.country);
+      if (typed.problem) found.sail_number = typed.problem;
       const clash = eventSailors.find(
         (other) =>
           other.boat_id !== sailor.boat_id &&
-          sameText(
-            storedSail(other.sail_number),
-            storedSail(draft.sail_number),
-          ) &&
+          sameText(storedSail(other.sail_number), typed.sail) &&
           sameText(other.country, draft.country),
       );
       if (clash) {
-        found.sail_number = `${draft.country.trim().toUpperCase()} ${draft.sail_number.trim()} is already sailed by ${sailorFullName(clash)} in this event.`;
+        found.sail_number = `${draft.country.trim().toUpperCase()} ${typed.sail} is already sailed by ${sailorFullName(clash)} in this event.`;
       }
     }
     return found;
@@ -290,7 +289,7 @@ export default function SailorEditDialog({
         club_name: draft.club.trim(),
         originalClubName: sailor.club,
         boat_id: sailor.boat_id,
-        sail_number: draft.sail_number.trim(),
+        sail_number: typedSail(draft.sail_number, country).sail,
         country,
         model: draft.model.trim(),
         event_id: eventId,

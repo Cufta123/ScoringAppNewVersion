@@ -251,6 +251,28 @@ describe('SailorForm', () => {
     });
   });
 
+  it('takes "CRO 12" as sail 12 of Croatia', async () => {
+    render(<SailorForm eventId={99} />);
+    fillForm({ sail: 'cro12' });
+    await waitFor(() => expect(enterSailorInEvent).toHaveBeenCalled());
+    expect(enterSailorInEvent.mock.calls[0][0]).toMatchObject({
+      country: 'CRO',
+      sailNumber: '12',
+    });
+  });
+
+  it('asks which is right when the letters are not of the picked country', async () => {
+    render(<SailorForm eventId={99} />);
+    fillForm({ sail: 'ITA 12' });
+    await waitFor(() =>
+      expect(reportWarning).toHaveBeenCalledWith(
+        expect.stringContaining('has the letters ITA, but the country is CRO'),
+        'Check the sail number',
+      ),
+    );
+    expect(enterSailorInEvent).not.toHaveBeenCalled();
+  });
+
   it('refuses a name made only of spaces and sends nothing', async () => {
     render(<SailorForm eventId={99} />);
     fillForm({ first: '   ' });

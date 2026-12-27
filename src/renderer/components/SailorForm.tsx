@@ -12,6 +12,7 @@ import {
 } from '../utils/userFeedback';
 
 import IOC_NATIONS from '../constants/iocNations';
+import { typedSail } from '../../shared/boatKeys';
 import { SUBGROUP_OPTIONS } from '../../shared/subgroups';
 import { sailorDB } from '../api/db';
 import { queries, useReportQueryError } from '../api/queries';
@@ -86,6 +87,12 @@ function SailorForm({ eventId }: SailorFormProps) {
       return;
     }
 
+    const typed = typedSail(sailNumber, selectedCountry);
+    if (typed.problem) {
+      reportWarning(typed.problem, 'Check the sail number');
+      return;
+    }
+
     setSubmitting(true);
     try {
       // One call: club, sailor, boat and entry are written together or not
@@ -96,7 +103,7 @@ function SailorForm({ eventId }: SailorFormProps) {
         surname: lastName,
         clubName,
         country: selectedCountry,
-        sailNumber: sailNumber.trim(),
+        sailNumber: typed.sail,
         model: model.trim(),
         categoryId: selectedSubgroup.categoryId,
       };

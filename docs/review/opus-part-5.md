@@ -103,3 +103,19 @@ without the fix.
 - **Now:** the finish order, and the main process, read 07 as 7.
 - **Where:** `src/shared/boatKeys.ts` (`normalizeEntryKey`).
 - **Test:** `sailInput.test.ts`.
+
+## B8. "CRO 12" typed as the sail number became the boat "CRO CRO 12"
+
+- **Severity:** major (the same boat twice in one event, or a second record of
+  a boat already on file).
+- **What happened:** the CSV import refuses national letters in the sail
+  number; the add form and the edit dialog took them. Beside an entered CRO 12
+  a second "CRO 12" could be added, because to the app she was another boat.
+- **Now:** with Croatia picked, "CRO 12" is read as 12, and the check for a boat
+  already entered works. With another country picked the form asks which of the
+  two is right. The main process checks the same.
+- **Where:** `src/shared/boatKeys.ts` (`typedSail`), `SailorForm.tsx`,
+  `SailorEditDialog.tsx`, `SailorHandler.ts`. Boats already stored with letters
+  are left as they are until they are edited.
+- **Test:** `SailorForm.test.jsx`, `SailorList.edit.test.jsx`,
+  `sailorEntry.integration.test.ts`.

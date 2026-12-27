@@ -42,6 +42,29 @@ export function normalizeEntryKey(value: unknown): string {
   return match ? `${match[1]} ${storedSail(match[2])}` : storedSail(text);
 }
 
+/**
+ * A sail number typed in a form. The country is a field of its own, so
+ * "CRO 12" with Croatia picked is 12; with another country picked one of the
+ * two is wrong, and `problem` says so. Kept with its letters she would be
+ * "CRO CRO 12", another boat than the CRO 12 already entered.
+ */
+export function typedSail(
+  value: unknown,
+  country: unknown,
+): { sail: string; problem: string | null } {
+  const key = normalizeEntryKey(value);
+  const match = key.match(/^([A-Z]{2,3}) (\S+)$/);
+  if (!match) return { sail: storedSail(value), problem: null };
+  const nation = String(country ?? '')
+    .trim()
+    .toUpperCase();
+  if (match[1] === nation) return { sail: match[2], problem: null };
+  return {
+    sail: storedSail(value),
+    problem: `The sail number has the letters ${match[1]}, but the country is ${nation}. Type only the number (${match[2]}) and pick the right country.`,
+  };
+}
+
 const sailOf = (boat: KeyedBoat) => normalizeEntryKey(boat.sail_number);
 const nationalKey = (boat: KeyedBoat) =>
   normalizeEntryKey(`${String(boat.country ?? '').trim()} ${sailOf(boat)}`);
