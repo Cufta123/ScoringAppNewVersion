@@ -273,8 +273,15 @@ const createWindow = async () => {
   // the window would stay blank. Every result is already in the database,
   // so load the page again; a reload loop is stopped after a few tries.
   let reloads = 0;
-  mainWindow.webContents.on('did-finish-load', () => {
+  // Chromium keeps a zoom for each address (#/, #/event/…), so the chosen text
+  // size is set again on every page: without it a page not seen since the
+  // choice fell back to its old size at the next resize of the window.
+  const drawInTextSize = () => {
     if (mainWindow) textSize().apply(mainWindow.webContents);
+  };
+  mainWindow.webContents.on('did-navigate-in-page', drawInTextSize);
+  mainWindow.webContents.on('did-finish-load', () => {
+    drawInTextSize();
     if (!backupStatus.ok) {
       sendToWindow(mainWindow?.webContents, 'app:backupStatus', backupStatus);
     }

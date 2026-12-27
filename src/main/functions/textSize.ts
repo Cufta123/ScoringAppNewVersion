@@ -11,7 +11,7 @@ type ZoomedWindow = Pick<WebContents, 'setZoomFactor'>;
 
 export interface TextSize {
   current(): TextSizeId;
-  /** Draw this window in the chosen size: again after each load. */
+  /** Draw this window in the chosen size: again after each load and page. */
   apply(window: ZoomedWindow): void;
   set(window: ZoomedWindow, size: TextSizeId): Promise<void>;
   /** One size bigger (1) or smaller (-1), or back to normal (0). */

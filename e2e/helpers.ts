@@ -52,16 +52,24 @@ function freshDatabasePath(): string {
  * every launched window auto-accepts native dialogs. In-app confirmations are a
  * separate, ordinary DOM modal — see `confirmModal` below — and are never
  * auto-dismissed, so tests still assert on them.
+ *
+ * The browser's own data (zoom, remembered options) is kept beside the
+ * database, so it too is new for each test and kept over a restart on the
+ * same file.
  */
 export async function launchApp(
   extraEnv: Record<string, string> = {},
 ): Promise<LaunchedApp> {
+  const dbFile = extraEnv.SCORING_APP_DB_PATH ?? freshDatabasePath();
   const app = await electron.launch({
-    args: [MAIN_ENTRY],
+    args: [
+      MAIN_ENTRY,
+      `--user-data-dir=${path.join(path.dirname(dbFile), 'browser')}`,
+    ],
     env: {
       ...process.env,
       NODE_ENV: 'production',
-      SCORING_APP_DB_PATH: freshDatabasePath(),
+      SCORING_APP_DB_PATH: dbFile,
       // Locally, keep the window invisible so a test run works in the
       // background without stealing focus; E2E_SHOW_WINDOW=1 shows it, to
       // watch a test. CI runs on a virtual display nobody sees, and window

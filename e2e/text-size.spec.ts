@@ -1,7 +1,12 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { test, expect, type Page } from '@playwright/test';
+import {
+  test,
+  expect,
+  type ElectronApplication,
+  type Page,
+} from '@playwright/test';
 import {
   launchApp,
   closeApp,
@@ -12,6 +17,15 @@ import {
 
 /** Screen pixels per pixel of the page: the text size, on this screen. */
 const scale = (page: Page) => page.evaluate(() => window.devicePixelRatio);
+const pageWidth = (page: Page) =>
+  page.evaluate(() => document.documentElement.clientWidth);
+/** Another width: the browser then draws the page in the size it holds. */
+const widen = (app: ElectronApplication, by: number) =>
+  app.evaluate(({ BrowserWindow }, more) => {
+    const [win] = BrowserWindow.getAllWindows();
+    const { width, height } = win.getContentBounds();
+    win.setContentSize(width + more, height);
+  }, by);
 const option = (window: Page, name: string) =>
   window.getByRole('menuitemradio', { name, exact: true });
 
@@ -36,6 +50,15 @@ test('the text size is chosen in Help, fits the window, and is kept', async () =
     ),
   ).toBe(true);
   await expect(option(window, 'Normal')).toBeInViewport({ ratio: 1 });
+
+  // On the other pages too, also when the window is made wider there.
+  await window.keyboard.press('Escape');
+  await window.getByRole('button', { name: 'Go to home page' }).click();
+  const width = await pageWidth(window);
+  await widen(app, 60);
+  await expect.poll(() => pageWidth(window)).not.toBe(width);
+  expect(await scale(window)).toBeCloseTo(normal * 1.3, 2);
+  await openEvent(window, name);
   await closeApp(app);
 
   ({ app, window } = await launchApp(env));

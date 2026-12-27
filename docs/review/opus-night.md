@@ -407,3 +407,19 @@ put in on purpose and found each.
   sails that begin with it. When nothing matches it says that all the boats are
   still entered.
 - **Test:** `SailorList.find.test.tsx`.
+
+## N28. The bigger text went back to normal by itself
+
+- **Found by:** the whole test set failing twice in the same places after the
+  random clicking. The tests shared one browser folder, where a random "Largest"
+  had stayed.
+- **Was:** Chromium keeps a zoom for each address, and the app set it only when
+  the window loaded. With "Largest" chosen inside an event, the home page was
+  drawn large until the window was made wider: then its text fell to normal.
+  An old size could come back on a page the same way.
+- **Now:** the chosen size is set on every page. Each test has a browser folder
+  of its own, beside its database.
+- **Test:** `e2e/text-size.spec.ts` (fails on the old code).
+- **My mistake in this:** the random clicking left its "Largest" in Electron's
+  shared folder on this Mac (`~/Library/Application Support/Electron`), which
+  `npm start` may use too. The app now overrides it on every page.
