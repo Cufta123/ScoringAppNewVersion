@@ -46,6 +46,8 @@ function HeatScoring({
         onRetry={scoring.retryFetch}
         onBoatClick={scoring.addBoat}
         onPenaltyChange={scoring.changePenalty}
+        boatsToGo={scoring.totalBoats - scoring.scoredCount}
+        onPenaltyForRest={scoring.penaltyForRest}
       />
       <FinishOrderPanel heat={heat} scoring={scoring} raceCode={raceCode} />
     </div>

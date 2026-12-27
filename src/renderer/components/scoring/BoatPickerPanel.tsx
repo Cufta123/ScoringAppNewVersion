@@ -5,6 +5,7 @@ import {
 } from '../../constants/penaltyLabels';
 import type { ScoringBoat } from '../../hooks/useScoringInput';
 import type { SailNumber } from '../../utils/finishOrder';
+import RestOfHeat from './RestOfHeat';
 import { sailorFullName } from '../../utils/sailorName';
 
 // Plain-language labels so non-expert scorers know what each code means.
@@ -32,6 +33,10 @@ interface BoatPickerPanelProps {
   onRetry: () => void;
   onBoatClick: (sail: SailNumber) => void;
   onPenaltyChange: (sail: SailNumber, penalty: string) => void;
+  /** How many boats have neither a place nor a penalty yet. */
+  boatsToGo: number;
+  /** The same penalty for all of those. */
+  onPenaltyForRest: (penalty: string) => void;
 }
 
 /** Left panel: the heat's boats; click one or pick a penalty to score it. */
@@ -49,6 +54,8 @@ export default function BoatPickerPanel({
   onRetry,
   onBoatClick,
   onPenaltyChange,
+  boatsToGo,
+  onPenaltyForRest,
 }: BoatPickerPanelProps) {
   const added = new Set(boatNumbers.map(String));
   const bodyRef = useRef<HTMLTableSectionElement>(null);
@@ -182,6 +189,9 @@ export default function BoatPickerPanel({
               </tbody>
             </table>
           </div>
+          {boats.length > 1 && (
+            <RestOfHeat boats={boatsToGo} onCode={onPenaltyForRest} />
+          )}
         </>
       )}
     </div>

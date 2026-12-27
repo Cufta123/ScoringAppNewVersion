@@ -2261,6 +2261,21 @@ small.form-locked-note {
   box-shadow: var(--shadow-xs);
 }
 
+/* One code for every boat not scored yet, under the boat table. */
+.rest-of-heat {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.rest-of-heat select {
+  width: auto;
+}
+
 /* Fixed layout keeps columns from resizing when the check mark appears or a
    place cell changes from "—" to a number (the table used to jitter on every
    click). */

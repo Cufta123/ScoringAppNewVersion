@@ -437,3 +437,13 @@ put in on purpose and found each.
 
 6 runs of 80 seconds after N20 to N27, in events of 5 to 24 boats at every
 stage: no error, no message from the console, no broken page.
+
+## N30. One penalty for all the boats left
+
+- **Found by walking through a day:** the wind dies and ten boats are stopped by
+  the time limit, or five do not come on Sunday. Each needed her own menu: open,
+  find DNF, choose, ten times over, in every race.
+- **Now:** under the boat table: "The 5 boats not scored yet: Same penalty for
+  all…" with DNF, DNS and DNC. It asks first and names the boats, so a forgotten
+  finisher is seen; each can still be changed before submitting.
+- **Test:** `restOfHeat.ui.test.tsx`; looked at in the app, also at 800 pixels.

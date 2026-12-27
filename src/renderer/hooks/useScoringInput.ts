@@ -19,6 +19,7 @@ import {
 import type { SailNumber, ScoredBoat } from '../utils/finishOrder';
 import {
   addFinishers,
+  boatsNotEntered,
   emptyFinishEntry,
   findSubmittedStrangers,
   formatPlaceDisplay,
@@ -28,9 +29,11 @@ import {
   removeFinisher,
   scoringProgress,
   setBoatPenalty,
+  setPenaltyForRest,
   stillMissingBoats,
   toggleTie,
 } from '../utils/finishEntry';
+import { penaltyLabel } from '../constants/penaltyLabels';
 import type { FinishEntryState } from '../utils/finishEntry';
 import {
   resolveTypedSails,
@@ -300,6 +303,15 @@ export default function useScoringInput({
       edit((state) => setBoatPenalty(state, boatNumber, penalty)),
     [],
   );
+  const penaltyForRest = async (penalty: string) => {
+    const rest = boatsNotEntered(validBoats, entry);
+    const sure = await confirmAction(
+      `Sail ${rest.join(', ')}.\n\nYou can still change any of them before you submit.`,
+      `${penaltyLabel(penalty)}: ${rest.length === 1 ? '1 boat' : `${rest.length} boats`}?`,
+      { confirmLabel: `Yes, ${penalty} for all`, cancelLabel: 'Cancel' },
+    );
+    if (sure) edit((state) => setPenaltyForRest(state, rest, penalty));
+  };
   const toggleBoatTie = useCallback(
     (boatNumber: SailNumber, index: number) =>
       edit((state) => toggleTie(state, boatNumber, index)),
@@ -388,6 +400,7 @@ export default function useScoringInput({
     removeBoat,
     moveBoat,
     changePenalty,
+    penaltyForRest,
     toggleBoatTie,
     retryFetch,
     submit,

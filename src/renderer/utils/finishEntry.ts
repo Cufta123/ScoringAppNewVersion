@@ -303,6 +303,37 @@ export function setBoatPenalty(
   );
 }
 
+/** Every boat (normalised) that has a place or a penalty entered. */
+const enteredBoats = (
+  state: Pick<FinishEntryState, 'boatNumbers' | 'penalties'>,
+): Set<string> =>
+  new Set(
+    [...state.boatNumbers, ...Object.keys(state.penalties)].map(
+      normalizeBoatNumber,
+    ),
+  );
+
+/** The heat's boats that have neither a place nor a penalty yet. */
+export function boatsNotEntered(
+  validBoats: SailNumber[],
+  state: Pick<FinishEntryState, 'boatNumbers' | 'penalties'>,
+): SailNumber[] {
+  const entered = enteredBoats(state);
+  return validBoats.filter((sail) => !entered.has(normalizeBoatNumber(sail)));
+}
+
+/** One penalty for those of `boats` that have nothing entered yet. */
+export function setPenaltyForRest(
+  state: FinishEntryState,
+  boats: SailNumber[],
+  penalty: string,
+): FinishEntryState {
+  return boatsNotEntered(boats, state).reduce(
+    (next, sail) => setBoatPenalty(next, sail, penalty),
+    state,
+  );
+}
+
 /**
  * Toggle an RRS A7 dead heat: mark or unmark this boat as tied with the boat
  * directly above it in the finish order.
@@ -328,16 +359,6 @@ export interface ScoringProgress {
   /** The heat has no boats at all. */
   isEmpty: boolean;
 }
-
-/** Every boat (normalised) that has a place or a penalty entered. */
-const enteredBoats = (
-  state: Pick<FinishEntryState, 'boatNumbers' | 'penalties'>,
-): Set<string> =>
-  new Set(
-    [...state.boatNumbers, ...Object.keys(state.penalties)].map(
-      normalizeBoatNumber,
-    ),
-  );
 
 /** How many of the heat's boats already have a place or a penalty. */
 export function scoringProgress(

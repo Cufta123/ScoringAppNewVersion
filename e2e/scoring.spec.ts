@@ -304,6 +304,6 @@ test('the boat list fits a small laptop: headings apart, missing boats two lines
   // The check that is not shown yet takes no line of its own.
   expect(Math.max(...(await heights()))).toBeLessThanOrEqual(45);
   await window.getByRole('button', { name: /Submit Scores/i }).click();
-  await expect(window.getByText('Not scored')).toHaveCount(3);
+  await expect(window.getByText('Not scored', { exact: true })).toHaveCount(3);
   expect(Math.max(...(await heights()))).toBeLessThanOrEqual(56);
 });
