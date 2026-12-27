@@ -295,6 +295,15 @@ async function runEvent(seed: number) {
       .all(race.race_id) as any[];
     const maxBoats = await call('getMaxHeatSize', eventId, race.heat_type);
     const index = Math.floor(rand() * rows.length);
+    // A late entry's DNC is filed under a race she had no heat in: Save
+    // rightly refuses a result there.
+    const inHeat = db
+      .prepare(
+        `SELECT 1 FROM Races r JOIN Heat_Boat hb ON hb.heat_id = r.heat_id
+         WHERE r.race_id = ? AND hb.boat_id = ?`,
+      )
+      .get(race.race_id, rows[index].boat_id);
+    if (!inHeat) return;
     const newStatus =
       rand() < 0.5 ? 'FINISHED' : pick(['DNF', 'DSQ', 'RDG3', 'DNS', 'OCS']);
     const newPosition =
