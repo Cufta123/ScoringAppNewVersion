@@ -13,3 +13,15 @@ export default function eventPath(
   const base = `/event/${encodeURIComponent(eventName)}`;
   return screen ? `${base}/${screen}` : base;
 }
+
+/**
+ * Whether the text can name an event. The name is its address, so one of
+ * spaces only, or "." or "..", would make an event nobody can open; the
+ * browser's own "required" takes spaces for a name.
+ */
+export const isEventName = (typed: string): boolean =>
+  /[\p{L}\p{N}]/u.test(typed);
+
+/** What to say when it cannot, next to the message's title. */
+export const EVENT_NAME_NEEDED =
+  'Give the event a name with at least one letter or number.';

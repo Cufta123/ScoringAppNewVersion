@@ -15,7 +15,7 @@ import useEventSettings, {
   reportInvalidSettings,
 } from '../hooks/useEventSettings';
 import { formatEventDateRange } from '../utils/formatDate';
-import eventPath from '../utils/eventPath';
+import eventPath, { EVENT_NAME_NEEDED, isEventName } from '../utils/eventPath';
 import AdvancedEventSettings from './AdvancedEventSettings';
 import {
   getAssignmentLabel,
@@ -150,6 +150,10 @@ export default function EventList({ events }: EventListProps) {
     // Prevent a second save while the update round-trip is still in flight.
     if (savingEdit) return;
 
+    if (!isEventName(editName)) {
+      reportInfo(EVENT_NAME_NEEDED, 'Check the event name');
+      return;
+    }
     if (editStartDate && editEndDate && editEndDate < editStartDate) {
       reportInfo(
         'The end date is before the start date. Please pick an end date that is the same day or later.',

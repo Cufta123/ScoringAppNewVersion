@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { reportError, reportInfo } from '../utils/userFeedback';
 import { eventDB } from '../api/db';
 import { queries } from '../api/queries';
+import { EVENT_NAME_NEEDED, isEventName } from '../utils/eventPath';
 import { useReadNow, useWrite } from '../api/writes';
 import useExclusiveAction from '../hooks/useExclusiveAction';
 import useEventSettings, {
@@ -30,6 +31,10 @@ function EventForm({ onEventCreated = null }: EventFormProps) {
   );
 
   const createEvent = async () => {
+    if (!isEventName(eventName)) {
+      reportInfo(EVENT_NAME_NEEDED, 'Check the event name');
+      return;
+    }
     if (eventStartDate && eventEndDate && eventEndDate < eventStartDate) {
       reportInfo(
         'The end date is before the start date. Please pick an end date that is the same day or later.',

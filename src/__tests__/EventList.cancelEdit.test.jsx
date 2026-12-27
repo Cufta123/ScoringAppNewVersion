@@ -5,7 +5,7 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { fireEvent, render, screen, waitFor } from './helpers/renderWithQuery';
 import EventList from '../renderer/components/EventList';
-import { confirmAction } from '../renderer/utils/userFeedback';
+import { confirmAction, reportInfo } from '../renderer/utils/userFeedback';
 
 jest.mock('../renderer/api/db', () => ({
   eventDB: {},
@@ -112,5 +112,27 @@ describe('EventList: Delete on another event while one is being edited', () => {
       ),
     );
     expect(screen.getByLabelText(/Event Name/)).toHaveValue('Spring Cup 2');
+  });
+});
+
+describe('EventList: renaming an event to nothing', () => {
+  it('is refused, and the form stays', async () => {
+    jest.clearAllMocks();
+    render(
+      <MemoryRouter>
+        <EventList events={[event]} />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByLabelText('Edit event'));
+    const box = screen.getByLabelText(/Event Name/);
+    fireEvent.change(box, { target: { value: '  ' } });
+    fireEvent.submit(box.closest('form'));
+    await waitFor(() =>
+      expect(reportInfo).toHaveBeenCalledWith(
+        expect.stringContaining('at least one letter or number'),
+        'Check the event name',
+      ),
+    );
+    expect(screen.getByLabelText(/Event Name/)).toBeInTheDocument();
   });
 });

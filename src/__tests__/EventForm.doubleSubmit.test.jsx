@@ -4,6 +4,7 @@ import '@testing-library/jest-dom';
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from './helpers/renderWithQuery';
 import EventForm from '../renderer/components/EventForm';
+import { reportInfo } from '../renderer/utils/userFeedback';
 
 jest.mock('../renderer/utils/userFeedback', () => ({
   ...jest.requireActual('../renderer/utils/userFeedback'),
@@ -49,5 +50,27 @@ describe('EventForm: pressing Create twice creates one event', () => {
     await waitFor(() => expect(onEventCreated).toHaveBeenCalledTimes(1));
     expect(readAllEvents).toHaveBeenCalledTimes(1);
     expect(insertEvent).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('EventForm: a name nobody could open the event by', () => {
+  it.each(['   ', '..', '-'])('refuses "%s"', async (name) => {
+    const insertEvent = jest.fn().mockResolvedValue({ lastInsertRowid: 1 });
+    const readAllEvents = jest.fn().mockResolvedValue([]);
+    window.electron = { sqlite: { eventDB: { readAllEvents, insertEvent } } };
+    render(<EventForm />);
+    fireEvent.change(screen.getByLabelText('Event Name'), {
+      target: { value: name },
+    });
+    fireEvent.submit(
+      screen.getByRole('button', { name: /create event/i }).closest('form'),
+    );
+    await waitFor(() =>
+      expect(reportInfo).toHaveBeenCalledWith(
+        expect.stringContaining('at least one letter or number'),
+        'Check the event name',
+      ),
+    );
+    expect(insertEvent).not.toHaveBeenCalled();
   });
 });

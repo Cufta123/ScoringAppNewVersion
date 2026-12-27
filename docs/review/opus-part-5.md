@@ -323,3 +323,14 @@ boats on one place by sail number only, without the national letters first
   answer was "Keep event". Cancel and "Edit" on another row both ask first.
 - **Now:** deleting an event leaves the open form alone.
 - **Where:** `EventList.tsx`. **Test:** `EventList.cancelEdit.test.jsx`.
+
+## B25. An event could be named with spaces only, and then not opened
+
+- **Severity:** minor.
+- **What happened:** the browser's "required" takes spaces for a name; the
+  name was then trimmed to nothing. An event is opened by its name, so such
+  an event (or one named "..") sent the user back to the first page.
+- **Now:** creating and renaming both ask for a name with at least one letter
+  or number.
+- **Where:** `eventPath.ts` (`isEventName`), `EventForm.tsx`, `EventList.tsx`.
+- **Test:** `EventForm.doubleSubmit.test.jsx`, `EventList.cancelEdit.test.jsx`.
