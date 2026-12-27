@@ -366,3 +366,16 @@ put in on purpose and found each.
   all. She now keeps her place under the new number.
 - **Test:** `finishDrafts.test.ts`, `e2e/finish-draft.spec.ts` ("in the middle of
   a finish order").
+
+## N24. A number in the middle that is not in the heat
+
+- **Found the same way:** the officer types "101 45 205 88" at once, and 45 is a
+  slip or a boat of another heat. The others went in, 205 and 88 a place too
+  high, and nothing said so: 45 added afterwards came last. The message was
+  only "Not in Heat A1: 45. Check the list on the left."
+- **Now:** it says where 45 is ("Sail 45 is in Heat B1, not in Heat A1.") or that
+  no boat of the event has it and where to correct a wrong entry. While a boat
+  is still missing it also names the boats that stand too high and says to move
+  the missing one up in front of them.
+- **Test:** `sailInput.test.ts`, `e2e/scoring.spec.ts` ("rejects numbers not in the
+  heat").

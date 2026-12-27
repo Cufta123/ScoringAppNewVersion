@@ -1,6 +1,8 @@
 import {
   resolveTypedSails,
   tokenizeSailInput,
+  typedAfterSkipped,
+  whereUnknown,
 } from '../renderer/utils/sailInput';
 import { entryKeysFor } from '../shared/boatKeys';
 
@@ -79,5 +81,66 @@ describe('resolveTypedSails', () => {
   it('lists a boat once when named twice', () => {
     const result = resolveTypedSails(['7', 'CRO 7'], boats);
     expect(result.validKeys).toEqual(['7']);
+  });
+});
+
+describe('typedAfterSkipped', () => {
+  const boats = ['101', '205', '88'].map((sail, i) => ({
+    boat_id: i,
+    sail_number: sail,
+    country: 'CRO',
+    key: sail,
+  }));
+  it.each([
+    ['101 45 205 88', ['205', '88']],
+    ['45 101', ['101']],
+    ['101 205 45', []],
+    ['101 cro205', []],
+  ])('%s', (typed, after) => {
+    expect(typedAfterSkipped(tokenizeSailInput(typed), boats)).toEqual(after);
+  });
+});
+
+describe('whereUnknown', () => {
+  const heatOf = (
+    heat_id: number,
+    heat_name: string,
+    sails: number[],
+    heat_type = 'Qualifying',
+  ) => ({
+    heat_id,
+    heat_name,
+    heat_type,
+    boats: sails.map((sail) => ({
+      boat_id: sail,
+      sail_number: sail,
+      country: 'CRO',
+    })),
+  });
+  const heats = [
+    heatOf(1, 'Heat A1', [45, 101]),
+    heatOf(2, 'Heat B1', [7, 88]),
+    heatOf(3, 'Heat A2', [88, 101]),
+    heatOf(4, 'Heat B2', [7, 45]),
+  ];
+
+  const HERE = heats[2];
+
+  it('names the heat of the same round she is in', () => {
+    expect(whereUnknown(['45', 'CRO 7'], HERE, heats)).toBe(
+      'Sail 45 is in Heat B2, not in Heat A2. Sail CRO 7 is in Heat B2, not in Heat A2.',
+    );
+  });
+
+  it('says when no boat of the event has the number, and what to do', () => {
+    expect(whereUnknown(['45', '999', 'ITA 7'], HERE, heats)).toMatch(
+      /^Sail 45 is in Heat B2, not in Heat A2\. No boat of this event has 999, ITA 7\. .*Entries page/,
+    );
+  });
+
+  it('before the heats are read: the list of the heat', () => {
+    expect(whereUnknown(['45'], HERE, [])).toBe(
+      'Not in Heat A2: 45. Check the list on the left.',
+    );
   });
 });

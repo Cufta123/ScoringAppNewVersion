@@ -180,10 +180,26 @@ test('manual sail-number entry rejects numbers not in the heat', async () => {
 
   // Said under the typing box, in the page (not in a toast).
   await expect(window.getByText('Unknown sail numbers.')).toBeVisible();
-  await expect(window.getByText(/Not in Heat A1: 999\./)).toBeVisible();
   await expect(window.locator('.Toastify__toast')).toHaveCount(0);
+  await expect(
+    window.getByText(/No boat of this event has 999\..*Entries page/),
+  ).toBeVisible();
   // Nothing was added to the finish order.
   await expect(window.getByText('Sail #999')).toHaveCount(0);
+
+  // One left out in the middle: the boats after her stand too high.
+  await window.getByLabel('Add sail numbers manually').fill('101 999 102');
+  await window.getByLabel('Add sail number to finish order').click();
+  await expect(
+    window.getByText(/so too high now: 102\..*in front of 102/),
+  ).toBeVisible();
+  // All three are in: the number typed too much is not a missing boat.
+  await window.getByLabel('Add sail numbers manually').fill('998 103');
+  await window.getByLabel('Add sail number to finish order').click();
+  await expect(
+    window.getByText(/No boat of this event has 998\./),
+  ).toBeVisible();
+  await expect(window.getByText('Check the places.')).toBeHidden();
 });
 
 test('submitting a complete race records it and locks roster edits', async () => {

@@ -2430,6 +2430,10 @@ select.penalty-select {
   margin: 0;
 }
 
+.finish-entry-problem + .finish-entry-problem {
+  margin-top: var(--space-2, 8px);
+}
+
 .finish-list {
   list-style: none;
   padding: 0;

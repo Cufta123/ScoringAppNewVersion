@@ -32,7 +32,12 @@ import {
   toggleTie,
 } from '../utils/finishEntry';
 import type { FinishEntryState } from '../utils/finishEntry';
-import { resolveTypedSails, tokenizeSailInput } from '../utils/sailInput';
+import {
+  resolveTypedSails,
+  tokenizeSailInput,
+  typedAfterSkipped,
+  whereUnknown,
+} from '../utils/sailInput';
 
 export interface ScoringBoat {
   boat_id: number;
@@ -102,6 +107,8 @@ export default function useScoringInput({
     boatsQuery.isError && !boatsQuery.isFetching
       ? describeError(boatsQuery.error, 'loading the boats of a heat')
       : null;
+  // The other heats of the round, for "Sail 45 is in Heat B1".
+  const heats = useQuery(queries.heatList(eventId));
   const validBoats = useMemo<SailNumber[]>(() => {
     const boats = boatsQuery.data ?? [];
     const keys = entryKeysFor(boats);
@@ -205,10 +212,12 @@ export default function useScoringInput({
 
   /** Add what was typed into the sail-number field ("101 205 ITA 12"). */
   const addTyped = (text: string) => {
-    const { validKeys, ambiguous, unknown } = resolveTypedSails(
-      tokenizeSailInput(text),
-      heat.boats.map((boat) => ({ ...boat, key: entryKeyOf(boat) })),
-    );
+    const tokens = tokenizeSailInput(text);
+    const boats = heat.boats.map((boat) => ({
+      ...boat,
+      key: entryKeyOf(boat),
+    }));
+    const { validKeys, ambiguous, unknown } = resolveTypedSails(tokens, boats);
     // Each entry starts clean: the notes of the one before are gone.
     const notes: TypedSailNote[] = [];
     if (ambiguous.length > 0) {
@@ -227,11 +236,24 @@ export default function useScoringInput({
       notes.push({
         tone: 'danger',
         title: 'Unknown sail numbers.',
-        text: `Not in ${heat.heat_name}: ${unknown.join(', ')}. Check the list on the left.`,
+        text: whereUnknown(unknown, heat, heats.data ?? []),
       });
     }
     const alreadyInOrder = new Set(entry.boatNumbers.map(normalizeBoatNumber));
     const newlyAdded = validKeys.filter((key) => !alreadyInOrder.has(key));
+    // "101 45 205" without 45 puts 205 second, not third.
+    const movedUp = typedAfterSkipped(tokens, boats).filter((key) =>
+      newlyAdded.includes(key),
+    );
+    const everyBoatIn =
+      alreadyInOrder.size + newlyAdded.length >= validBoats.length;
+    if (movedUp.length > 0 && !everyBoatIn) {
+      notes.push({
+        tone: 'danger',
+        title: 'Check the places.',
+        text: `Typed after the one left out, so too high now: ${movedUp.join(', ')}. Add the missing boat, then move her up in front of ${movedUp[0]}.`,
+      });
+    }
     // Every typed number was valid but already scored, and nothing else was
     // added — without this note the input just clears and the action looks
     // like it silently failed.

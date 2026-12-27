@@ -1343,7 +1343,10 @@ For most feature/fix requests, do this in order:
   `useScoringInput` `isMissingSail`). What the typing box could not use (a
   sail number not in the heat, one that two boats share, one already in the
   order) is NOT a toast: it is shown under the box (`typedNotes`), inside the
-  sticky bar with the count and Submit, until the next entry. An export
+  sticky bar with the count and Submit, until the next entry. It says which heat
+  of the round an unknown number is in, or that no boat of the event has it
+  (`whereUnknown`), and which boats typed after one left out stand too high
+  (`typedAfterSkipped`). An export
   dialog says what it saved in its own footer (`useExportRunner` `saved`),
   not in a toast, which sat on the Save buttons. Dates on screen go through
   `utils/formatDate.ts` (dd.mm.yyyy; `formatDateTime` for dd.mm.yyyy
