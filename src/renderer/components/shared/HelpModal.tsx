@@ -114,7 +114,8 @@ function HelpModal({ onClose }: HelpModalProps) {
             Press <em>Help &gt; Copy on a USB stick…</em> and choose a stick
             once: the app then keeps a copy of every event on it. On another
             computer, press <em>Import from backup…</em> on the first screen and
-            choose the event&apos;s file on the stick.
+            choose the event&apos;s file on the stick. The history comes with
+            it, so everything can be undone there too.
           </p>
         </section>
 

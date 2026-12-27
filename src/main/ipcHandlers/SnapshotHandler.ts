@@ -84,8 +84,8 @@ handle('restoreEventSnapshotFromFile', async (_event, event_id) => {
 handle('importEventSnapshotFromFile', async () => {
   const picked = await pickBackupFile('Import an event from a backup file');
   if (!picked) return { canceled: true };
-  const { eventId, eventName } = importEventSnapshot(picked.snapshot);
-  return { success: true, filePath: picked.filePath, eventId, eventName };
+  const imported = importEventSnapshot(picked.snapshot);
+  return { success: true, filePath: picked.filePath, ...imported };
 });
 
 /** The backup files saved for an event, newest first. */

@@ -41,7 +41,11 @@ function LandingPage() {
         if (result?.canceled) return;
         reportSuccess(
           'Event imported',
-          `"${result?.eventName}" was added from the backup file, with its sailors, heats and results.`,
+          `"${result?.eventName}" was added from the backup file, with its sailors, heats and results. ${
+            result?.withHistory
+              ? 'Its history came too: Undo / History works as before.'
+              : 'The file has no history, so what was done before cannot be undone here.'
+          }`,
         );
       } catch (error) {
         reportError('Could not import the event.', error);

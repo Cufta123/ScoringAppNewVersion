@@ -101,7 +101,12 @@ test('a change just before closing is on the stick, and another computer opens i
   ({ app, window } = await launchApp());
   await choose(file);
   await window.getByRole('button', { name: /Import\s+from backup/ }).click();
+  await expect(window.getByText('Its history came too')).toBeVisible();
+  await window
+    .getByRole('button', { name: new RegExp(`${name}.*Rogoznica`) })
+    .click();
+  await window.getByRole('button', { name: 'Undo / History' }).click();
   await expect(
-    window.getByRole('button', { name: new RegExp(`${name}.*Rogoznica`) }),
+    window.getByRole('dialog').getByRole('list').getByText('Event created'),
   ).toBeVisible();
 });

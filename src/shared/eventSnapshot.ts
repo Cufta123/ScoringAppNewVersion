@@ -49,6 +49,23 @@ type SnapshotTables = {
 };
 
 /**
+ * How the event came to be as it is: every decision, also the ones taken
+ * back, and the actions of the history they belong to (by their place in
+ * `actions`, oldest first). Written and read by functions/historyInFile.ts.
+ */
+export interface SnapshotHistory {
+  actions: {
+    /** The IPC channel, as the history names the action by. */
+    channel: string;
+    at: string;
+    /** The action this one undid, or the point it went back to. */
+    undid?: number;
+    wentBackTo?: number;
+  }[];
+  decisions: { decision: Decision; madeBy: number; takenOutBy?: number }[];
+}
+
+/**
  * A backup file without the log: as the previous version wrote it, and as
  * this one writes an event whose stored log cannot be read or replayed (so
  * the file still restores, from its tables).
@@ -71,6 +88,11 @@ export interface EventSnapshotFile extends Omit<
   schemaVersion: typeof SNAPSHOT_SCHEMA_VERSION;
   /** The event: its decisions in force, oldest first. */
   log: Decision[];
+  /**
+   * Missing in files from before 27 December 2026, and when it cannot be
+   * told whole. An app that does not know it opens the file without it.
+   */
+  history?: SnapshotHistory;
   /** For people and older versions; not read when `log` is there. */
   tables: SnapshotTables;
 }
@@ -83,6 +105,7 @@ export interface EventSnapshotInput {
   schemaVersion?: unknown;
   event_id?: unknown;
   log?: unknown;
+  history?: unknown;
   people?: Partial<Record<keyof SnapshotPeople, SnapshotRow[]>>;
   tables?: Partial<Record<string, SnapshotRow[]>>;
 }

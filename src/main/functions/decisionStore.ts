@@ -314,7 +314,8 @@ interface FullRow extends Row {
   withdrawn_by: number | null;
 }
 
-const rowsOf = (eventId: number) =>
+/** Every decision ever made in the event, also the ones taken back. */
+export const decisionRows = (eventId: number) =>
   db
     .prepare(
       `SELECT decision_id, seq, body, action_id, withdrawn_by
@@ -324,7 +325,7 @@ const rowsOf = (eventId: number) =>
 
 /** Whether an action wrote or withdrew decisions of the event. */
 export function actionHasDecisions(eventId: number, actionId: number): boolean {
-  return rowsOf(eventId).some(
+  return decisionRows(eventId).some(
     (row) => row.action_id === actionId || row.withdrawn_by === actionId,
   );
 }
@@ -334,7 +335,7 @@ export function actionHasDecisions(eventId: number, actionId: number): boolean {
  * as decisions.
  */
 export function decisionsOfAction(eventId: number, actionId: number) {
-  const rows = rowsOf(eventId);
+  const rows = decisionRows(eventId);
   return {
     added: rows
       .filter((row) => row.action_id === actionId && row.withdrawn_by == null)
@@ -347,7 +348,7 @@ export function decisionsOfAction(eventId: number, actionId: number) {
 
 /** Decisions in force made by actions after `actionId`, with their action. */
 export function laterDecisions(eventId: number, actionId: number) {
-  return rowsOf(eventId)
+  return decisionRows(eventId)
     .filter(
       (row) =>
         row.withdrawn_by == null &&
@@ -368,7 +369,7 @@ export function logWithoutAction(
   eventId: number,
   actionId: number,
 ): Decision[] {
-  const rows = rowsOf(eventId);
+  const rows = decisionRows(eventId);
   return [
     ...rows
       .filter((row) => row.withdrawn_by == null && row.action_id !== actionId)
@@ -381,7 +382,7 @@ export function logWithoutAction(
 
 /** The log as it was in force right after `actionId`. */
 export function logAfterAction(eventId: number, actionId: number): Decision[] {
-  return rowsOf(eventId)
+  return decisionRows(eventId)
     .filter(
       (row) =>
         (row.action_id == null || row.action_id <= actionId) &&
@@ -401,7 +402,7 @@ export function laterActionsWithoutDecisions(
   actionId: number,
 ): number[] {
   const withDecisions = new Set<number>();
-  rowsOf(eventId).forEach((row) => {
+  decisionRows(eventId).forEach((row) => {
     if (row.action_id != null) withDecisions.add(Number(row.action_id));
     if (row.withdrawn_by != null) withDecisions.add(Number(row.withdrawn_by));
   });

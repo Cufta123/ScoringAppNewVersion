@@ -495,7 +495,7 @@ directory:
   **An event's data is its decision log plus its Events row** (name, place,
   dates, SHRS version, logo); the boats, sailors, clubs and categories it
   names travel beside it as `people`. A file is `schemaVersion: 3`:
-  `{ schemaVersion, exportedAt, event_id, log, people, tables }`, where
+  `{ schemaVersion, exportedAt, event_id, log, history?, people, tables }`, where
   `log` is the event's decisions in force in order (exactly `loadLog`; boat
   ids are this database's `boat_id`s as text) and `people` holds every boat
   the log names (removed boats included) with her sailor and club, plus
@@ -524,8 +524,14 @@ directory:
   every id remapped (RDG2 `rdg_race_ids` included) and converts. A version
   1 file (no `people`) is refused by import in words; a newer version than
   3 is refused by both. Standings are never read from a file (older files
-  carry `Leaderboard` / `FinalLeaderboard`; they are ignored). The original
-  history is not carried. This is also how a problem report's
+  carry `Leaderboard` / `FinalLeaderboard`; they are ignored). The file's
+  optional `history` (`functions/historyInFile.ts`: every decision, also the
+  ones taken back, and the action each belongs to) is made again by the
+  import, action by action under its own name and time, so the event can be
+  taken back to any point on the other computer too. Not in it: changes that
+  are not decisions (name, place, a club) and anything before the event's
+  conversion. A missing, damaged or refused history never stops an import:
+  the event comes in with one action (`withHistory: false`). This is also how a problem report's
   `event-snapshot.json` is opened, and how an event deleted after "Back up,
   then delete" comes back (the restore only works on an event that still
   exists). A new event-scoped table that is not a projection of the log

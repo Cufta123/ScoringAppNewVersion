@@ -10,6 +10,7 @@
  *   can be gone back from, nothing converted;
  * - imported as a new event on another computer: the same standings by sail
  *   number, the log the original with the boats renamed;
+ * - imported with its history: every step of it, and the event at each;
  * - refused in words, changing nothing, when the library refuses its log.
  * A version 2 file (no log) still restores and imports from its tables.
  * Real migrations, real handlers, the real journal, real SQLite.
@@ -33,7 +34,11 @@ import {
   restoreEventSnapshot,
 } from '../main/functions/eventSnapshot';
 import convertEventsAtStartup from '../main/functions/startupConversion';
-import type { EventSnapshotFile } from '../shared/eventSnapshot';
+import type {
+  EventSnapshotFile,
+  SnapshotHistory,
+} from '../shared/eventSnapshot';
+import { actionTitle, type HistoryAction } from '../shared/history/describe';
 
 jest.mock('electron', () =>
   jest.requireActual('./helpers/mainProcess').electronMock(),
@@ -438,8 +443,119 @@ describe('a backup file with the decision log (schemaVersion 3)', () => {
     expect(JSON.parse(record.anomalies)).toEqual([]);
     expect(await call('readConversionReport', newId)).toBeNull();
     expect(convertEventsAtStartup()).toEqual({ converted: [], failed: [] });
-    expect(actions().at(-1).channel).toBe('importEventSnapshotFromFile');
+    expect(imported.withHistory).toBe(true);
     expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+  });
+
+  describe('its history', () => {
+    const history = (id: number) =>
+      call('readEventHistory', id) as Promise<HistoryAction[]>;
+    /** What the history says was done, and when, oldest first. */
+    const told = async (id: number) =>
+      (await history(id))
+        .map((action) => `${action.at} ${actionTitle(action)}`)
+        .reverse();
+    const importFile = async (file: string) => {
+      freshDb();
+      const other = Number(
+        (await call('insertEvent', 'Other', 'Pula', '2026-04-01', '2026-04-02'))
+          .lastInsertRowid,
+      );
+      // CRO 3 is on file here already, so the ids differ.
+      await enter(other, 3);
+      pickFile(file);
+      return call('importEventSnapshotFromFile');
+    };
+    /** The standings at every point of the history, going back one by one. */
+    const everyPoint = async (id: number) => {
+      const points = (await history(id)).slice(1);
+      const found: unknown[] = [];
+      for (const { action_id: point } of points) {
+        // eslint-disable-next-line no-await-in-loop
+        await call('restoreEventToHistoryPoint', id, point);
+        // eslint-disable-next-line no-await-in-loop
+        found.push(await standings(id));
+      }
+      return found;
+    };
+
+    it('comes along: the same steps, and the same event at each of them', async () => {
+      // One race undone and scored again, and a step back and forth.
+      const silver = heatId(eventId, 'Final Silver');
+      await score(eventId, 'Final Silver');
+      await call('undoLastScoredRaceForHeat', silver);
+      const [newest, , , before] = await history(eventId);
+      await call('restoreEventToHistoryPoint', eventId, before.action_id);
+      await call('restoreEventToHistoryPoint', eventId, newest.action_id);
+      const { file } = await saveBackup(eventId, 'with-history.json');
+      const steps = await told(eventId);
+      const states = await everyPoint(eventId);
+      expect(
+        new Set(states.map((s) => JSON.stringify(s))).size,
+      ).toBeGreaterThan(8);
+
+      const first = await importFile(file);
+      expect(first.withHistory).toBe(true);
+      expect(await standings(first.eventId)).toEqual(atBackup);
+      expect(await told(first.eventId)).toEqual(steps);
+      // On to a third computer, and from there every step again.
+      const next = await saveBackup(first.eventId, 'with-history-again.json');
+      const second = await importFile(next.file);
+      expect(await told(second.eventId)).toEqual(steps);
+      expect(await everyPoint(second.eventId)).toEqual(states);
+    });
+
+    it('of an event from before the log starts at its conversion', async () => {
+      db.exec('DELETE FROM Decisions; DELETE FROM EventLogs;');
+      convertEventsAtStartup();
+      await score(eventId, 'Final Silver');
+      const { file } = await saveBackup(eventId, 'converted.json');
+      const imported = await importFile(file);
+      const actionsHere = await history(imported.eventId);
+      expect(actionsHere.map((action) => action.channel)).toEqual([
+        'submitHeatRaceScoresAtomic',
+        'convertEventLog',
+      ]);
+      await call(
+        'restoreEventToHistoryPoint',
+        imported.eventId,
+        actionsHere[1].action_id,
+      );
+      expect(await standings(imported.eventId)).toEqual(atBackup);
+    });
+
+    it.each<[string, (h: SnapshotHistory) => unknown]>([
+      ['missing (an older file)', () => undefined],
+      ['not a history', () => ({ actions: [{}], decisions: 'x' })],
+      [
+        'of another event',
+        (h) => ({ ...h, decisions: h.decisions.slice(0, -1) }),
+      ],
+      [
+        // Her entry comes last: the heats before it cannot name her.
+        'one the rules refuse half-way',
+        (h) => ({
+          ...h,
+          decisions: h.decisions.map((row) =>
+            row.decision.type === 'boatEntered'
+              ? { ...row, madeBy: h.actions.length - 1 }
+              : row,
+          ),
+        }),
+      ],
+    ])('%s: the event comes in without it', async (_what, change) => {
+      const file = writeFile(`history-${Date.now()}.json`, {
+        ...backup.contents,
+        history: change(backup.contents.history!),
+      });
+      const imported = await importFile(file);
+      expect(imported.withHistory).toBe(false);
+      expect(await standings(imported.eventId)).toEqual(atBackup);
+      expect(
+        (await history(imported.eventId)).map((action) => action.channel),
+      ).toEqual(['importEventSnapshotFromFile']);
+      expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+    });
   });
 
   describe('a log the library refuses', () => {

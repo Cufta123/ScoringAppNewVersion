@@ -336,6 +336,7 @@ export type SnapshotImportResult =
       filePath?: never;
       eventId?: never;
       eventName?: never;
+      withHistory?: never;
     }
   | {
       canceled?: never;
@@ -343,4 +344,6 @@ export type SnapshotImportResult =
       filePath: string;
       eventId: number;
       eventName: string;
+      /** It can be taken back to any point here too. */
+      withHistory: boolean;
     };

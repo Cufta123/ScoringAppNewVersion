@@ -5,11 +5,19 @@ import {
   type EventSnapshotFile,
   type EventSnapshotFileV2,
   type EventSnapshotInput,
+  type SnapshotHistory,
   type SnapshotPeople,
   type SnapshotRow,
 } from '../../shared/eventSnapshot';
+import { lastChangeId } from './changeJournal';
 import { loadLog } from './decisionStore';
 import deleteEventRows from './deleteEventRows';
+import {
+  endsWith,
+  historyForFile,
+  isHistory,
+  makeAgain,
+} from './historyInFile';
 import { logError } from '../errorLog';
 import isAcceptableLogo from './exportLogo';
 import { reconvertAndProject, replaceEventLog } from './libraryWrite';
@@ -98,6 +106,20 @@ function logForBackup(event_id: number): Decision[] | null {
   }
 }
 
+/** The event's history for a backup file; the file is as good without it. */
+function historyForBackup(event_id: number): SnapshotHistory | null {
+  try {
+    return historyForFile(event_id);
+  } catch (error) {
+    logError(`Reading event ${event_id}'s history for a backup`, error);
+    return null;
+  }
+}
+
+/** Every decision of a history, for the boats it names. */
+const allDecisions = (history: SnapshotHistory) =>
+  history.decisions.map((row) => row.decision);
+
 export function buildEventSnapshot(
   event_id: number,
 ): EventSnapshotFile | EventSnapshotFileV2 {
@@ -114,6 +136,7 @@ export function buildEventSnapshot(
   // First: an event never used since the switch is converted here, and
   // the tables below are then its projection.
   const log = logForBackup(event_id);
+  const history = log && historyForBackup(event_id);
   const rows = (sql: string) => db.prepare(sql).all(event_id) as SnapshotRow[];
 
   const file: EventSnapshotFile = {
@@ -125,7 +148,11 @@ export function buildEventSnapshot(
     exportedAt: new Date().toISOString(),
     event_id,
     log: log ?? [],
-    people: buildEventPeople(event_id, log ?? []),
+    ...(history ? { history } : {}),
+    people: buildEventPeople(
+      event_id,
+      history ? allDecisions(history) : (log ?? []),
+    ),
     tables: {
       Events: [eventRow],
       Boat_Event: rows('SELECT * FROM Boat_Event WHERE event_id = ?'),
@@ -501,12 +528,14 @@ export function freeEventName(
  * would. A file with the event's log (schemaVersion 3) brings the log
  * itself, its boats renamed to this database's (regatta-core
  * `renameBoats`), replayed and projected: nothing is converted. An older
- * file's tables are copied and converted to a log. The change history of
- * the original event is not carried over.
+ * file's tables are copied and converted to a log. The file's history is
+ * made again (historyInFile.ts), so the event can be taken back to any point
+ * here too; when that cannot be done the event still comes in, without it.
  */
 export function importEventSnapshot(snapshot: EventSnapshotInput): {
   eventId: number;
   eventName: string;
+  withHistory: boolean;
 } {
   if (!snapshot || typeof snapshot !== 'object' || !snapshot.tables) {
     throw new Error(NOT_A_BACKUP);
@@ -561,8 +590,9 @@ export function importEventSnapshot(snapshot: EventSnapshotInput): {
   };
   const text = (value: unknown) => String(value ?? '');
 
-  let result: { eventId: number; eventName: string } | null = null;
+  let result: ReturnType<typeof importEventSnapshot> | null = null;
   db.transaction(() => {
+    const mark = lastChangeId();
     const row = eventRows[0];
     const eventName = freeEventName(text(row.event_name).trim() || 'Event');
     const eventId = Number(
@@ -619,7 +649,8 @@ export function importEventSnapshot(snapshot: EventSnapshotInput): {
     if (log) {
       const names: Record<string, string> = {};
       const fileBoatOf = new Map<number, number>();
-      boatsNamed(log).forEach((fileId) => {
+      const nameHere = (fileId: string) => {
+        if (fileId in names) return;
         const local = localBoat(Number(fileId), null);
         const other = fileBoatOf.get(local);
         if (other !== undefined) {
@@ -633,13 +664,41 @@ export function importEventSnapshot(snapshot: EventSnapshotInput): {
         }
         fileBoatOf.set(local, Number(fileId));
         names[fileId] = String(local);
-      });
+      };
+      boatsNamed(log).forEach(nameHere);
       const renamed = renameBoats(log, names);
       if (!renamed.ok) {
         throw new Error(`Nothing was imported: ${renamed.reason}`);
       }
+      const { history } = snapshot;
+      if (isHistory(history) && endsWith(history, log)) {
+        try {
+          db.transaction(() => {
+            const decisions = allDecisions(history);
+            boatsNamed(decisions).forEach(nameHere);
+            const here = renameBoats(decisions, names);
+            if (!here.ok) throw new Error(here.reason);
+            makeAgain(
+              eventId,
+              {
+                actions: history.actions,
+                decisions: history.decisions.map((made, i) => ({
+                  ...made,
+                  decision: here.log[i],
+                })),
+              },
+              mark,
+              FROM_FILE_NOTE,
+            );
+          })();
+          result = { eventId, eventName, withHistory: true };
+          return;
+        } catch (error) {
+          logError('Reading the history in a backup file', error);
+        }
+      }
       useFileLog(eventId, renamed.log, 'imported');
-      result = { eventId, eventName };
+      result = { eventId, eventName, withHistory: false };
       return;
     }
 
@@ -745,8 +804,8 @@ export function importEventSnapshot(snapshot: EventSnapshotInput): {
     // Entering the boats started the event's log before its heats and
     // results were copied in: convert it from the copied tables.
     convertWrittenTables(eventId);
-    result = { eventId, eventName };
+    result = { eventId, eventName, withHistory: false };
   })();
 
-  return result as unknown as { eventId: number; eventName: string };
+  return result as unknown as ReturnType<typeof importEventSnapshot>;
 }

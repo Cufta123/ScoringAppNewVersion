@@ -194,3 +194,23 @@ country` was taken. A list with "Ime, Prezime, Broj jedra", or with a title
   If a file still cannot be read, the message also offers CSV.
 - **Test:** `SailorImport.test.tsx` and `e2e/import-sailors.spec.ts`, with
   `e2e/fixtures/entries-from-a-website.xlsx` (made-up names).
+
+## N14. The history moves with the event
+
+- **Found:** a backup file (also the one on the USB stick) had the results but
+  not the history. On another computer, or after "Back up, then delete", the
+  event was right but nothing done before could be undone: the one moment a
+  person is likeliest to need it.
+- **Now:** the file also has every decision ever made, with its action and
+  time. The import makes them again in that order, so "Undo / History" shows
+  the same steps and goes back to any of them. The message after the import
+  says whether the history came. An older file, or a history that cannot be
+  read, imports as before, without it; an older version of the app opens the
+  new file too, and leaves the history out.
+- **Not in it:** changes of the event's name and place or of a sailor's club,
+  and points from before an old event was moved to the new scoring.
+- **Checked:** 2892 random regattas (72 000 actions): the same history, and the
+  same event at 15 000 points and after 5 000 undos on both computers. A very
+  large event (80 boats, 60 races, over 200 actions) imports in 0.4 s here.
+- **Test:** `eventSnapshot.log.integration.test.ts` ("its history"),
+  `e2e/usb-copy.spec.ts`.
