@@ -9,6 +9,7 @@ import useEventSettings, {
   reportInvalidSettings,
 } from '../hooks/useEventSettings';
 import AdvancedEventSettings from './AdvancedEventSettings';
+import SubmitButton from './shared/SubmitButton';
 
 interface EventFormProps {
   onEventCreated?: (() => void) | null;
@@ -166,17 +167,13 @@ function EventForm({ onEventCreated = null }: EventFormProps) {
 
       <AdvancedEventSettings idPrefix="create" settings={settings} />
 
-      <button type="submit" className="btn-success" disabled={submitting}>
-        {submitting ? (
-          <>
-            <i className="fa fa-spinner fa-spin" aria-hidden="true" /> Creating…
-          </>
-        ) : (
-          <>
-            <i className="fa fa-plus-circle" aria-hidden="true" /> Create Event
-          </>
-        )}
-      </button>
+      <SubmitButton
+        busy={submitting}
+        icon="fa-plus-circle"
+        busyLabel="Creating…"
+      >
+        Create Event
+      </SubmitButton>
     </form>
   );
 }

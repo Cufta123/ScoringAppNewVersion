@@ -11,6 +11,7 @@ import {
   reportSuccess,
 } from '../utils/userFeedback';
 
+import SubmitButton from './shared/SubmitButton';
 import IOC_NATIONS from '../constants/iocNations';
 import { typedSail } from '../../shared/boatKeys';
 import { SUBGROUP_OPTIONS } from '../../shared/subgroups';
@@ -312,18 +313,9 @@ function SailorForm({ eventId }: SailorFormProps) {
             </div>
           </div>
           <div className="sailor-form-actions">
-            <button type="submit" className="btn-success" disabled={submitting}>
-              {submitting ? (
-                <>
-                  <i className="fa fa-spinner fa-spin" aria-hidden="true" />{' '}
-                  Saving…
-                </>
-              ) : (
-                <>
-                  <i className="fa fa-plus" aria-hidden="true" /> Add Sailor
-                </>
-              )}
-            </button>
+            <SubmitButton busy={submitting} icon="fa-plus">
+              Add Sailor
+            </SubmitButton>
           </div>
         </form>
       )}

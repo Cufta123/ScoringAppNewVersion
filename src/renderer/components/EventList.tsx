@@ -17,6 +17,8 @@ import useEventSettings, {
 import { formatEventDateRange } from '../utils/formatDate';
 import eventPath, { EVENT_NAME_NEEDED, isEventName } from '../utils/eventPath';
 import AdvancedEventSettings from './AdvancedEventSettings';
+import SubmitButton from './shared/SubmitButton';
+import confirmDiscard from '../utils/confirmDiscard';
 import {
   getAssignmentLabel,
   getOverflowPolicyLabel,
@@ -89,14 +91,8 @@ export default function EventList({ events }: EventListProps) {
       editingId !== event.event_id &&
       hasUnsavedEdits()
     ) {
-      const proceed = await confirmAction(
+      const proceed = await confirmDiscard(
         'You have unsaved changes to another event. Discard them and edit this one instead?',
-        'Discard unsaved changes',
-        {
-          confirmLabel: 'Discard changes',
-          cancelLabel: 'Keep editing',
-          confirmClassName: 'btn-danger',
-        },
       );
       if (!proceed) return;
     }
@@ -128,14 +124,8 @@ export default function EventList({ events }: EventListProps) {
   const cancelEdit = async () => {
     // Cancel throws away what was typed: ask, but only if something changed.
     if (hasUnsavedEdits()) {
-      const discard = await confirmAction(
+      const discard = await confirmDiscard(
         'You changed this event and have not saved. Discard the changes?',
-        'Discard unsaved changes',
-        {
-          confirmLabel: 'Discard changes',
-          cancelLabel: 'Keep editing',
-          confirmClassName: 'btn-danger',
-        },
       );
       if (!discard) return;
     }
@@ -310,22 +300,9 @@ export default function EventList({ events }: EventListProps) {
               />
 
               <div className="flex gap-2">
-                <button
-                  type="submit"
-                  className="btn-success"
-                  disabled={savingEdit}
-                >
-                  {savingEdit ? (
-                    <>
-                      <i className="fa fa-spinner fa-spin" aria-hidden="true" />{' '}
-                      Saving…
-                    </>
-                  ) : (
-                    <>
-                      <i className="fa fa-check" aria-hidden="true" /> Save
-                    </>
-                  )}
-                </button>
+                <SubmitButton busy={savingEdit} icon="fa-check">
+                  Save
+                </SubmitButton>
                 <button
                   type="button"
                   onClick={cancelEdit}

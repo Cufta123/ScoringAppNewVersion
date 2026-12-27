@@ -1279,6 +1279,10 @@ For most feature/fix requests, do this in order:
   overlay, the title bar and, through `hooks/useDialogFocus`, initial focus,
   the Tab trap, Escape (newest dialog only) and focus restore. A yes/no
   question is an `AppModal` / `confirmAction`.
+  A form that shows its problems under the fields is `useFormFields` with
+  `shared/FormField` around each control; every form ends in a
+  `shared/SubmitButton`, and typed changes are dropped only after
+  `confirmDiscard`.
   Confirm buttons name the action ("Create heats", "Discard changes"), not
   "Confirm"/"OK", and the safe choice is the first button, focused by default.
   **Every race cell shows its exact points; nothing hides them** (the jury

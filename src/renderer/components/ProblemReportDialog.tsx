@@ -1,7 +1,11 @@
 import React, { useRef, useState } from 'react';
 import Dialog, { DialogCloseButton, DialogHead } from './shared/Dialog';
+import FormField from './shared/FormField';
+import SubmitButton from './shared/SubmitButton';
+import useFormFields from '../hooks/useFormFields';
 import { problemReportDB } from '../api/db';
-import { confirmAction, describeError } from '../utils/userFeedback';
+import { describeError } from '../utils/userFeedback';
+import confirmDiscard from '../utils/confirmDiscard';
 import { localDateTimeValue } from '../utils/problemReport';
 import {
   APP_AREAS,
@@ -10,7 +14,6 @@ import {
   SHORT_FIELD_MAX_CHARS,
   areaForRoute,
   validateProblemReportForm,
-  type ProblemReportErrors,
   type ProblemReportForm,
   type ProblemReportIncludes,
   type ProblemReportResult,
@@ -44,52 +47,6 @@ const TEXT_FIELDS: (keyof ProblemReportForm)[] = [
   'reporterName',
   'reporterContact',
 ];
-
-function FieldError({
-  id,
-  message = undefined,
-}: {
-  id: string;
-  message?: string;
-}) {
-  if (!message) return null;
-  return (
-    <span className="sailor-edit-error" id={`${id}-error`} role="alert">
-      {message}
-    </span>
-  );
-}
-
-interface ReportFieldProps {
-  field: keyof ProblemReportForm;
-  label: string;
-  error?: string;
-  optional?: boolean;
-  className?: string;
-  children: React.ReactNode;
-}
-
-/** A label, its control (the child, id `pr-<field>`) and its problem. */
-function ReportField({
-  field,
-  label,
-  error = undefined,
-  optional = false,
-  className = '',
-  children,
-}: ReportFieldProps) {
-  return (
-    <div className={`sailor-form-field ${className}`.trim()}>
-      {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- tied by htmlFor to the child control */}
-      <label htmlFor={`pr-${field}`}>
-        {label}
-        {optional && <span className="sailor-edit-optional"> (optional)</span>}
-      </label>
-      {children}
-      <FieldError id={`pr-${field}`} message={error} />
-    </div>
-  );
-}
 
 interface IncludeOptionProps {
   id: keyof ProblemReportIncludes;
@@ -137,10 +94,9 @@ export default function ProblemReportDialog({
   route,
   onClose,
 }: ProblemReportDialogProps) {
-  const dialogRef = useRef<HTMLDivElement>(null);
   const firstFieldRef = useRef<HTMLSelectElement>(null);
   const doneRef = useRef<HTMLButtonElement>(null);
-  const [form, setForm] = useState<ProblemReportForm>(() => ({
+  const fields = useFormFields('pr', FIELD_ORDER, () => ({
     kind: '',
     area: areaForRoute(route),
     happenedAt: localDateTimeValue(),
@@ -150,13 +106,14 @@ export default function ProblemReportDialog({
     reporterName: '',
     reporterContact: '',
   }));
+  // The two lists only offer what the type allows.
+  const form = fields.values as ProblemReportForm;
   const [includes, setIncludes] = useState<ProblemReportIncludes>({
     snapshot: eventId != null,
     history: eventId != null,
     errorLog: true,
     screenshot: screenshot != null,
   });
-  const [errors, setErrors] = useState<ProblemReportErrors>({});
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [result, setResult] = useState<ProblemReportResult | null>(null);
@@ -168,13 +125,12 @@ export default function ProblemReportDialog({
     if (
       !result &&
       typed &&
-      !(await confirmAction(
+      !(await confirmDiscard(
         'You have written a report that was not sent. Discard it?',
-        'Discard the report',
         {
+          title: 'Discard the report',
           confirmLabel: 'Discard report',
           cancelLabel: 'Keep writing',
-          confirmClassName: 'btn-danger',
         },
       ))
     ) {
@@ -183,35 +139,13 @@ export default function ProblemReportDialog({
     onClose();
   };
 
-  const set =
-    (field: keyof ProblemReportForm) =>
-    (
-      event: React.ChangeEvent<
-        HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-      >,
-    ): void => {
-      const { value } = event.target;
-      setForm((current) => ({ ...current, [field]: value }));
-      setErrors((current) =>
-        current[field] ? { ...current, [field]: undefined } : current,
-      );
-    };
-
   const include = (key: keyof ProblemReportIncludes) => (checked: boolean) =>
     setIncludes((current) => ({ ...current, [key]: checked }));
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (sending) return;
-    const found = validateProblemReportForm(form);
-    const firstBad = FIELD_ORDER.find((field) => found[field]);
-    if (firstBad) {
-      setErrors(found);
-      dialogRef.current
-        ?.querySelector<HTMLElement>(`[name="${firstBad}"]`)
-        ?.focus();
-      return;
-    }
+    if (fields.refuse(validateProblemReportForm(form))) return;
     setSending(true);
     setSendError(null);
     try {
@@ -240,11 +174,6 @@ export default function ProblemReportDialog({
     }
   };
 
-  const invalid = (field: keyof ProblemReportForm) =>
-    errors[field] ? true : undefined;
-  const describedBy = (field: keyof ProblemReportForm) =>
-    errors[field] ? `pr-${field}-error` : undefined;
-
   const noEvent = eventId == null;
 
   return (
@@ -252,7 +181,7 @@ export default function ProblemReportDialog({
       title="Report a problem"
       className="dialog--form problem-report-dialog"
       onClose={requestClose}
-      dialogRef={dialogRef}
+      dialogRef={fields.formRef}
       initialFocusRef={firstFieldRef}
       header={
         <DialogHead>
@@ -319,20 +248,12 @@ export default function ProblemReportDialog({
                 The problem
               </legend>
               <div className="sailor-edit-grid">
-                <ReportField
+                <FormField
+                  form={fields}
                   field="kind"
                   label="What kind of problem?"
-                  error={errors.kind}
                 >
-                  <select
-                    ref={firstFieldRef}
-                    id="pr-kind"
-                    name="kind"
-                    value={form.kind}
-                    onChange={set('kind')}
-                    aria-invalid={invalid('kind')}
-                    aria-describedby={describedBy('kind')}
-                  >
+                  <select ref={firstFieldRef}>
                     <option value="" disabled>
                       Choose…
                     </option>
@@ -342,98 +263,58 @@ export default function ProblemReportDialog({
                       </option>
                     ))}
                   </select>
-                </ReportField>
-                <ReportField
-                  field="area"
-                  label="Where in the app?"
-                  error={errors.area}
-                >
-                  <select
-                    id="pr-area"
-                    name="area"
-                    value={form.area}
-                    onChange={set('area')}
-                    aria-invalid={invalid('area')}
-                    aria-describedby={describedBy('area')}
-                  >
+                </FormField>
+                <FormField form={fields} field="area" label="Where in the app?">
+                  <select>
                     {APP_AREAS.map((area) => (
                       <option key={area.value} value={area.value}>
                         {area.label}
                       </option>
                     ))}
                   </select>
-                </ReportField>
-                <ReportField
+                </FormField>
+                <FormField
+                  form={fields}
                   field="happenedAt"
                   label="When did it happen?"
-                  error={errors.happenedAt}
                 >
-                  <input
-                    type="datetime-local"
-                    id="pr-happenedAt"
-                    name="happenedAt"
-                    value={form.happenedAt}
-                    onChange={set('happenedAt')}
-                    aria-invalid={invalid('happenedAt')}
-                    aria-describedby={describedBy('happenedAt')}
-                  />
-                </ReportField>
+                  <input type="datetime-local" />
+                </FormField>
               </div>
-              <ReportField
+              <FormField
+                form={fields}
                 field="problem"
                 label="What went wrong?"
-                error={errors.problem}
                 className="problem-report-text"
               >
                 <textarea
-                  id="pr-problem"
-                  name="problem"
-                  value={form.problem}
-                  onChange={set('problem')}
-                  aria-invalid={invalid('problem')}
-                  aria-describedby={describedBy('problem')}
                   rows={4}
                   maxLength={FIELD_MAX_CHARS}
                   placeholder="For example: after I saved a DSQ for CRO 12 in Q3, the boats behind her did not move up."
                 />
-              </ReportField>
-              <ReportField
+              </FormField>
+              <FormField
+                form={fields}
                 field="doing"
                 label="What were you doing just before?"
                 optional
-                error={errors.doing}
                 className="problem-report-text"
               >
                 <textarea
-                  id="pr-doing"
-                  name="doing"
-                  value={form.doing}
-                  onChange={set('doing')}
-                  aria-invalid={invalid('doing')}
-                  aria-describedby={describedBy('doing')}
                   rows={3}
                   maxLength={FIELD_MAX_CHARS}
                   placeholder="The steps, in order: which screen, which buttons, which boats."
                 />
-              </ReportField>
-              <ReportField
+              </FormField>
+              <FormField
+                form={fields}
                 field="expected"
                 label="What did you expect instead?"
                 optional
-                error={errors.expected}
                 className="problem-report-text"
               >
-                <textarea
-                  id="pr-expected"
-                  name="expected"
-                  value={form.expected}
-                  onChange={set('expected')}
-                  aria-invalid={invalid('expected')}
-                  aria-describedby={describedBy('expected')}
-                  rows={2}
-                  maxLength={FIELD_MAX_CHARS}
-                />
-              </ReportField>
+                <textarea rows={2} maxLength={FIELD_MAX_CHARS} />
+              </FormField>
             </fieldset>
 
             <fieldset className="sailor-edit-section" disabled={sending}>
@@ -442,40 +323,24 @@ export default function ProblemReportDialog({
                 <span className="sailor-edit-optional"> (optional)</span>
               </legend>
               <div className="sailor-edit-grid">
-                <ReportField
-                  field="reporterName"
-                  label="Your name"
-                  error={errors.reporterName}
-                >
+                <FormField form={fields} field="reporterName" label="Your name">
                   <input
                     type="text"
                     autoComplete="name"
-                    id="pr-reporterName"
-                    name="reporterName"
-                    value={form.reporterName}
-                    onChange={set('reporterName')}
-                    aria-invalid={invalid('reporterName')}
-                    aria-describedby={describedBy('reporterName')}
                     maxLength={SHORT_FIELD_MAX_CHARS}
                   />
-                </ReportField>
-                <ReportField
+                </FormField>
+                <FormField
+                  form={fields}
                   field="reporterContact"
                   label="Phone or e-mail"
-                  error={errors.reporterContact}
                 >
                   <input
                     type="text"
                     autoComplete="email"
-                    id="pr-reporterContact"
-                    name="reporterContact"
-                    value={form.reporterContact}
-                    onChange={set('reporterContact')}
-                    aria-invalid={invalid('reporterContact')}
-                    aria-describedby={describedBy('reporterContact')}
                     maxLength={SHORT_FIELD_MAX_CHARS}
                   />
-                </ReportField>
+                </FormField>
               </div>
             </fieldset>
 
@@ -561,19 +426,13 @@ export default function ProblemReportDialog({
             >
               Cancel
             </button>
-            <button type="submit" className="btn-success" disabled={sending}>
-              {sending ? (
-                <>
-                  <i className="fa fa-spinner fa-spin" aria-hidden="true" />{' '}
-                  Sending…
-                </>
-              ) : (
-                <>
-                  <i className="fa fa-paper-plane" aria-hidden="true" /> Send
-                  report
-                </>
-              )}
-            </button>
+            <SubmitButton
+              busy={sending}
+              icon="fa-paper-plane"
+              busyLabel="Sending…"
+            >
+              Send report
+            </SubmitButton>
           </div>
         </form>
       )}

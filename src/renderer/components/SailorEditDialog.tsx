@@ -2,6 +2,9 @@ import React, { useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Flag from 'react-world-flags';
 import Dialog, { DialogCloseButton, DialogHead } from './shared/Dialog';
+import FormField from './shared/FormField';
+import SubmitButton from './shared/SubmitButton';
+import useFormFields from '../hooks/useFormFields';
 import IOC_NATIONS from '../constants/iocNations';
 import { getFlagCode } from '../utils/leaderboardUtils';
 import { storedSail, typedSail } from '../../shared/boatKeys';
@@ -9,27 +12,26 @@ import { SUBGROUP_OPTIONS, toSubgroupLabel } from '../../shared/subgroups';
 import { sailorDB } from '../api/db';
 import { queries } from '../api/queries';
 import { useWrite } from '../api/writes';
-import {
-  confirmAction,
-  reportError,
-  reportSuccess,
-} from '../utils/userFeedback';
+import confirmDiscard from '../utils/confirmDiscard';
+import { reportError, reportSuccess } from '../utils/userFeedback';
 import { sailorFullName } from '../utils/sailorName';
 import type { CategoryRow } from '../types';
 import type { SailorListSailor } from './SailorList';
 
-/** The fields the dialog edits, as typed (untrimmed). */
-interface Draft {
-  name: string;
-  surname: string;
-  club: string;
-  category: string;
-  sail_number: string;
-  country: string;
-  model: string;
-}
+/** The fields the dialog edits, in the order they are asked for. */
+const FIELD_ORDER = [
+  'name',
+  'surname',
+  'club',
+  'category',
+  'sail_number',
+  'country',
+  'model',
+] as const;
 
-type FieldErrors = Partial<Record<keyof Draft, string>>;
+/** The boat and its sailor as typed (untrimmed). */
+type Draft = Record<(typeof FIELD_ORDER)[number], string>;
+type FieldErrors = Partial<Draft>;
 
 const draftOf = (sailor: SailorListSailor): Draft => ({
   name: String(sailor.name ?? ''),
@@ -57,16 +59,6 @@ const subgroupRank = (categoryName: string): number => {
   return at < 0 ? SUBGROUP_OPTIONS.length : at;
 };
 
-const FIELD_ORDER: (keyof Draft)[] = [
-  'name',
-  'surname',
-  'club',
-  'category',
-  'sail_number',
-  'country',
-  'model',
-];
-
 const sameText = (a: unknown, b: unknown): boolean =>
   String(a ?? '')
     .trim()
@@ -74,70 +66,6 @@ const sameText = (a: unknown, b: unknown): boolean =>
   String(b ?? '')
     .trim()
     .toUpperCase();
-
-function FieldError({
-  field,
-  message,
-}: {
-  field: string;
-  message: string | undefined;
-}) {
-  if (!message) return null;
-  return (
-    <span className="sailor-edit-error" id={`se-${field}-error`} role="alert">
-      {message}
-    </span>
-  );
-}
-
-interface TextFieldProps {
-  field: string;
-  label: string;
-  value: string;
-  error: string | undefined;
-  onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
-  optional?: boolean;
-  list?: string;
-  inputMode?: 'numeric' | 'text';
-  inputRef?: React.RefObject<HTMLInputElement>;
-}
-
-/** A labelled text box with its problem, if any, right under it. */
-function TextField({
-  field,
-  label,
-  value,
-  error,
-  onChange,
-  optional = false,
-  list = undefined,
-  inputMode = 'text',
-  inputRef = undefined,
-}: TextFieldProps) {
-  const id = `se-${field}`;
-  return (
-    <div className="sailor-form-field">
-      <label htmlFor={id}>
-        {label}
-        {optional && <span className="sailor-edit-optional"> (optional)</span>}
-      </label>
-      <input
-        ref={inputRef}
-        id={id}
-        name={field}
-        type="text"
-        autoComplete="off"
-        inputMode={inputMode}
-        list={list}
-        value={value}
-        onChange={onChange}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
-      />
-      <FieldError field={field} message={error} />
-    </div>
-  );
-}
 
 interface SailorEditDialogProps {
   /** The boat being edited. Mount the dialog only while it is open. */
@@ -162,12 +90,11 @@ export default function SailorEditDialog({
   eventId = undefined,
   onClose,
 }: SailorEditDialogProps) {
-  const dialogRef = useRef<HTMLDivElement>(null);
   const firstFieldRef = useRef<HTMLInputElement>(null);
   // The draft starts from the boat as saved when the dialog mounts; the
   // parent keys the dialog by boat, so another boat gets a fresh one.
-  const [draft, setDraft] = useState<Draft>(() => draftOf(sailor));
-  const [errors, setErrors] = useState<FieldErrors>({});
+  const fields = useFormFields('se', FIELD_ORDER, () => draftOf(sailor));
+  const draft = fields.values;
   const [saving, setSaving] = useState(false);
   // Club names for the suggestions; the field still takes any new name, so a
   // failed read only leaves the suggestions out.
@@ -190,14 +117,8 @@ export default function SailorEditDialog({
     if (saving) return;
     if (
       dirty &&
-      !(await confirmAction(
+      !(await confirmDiscard(
         'You changed this sailor and have not saved. Discard the changes?',
-        'Discard unsaved changes',
-        {
-          confirmLabel: 'Discard changes',
-          cancelLabel: 'Keep editing',
-          confirmClassName: 'btn-danger',
-        },
       ))
     ) {
       return;
@@ -220,16 +141,6 @@ export default function SailorEditDialog({
       });
     return [...names];
   }, [clubs, draft]);
-
-  const set =
-    (field: keyof Draft) =>
-    (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>): void => {
-      const { value } = event.target;
-      setDraft((current) => ({ ...current, [field]: value }));
-      setErrors((current) =>
-        current[field] ? { ...current, [field]: undefined } : current,
-      );
-    };
 
   const validate = (): FieldErrors => {
     const found: FieldErrors = {};
@@ -263,15 +174,7 @@ export default function SailorEditDialog({
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (saving) return;
-    const found = validate();
-    const firstBad = FIELD_ORDER.find((field) => found[field]);
-    if (firstBad) {
-      setErrors(found);
-      dialogRef.current
-        ?.querySelector<HTMLElement>(`[name="${firstBad}"]`)
-        ?.focus();
-      return;
-    }
+    if (fields.refuse(validate())) return;
     if (!dirty) {
       onClose();
       return;
@@ -314,16 +217,12 @@ export default function SailorEditDialog({
     (category) => category.category_name === draft.category,
   );
 
-  const invalid = (field: keyof Draft) => (errors[field] ? true : undefined);
-  const describedBy = (field: keyof Draft) =>
-    errors[field] ? `se-${field}-error` : undefined;
-
   return (
     <Dialog
       title="Edit sailor"
       className="dialog--form sailor-edit-dialog"
       onClose={requestClose}
-      dialogRef={dialogRef}
+      dialogRef={fields.formRef}
       initialFocusRef={firstFieldRef}
       header={
         <DialogHead>
@@ -351,45 +250,32 @@ export default function SailorEditDialog({
               <i className="fa fa-user" aria-hidden="true" /> Sailor
             </legend>
             <div className="sailor-edit-grid">
-              <TextField
-                field="name"
-                label="First name"
-                value={draft.name}
-                error={errors.name}
-                onChange={set('name')}
-                inputRef={firstFieldRef}
-              />
-              <TextField
-                field="surname"
-                label="Surname"
-                value={draft.surname}
-                error={errors.surname}
-                onChange={set('surname')}
-              />
-              <TextField
-                field="club"
-                label="Club"
-                value={draft.club}
-                error={errors.club}
-                onChange={set('club')}
-                list="se-club-list"
-              />
+              <FormField form={fields} field="name" label="First name">
+                <input
+                  ref={firstFieldRef}
+                  type="text"
+                  autoComplete="off"
+                  inputMode="text"
+                />
+              </FormField>
+              <FormField form={fields} field="surname" label="Surname">
+                <input type="text" autoComplete="off" inputMode="text" />
+              </FormField>
+              <FormField form={fields} field="club" label="Club">
+                <input
+                  type="text"
+                  autoComplete="off"
+                  inputMode="text"
+                  list="se-club-list"
+                />
+              </FormField>
               <datalist id="se-club-list">
                 {clubSuggestions.map((name) => (
                   <option key={name} value={name} aria-label={name} />
                 ))}
               </datalist>
-              <div className="sailor-form-field">
-                {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- tied by htmlFor, as in SailorForm */}
-                <label htmlFor="se-category">Subgroup</label>
-                <select
-                  id="se-category"
-                  name="category"
-                  value={draft.category}
-                  onChange={set('category')}
-                  aria-invalid={invalid('category')}
-                  aria-describedby={describedBy('category')}
-                >
+              <FormField form={fields} field="category" label="Subgroup">
+                <select>
                   {!subgroupKnown && (
                     <option value={draft.category} disabled={!draft.category}>
                       {draft.category
@@ -406,8 +292,7 @@ export default function SailorEditDialog({
                     </option>
                   ))}
                 </select>
-                <FieldError field="category" message={errors.category} />
-              </div>
+              </FormField>
             </div>
           </fieldset>
 
@@ -416,18 +301,14 @@ export default function SailorEditDialog({
               <i className="fa fa-sailboat" aria-hidden="true" /> Boat
             </legend>
             <div className="sailor-edit-grid sailor-edit-grid--boat">
-              <TextField
-                field="sail_number"
-                label="Sail number"
-                value={draft.sail_number}
-                error={errors.sail_number}
-                onChange={set('sail_number')}
-                inputMode="numeric"
-              />
-              <div className="sailor-form-field">
-                {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- tied by htmlFor, as in SailorForm */}
-                <label htmlFor="se-country">Country</label>
-                <div className="sailor-edit-country">
+              <FormField form={fields} field="sail_number" label="Sail number">
+                <input type="text" autoComplete="off" inputMode="numeric" />
+              </FormField>
+              <FormField
+                form={fields}
+                field="country"
+                label="Country"
+                before={
                   <Flag
                     code={getFlagCode(draft.country)}
                     className="sailor-edit-flag sailor-edit-flag--small"
@@ -435,38 +316,31 @@ export default function SailorEditDialog({
                       <span className="sailor-edit-flag sailor-edit-flag--small" />
                     }
                   />
-                  <select
-                    id="se-country"
-                    name="country"
-                    value={draft.country}
-                    onChange={set('country')}
-                    aria-invalid={invalid('country')}
-                    aria-describedby={describedBy('country')}
-                  >
-                    {!countryKnown && (
-                      <option value={draft.country} disabled={!draft.country}>
-                        {draft.country
-                          ? `${draft.country} (not on the list)`
-                          : 'Select country…'}
-                      </option>
-                    )}
-                    {Object.entries(IOC_NATIONS).map(([code, nation]) => (
-                      <option key={code} value={code}>
-                        {nation.name} ({code})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <FieldError field="country" message={errors.country} />
-              </div>
-              <TextField
+                }
+              >
+                <select>
+                  {!countryKnown && (
+                    <option value={draft.country} disabled={!draft.country}>
+                      {draft.country
+                        ? `${draft.country} (not on the list)`
+                        : 'Select country…'}
+                    </option>
+                  )}
+                  {Object.entries(IOC_NATIONS).map(([code, nation]) => (
+                    <option key={code} value={code}>
+                      {nation.name} ({code})
+                    </option>
+                  ))}
+                </select>
+              </FormField>
+              <FormField
+                form={fields}
                 field="model"
                 label="Boat model"
                 optional
-                value={draft.model}
-                error={errors.model}
-                onChange={set('model')}
-              />
+              >
+                <input type="text" autoComplete="off" inputMode="text" />
+              </FormField>
             </div>
           </fieldset>
         </div>
@@ -483,18 +357,9 @@ export default function SailorEditDialog({
           >
             Cancel
           </button>
-          <button type="submit" className="btn-success" disabled={saving}>
-            {saving ? (
-              <>
-                <i className="fa fa-spinner fa-spin" aria-hidden="true" />{' '}
-                Saving…
-              </>
-            ) : (
-              <>
-                <i className="fa fa-check" aria-hidden="true" /> Save changes
-              </>
-            )}
-          </button>
+          <SubmitButton busy={saving} icon="fa-check">
+            Save changes
+          </SubmitButton>
         </div>
       </form>
     </Dialog>

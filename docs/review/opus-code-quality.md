@@ -152,3 +152,16 @@ or more (most of them in the exports and their dialogs), and no unused CSS.
   same step staying equal: `leaderboardChange` is now used by both.
 - **Check:** 4332 exported documents are the same as before.
 - **Test:** `exportDocuments.test.ts`, the leaderboard preview and save suites.
+
+## Q12. Forms: one field, one submit button, one "discard?" question
+
+- The sailor form and the problem report each had their own state, "clear the
+  problem once the field changes", "go to the first field with a problem", and
+  six attributes repeated on every control: `useFormFields`, `FormField`.
+- The green button with its "Saving…" was written out in five forms
+  (`SubmitButton`), the question before typed changes are dropped in four
+  places (`confirmDiscard`).
+- **Check:** both forms in 27 states (empty, refused, typed, being saved,
+  a country or subgroup not on the list) are drawn the same, attribute by
+  attribute, with the focus on the same field.
+- **Test:** `formFields.test.tsx` (new).
