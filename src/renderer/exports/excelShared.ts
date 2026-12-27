@@ -2,7 +2,7 @@
  * What the three Excel workbooks have in common: the title block, the logo,
  * the header-row style, the page setup and the signature lines.
  */
-import ExcelJS from 'exceljs';
+import type ExcelJS from 'exceljs';
 import { formatDateTimeShort } from '../utils/formatDate';
 import { eventDetails, signatureLabels } from './documentCopy';
 import { stringsFor } from './i18n';
@@ -436,12 +436,17 @@ const writeSignatures = (
   return lineRow + 2;
 };
 
-/** A workbook with one empty sheet, named after the document. */
-export const newWorkbook = (
+/**
+ * A workbook with one empty sheet, named after the document. ExcelJS (a sixth
+ * of the app's code) is loaded here, by the first Excel export, not when the
+ * app starts.
+ */
+export const newWorkbook = async (
   title: string,
   context: DocumentContext,
-): { workbook: ExcelJS.Workbook; sheet: ExcelJS.Worksheet } => {
-  const workbook = new ExcelJS.Workbook();
+): Promise<{ workbook: ExcelJS.Workbook; sheet: ExcelJS.Worksheet }> => {
+  const { default: Excel } = await import('exceljs');
+  const workbook = new Excel.Workbook();
   workbook.creator = 'IOM Regatta Manager';
   workbook.created = context.generatedAt;
   return { workbook, sheet: workbook.addWorksheet(sheetName(title)) };

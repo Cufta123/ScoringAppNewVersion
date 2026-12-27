@@ -1,3 +1,6 @@
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 import {
   test,
   expect,
@@ -149,4 +152,19 @@ test('a score with points is shown whole in a narrow race column', async () => {
       );
     });
   expect(cut).toEqual([]);
+});
+
+test('the Excel file is saved, its library loaded with the first one', async () => {
+  const file = path.join(
+    fs.mkdtempSync(path.join(os.tmpdir(), 'iom-e2e-xlsx-')),
+    'results.xlsx',
+  );
+  // The system's save dialog, answered with this file.
+  await app.evaluate(({ dialog }, filePath) => {
+    dialog.showSaveDialog = async () => ({ canceled: false, filePath });
+  }, file);
+  await window.getByRole('button', { name: 'Save as Excel' }).click();
+  await expect(window.getByText('Saved results.xlsx')).toBeVisible();
+  // An .xlsx is a zip: it starts with "PK".
+  expect(fs.readFileSync(file).subarray(0, 2).toString()).toBe('PK');
 });

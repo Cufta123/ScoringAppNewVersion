@@ -385,7 +385,7 @@ export const buildStartingListWorkbook = async (
   const counts = countsFor(common.language);
   const title = startingListTitle(common);
   const columns = columnsOf(model, common);
-  const { workbook, sheet } = newWorkbook(title, context);
+  const { workbook, sheet } = await newWorkbook(title, context);
   const widths: Record<string, number> = {
     no: 6,
     country: 10,

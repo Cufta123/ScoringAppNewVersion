@@ -500,7 +500,7 @@ export const buildHeatsWorkbook = async (
   const title = heatsTitle(model, common);
   const sheets = model.options.scoringSheets;
   const perPage = pagePerHeat(model);
-  const { workbook, sheet } = newWorkbook(title, context);
+  const { workbook, sheet } = await newWorkbook(title, context);
 
   const columns = [
     { key: 'no', header: strings.entryNumber, width: 6 },

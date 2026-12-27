@@ -1312,7 +1312,8 @@ For most feature/fix requests, do this in order:
   wording in `i18n.ts`, codes and Q1/F1 labels never translated), the text
   formats (`resultsText`: TXT, Markdown, CSV) and the styled workbooks
   (`resultsExcel`, and the Excel writers inside `startingList` / `heats`, over
-  `excelShared`). Every format of a document is drawn from one model
+  `excelShared`; ExcelJS itself is loaded by the first Excel export, so import
+  only its types). Every format of a document is drawn from one model
   (`resultsModel`), so they cannot disagree. All user text goes through
   `escapeHtml` (and `cssString` inside the page-footer CSS); no external
   resources. **PDF** = Electron renders that same HTML (`ExportHandler`:

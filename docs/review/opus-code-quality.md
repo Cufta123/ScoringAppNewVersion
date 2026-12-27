@@ -92,3 +92,16 @@ or more (most of them in the exports and their dialogs), and no unused CSS.
   half-way, and as many with edits taken back: 0 differences.
 - **Test:** `deleteEventRows.integration.test.ts` (new), the round trip and
   conversion suites.
+
+## Q8. The app starts without the Excel library
+
+- Measured first, on a regatta of 80 boats and 14 races: saving a race takes
+  11 ms, reading a leaderboard 6 to 10 ms, the event's status 5 ms. There is
+  nothing to win there, so no cache was added.
+- What the app did load for nothing at every start was ExcelJS, 1.3 MB of its
+  6.6 MB of code. `newWorkbook` now loads it with the first Excel export.
+- **Measured** (reload to first paint, median of 9, on a processor slowed six
+  times): 124 ms before, 104 to 108 ms after; without slowing, 56 and 48 ms.
+  Memory of the start screen 46 MB before, 34 MB after.
+- **Test:** `e2e/export-layout.spec.ts` saves a results workbook in the real
+  app. Until now only the UI tour did.

@@ -65,7 +65,7 @@ const buildResultsWorkbook = async (
 ): Promise<Uint8Array> => {
   const strings = stringsFor(common.language);
   const title = resultsTitle(model, common);
-  const { workbook, sheet } = newWorkbook(title, context);
+  const { workbook, sheet } = await newWorkbook(title, context);
 
   const columns = [
     { key: 'rank', header: strings.rank, width: 7, left: true },
