@@ -171,6 +171,24 @@ const savedRace = (raceId) =>
       ]),
   );
 
+/** Every saved result of the event: `race boat` -> its code, place and points. */
+const savedResults = () =>
+  new Map(
+    db
+      .prepare(
+        "SELECT race_id, boat_id, position, points, COALESCE(status, 'FINISHED') AS status FROM Scores",
+      )
+      .all()
+      .map((row) => [
+        `${row.race_id} ${row.boat_id}`,
+        [
+          row.status,
+          holdsPlace(row.status) ? row.position : '',
+          tenth(row.points),
+        ].join(' '),
+      ]),
+  );
+
 /** What the edit screen shows for one race, per boat. */
 const shownRace = (rows, raceId) => {
   const shown = {};
@@ -347,6 +365,19 @@ describe('the draft is the leaderboard Save gives (the library previews every ed
     }
     const draft = result.current.editableLeaderboard.map(shownRow);
 
+    // The results marked as changed: those the save then changes, no other.
+    const raceIds = new Map(
+      result.current.editableLeaderboard.map((row) => [
+        String(row.boat_id),
+        row.race_ids,
+      ]),
+    );
+    const marked = [...result.current.changes.cells].map((cell) => {
+      const [boatId, raceIndex] = cell.split('-');
+      return `${raceIds.get(boatId)[Number(raceIndex)]} ${boatId}`;
+    });
+    const before = savedResults();
+
     mockChoice.current = 'extra';
     await act(async () => {
       await result.current.handleSave();
@@ -355,6 +386,13 @@ describe('the draft is the leaderboard Save gives (the library previews every ed
     await waitFor(() => expect(result.current.editMode).toBe(false));
 
     expectDraftSaved(seed, draft, result.current.leaderboard);
+    const changed = [...savedResults()]
+      .filter(([key, value]) => before.get(key) !== value)
+      .map(([key]) => key);
+    expect({ seed, marked: marked.sort() }).toEqual({
+      seed,
+      marked: changed.sort(),
+    });
     unmount();
     db.close();
   });

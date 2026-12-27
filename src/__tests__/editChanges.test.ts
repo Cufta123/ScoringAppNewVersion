@@ -48,7 +48,7 @@ it('has a line for each race, penalties and level boats in words', () => {
     row(4, ['3', '4.3'], ['FINISHED', 'RDG1'], ['3.5', '4.3']),
   ];
   expect(changes(draft, '2-0', '4-0').lines).toEqual([
-    'Q1: CRO 12 from 2 to 2 ZFP, CRO 14 from 4 to 3 (3.5). 1 other result changes with it.',
+    'Q1: CRO 12 from 2 to 2 ZFP (3), CRO 14 from 4 to 3 (3.5). 1 other result changes with it.',
     'Q2: 1 result changes with it.',
   ]);
 });

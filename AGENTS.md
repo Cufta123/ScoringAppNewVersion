@@ -1356,7 +1356,7 @@ For most feature/fix requests, do this in order:
   sticky bar with the count and Submit, until the next entry. It says which heat
   of the round an unknown number is in, or that no boat of the event has it
   (`whereUnknown`), and which boats typed after one left out stand too high
-  (`typedAfterSkipped`). An export
+  (`typedAfterSkipped`), and which number was typed twice (`typedAgain`). An export
   dialog says what it saved in its own footer (`useExportRunner` `saved`),
   not in a toast, which sat on the Save buttons. Dates on screen go through
   `utils/formatDate.ts` (dd.mm.yyyy; `formatDateTime` for dd.mm.yyyy

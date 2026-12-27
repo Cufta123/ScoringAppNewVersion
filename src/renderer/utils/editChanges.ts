@@ -1,6 +1,7 @@
 import { holdsPlace } from 'regatta-core';
 import { workingCode } from '../constants/penaltyLabels';
 import {
+  getPenaltyPointsText,
   getRaceCellDisplay,
   getSharedPlacePoints,
   stripExclusionParens,
@@ -17,7 +18,7 @@ export interface EditChanges {
 
 export const NO_CHANGES: EditChanges = { cells: new Set(), lines: [] };
 
-/** One result in words: "3", "3 (3.5)", "3 ZFP", "DSQ", "RDG (4.2)". */
+/** One result in words: "3", "3 (3.5)", "3 ZFP (5.2)", "DSQ", "RDG (4.2)". */
 function resultText(row: LeaderboardEntry, raceIndex: number): string {
   const status = row.race_statuses?.[raceIndex] || 'FINISHED';
   const place = stripExclusionParens(row.races[raceIndex] ?? '–');
@@ -28,7 +29,10 @@ function resultText(row: LeaderboardEntry, raceIndex: number): string {
   }
   if (!isPenalty || displayText.includes('(')) return displayText;
   const code = workingCode(status);
-  return holdsPlace(status) ? `${place} ${code}` : code;
+  if (!holdsPlace(status)) return code;
+  // Her points change without her place when another boat is made level.
+  const points = getPenaltyPointsText(row, raceIndex, status);
+  return `${place} ${code}${points == null ? '' : ` (${points})`}`;
 }
 
 /**

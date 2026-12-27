@@ -507,3 +507,20 @@ emptied "Find a boat" and the first tab of "Add Sailors", both as meant.
 - **Now:** the same forgiving words as in the entries and the results; a number
   is a whole number at both ends.
 - **Test:** `SailorList.find.test.tsx` (the history lines).
+
+## N35. A penalised boat whose points changed was not marked
+
+- **Found by a new check of N33:** after random edits the marked results must be
+  exactly those the save then changes in the database. 6 checks of 1,200 failed.
+  In 4 of them a boat with ZFP kept her place, but another boat was made level
+  with her, so her points changed and nothing said so. The other 2 were the
+  test's own fault: it did not compare places.
+- **Now:** such a result is written with its points, "3 ZFP (5.2)", and marked
+  when they change. 1,200 of 1,200 agree.
+- **Test:** `leaderboardEdit.wysiwyg.integration.test.jsx` (30 seeds in the normal
+  run, `EDIT_SEEDS` for more).
+
+## Checked: random clicking after N33 and N34, and a second start
+
+6 runs of 75 seconds in events with 2 to 6 rounds sailed: no error of the app.
+Starting the app twice brings the open window to the front.
