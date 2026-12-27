@@ -721,3 +721,15 @@ true })`) waits behind an open dialog and is there when it closes.
 - **Where:** `App.css` (`.event-item-title`).
 - **Test:** `e2e/event-management.spec.ts`, "a long event name is shown whole
   in the list, with its place".
+
+## B53. Export heats kept opening on an old round
+
+- **Severity:** important; the wrong heat lists can end up on the notice board.
+- **What happened:** the round chosen in "Export heats" was remembered for the
+  event. Printing round 1 again once was enough: for round 3, 4 and every later
+  one the dialog opened on round 1, with a proper looking list.
+- **Now:** the dialog starts with the latest round. A round chosen by hand
+  holds until a new round is made or the page is left.
+- **Where:** `components/export/HeatsExportDialog.tsx`.
+- **Test:** `ExportDialogs.test.jsx`, "goes back to the latest round once a new
+  round is made".

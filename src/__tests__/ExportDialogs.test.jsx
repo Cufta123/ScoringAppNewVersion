@@ -577,6 +577,34 @@ describe('export dialogs', () => {
       await waitForPreview('Heat A1');
     });
 
+    it('goes back to the latest round once a new round is made', async () => {
+      const dialog = (list) => (
+        <HeatsExportDialog
+          open
+          onClose={jest.fn()}
+          event={event}
+          heats={list}
+        />
+      );
+      const { rerender, unmount } = render(dialog(heats));
+      // An older round is printed again.
+      fireEvent.change(screen.getByLabelText('Round'), {
+        target: { value: '1' },
+      });
+      expect(screen.getByLabelText('Round')).toHaveValue('1');
+      const next = { ...heats[1], heat_id: 3, heat_name: 'Heat A3' };
+      rerender(dialog([...heats, next]));
+      expect(screen.getByLabelText('Round')).toHaveValue('3');
+      // Nor is it remembered for the next time the page is opened.
+      fireEvent.change(screen.getByLabelText('Round'), {
+        target: { value: '1' },
+      });
+      unmount();
+      render(dialog([...heats, next]));
+      expect(screen.getByLabelText('Round')).toHaveValue('3');
+      await waitForPreview('Heat A3');
+    });
+
     it('scoring sheets switch on blank Place/Notes columns and one heat per page', async () => {
       render(
         <HeatsExportDialog

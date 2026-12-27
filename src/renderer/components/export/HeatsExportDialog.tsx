@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import ExportDialog from './ExportDialog';
 import CommonOptionsFields from './CommonOptionsFields';
 import { CheckField, OptionSection, SelectField } from './OptionFields';
@@ -69,10 +69,16 @@ export default function HeatsExportDialog({
   const logo = useEventLogo(eventId, open);
 
   const rounds = useMemo(() => listHeatRounds(heats), [heats]);
-  // The round last chosen if it still exists, else the latest one.
-  const roundKey = rounds.some((round) => round.key === settings.doc.round)
-    ? settings.doc.round
-    : latestRoundKey(heats);
+  // The latest round, or another one chosen by hand. The choice is not
+  // remembered and ends when a new round is made: an older round printed again
+  // once would otherwise be the one printed for every round after it.
+  const latest = latestRoundKey(heats);
+  const [chosen, setChosen] = useState({ round: '', latest: '' });
+  const roundKey =
+    chosen.latest === latest &&
+    rounds.some((round) => round.key === chosen.round)
+      ? chosen.round
+      : latest;
   // Scoring sheets are always one heat per page.
   const doc = useMemo<HeatsOptions>(
     () => ({
@@ -184,7 +190,7 @@ export default function HeatsExportDialog({
                 round.heatCount === 1 ? 'heat' : 'heats'
               })`,
             }))}
-            onChange={(round) => setDoc((c) => ({ ...c, round }))}
+            onChange={(round) => setChosen({ round, latest })}
           />
         ) : (
           <p className="export-hint">There are no heats to export yet.</p>

@@ -1321,7 +1321,8 @@ For most feature/fix requests, do this in order:
   error. Exports read the SAVED standings only (`ResultsExportDialog` gets
   `leaderboard` / `eventLeaderboard`, never `editableLeaderboard`; covered in
   `LeaderboardPage.test.jsx`). Options are remembered per event and document
-  type in localStorage (`useExportOptions`, never required). The **event logo**
+  type in localStorage (`useExportOptions`, never required), except the round
+  of the heat lists, which is the latest unless chosen by hand. The **event logo**
   is `Events.export_logo` (migration 7; a PNG/JPEG data URL shrunk to 600 px by
   `exports/logo.ts`, refused over 5 MB or if not a picture): kept out of
   `readAllEvents` (own channels `readEventExportLogo` / `saveEventExportLogo`),
