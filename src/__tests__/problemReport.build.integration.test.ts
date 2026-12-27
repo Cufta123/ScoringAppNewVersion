@@ -1,40 +1,27 @@
 /** @jest-environment node */
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
 
 // A problem report built from a real (in-memory) database: the event's data
 // with the people it uses, the history in words, the error log, the
 // screenshot, and refusals for an incomplete form.
-
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
-const { DatabaseSync } = require('node:sqlite');
-
-const mockDbHolder: { current: any } = { current: null };
-jest.mock('../main/database/DBManager', () => {
-  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
-  const { createSqliteDbMock } = require('./fixtures/eventLifecycleSchema');
-  // eslint-disable-next-line no-use-before-define
-  return { db: createSqliteDbMock(mockDbHolderRef) };
-});
-const mockDbHolderRef = mockDbHolder;
-
-const mockHistory: { current: unknown[] } = { current: [] };
-jest.mock('../main/functions/changeJournal', () => ({
-  readEventHistory: () => mockHistory.current,
-}));
-
-// eslint-disable-next-line import/first
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { mockDbHolder, openDb } from './helpers/mainProcess';
 import {
   buildProblemReport,
   newestHistoryWithin,
   readErrorLog,
 } from '../main/functions/problemReport';
-// eslint-disable-next-line import/first
 import type { ProblemReportRequest } from '../shared/problemReport';
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const { migrate } = require('../main/database/schema');
+jest.mock('../main/database/DBManager', () =>
+  jest.requireActual('./helpers/mainProcess').dbManagerMock(),
+);
+
+const mockHistory: { current: unknown[] } = { current: [] };
+jest.mock('../main/functions/changeJournal', () => ({
+  readEventHistory: () => mockHistory.current,
+}));
 
 const decode = (content: string) =>
   Buffer.from(content, 'base64').toString('utf8');
@@ -72,9 +59,7 @@ describe('buildProblemReport', () => {
   afterAll(() => jest.restoreAllMocks());
 
   beforeEach(() => {
-    db = new DatabaseSync(':memory:');
-    db.exec('PRAGMA foreign_keys = ON');
-    migrate(db);
+    db = openDb();
     db.exec(`
       INSERT INTO Clubs VALUES (1, 'JK Split', 'CRO'), (2, 'Other club', 'ITA');
       INSERT INTO Events (event_id, event_name, event_location, start_date, end_date, export_logo)

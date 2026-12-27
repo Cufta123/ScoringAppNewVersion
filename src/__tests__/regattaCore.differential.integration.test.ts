@@ -1,6 +1,4 @@
 /** @jest-environment node */
-export {};
-
 /**
  * regatta-core against the app. Each seed is a random event run twice: once
  * through the app's real handlers on a real SQLite database, once as a
@@ -27,46 +25,22 @@ export {};
  * for a boat with no heat in a 5.7 tie-break) and R9 (an RDG1/RDG2 with
  * nothing left to average).
  */
-
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
-const { DatabaseSync } = require('node:sqlite');
-
-const handlerRegistry: Record<string, (...args: any[]) => any> = {};
-
-jest.mock('electron', () => ({
-  ipcMain: {
-    handle: jest.fn((channel: string, callback: (...args: any[]) => any) => {
-      handlerRegistry[channel] = callback;
-    }),
-    on: jest.fn(),
-  },
-  dialog: { showSaveDialog: jest.fn(), showOpenDialog: jest.fn() },
-  app: { getPath: jest.fn(() => '/tmp') },
-}));
-
-const mockDbHolder: { current: any } = { current: null };
-jest.mock('../main/database/DBManager', () => {
-  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
-  const { createSqliteDbMock } = require('./fixtures/eventLifecycleSchema');
-  // eslint-disable-next-line no-use-before-define
-  return { db: createSqliteDbMock(mockDbHolderRef) };
-});
-const mockDbHolderRef = mockDbHolder;
-
-/* eslint-disable import/first, import/order */
-import { checkEventLog, eventToLog } from '../main/functions/eventLog';
 import { applyRaceColumnEdit } from 'regatta-core';
+import * as core from 'regatta-core/src';
+import { call, openDb } from './helpers/mainProcess';
+import { checkEventLog, eventToLog } from '../main/functions/eventLog';
 import { payloadFor, prng, randomOutcome } from './fixtures/scoringOracle';
+
+jest.mock('electron', () =>
+  jest.requireActual('./helpers/mainProcess').electronMock(),
+);
+
+jest.mock('../main/database/DBManager', () =>
+  jest.requireActual('./helpers/mainProcess').dbManagerMock(),
+);
+
 // The library is not an installed package; import its source.
 // eslint-disable-next-line import/no-relative-packages
-import * as core from '../../packages/regatta-core/src';
-/* eslint-enable import/first, import/order */
-
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const { migrate } = require('../main/database/schema');
-
-const call = (channel: string, ...args: any[]) =>
-  handlerRegistry[channel]({}, ...args);
 
 const PROFILES: Array<[string, core.DiscardProfile]> = [
   ['standard', { kind: 'standard' }],
@@ -107,10 +81,7 @@ const cover = (kind: string) => {
 };
 
 async function runEvent(seed: number): Promise<string[]> {
-  const db = new DatabaseSync(':memory:');
-  db.exec('PRAGMA foreign_keys = ON');
-  migrate(db);
-  mockDbHolder.current = db;
+  const db = openDb();
   const rand = prng(seed * 7919);
   const int = (lo: number, hi: number) =>
     lo + Math.floor(rand() * (hi - lo + 1));

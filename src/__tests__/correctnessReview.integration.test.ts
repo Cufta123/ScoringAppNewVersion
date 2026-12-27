@@ -1,50 +1,25 @@
 /** @jest-environment node */
-export {};
-
 // Correctness review: bugs found by reading the business logic, each pinned by
 // a test that failed before its fix. Real SQLite engine, foreign keys on, the
 // real IPC handlers (same harness as HeatRaceHandler.undoAndGuards.integration).
-
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
-const { DatabaseSync } = require('node:sqlite');
-
-const handlerRegistry: Record<string, (...args: any[]) => any> = {};
-
-jest.mock('electron', () => ({
-  ipcMain: {
-    handle: jest.fn((channel: string, callback: (...args: any[]) => any) => {
-      handlerRegistry[channel] = callback;
-    }),
-    on: jest.fn(),
-  },
-  dialog: { showSaveDialog: jest.fn(), showOpenDialog: jest.fn() },
-  app: { getPath: jest.fn(() => '/tmp') },
-}));
-
-const mockDbHolder: { current: any } = { current: null };
-jest.mock('../main/database/DBManager', () => {
-  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
-  const { createSqliteDbMock } = require('./fixtures/eventLifecycleSchema');
-  // eslint-disable-next-line no-use-before-define
-  return { db: createSqliteDbMock(mockDbHolderRef) };
-});
-const mockDbHolderRef = mockDbHolder;
-
-// eslint-disable-next-line import/first, import/order
+import { handlerRegistry, mockDbHolder, openDb } from './helpers/mainProcess';
 import {
   buildEventSnapshot,
   restoreEventSnapshot,
 } from '../main/functions/eventSnapshot';
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/first, import/order
-const { migrate } = require('../main/database/schema');
+jest.mock('electron', () =>
+  jest.requireActual('./helpers/mainProcess').electronMock(),
+);
+
+jest.mock('../main/database/DBManager', () =>
+  jest.requireActual('./helpers/mainProcess').dbManagerMock(),
+);
 
 const EVENT_ID = 1;
 
 function seed(boatCount: number) {
-  const db = new DatabaseSync(':memory:');
-  db.exec('PRAGMA foreign_keys = ON');
-  migrate(db);
+  const db = openDb();
   db.exec(`
     INSERT INTO Events (event_id, event_name, event_location, start_date, end_date,
       shrs_version, shrs_qualifying_assignment_mode, shrs_discard_profile_qualifying,

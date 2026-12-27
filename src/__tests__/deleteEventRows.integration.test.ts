@@ -1,27 +1,14 @@
 /** @jest-environment node */
-export {};
-
 /**
  * Deleting an event's rows: everything of this event, nothing of another.
  * The app's schema on real SQLite with foreign keys on, as in the app.
  */
-
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
-const { DatabaseSync } = require('node:sqlite');
-
-const mockDbHolder: { current: any } = { current: null };
-jest.mock('../main/database/DBManager', () => {
-  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
-  const { createSqliteDbMock } = require('./fixtures/eventLifecycleSchema');
-  // eslint-disable-next-line no-use-before-define
-  return { db: createSqliteDbMock(mockDbHolderRef) };
-});
-const mockDbHolderRef = mockDbHolder;
-
-/* eslint-disable import/first */
+import { mockDbHolder, openDb } from './helpers/mainProcess';
 import deleteEventRows from '../main/functions/deleteEventRows';
-import { migrate } from '../main/database/schema';
-/* eslint-enable import/first */
+
+jest.mock('../main/database/DBManager', () =>
+  jest.requireActual('./helpers/mainProcess').dbManagerMock(),
+);
 
 const TABLES = [
   'Boat_Event',
@@ -41,11 +28,7 @@ const counts = () =>
 
 beforeEach(() => {
   jest.spyOn(console, 'log').mockImplementation(() => {});
-  const db = new DatabaseSync(':memory:');
-  mockDbHolder.current = db;
-  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
-  migrate(require('../main/database/DBManager').db);
-  db.exec('PRAGMA foreign_keys = ON');
+  const db = openDb();
   db.exec(`INSERT INTO Boats (boat_id, sail_number, country, model)
     VALUES (1, 5, 'CRO', 'V12')`);
   [1, 2].forEach((event) =>

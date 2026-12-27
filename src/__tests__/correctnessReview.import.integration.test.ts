@@ -1,38 +1,17 @@
 /** @jest-environment node */
-export {};
-
 // A bulk import reports a row as failed ("invalid") and carries on with the
 // next one. The rows that failed must leave nothing behind: a sailor and a boat
 // created before the failing statement stayed in the database, and the boat was
 // still counted as created, so the summary counted one row twice.
+import { handlerRegistry, mockDbHolder, openDb } from './helpers/mainProcess';
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
-const { DatabaseSync } = require('node:sqlite');
+jest.mock('electron', () =>
+  jest.requireActual('./helpers/mainProcess').electronMock(),
+);
 
-const handlerRegistry: Record<string, (...args: any[]) => any> = {};
-
-jest.mock('electron', () => ({
-  ipcMain: {
-    handle: jest.fn((channel: string, callback: (...args: any[]) => any) => {
-      handlerRegistry[channel] = callback;
-    }),
-    on: jest.fn(),
-  },
-  dialog: { showSaveDialog: jest.fn(), showOpenDialog: jest.fn() },
-  app: { getPath: jest.fn(() => '/tmp') },
-}));
-
-const mockDbHolder: { current: any } = { current: null };
-jest.mock('../main/database/DBManager', () => {
-  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
-  const { createSqliteDbMock } = require('./fixtures/eventLifecycleSchema');
-  // eslint-disable-next-line no-use-before-define
-  return { db: createSqliteDbMock(mockDbHolderRef) };
-});
-const mockDbHolderRef = mockDbHolder;
-
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/first, import/order
-const { migrate } = require('../main/database/schema');
+jest.mock('../main/database/DBManager', () =>
+  jest.requireActual('./helpers/mainProcess').dbManagerMock(),
+);
 
 const count = (db: any, table: string): number =>
   db.prepare(`SELECT COUNT(*) AS c FROM ${table}`).get().c;
@@ -47,9 +26,7 @@ describe('importSailors: a failed row leaves nothing behind', () => {
   afterAll(() => jest.restoreAllMocks());
 
   beforeEach(() => {
-    db = new DatabaseSync(':memory:');
-    db.exec('PRAGMA foreign_keys = ON');
-    migrate(db);
+    db = openDb();
     db.exec(`
       INSERT INTO Events (event_id, event_name, event_location, start_date, end_date)
         VALUES (1, 'Kup', 'Split', '2026-05-01', '2026-05-03');

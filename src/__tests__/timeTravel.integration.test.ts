@@ -1,6 +1,4 @@
 /** @jest-environment node */
-export {};
-
 /**
  * Whatever is done in an event can be taken back to any earlier point, and
  * doing the same things again gives the same event.
@@ -15,45 +13,20 @@ export {};
  *    event is really at, and its "Undo last change" must go one back;
  *  - the same session in an empty database must give the same again.
  */
-
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
-const { DatabaseSync } = require('node:sqlite');
-
-const handlerRegistry: Record<string, (...args: any[]) => any> = {};
-
-jest.mock('electron', () => ({
-  ipcMain: {
-    handle: jest.fn((channel: string, callback: (...args: any[]) => any) => {
-      handlerRegistry[channel] = callback;
-    }),
-    on: jest.fn(),
-  },
-  dialog: { showSaveDialog: jest.fn(), showOpenDialog: jest.fn() },
-  app: { getPath: jest.fn(() => '/tmp') },
-}));
-
-const mockDbHolder: { current: any } = { current: null };
-jest.mock('../main/database/DBManager', () => {
-  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
-  const { createSqliteDbMock } = require('./fixtures/eventLifecycleSchema');
-  // eslint-disable-next-line no-use-before-define
-  return { db: createSqliteDbMock(mockDbHolderRef) };
-});
-const mockDbHolderRef = mockDbHolder;
-
-/* eslint-disable import/first, import/order */
 import { applyRaceColumnEdit } from 'regatta-core';
+import { call, openDb } from './helpers/mainProcess';
 import { setCallObserver } from '../main/ipcHandlers/handle';
 import { journalObserver } from '../main/functions/changeJournal';
 import { timeline } from '../shared/history/restore';
 import { payloadFor, prng, randomOutcome } from './fixtures/scoringOracle';
-/* eslint-enable import/first, import/order */
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const { migrate } = require('../main/database/schema');
+jest.mock('electron', () =>
+  jest.requireActual('./helpers/mainProcess').electronMock(),
+);
 
-const call = async (channel: string, ...args: any[]) =>
-  handlerRegistry[channel]({}, ...args);
+jest.mock('../main/database/DBManager', () =>
+  jest.requireActual('./helpers/mainProcess').dbManagerMock(),
+);
 
 /** One thing the race office did, in words that mean the same next time. */
 type Step = { do: string; [detail: string]: any };
@@ -304,10 +277,7 @@ const lastAction = (): number =>
   );
 
 async function freshEvent() {
-  db = new DatabaseSync(':memory:');
-  db.exec('PRAGMA foreign_keys = ON');
-  migrate(db);
-  mockDbHolder.current = db;
+  db = openDb();
   eventId = Number(
     (await call('insertEvent', 'Kup', 'Split', '2026-05-01', '2026-05-03'))
       .lastInsertRowid,

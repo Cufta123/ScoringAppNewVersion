@@ -1,57 +1,29 @@
 /** @jest-environment node */
-export {};
-
 /**
  * The change journal end to end: the real schema migrations (with the journal
  * triggers), the real IPC handlers and the journal observer the app installs,
  * on a real SQLite engine. Every user action must appear in the event's
  * history once, with readable sentences, in the order it happened.
  */
-
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
-const { DatabaseSync } = require('node:sqlite');
-
-const handlerRegistry: Record<string, (...args: any[]) => any> = {};
-
-jest.mock('electron', () => ({
-  ipcMain: {
-    handle: jest.fn((channel: string, callback: (...args: any[]) => any) => {
-      handlerRegistry[channel] = callback;
-    }),
-    on: jest.fn(),
-  },
-  dialog: { showSaveDialog: jest.fn(), showOpenDialog: jest.fn() },
-  app: { getPath: jest.fn(() => '/tmp') },
-}));
-
-const mockDbHolder: { current: any } = { current: null };
-jest.mock('../main/database/DBManager', () => {
-  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
-  const { createSqliteDbMock } = require('./fixtures/eventLifecycleSchema');
-  // eslint-disable-next-line no-use-before-define
-  return { db: createSqliteDbMock(mockDbHolderRef) };
-});
-const mockDbHolderRef = mockDbHolder;
-
-// eslint-disable-next-line import/first, import/order
+import { call, openDb } from './helpers/mainProcess';
 import { setCallObserver } from '../main/ipcHandlers/handle';
-// eslint-disable-next-line import/first, import/order
 import { qualifyingRows } from '../main/functions/libraryStandings';
-// eslint-disable-next-line import/first, import/order
 import { journalObserver } from '../main/functions/changeJournal';
-// eslint-disable-next-line import/first, import/order
-// eslint-disable-next-line import/first, import/order
 import {
   HistoryAction,
   actionLabel,
   summarizeAction,
 } from '../shared/history/describe';
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const { migrate } = require('../main/database/schema');
+jest.mock('electron', () =>
+  jest.requireActual('./helpers/mainProcess').electronMock(),
+);
 
-const call = (channel: string, ...args: any[]) =>
-  handlerRegistry[channel]({}, ...args);
+jest.mock('../main/database/DBManager', () =>
+  jest.requireActual('./helpers/mainProcess').dbManagerMock(),
+);
+
+// eslint-disable-next-line import/first, import/order
 
 async function createEvent(name: string): Promise<number> {
   const result = await call(
@@ -150,10 +122,7 @@ describe('change journal through the real handlers', () => {
   });
 
   beforeEach(() => {
-    db = new DatabaseSync(':memory:');
-    db.exec('PRAGMA foreign_keys = ON');
-    migrate(db);
-    mockDbHolder.current = db;
+    db = openDb();
   });
 
   afterEach(() => db.close());
@@ -295,10 +264,7 @@ describe('undoing a change from the history (real handlers)', () => {
   });
 
   beforeEach(() => {
-    db = new DatabaseSync(':memory:');
-    db.exec('PRAGMA foreign_keys = ON');
-    migrate(db);
-    mockDbHolder.current = db;
+    db = openDb();
   });
 
   afterEach(() => db.close());
@@ -565,10 +531,7 @@ describe('the decisions of a call belong to that call', () => {
     jest.restoreAllMocks();
   });
   beforeEach(() => {
-    db = new DatabaseSync(':memory:');
-    db.exec('PRAGMA foreign_keys = ON');
-    migrate(db);
-    mockDbHolder.current = db;
+    db = openDb();
   });
   afterEach(() => db.close());
 

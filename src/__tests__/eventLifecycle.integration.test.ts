@@ -1,6 +1,4 @@
 /** @jest-environment node */
-export {};
-
 // Deleting an event, and restoring one from a backup, both clear the event's
 // data by hand rather than relying on ON DELETE CASCADE (the schema declares
 // none). Foreign keys ARE enforced, so "the cascade missed a table" does not
@@ -10,42 +8,20 @@ export {};
 // Run against a real engine (node:sqlite; better-sqlite3 is built for
 // Electron's ABI and will not load under Jest) because the SQL-string mocks
 // used elsewhere cannot model constraint enforcement at all.
-
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
-const { DatabaseSync } = require('node:sqlite');
-
-const handlerRegistry: Record<string, (...args: any[]) => any> = {};
-
-jest.mock('electron', () => ({
-  ipcMain: {
-    handle: jest.fn((channel: string, callback: (...args: any[]) => any) => {
-      handlerRegistry[channel] = callback;
-    }),
-    on: jest.fn(),
-  },
-  dialog: { showSaveDialog: jest.fn(), showOpenDialog: jest.fn() },
-}));
-
-const mockDbHolder: { current: any } = { current: null };
-jest.mock('../main/database/DBManager', () => {
-  // Mirrors better-sqlite3: the body runs inside a real transaction, so a
-  // constraint failure rolls the whole thing back instead of leaving the
-  // event half-deleted.
-  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
-  const { createSqliteDbMock } = require('./fixtures/eventLifecycleSchema');
-  return { db: createSqliteDbMock(mockDbHolder) };
-});
-
-// eslint-disable-next-line import/first, import/order
+import { handlerRegistry, mockDbHolder, openDb } from './helpers/mainProcess';
 import { PER_EVENT_TABLES } from './fixtures/eventLifecycleSchema';
-// eslint-disable-next-line import/first, import/order
 import {
   buildEventSnapshot,
   restoreEventSnapshot,
 } from '../main/functions/eventSnapshot';
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/first, import/order
-const { migrate } = require('../main/database/schema');
+jest.mock('electron', () =>
+  jest.requireActual('./helpers/mainProcess').electronMock(),
+);
+
+jest.mock('../main/database/DBManager', () =>
+  jest.requireActual('./helpers/mainProcess').dbManagerMock(),
+);
 
 const EVENT_ID = 1;
 const OTHER_EVENT_ID = 2;
@@ -58,9 +34,7 @@ const OTHER_EVENT_ID = 2;
  * A second event alongside it proves the delete stays inside its own event.
  */
 function seed() {
-  const db = new DatabaseSync(':memory:');
-  db.exec('PRAGMA foreign_keys = ON');
-  migrate(db);
+  const db = openDb();
 
   db.exec(`
     INSERT INTO Sailors (sailor_id, name, surname, birthday)

@@ -1,0 +1,53 @@
+/**
+ * The main process for tests that run the real IPC handlers on a real SQLite
+ * engine. A test file puts it in place of Electron and of the app's database:
+ *
+ *   jest.mock('electron', () =>
+ *     jest.requireActual('./helpers/mainProcess').electronMock(),
+ *   );
+ *   jest.mock('../main/database/DBManager', () =>
+ *     jest.requireActual('./helpers/mainProcess').dbManagerMock(),
+ *   );
+ *
+ * then requires the handler files it needs, opens a database with `openDb`
+ * and calls the handlers with `call`.
+ */
+import { createSqliteDbMock } from '../fixtures/eventLifecycleSchema';
+
+type Handler = (...args: any[]) => any;
+
+/** Every handler the required files registered, by channel. */
+export const handlerRegistry: Record<string, Handler> = {};
+
+/** The database the handlers work on. */
+export const mockDbHolder: { current: any } = { current: null };
+
+export const electronMock = () => ({
+  ipcMain: {
+    handle: jest.fn((channel: string, callback: Handler) => {
+      handlerRegistry[channel] = callback;
+    }),
+    on: jest.fn(),
+  },
+  dialog: { showSaveDialog: jest.fn(), showOpenDialog: jest.fn() },
+  app: { getPath: jest.fn(() => '/tmp') },
+});
+
+export const dbManagerMock = () => ({ db: createSqliteDbMock(mockDbHolder) });
+
+/** Call a handler as the renderer does. */
+export const call: Handler = (channel: string, ...args) =>
+  handlerRegistry[channel]({}, ...args);
+
+/** A new, empty database of the current version, which the handlers now use. */
+export function openDb(): any {
+  /* eslint-disable global-require */
+  const { DatabaseSync } = require('node:sqlite');
+  const { migrate } = require('../../main/database/schema');
+  /* eslint-enable global-require */
+  const db = new DatabaseSync(':memory:');
+  db.exec('PRAGMA foreign_keys = ON');
+  migrate(db);
+  mockDbHolder.current = db;
+  return db;
+}

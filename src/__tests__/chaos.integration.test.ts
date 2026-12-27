@@ -1,6 +1,4 @@
 /** @jest-environment node */
-export {};
-
 /**
  * Chaos: long random sequences of everything a race office does — score,
  * undo a race, build and undo the next round, late entries, moving a boat
@@ -13,38 +11,12 @@ export {};
  * every stored race scored by the rules, and every total on the leaderboard
  * equal to its races minus the discards.
  */
-
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
-const { DatabaseSync } = require('node:sqlite');
-
-const handlerRegistry: Record<string, (...args: any[]) => any> = {};
-
-jest.mock('electron', () => ({
-  ipcMain: {
-    handle: jest.fn((channel: string, callback: (...args: any[]) => any) => {
-      handlerRegistry[channel] = callback;
-    }),
-    on: jest.fn(),
-  },
-  dialog: { showSaveDialog: jest.fn(), showOpenDialog: jest.fn() },
-  app: { getPath: jest.fn(() => '/tmp') },
-}));
-
-const mockDbHolder: { current: any } = { current: null };
-jest.mock('../main/database/DBManager', () => {
-  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
-  const { createSqliteDbMock } = require('./fixtures/eventLifecycleSchema');
-  // eslint-disable-next-line no-use-before-define
-  return { db: createSqliteDbMock(mockDbHolderRef) };
-});
-const mockDbHolderRef = mockDbHolder;
-
-/* eslint-disable import/first, import/order */
+import { applyRaceColumnEdit, holdsPlace, scoreRaceColumn } from 'regatta-core';
+import { call, openDb } from './helpers/mainProcess';
 import { rescoreRace } from '../main/functions/raceScoring';
 import { setCallObserver } from '../main/ipcHandlers/handle';
 import { isTechnicalText } from '../shared/errors/explainError';
 import { journalObserver } from '../main/functions/changeJournal';
-import { applyRaceColumnEdit, holdsPlace, scoreRaceColumn } from 'regatta-core';
 import {
   payloadFor,
   prng,
@@ -54,13 +26,14 @@ import {
 import { checkEventLog, eventToLog } from '../main/functions/eventLog';
 import { currentEvent } from '../main/functions/libraryWrite';
 import projectEvent from '../main/functions/projectEvent';
-/* eslint-enable import/first, import/order */
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const { migrate } = require('../main/database/schema');
+jest.mock('electron', () =>
+  jest.requireActual('./helpers/mainProcess').electronMock(),
+);
 
-const call = (channel: string, ...args: any[]) =>
-  handlerRegistry[channel]({}, ...args);
+jest.mock('../main/database/DBManager', () =>
+  jest.requireActual('./helpers/mainProcess').dbManagerMock(),
+);
 
 /**
  * The guards: refusals that protect the data, with the situation each is for.
@@ -133,10 +106,7 @@ describe('chaos: random race-office sessions keep the data whole', () => {
     // An undo from the history restores each row as it was; when a later
     // action had moved another boat onto that place, the two share it and
     // must split the points (RRS A7). rescoreRace does that after an undo.
-    db = new DatabaseSync(':memory:');
-    db.exec('PRAGMA foreign_keys = ON');
-    migrate(db);
-    mockDbHolder.current = db;
+    db = openDb();
     const eventId = Number(
       (
         await call(
@@ -196,10 +166,7 @@ describe('chaos: random race-office sessions keep the data whole', () => {
 
   it.each(SEEDS)('session %i', async (seed) => {
     unexpected = [];
-    db = new DatabaseSync(':memory:');
-    db.exec('PRAGMA foreign_keys = ON');
-    migrate(db);
-    mockDbHolder.current = db;
+    db = openDb();
     const rand = prng(seed * 31337);
     const pick = <T>(list: T[]): T | undefined =>
       list.length ? list[Math.floor(rand() * list.length)] : undefined;

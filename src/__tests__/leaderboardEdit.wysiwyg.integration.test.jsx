@@ -15,46 +15,7 @@
 import '@testing-library/jest-dom';
 import { NO_PLACE_CODES, PENALTY_CODES } from 'regatta-core';
 import { act, renderHook, waitFor } from './helpers/renderWithQuery';
-
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
-const { DatabaseSync } = require('node:sqlite');
-
-const handlerRegistry = {};
-
-jest.mock('electron', () => ({
-  ipcMain: {
-    handle: jest.fn((channel, callback) => {
-      handlerRegistry[channel] = callback;
-    }),
-    on: jest.fn(),
-  },
-  dialog: { showSaveDialog: jest.fn(), showOpenDialog: jest.fn() },
-  app: { getPath: jest.fn(() => '/tmp') },
-}));
-
-const mockDbHolder = { current: null };
-jest.mock('../main/database/DBManager', () => {
-  // eslint-disable-next-line global-require
-  const { createSqliteDbMock } = require('./fixtures/eventLifecycleSchema');
-  // eslint-disable-next-line no-use-before-define
-  return { db: createSqliteDbMock(mockDbHolderRef) };
-});
-const mockDbHolderRef = mockDbHolder;
-
-jest.mock('exceljs', () => jest.fn());
-
-const mockChoice = { current: 'extra' };
-jest.mock('../renderer/utils/userFeedback', () => ({
-  ...jest.requireActual('../renderer/utils/userFeedback'),
-  confirmAction: jest.fn().mockResolvedValue(true),
-  confirmChoice: jest.fn(() => Promise.resolve(mockChoice.current)),
-  reportError: jest.fn(),
-  reportInfo: jest.fn(),
-  reportSuccess: jest.fn(),
-  reportWarning: jest.fn(),
-}));
-
-/* eslint-disable import/first */
+import { call, openDb } from './helpers/mainProcess';
 import useLeaderboard from '../renderer/hooks/useLeaderboard';
 import {
   DEFAULT_RESULTS_OPTIONS,
@@ -69,12 +30,27 @@ import {
   randomOutcome,
   tenth,
 } from './fixtures/scoringOracle';
-/* eslint-enable import/first */
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const { migrate } = require('../main/database/schema');
+jest.mock('electron', () =>
+  jest.requireActual('./helpers/mainProcess').electronMock(),
+);
 
-const call = (channel, ...args) => handlerRegistry[channel]({}, ...args);
+jest.mock('../main/database/DBManager', () =>
+  jest.requireActual('./helpers/mainProcess').dbManagerMock(),
+);
+
+jest.mock('exceljs', () => jest.fn());
+
+const mockChoice = { current: 'extra' };
+jest.mock('../renderer/utils/userFeedback', () => ({
+  ...jest.requireActual('../renderer/utils/userFeedback'),
+  confirmAction: jest.fn().mockResolvedValue(true),
+  confirmChoice: jest.fn(() => Promise.resolve(mockChoice.current)),
+  reportError: jest.fn(),
+  reportInfo: jest.fn(),
+  reportSuccess: jest.fn(),
+  reportWarning: jest.fn(),
+}));
 
 const CODES = ['DNF', 'DSQ', 'OCS', 'BFD', 'RET', 'DNS', 'UFD', 'NSC'];
 /** The sail of the boat entered after round 1 (`lateEntry`). */
@@ -107,10 +83,7 @@ afterAll(() => jest.restoreAllMocks());
 
 /** A scored event: `rounds` complete rounds over `heats` heats. */
 async function scoredEvent(rand, { boats, heats, rounds, lateEntry = false }) {
-  db = new DatabaseSync(':memory:');
-  db.exec('PRAGMA foreign_keys = ON');
-  migrate(db);
-  mockDbHolder.current = db;
+  db = openDb();
   const event = realEvent(db, call);
   const eventId = await event.createEvent('Edit check');
   const sails = Array.from({ length: boats }, (_, i) => 10 + i * 3);
@@ -1212,10 +1185,7 @@ describe('Save pressed before the preview answers: the races shown are the races
  * boat (sail 7) enters after round 1 and sails from round 2 on.
  */
 async function eventWithLateEntry(rounds) {
-  db = new DatabaseSync(':memory:');
-  db.exec('PRAGMA foreign_keys = ON');
-  migrate(db);
-  mockDbHolder.current = db;
+  db = openDb();
   const event = realEvent(db, call);
   const eventId = await event.createEvent('Late entry');
   await event.enterBoats(eventId, [10, 13, 16, 19, 22, 25]);

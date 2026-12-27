@@ -1,6 +1,4 @@
 /** @jest-environment node */
-export {};
-
 /**
  * The score explanation through the real IPC handler and a real SQLite engine,
  * on 150 seeded random events: for every boat, the explained series totals
@@ -9,31 +7,16 @@ export {};
  * (switch phase 2); before it, this compared the explanation with the stored
  * Leaderboard tables, which the old recompute filled from the stored points.
  */
-
-const handlerRegistry: Record<string, (...args: any[]) => any> = {};
-
-jest.mock('electron', () => ({
-  ipcMain: {
-    handle: jest.fn((channel: string, callback: (...args: any[]) => any) => {
-      handlerRegistry[channel] = callback;
-    }),
-    on: jest.fn(),
-  },
-  dialog: { showSaveDialog: jest.fn(), showOpenDialog: jest.fn() },
-  app: { getPath: jest.fn(() => '/tmp') },
-}));
-
-const mockDbHolder: { current: any } = { current: null };
-jest.mock('../main/database/DBManager', () => {
-  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
-  const { createSqliteDbMock } = require('./fixtures/eventLifecycleSchema');
-  // eslint-disable-next-line no-use-before-define
-  return { db: createSqliteDbMock(mockDbHolderRef) };
-});
-const mockDbHolderRef = mockDbHolder;
-
-// eslint-disable-next-line import/first, import/order
+import { handlerRegistry, mockDbHolder } from './helpers/mainProcess';
 import { buildRandomEvent, EVENT_ID } from './fixtures/randomEvents';
+
+jest.mock('electron', () =>
+  jest.requireActual('./helpers/mainProcess').electronMock(),
+);
+
+jest.mock('../main/database/DBManager', () =>
+  jest.requireActual('./helpers/mainProcess').dbManagerMock(),
+);
 
 describe('explainBoatScore agrees with the leaderboard', () => {
   beforeAll(() => {

@@ -1,42 +1,18 @@
 /** @jest-environment node */
-export {};
-
 /**
  * ITA 12 and CRO 12 at one event (sail numbers are national; common in the
  * IOM class). Heats must be created, and a heat holding both must be scored
  * by naming them with their national letters. Real handlers, real SQLite.
  */
+import { call, openDb } from './helpers/mainProcess';
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
-const { DatabaseSync } = require('node:sqlite');
+jest.mock('electron', () =>
+  jest.requireActual('./helpers/mainProcess').electronMock(),
+);
 
-const handlerRegistry: Record<string, (...args: any[]) => any> = {};
-
-jest.mock('electron', () => ({
-  ipcMain: {
-    handle: jest.fn((channel: string, callback: (...args: any[]) => any) => {
-      handlerRegistry[channel] = callback;
-    }),
-    on: jest.fn(),
-  },
-  dialog: { showSaveDialog: jest.fn(), showOpenDialog: jest.fn() },
-  app: { getPath: jest.fn(() => '/tmp') },
-}));
-
-const mockDbHolder: { current: any } = { current: null };
-jest.mock('../main/database/DBManager', () => {
-  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
-  const { createSqliteDbMock } = require('./fixtures/eventLifecycleSchema');
-  // eslint-disable-next-line no-use-before-define
-  return { db: createSqliteDbMock(mockDbHolderRef) };
-});
-const mockDbHolderRef = mockDbHolder;
-
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const { migrate } = require('../main/database/schema');
-
-const call = (channel: string, ...args: any[]) =>
-  handlerRegistry[channel]({}, ...args);
+jest.mock('../main/database/DBManager', () =>
+  jest.requireActual('./helpers/mainProcess').dbManagerMock(),
+);
 
 describe('two nations, one sail number', () => {
   let db: any;
@@ -53,10 +29,7 @@ describe('two nations, one sail number', () => {
   afterAll(() => jest.restoreAllMocks());
 
   beforeEach(async () => {
-    db = new DatabaseSync(':memory:');
-    db.exec('PRAGMA foreign_keys = ON');
-    migrate(db);
-    mockDbHolder.current = db;
+    db = openDb();
     eventId = Number(
       (await call('insertEvent', 'EC', 'Split', '2026-05-01', '2026-05-03'))
         .lastInsertRowid,

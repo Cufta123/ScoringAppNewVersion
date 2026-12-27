@@ -1,6 +1,4 @@
 /** @jest-environment node */
-export {};
-
 // Integration regression tests for the Sailor SQL handlers, run against a REAL
 // SQLite engine (node:sqlite) instead of a string-matching mock. A mock cannot
 // catch SQL-level faults like `ambiguous column name: sailor_id` — which is the
@@ -10,30 +8,21 @@ export {};
 // better-sqlite3 is built for Electron's ABI and is not loadable in Jest's Node
 // environment, so these tests use Node's built-in node:sqlite, whose statement
 // API (prepare/get/all/run + exec) matches what the handlers call.
+import { handlerRegistry, mockDbHolder } from './helpers/mainProcess';
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const { DatabaseSync } = require('node:sqlite');
 
-const handlerRegistry: Record<string, (...args: any[]) => any> = {};
-
-jest.mock('electron', () => ({
-  ipcMain: {
-    handle: jest.fn((channel: string, callback: (...args: any[]) => any) => {
-      handlerRegistry[channel] = callback;
-    }),
-    on: jest.fn(),
-  },
-}));
+jest.mock('electron', () =>
+  jest.requireActual('./helpers/mainProcess').electronMock(),
+);
 
 // The handler binds `db` once at import time. Delegate every call to whichever
 // fresh in-memory database the current test built, so each test is isolated.
-const mockDbHolder: { current: any } = { current: null };
 // Real transactions (BEGIN/COMMIT/ROLLBACK), so atomicity is tested too.
-jest.mock('../main/database/DBManager', () => {
-  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
-  const { createSqliteDbMock } = require('./fixtures/eventLifecycleSchema');
-  return { db: createSqliteDbMock(mockDbHolder) };
-});
+jest.mock('../main/database/DBManager', () =>
+  jest.requireActual('./helpers/mainProcess').dbManagerMock(),
+);
 
 function buildSeededDb() {
   const db = new DatabaseSync(':memory:');

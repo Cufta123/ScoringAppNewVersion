@@ -1,6 +1,4 @@
 /** @jest-environment node */
-export {};
-
 // Removing a boat from an event's entry list has to remove her from the heats
 // that entry list built, or she stays on the water: still in her heat, still on
 // the printed starting list, still scoreable — but absent from Boat_Event,
@@ -9,31 +7,15 @@ export {};
 //
 // Heats legitimately exist before any race is scored, which is exactly the
 // window in which removal is still allowed, so this is reachable in normal use.
+import { handlerRegistry, mockDbHolder, openDb } from './helpers/mainProcess';
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
-const { DatabaseSync } = require('node:sqlite');
+jest.mock('electron', () =>
+  jest.requireActual('./helpers/mainProcess').electronMock(),
+);
 
-const handlerRegistry: Record<string, (...args: any[]) => any> = {};
-
-jest.mock('electron', () => ({
-  ipcMain: {
-    handle: jest.fn((channel: string, callback: (...args: any[]) => any) => {
-      handlerRegistry[channel] = callback;
-    }),
-    on: jest.fn(),
-  },
-  dialog: { showSaveDialog: jest.fn(), showOpenDialog: jest.fn() },
-}));
-
-const mockDbHolder: { current: any } = { current: null };
-jest.mock('../main/database/DBManager', () => {
-  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
-  const { createSqliteDbMock } = require('./fixtures/eventLifecycleSchema');
-  return { db: createSqliteDbMock(mockDbHolder) };
-});
-
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/first, import/order
-const { migrate } = require('../main/database/schema');
+jest.mock('../main/database/DBManager', () =>
+  jest.requireActual('./helpers/mainProcess').dbManagerMock(),
+);
 
 const EVENT_ID = 1;
 const OTHER_EVENT_ID = 2;
@@ -42,9 +24,7 @@ const KEPT = 2;
 
 /** Two boats entered in two events, heats built, nothing raced yet. */
 function seed() {
-  const db = new DatabaseSync(':memory:');
-  db.exec('PRAGMA foreign_keys = ON');
-  migrate(db);
+  const db = openDb();
   db.exec(`
     INSERT INTO Events (event_id, event_name, event_location, start_date, end_date) VALUES
       (${EVENT_ID}, 'Kup', 'Split', '2026-05-01', '2026-05-03'),

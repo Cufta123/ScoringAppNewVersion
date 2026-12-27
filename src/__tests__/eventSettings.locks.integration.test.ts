@@ -1,45 +1,21 @@
 /** @jest-environment node */
-export {};
-
 /**
  * Settings the Notice of Race fixes for a whole series cannot be switched once
  * that series has begun: the qualifying assignment mode (SHRS 3.1 / 3.2) from
  * the first qualifying race, the final fleets setting (2.3 / 4.1) once the
  * Final Series is split. Real migrations and handlers on real SQLite.
  */
+import { call, openDb } from './helpers/mainProcess';
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
-const { DatabaseSync } = require('node:sqlite');
+jest.mock('electron', () =>
+  jest.requireActual('./helpers/mainProcess').electronMock(),
+);
 
-const handlerRegistry: Record<string, (...args: any[]) => any> = {};
-
-jest.mock('electron', () => ({
-  ipcMain: {
-    handle: jest.fn((channel: string, callback: (...args: any[]) => any) => {
-      handlerRegistry[channel] = callback;
-    }),
-    on: jest.fn(),
-  },
-  dialog: { showSaveDialog: jest.fn(), showOpenDialog: jest.fn() },
-  app: { getPath: jest.fn(() => '/tmp') },
-}));
-
-const mockDbHolder: { current: any } = { current: null };
-jest.mock('../main/database/DBManager', () => {
-  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
-  const { createSqliteDbMock } = require('./fixtures/eventLifecycleSchema');
-  // eslint-disable-next-line no-use-before-define
-  return { db: createSqliteDbMock(mockDbHolderRef) };
-});
-const mockDbHolderRef = mockDbHolder;
+jest.mock('../main/database/DBManager', () =>
+  jest.requireActual('./helpers/mainProcess').dbManagerMock(),
+);
 
 // eslint-disable-next-line import/first, import/order
-
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const { migrate } = require('../main/database/schema');
-
-const call = (channel: string, ...args: any[]) =>
-  handlerRegistry[channel]({}, ...args);
 
 const update = (
   eventId: number,
@@ -80,10 +56,7 @@ describe('event settings fixed once their series has begun', () => {
   afterAll(() => jest.restoreAllMocks());
 
   beforeEach(async () => {
-    db = new DatabaseSync(':memory:');
-    db.exec('PRAGMA foreign_keys = ON');
-    migrate(db);
-    mockDbHolder.current = db;
+    db = openDb();
     const created = await call(
       'insertEvent',
       'Kup',

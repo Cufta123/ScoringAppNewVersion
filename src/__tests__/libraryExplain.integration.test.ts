@@ -1,6 +1,4 @@
 /** @jest-environment node */
-export {};
-
 /**
  * The two explanations (explainBoatScore, explainTieBreak) against the
  * leaderboard the screen shows, on random events built through the real
@@ -15,42 +13,17 @@ export {};
  * higher, or no winner when they share the place, and its shared races are
  * races both boats have on the leaderboard.
  */
-
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
-const { DatabaseSync } = require('node:sqlite');
-
-const handlerRegistry: Record<string, (...args: any[]) => any> = {};
-
-jest.mock('electron', () => ({
-  ipcMain: {
-    handle: jest.fn((channel: string, callback: (...args: any[]) => any) => {
-      handlerRegistry[channel] = callback;
-    }),
-    on: jest.fn(),
-  },
-  dialog: { showSaveDialog: jest.fn(), showOpenDialog: jest.fn() },
-  app: { getPath: jest.fn(() => '/tmp') },
-}));
-
-const mockDbHolder: { current: any } = { current: null };
-jest.mock('../main/database/DBManager', () => {
-  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
-  const { createSqliteDbMock } = require('./fixtures/eventLifecycleSchema');
-  // eslint-disable-next-line no-use-before-define
-  return { db: createSqliteDbMock(mockDbHolderRef) };
-});
-const mockDbHolderRef = mockDbHolder;
-
-/* eslint-disable import/first, import/order */
 import { applyRaceColumnEdit } from 'regatta-core';
+import { call, openDb } from './helpers/mainProcess';
 import { payloadFor, prng, randomOutcome } from './fixtures/scoringOracle';
-/* eslint-enable import/first, import/order */
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const { migrate } = require('../main/database/schema');
+jest.mock('electron', () =>
+  jest.requireActual('./helpers/mainProcess').electronMock(),
+);
 
-const call = (channel: string, ...args: any[]) =>
-  handlerRegistry[channel]({}, ...args);
+jest.mock('../main/database/DBManager', () =>
+  jest.requireActual('./helpers/mainProcess').dbManagerMock(),
+);
 
 const SEEDS = Number(process.env.EXPLAIN_SEEDS || 30);
 
@@ -200,10 +173,7 @@ async function checkEvent(eventId: number, context: string) {
 }
 
 async function runEvent(seed: number) {
-  const db = new DatabaseSync(':memory:');
-  db.exec('PRAGMA foreign_keys = ON');
-  migrate(db);
-  mockDbHolder.current = db;
+  const db = openDb();
   const rand = prng(seed * 104729);
   const pick = <T>(list: T[]): T => list[Math.floor(rand() * list.length)];
 

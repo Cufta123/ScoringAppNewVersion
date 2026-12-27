@@ -1,6 +1,4 @@
 /** @jest-environment node */
-export {};
-
 // `saveLeaderboardRaceResultsAtomic` through the real handler against a real
 // SQLite engine with foreign keys enforced. It is the only way a stored result
 // is corrected, and it replaced the per-boat `updateRaceResult`, `updateScore`,
@@ -14,31 +12,16 @@ export {};
 // - the write, the A7 re-average and the standings rebuild commit together
 //   (BK-5, BK-7);
 // - values that cannot be stored are refused before anything is written (BK-6).
+import { applyRaceColumnEdit } from 'regatta-core';
+import { handlerRegistry, mockDbHolder, openDb } from './helpers/mainProcess';
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
-const { DatabaseSync } = require('node:sqlite');
+jest.mock('electron', () =>
+  jest.requireActual('./helpers/mainProcess').electronMock(),
+);
 
-const handlerRegistry: Record<string, (...args: any[]) => any> = {};
-
-jest.mock('electron', () => ({
-  ipcMain: {
-    handle: jest.fn((channel: string, callback: (...args: any[]) => any) => {
-      handlerRegistry[channel] = callback;
-    }),
-    on: jest.fn(),
-  },
-  dialog: { showSaveDialog: jest.fn(), showOpenDialog: jest.fn() },
-  app: { getPath: jest.fn(() => '/tmp') },
-}));
-
-const mockDbHolder: { current: any } = { current: null };
-jest.mock('../main/database/DBManager', () => {
-  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
-  const { createSqliteDbMock } = require('./fixtures/eventLifecycleSchema');
-  // eslint-disable-next-line no-use-before-define
-  return { db: createSqliteDbMock(mockDbHolderRef) };
-});
-const mockDbHolderRef = mockDbHolder;
+jest.mock('../main/database/DBManager', () =>
+  jest.requireActual('./helpers/mainProcess').dbManagerMock(),
+);
 
 // Lets a test make the standings rebuild (or, on the regatta-core write
 // path, writing the worked-out event into the tables) fail, to prove the
@@ -54,19 +37,11 @@ jest.mock('../main/functions/projectEvent', () => {
     },
   };
 });
-/* eslint-disable import/first, import/order */
-import { applyRaceColumnEdit } from 'regatta-core';
-/* eslint-enable import/first, import/order */
-
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const { migrate } = require('../main/database/schema');
 
 const EVENT_ID = 1;
 
 function seed(boatCount: number) {
-  const db = new DatabaseSync(':memory:');
-  db.exec('PRAGMA foreign_keys = ON');
-  migrate(db);
+  const db = openDb();
   db.exec(`
     INSERT INTO Events (event_id, event_name, event_location, start_date, end_date,
       shrs_version, shrs_qualifying_assignment_mode, shrs_discard_profile_qualifying,

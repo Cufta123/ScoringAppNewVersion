@@ -1,6 +1,4 @@
 /** @jest-environment node */
-export {};
-
 /**
  * The backup file carries the event's decision log (schemaVersion 3). An
  * event is built through the real handlers (a tie, a race-office
@@ -16,33 +14,6 @@ export {};
  * A version 2 file (no log) still restores and imports from its tables.
  * Real migrations, real handlers, the real journal, real SQLite.
  */
-
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
-const { DatabaseSync } = require('node:sqlite');
-
-const handlerRegistry: Record<string, (...args: any[]) => any> = {};
-
-jest.mock('electron', () => ({
-  ipcMain: {
-    handle: jest.fn((channel: string, callback: (...args: any[]) => any) => {
-      handlerRegistry[channel] = callback;
-    }),
-    on: jest.fn(),
-  },
-  dialog: { showSaveDialog: jest.fn(), showOpenDialog: jest.fn() },
-  app: { getPath: jest.fn(() => '/tmp') },
-}));
-
-const mockDbHolder: { current: any } = { current: null };
-jest.mock('../main/database/DBManager', () => {
-  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
-  const { createSqliteDbMock } = require('./fixtures/eventLifecycleSchema');
-  // eslint-disable-next-line no-use-before-define
-  return { db: createSqliteDbMock(mockDbHolderRef) };
-});
-const mockDbHolderRef = mockDbHolder;
-
-/* eslint-disable import/first, import/order */
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -53,6 +24,7 @@ import {
   renameBoats,
   type Decision,
 } from 'regatta-core';
+import { call, mockDbHolder, openDb } from './helpers/mainProcess';
 import { setCallObserver } from '../main/ipcHandlers/handle';
 import { journalObserver } from '../main/functions/changeJournal';
 import { loadLog } from '../main/functions/decisionStore';
@@ -62,22 +34,20 @@ import {
 } from '../main/functions/eventSnapshot';
 import convertEventsAtStartup from '../main/functions/startupConversion';
 import type { EventSnapshotFile } from '../shared/eventSnapshot';
-/* eslint-enable import/first, import/order */
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const { migrate } = require('../main/database/schema');
+jest.mock('electron', () =>
+  jest.requireActual('./helpers/mainProcess').electronMock(),
+);
 
-const call = (channel: string, ...args: any[]) =>
-  handlerRegistry[channel]({}, ...args);
+jest.mock('../main/database/DBManager', () =>
+  jest.requireActual('./helpers/mainProcess').dbManagerMock(),
+);
 
 let db: any;
 let dir: string;
 
 const freshDb = () => {
-  db = new DatabaseSync(':memory:');
-  db.exec('PRAGMA foreign_keys = ON');
-  migrate(db);
-  mockDbHolder.current = db;
+  db = openDb();
 };
 
 beforeAll(() => {

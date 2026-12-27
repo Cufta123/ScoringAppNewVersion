@@ -242,3 +242,14 @@ or more (most of them in the exports and their dialogs), and no unused CSS.
   boats of a query twice (`boatIds`), the standard discards a second time.
 - **Check:** the whole unit set (3315); 1006 random regattas; saving a race
   takes as long as before (11 to 12 ms).
+
+## Q19. One main process for the tests
+
+- 42 test files each carried their own copy of the same fake Electron, the
+  same database stand-in, the same way of opening it and of calling a handler
+  (20 to 45 lines). It is `src/__tests__/helpers/mainProcess.ts` now
+  (`electronMock`, `dbManagerMock`, `openDb`, `call`); about 1000 lines less.
+- `jest.mock` runs before the imports wherever they stand, so the imports went
+  to the top and the lint exceptions around them are gone.
+- **Check:** the 989 tests of the 43 files that held a copy, by name, before
+  and after: the same ones, all passing. The whole set: 3315.

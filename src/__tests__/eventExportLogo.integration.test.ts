@@ -1,50 +1,26 @@
 /** @jest-environment node */
-export {};
-
 /**
  * The event's export logo through the real migrations and handlers on a real
  * SQLite engine: it is stored with the event, kept out of the event list and
  * out of the change history, and travels with an event snapshot.
  */
-
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
-const { DatabaseSync } = require('node:sqlite');
-
-const handlerRegistry: Record<string, (...args: any[]) => any> = {};
-
-jest.mock('electron', () => ({
-  ipcMain: {
-    handle: jest.fn((channel: string, callback: (...args: any[]) => any) => {
-      handlerRegistry[channel] = callback;
-    }),
-    on: jest.fn(),
-  },
-  dialog: { showSaveDialog: jest.fn(), showOpenDialog: jest.fn() },
-  app: { getPath: jest.fn(() => '/tmp') },
-}));
-
-const mockDbHolder: { current: any } = { current: null };
-jest.mock('../main/database/DBManager', () => {
-  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
-  const { createSqliteDbMock } = require('./fixtures/eventLifecycleSchema');
-  // eslint-disable-next-line no-use-before-define
-  return { db: createSqliteDbMock(mockDbHolderRef) };
-});
-const mockDbHolderRef = mockDbHolder;
-
-// eslint-disable-next-line import/first, import/order
+import { call, openDb } from './helpers/mainProcess';
 import {
   buildEventSnapshot,
   restoreEventSnapshot,
 } from '../main/functions/eventSnapshot';
-// eslint-disable-next-line import/first, import/order
 import isAcceptableLogo from '../main/functions/exportLogo';
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const { migrate, getSchemaVersion } = require('../main/database/schema');
+jest.mock('electron', () =>
+  jest.requireActual('./helpers/mainProcess').electronMock(),
+);
 
-const call = (channel: string, ...args: any[]) =>
-  handlerRegistry[channel]({}, ...args);
+jest.mock('../main/database/DBManager', () =>
+  jest.requireActual('./helpers/mainProcess').dbManagerMock(),
+);
+
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const { getSchemaVersion } = require('../main/database/schema');
 
 const LOGO =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
@@ -64,10 +40,7 @@ describe('event export logo', () => {
   afterAll(() => jest.restoreAllMocks());
 
   beforeEach(async () => {
-    db = new DatabaseSync(':memory:');
-    db.exec('PRAGMA foreign_keys = ON');
-    migrate(db);
-    mockDbHolder.current = db;
+    db = openDb();
     const result = await call(
       'insertEvent',
       'Kup',

@@ -14,26 +14,13 @@ import {
   type EventState,
 } from 'regatta-core';
 import { randomEvent } from 'regatta-core/test/helpers/randomEvent';
-
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
-const { DatabaseSync } = require('node:sqlite');
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const { migrate } = require('../main/database/schema');
-
-const mockDbHolder: { current: any } = { current: null };
-jest.mock('../main/database/DBManager', () => {
-  // eslint-disable-next-line global-require
-  const { createSqliteDbMock } = require('./fixtures/eventLifecycleSchema');
-  // eslint-disable-next-line no-use-before-define
-  return { db: createSqliteDbMock(mockDbHolderRef) };
-});
-const mockDbHolderRef = mockDbHolder;
-
-// The modules under test read the mocked database: imported after it.
-/* eslint-disable import/first, import/order */
+import { openDb } from './helpers/mainProcess';
 import projectEvent from '../main/functions/projectEvent';
 import { checkEventLog, eventToLog } from '../main/functions/eventLog';
-/* eslint-enable import/first, import/order */
+
+jest.mock('../main/database/DBManager', () =>
+  jest.requireActual('./helpers/mainProcess').dbManagerMock(),
+);
 
 const EVENT_ID = 1;
 const SEEDS = Array.from(
@@ -79,10 +66,7 @@ describe.each(SEEDS)('random event %i', (seed) => {
     const original = replay(log);
     expect(original.ok).toBe(true);
 
-    const db = new DatabaseSync(':memory:');
-    db.exec('PRAGMA foreign_keys = ON');
-    migrate(db);
-    mockDbHolder.current = db;
+    const db = openDb();
     db.prepare(
       `INSERT INTO Events (event_id, event_name, event_location, start_date, end_date)
        VALUES (?, 'E', 'X', '2026-11-01', '2026-11-02')`,

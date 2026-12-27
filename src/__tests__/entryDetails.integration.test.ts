@@ -1,38 +1,10 @@
 /** @jest-environment node */
-export {};
-
 /**
  * Sailor and boat details in an event's history: recorded, undone one by
  * one, taken back, and entered again as if for the first time. Real handlers,
  * real SQLite.
  */
-
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
-const { DatabaseSync } = require('node:sqlite');
-
-const handlerRegistry: Record<string, (...args: any[]) => any> = {};
-
-jest.mock('electron', () => ({
-  ipcMain: {
-    handle: jest.fn((channel: string, callback: (...args: any[]) => any) => {
-      handlerRegistry[channel] = callback;
-    }),
-    on: jest.fn(),
-  },
-  dialog: { showSaveDialog: jest.fn(), showOpenDialog: jest.fn() },
-  app: { getPath: jest.fn(() => '/tmp') },
-}));
-
-const mockDbHolder: { current: any } = { current: null };
-jest.mock('../main/database/DBManager', () => {
-  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
-  const { createSqliteDbMock } = require('./fixtures/eventLifecycleSchema');
-  // eslint-disable-next-line no-use-before-define
-  return { db: createSqliteDbMock(mockDbHolderRef) };
-});
-const mockDbHolderRef = mockDbHolder;
-
-/* eslint-disable import/first, import/order */
+import { call, mockDbHolder, openDb } from './helpers/mainProcess';
 import { setCallObserver } from '../main/ipcHandlers/handle';
 import { journalObserver } from '../main/functions/changeJournal';
 import { summarizeAction } from '../shared/history/describe';
@@ -42,13 +14,20 @@ import {
   undoneActions,
 } from '../shared/history/restore';
 import { whyNotRevertable } from '../shared/history/revert';
-/* eslint-enable import/first, import/order */
+
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const { DatabaseSync } = require('node:sqlite');
+
+jest.mock('electron', () =>
+  jest.requireActual('./helpers/mainProcess').electronMock(),
+);
+
+jest.mock('../main/database/DBManager', () =>
+  jest.requireActual('./helpers/mainProcess').dbManagerMock(),
+);
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const { MIGRATIONS, migrate } = require('../main/database/schema');
-
-const call = async (channel: string, ...args: any[]) =>
-  handlerRegistry[channel]({}, ...args);
 
 let db: any;
 
@@ -116,10 +95,7 @@ afterAll(() => {
   jest.restoreAllMocks();
 });
 beforeEach(() => {
-  db = new DatabaseSync(':memory:');
-  db.exec('PRAGMA foreign_keys = ON');
-  migrate(db);
-  mockDbHolder.current = db;
+  db = openDb();
 });
 afterEach(() => db.close());
 

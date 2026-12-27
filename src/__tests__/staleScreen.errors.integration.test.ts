@@ -8,46 +8,22 @@
  * Runs every channel against the real handlers and a real database, with ids
  * that no longer exist and with values a stale or mistyped screen can send.
  */
-
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
-const { DatabaseSync } = require('node:sqlite');
-
-const handlerRegistry: Record<string, (...args: any[]) => any> = {};
+import { call, handlerRegistry, openDb } from './helpers/mainProcess';
+import { setCallObserver } from '../main/ipcHandlers/handle';
+import { journalObserver } from '../main/functions/changeJournal';
+import { isTechnicalText } from '../shared/errors/explainError';
 
 jest.mock('electron', () => ({
-  ipcMain: {
-    handle: jest.fn((channel: string, callback: (...args: any[]) => any) => {
-      handlerRegistry[channel] = callback;
-    }),
-    on: jest.fn(),
-  },
+  ...jest.requireActual('./helpers/mainProcess').electronMock(),
   dialog: {
     showSaveDialog: jest.fn(async () => ({ canceled: true })),
     showOpenDialog: jest.fn(async () => ({ canceled: true, filePaths: [] })),
   },
-  app: { getPath: jest.fn(() => '/tmp') },
 }));
 
-const mockDbHolder: { current: any } = { current: null };
-jest.mock('../main/database/DBManager', () => {
-  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
-  const { createSqliteDbMock } = require('./fixtures/eventLifecycleSchema');
-  // eslint-disable-next-line no-use-before-define
-  return { db: createSqliteDbMock(mockDbHolderRef) };
-});
-const mockDbHolderRef = mockDbHolder;
-
-/* eslint-disable import/first, import/order */
-import { setCallObserver } from '../main/ipcHandlers/handle';
-import { journalObserver } from '../main/functions/changeJournal';
-import { isTechnicalText } from '../shared/errors/explainError';
-/* eslint-enable import/first, import/order */
-
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const { migrate } = require('../main/database/schema');
-
-const call = (channel: string, ...args: any[]) =>
-  handlerRegistry[channel]({}, ...args);
+jest.mock('../main/database/DBManager', () =>
+  jest.requireActual('./helpers/mainProcess').dbManagerMock(),
+);
 
 const GONE = 987654;
 
@@ -73,10 +49,7 @@ describe('a stale or mistyped screen always gets a plain answer', () => {
   });
 
   beforeEach(async () => {
-    db = new DatabaseSync(':memory:');
-    db.exec('PRAGMA foreign_keys = ON');
-    migrate(db);
-    mockDbHolder.current = db;
+    db = openDb();
     eventId = Number(
       (await call('insertEvent', 'Stale', 'Split', '2026-05-01', '2026-05-03'))
         .lastInsertRowid,

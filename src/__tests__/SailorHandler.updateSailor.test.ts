@@ -1,10 +1,9 @@
-export {};
-
 // Regression tests for updateSailor record resolution:
 //  - the sailor is resolved via the unique boat_id, never by name+surname
 //    (which could edit the wrong same-named sailor);
 //  - a club rename matches an existing club by name AND country before
 //    creating a new one (same club name can exist in different countries).
+import { handlerRegistry } from './helpers/mainProcess';
 
 type PrepareStatement = {
   get?: (...args: any[]) => any;
@@ -12,16 +11,9 @@ type PrepareStatement = {
   all?: (...args: any[]) => any[];
 };
 
-const handlerRegistry: Record<string, (...args: any[]) => any> = {};
-
-jest.mock('electron', () => ({
-  ipcMain: {
-    handle: jest.fn((channel: string, callback: (...args: any[]) => any) => {
-      handlerRegistry[channel] = callback;
-    }),
-    on: jest.fn(),
-  },
-}));
+jest.mock('electron', () =>
+  jest.requireActual('./helpers/mainProcess').electronMock(),
+);
 
 const prepareCalls: string[] = [];
 const calls = {

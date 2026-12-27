@@ -1,49 +1,26 @@
 /** @jest-environment node */
-export {};
-
 // "Recreate Heats" throws the current heats away and seeds them again from
 // scratch. That is two steps, and the destructive one runs first, so if the
 // second step is rejected the event must not be left with no heats at all.
 //
 // Run against a real SQLite engine so the assertion is what the database
 // actually holds afterwards, not what a mock was asked to do.
+import { handlerRegistry, mockDbHolder, openDb } from './helpers/mainProcess';
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
-const { DatabaseSync } = require('node:sqlite');
+jest.mock('electron', () =>
+  jest.requireActual('./helpers/mainProcess').electronMock(),
+);
 
-const handlerRegistry: Record<string, (...args: any[]) => any> = {};
-
-jest.mock('electron', () => ({
-  ipcMain: {
-    handle: jest.fn((channel: string, callback: (...args: any[]) => any) => {
-      handlerRegistry[channel] = callback;
-    }),
-    on: jest.fn(),
-  },
-  dialog: { showSaveDialog: jest.fn(), showOpenDialog: jest.fn() },
-  app: { getPath: jest.fn(() => '/tmp') },
-}));
-
-const mockDbHolder: { current: any } = { current: null };
 // eslint-disable-next-line @typescript-eslint/no-var-requires, import/order, global-require
-jest.mock('../main/database/DBManager', () => {
-  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
-  const { createSqliteDbMock } = require('./fixtures/eventLifecycleSchema');
-  // eslint-disable-next-line no-use-before-define
-  return { db: createSqliteDbMock(mockDbHolderRef) };
-});
-const mockDbHolderRef = mockDbHolder;
-
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/first, import/order
-const { migrate } = require('../main/database/schema');
+jest.mock('../main/database/DBManager', () =>
+  jest.requireActual('./helpers/mainProcess').dbManagerMock(),
+);
 
 const EVENT_ID = 1;
 
 /** `count` entries with distinct sail numbers, no heats yet. */
 function seed(count = 9) {
-  const db = new DatabaseSync(':memory:');
-  db.exec('PRAGMA foreign_keys = ON');
-  migrate(db);
+  const db = openDb();
   db.exec(
     `INSERT INTO Events (event_id, event_name, event_location, start_date, end_date)
        VALUES (${EVENT_ID}, 'Kup', 'Split', '2026-05-01', '2026-05-03');`,

@@ -1,6 +1,4 @@
 /** @jest-environment node */
-export {};
-
 // RRS A5.1 (as changed by SHRS 5.2) and SHRS 5.3: every boat entered in the
 // series carries a score for every race in it, and a boat that sailed in no
 // heat for a round is scored DNC at (largest heat + 1).
@@ -13,31 +11,19 @@ export {};
 // better-sqlite3 is built for Electron's ABI and is not loadable in Jest's Node
 // environment, so this uses Node's built-in node:sqlite, whose statement API
 // matches what the handlers call.
-
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
-const { DatabaseSync } = require('node:sqlite');
-
-jest.mock('electron', () => ({
-  ipcMain: { handle: jest.fn(), on: jest.fn() },
-}));
-
-const mockDbHolder: { current: any } = { current: null };
-jest.mock('../main/database/DBManager', () => {
-  // eslint-disable-next-line global-require
-  const { createSqliteDbMock } = require('./fixtures/eventLifecycleSchema');
-  // eslint-disable-next-line no-use-before-define
-  return { db: createSqliteDbMock(mockDbHolderRef) };
-});
-const mockDbHolderRef = mockDbHolder;
-
-// eslint-disable-next-line import/first, import/order
+import { mockDbHolder, openDb } from './helpers/mainProcess';
 import {
   ensureCompleteRaceScoresForEvent,
   ensureDncScoresForMissedQualifyingRaces,
 } from '../main/functions/raceScoring';
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const { migrate } = require('../main/database/schema');
+jest.mock('electron', () => ({
+  ipcMain: { handle: jest.fn(), on: jest.fn() },
+}));
+
+jest.mock('../main/database/DBManager', () =>
+  jest.requireActual('./helpers/mainProcess').dbManagerMock(),
+);
 
 const EVENT_ID = 1;
 const ROUNDS = [1, 2, 3, 4];
@@ -52,9 +38,7 @@ const NEVER_SAILED = 98;
  * `boats` (the tables' foreign keys need both).
  */
 function migratedDb(boats: number[]) {
-  const db = new DatabaseSync(':memory:');
-  db.exec('PRAGMA foreign_keys = ON');
-  migrate(db);
+  const db = openDb();
   db.exec(
     `INSERT INTO Events (event_id, event_name, event_location, start_date, end_date)
      VALUES (${EVENT_ID}, 'DNC backfill', 'Split', '2026-05-01', '2026-05-02');`,
