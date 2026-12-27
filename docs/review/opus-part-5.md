@@ -190,3 +190,17 @@ without the fix.
   the same boats.
 - **Where:** `src/renderer/utils/finishEntry.ts` (`line`, replaces `stoodAt`).
 - **Test:** `finishEntry.test.ts`.
+
+## B14. The CSV import counted Excel's empty rows as sailors
+
+- **Severity:** minor (wrong counts, and errors pointing at the wrong line).
+- **What happened:** Excel saves empty rows of a sheet as ",,,,". They were
+  counted in "Import 23 sailors" and then reported as "invalid rows skipped",
+  as if somebody had been left out. After an empty line the "Line n of the
+  file" in an error pointed above the real row.
+- **Now:** rows with nothing in them are left out before counting, a file with
+  only such rows says it has no sailors, and the line numbers are those of the
+  file.
+- **Where:** `src/renderer/utils/sailorCsv.ts` (`filledRows`, `dataLines`),
+  `SailorImport.tsx`.
+- **Test:** `SailorImport.test.tsx`.

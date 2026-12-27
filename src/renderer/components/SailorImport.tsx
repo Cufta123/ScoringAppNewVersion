@@ -4,7 +4,12 @@ import { sailorDB, type ImportSailorsResult } from '../api/db';
 import type { ImportOwnerConflict } from '../../shared/importSailors';
 import { describeError } from '../utils/userFeedback';
 import { useWrite } from '../api/writes';
-import { csvRowProblems, decodeCsv } from '../utils/sailorCsv';
+import {
+  csvRowProblems,
+  dataLines,
+  decodeCsv,
+  filledRows,
+} from '../utils/sailorCsv';
 
 const TEMPLATE_CSV =
   'name,surname,birthday,sail_number,country,model,club_name,category_name\nJohn,Doe,,45,CRO,IOM,JK Zagreb,M\nJane,Smith,,67,SLO,IOM,JK Piran,U16';
@@ -87,13 +92,14 @@ function SailorImport({ eventId }: SailorImportProps) {
       transformHeader: (h) => h.trim().toLowerCase(),
       complete: ({ data, errors: parseErrors }) => {
         setBusy(false);
+        const lines = dataLines(csv);
         if (parseErrors.length > 0) {
           setResult({
             imported: 0,
             skipped: 0,
             errors: parseErrors.map((err) =>
               typeof err.row === 'number'
-                ? `Line ${err.row + 2} of the file: ${err.message}`
+                ? `Line ${lines[err.row] ?? err.row + 2} of the file: ${err.message}`
                 : `The file could not be read: ${err.message}`,
             ),
           });
@@ -109,17 +115,31 @@ function SailorImport({ eventId }: SailorImportProps) {
           });
           return;
         }
-        const problems = csvRowProblems(data);
+        const filled = filledRows(data, lines);
+        if (filled.length === 0) {
+          fail(['There are no sailors in this file.']);
+          return;
+        }
+        const problems = csvRowProblems(filled);
         if (problems.length > 0) {
           fail(problems);
           return;
         }
         // Stage for the confirm step instead of importing straight away,
         // with the rows whose boat is someone else's, to ask about them.
+        const rows = filled.map(({ row }) => row);
         const stage = (conflicts: ImportOwnerConflict[]) =>
-          setPending({ rows: data, fileName: file.name, conflicts });
+          setPending({
+            rows,
+            fileName: file.name,
+            // The main process counts the rows it was sent (the first is 2).
+            conflicts: conflicts.map((conflict) => ({
+              ...conflict,
+              line: filled[conflict.line - 2]?.line ?? conflict.line,
+            })),
+          });
         sailorDB
-          .previewSailorImport(data)
+          .previewSailorImport(rows)
           .then((preview) => stage(preview?.conflicts ?? []))
           .catch(() => stage([]));
       },

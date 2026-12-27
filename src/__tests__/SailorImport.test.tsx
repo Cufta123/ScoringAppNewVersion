@@ -68,6 +68,41 @@ describe('SailorImport', () => {
     expect(sailorDB.previewSailorImport).not.toHaveBeenCalled();
   });
 
+  it('takes the empty rows Excel saves for no sailors', async () => {
+    choose(
+      `${HEADER}Ana,A,7,CRO,JK,M\r\n,,,,,\r\nIva,B,8,SLO,JK,\r\n, ,,,,\r\n`,
+    );
+    expect(await screen.findByText('Import 2 sailors')).toBeInTheDocument();
+    const [rows] = (sailorDB.previewSailorImport as jest.Mock).mock.calls[0];
+    expect(rows.map((row: { name: string }) => row.name)).toEqual([
+      'Ana',
+      'Iva',
+    ]);
+  });
+
+  it('says so when there are only empty rows', async () => {
+    choose(`${HEADER},,,,,\n,,,,,\n`);
+    expect(
+      await screen.findByText('There are no sailors in this file.'),
+    ).toBeInTheDocument();
+  });
+
+  it('names the line of the file, empty lines counted', async () => {
+    (sailorDB.previewSailorImport as jest.Mock).mockResolvedValueOnce({
+      conflicts: [
+        { line: 3, sail: 'SLO 8', fileName: 'Iva B', ownerName: 'Eva C' },
+      ],
+    });
+    // Ana is on line 2, Iva on line 5.
+    choose(`${HEADER}Ana,A,7,CRO,JK,M\n\n,,,,,\nIva,B,8,SLO,JK,\n`);
+    expect(await screen.findByText(/Line 5: SLO 8/)).toBeInTheDocument();
+
+    choose(`${HEADER}Ana,A,7,CRO,JK,M\n\n,,,,,\nIva,B,8,Slovenia,JK,\n`);
+    expect(
+      await screen.findByText(/Line 5 of the file: "Slovenia"/),
+    ).toBeInTheDocument();
+  });
+
   it('accepts its own template', async () => {
     let template: Blob | undefined;
     Object.assign(URL, {

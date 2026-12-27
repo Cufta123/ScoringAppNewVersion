@@ -24,6 +24,38 @@ export function decodeCsv(bytes: ArrayBuffer | Uint8Array): string {
 
 const text = (value: unknown) => String(value ?? '').trim();
 
+/** A row of the file with the line it is on, as Excel numbers it. */
+export interface CsvRow {
+  line: number;
+  row: Record<string, string>;
+}
+
+/**
+ * The file line of each data row the parser gives. It leaves empty lines out,
+ * so the n-th row is not on line n + 1 once the file has one.
+ */
+export function dataLines(csv: string): number[] {
+  return csv
+    .split(/\r\n|\n|\r/)
+    .flatMap((content, index) => (content === '' ? [] : [index + 1]))
+    .slice(1); // the header
+}
+
+/**
+ * The rows with anything in them. Excel saves the empty rows under a table
+ * (and formatted ones between) as ",,,,": those are no sailors.
+ */
+export function filledRows(
+  rows: Record<string, string>[],
+  lines: number[],
+): CsvRow[] {
+  return rows.flatMap((row, index) =>
+    Object.values(row).some((value) => text(value) !== '')
+      ? [{ line: lines[index] ?? index + 2, row }]
+      : [],
+  );
+}
+
 /** The IOC code of a country given by name or two-letter code, if clear. */
 const suggestedCode = (given: string): string | null => {
   const wanted = given.toLowerCase();
@@ -43,9 +75,9 @@ const suggestedCode = (given: string): string | null => {
  * without a word). Rows with a required field missing are left to the import,
  * which counts them.
  */
-export function csvRowProblems(rows: Record<string, unknown>[]): string[] {
-  return rows.flatMap((row, index) => {
-    const where = `Line ${index + 2} of the file`; // the header is line 1
+export function csvRowProblems(rows: CsvRow[]): string[] {
+  return rows.flatMap(({ row, line }) => {
+    const where = `Line ${line} of the file`;
     const problems: string[] = [];
     const country = text(row.country);
     if (
