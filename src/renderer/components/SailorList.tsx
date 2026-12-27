@@ -89,7 +89,7 @@ function SailorList({
   const categoriesQuery = useQuery(queries.categories());
   useReportQueryError(
     categoriesQuery,
-    'Could not load the category list, so categories cannot be changed here until the page is reloaded.',
+    'Could not load the list of subgroups, so a subgroup cannot be changed. Close the app and open it again.',
   );
   const categories = categoriesQuery.data ?? [];
 

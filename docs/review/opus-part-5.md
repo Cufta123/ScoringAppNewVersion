@@ -334,3 +334,11 @@ boats on one place by sail number only, without the national letters first
   or number.
 - **Where:** `eventPath.ts` (`isEventName`), `EventForm.tsx`, `EventList.tsx`.
 - **Test:** `EventForm.doubleSubmit.test.jsx`, `EventList.cancelEdit.test.jsx`.
+
+## B26. One message still said "until the page is reloaded"
+
+- **Severity:** minor. Left over from B11: the installed app has no Reload.
+- **Now:** "Close the app and open it again", and "subgroup", as the screen
+  calls it, instead of "category".
+- **Where:** `SailorList.tsx`. **Test:** the source scan in
+  `explainError.test.ts` now knows this wording too.

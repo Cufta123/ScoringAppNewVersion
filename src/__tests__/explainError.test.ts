@@ -154,7 +154,7 @@ it('no message tells the person to reload the page: the installed app has no Rel
   expect(files.length).toBeGreaterThan(50);
   expect(
     files.filter((file: string) =>
-      /(reload|refresh) (the|this) page/i.test(
+      /(reload|refresh) (the|this) page|page is (reload|refresh)ed/i.test(
         fs.readFileSync(path.join(root, file), 'utf8'),
       ),
     ),
