@@ -158,7 +158,7 @@ test('an unsailed new round is undone before the Final Series starts (parity R7)
   await window.getByRole('button', { name: /^Undo round$/ }).click();
   await window
     .getByRole('dialog')
-    .getByRole('button', { name: 'Undo redistribution' })
+    .getByRole('button', { name: 'Undo round' })
     .click();
   await expect(
     window.locator('.heat-column[aria-label="Heat A7"]'),

@@ -380,3 +380,19 @@ boats on one place by sail number only, without the national letters first
   user and is gone (AGENTS.md updated).
 - **Where:** `SailorForm.tsx`, `api/writes.ts`.
 - **Test:** `SailorForm.test.jsx` (another event's entries are read again).
+
+## B30. Messages told the scorer to press buttons that do not exist
+
+- **Severity:** minor, but it is the person who does not know the app who
+  reads them.
+- **What happened:** the warning before scoring a heat a second time said
+  "Press OK", with buttons "Score anyway" and "Cancel". Scoring or undoing a
+  race of an earlier round said "Undo the heat redistribution first", and so
+  did the reasons on the disabled button, which is called "Undo round".
+- **Now:** the messages name the buttons as they are written: "Score anyway",
+  "Undo round". The question of "Undo round" has a button of the same name.
+- **Where:** `heatRounds.ts`, `useScoringSession.ts`, `useRoundActions.ts`,
+  `seriesGuards.ts`, regatta-core `event/undo.ts` (words only).
+- **Test:** `heatRounds.test.ts`,
+  `HeatRaceHandler.undoAndGuards.integration.test.ts` and others that pin
+  the words.

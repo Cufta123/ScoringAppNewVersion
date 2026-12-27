@@ -170,7 +170,7 @@ describe('undo, series guards and missed-round DNCs (real SQLite, FKs on)', () =
     it('refuses to undo a race whose round seeded the next round', async () => {
       await expect(
         handlerRegistry.undoLastScoredRaceForHeat({}, heatId(db, 'Heat A1')),
-      ).rejects.toThrow(/Undo the heat redistribution first/);
+      ).rejects.toThrow(/Press "Undo round" on the Scoring page first/);
       expect(db.prepare('SELECT COUNT(*) AS c FROM Races').get().c).toBe(2);
     });
 

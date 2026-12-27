@@ -64,7 +64,7 @@ export function assertQualifyingHeatIsOpen(heat: HeatRow, action: string) {
   const later = laterRoundHeatNames(heat);
   if (later.length > 0) {
     throw new Error(
-      `Cannot ${action} for "${heat.heat_name}": the next round (${later.join(', ')}) was already built from this round's results. Undo the heat redistribution first.`,
+      `Cannot ${action} for "${heat.heat_name}": the next round (${later.join(', ')}) was already built from this round's results. Press "Undo round" on the Scoring page first.`,
     );
   }
 }

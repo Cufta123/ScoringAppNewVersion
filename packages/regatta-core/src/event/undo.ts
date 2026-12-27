@@ -72,15 +72,14 @@ export function undoRoundVerdict(state: EventState): Verdict {
   if (state.rounds.length === 1) {
     return {
       ok: false,
-      reason:
-        'There is no heat redistribution to undo — these are the first-round heats.',
+      reason: 'There is no round to undo: these are the first heats.',
     };
   }
   if (currentRound(state).some((heat) => heat.races.length > 0)) {
     return {
       ok: false,
       reason:
-        'Cannot undo heat redistribution because the latest heats already contain races. Undo the last race first.',
+        'This round cannot be undone: a race in it is already scored. Undo that race first.',
     };
   }
   return { ok: true };

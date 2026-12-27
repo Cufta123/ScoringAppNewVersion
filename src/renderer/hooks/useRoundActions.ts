@@ -91,7 +91,7 @@ export default function useRoundActions({ event }: Options) {
       const message = getErrorMessage(error);
       if (message.includes('has not raced yet')) {
         // Names the heat that still has to race.
-        reportInfo(message, 'Nothing to redistribute');
+        reportInfo(message, 'No new round');
         return;
       }
       reportError('Could not create new heats from leaderboard.', error);
@@ -141,9 +141,9 @@ export default function useRoundActions({ event }: Options) {
       return;
     }
     const confirmed = await confirmAction(
-      'Undo latest heat redistribution?\n\nThis deletes the latest qualifying heats and all their boat assignments. You can bring them back in Undo / History.',
+      'Undo the latest round of heats?\n\nThis deletes the latest qualifying heats and all their boat assignments. You can bring them back in Undo / History.',
       'Undo round',
-      { confirmLabel: 'Undo redistribution', confirmClassName: 'btn-danger' },
+      { confirmLabel: 'Undo round', confirmClassName: 'btn-danger' },
     );
     if (!confirmed) return;
 
@@ -154,7 +154,7 @@ export default function useRoundActions({ event }: Options) {
         `Removed ${result.removedHeats} heats and ${result.removedAssignments} assignments.`,
       );
     } catch (error) {
-      reportError('Could not undo latest heat redistribution.', error);
+      reportError('Could not undo the latest round.', error);
     }
   };
 

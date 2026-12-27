@@ -110,8 +110,7 @@ describe('a qualifying round of several heats', () => {
     expect(status.undoRound).toEqual({
       ok: false,
       offered: false,
-      reason:
-        'There is no heat redistribution to undo — these are the first-round heats.',
+      reason: 'There is no round to undo: these are the first heats.',
     });
     expect(status.startFinal).toMatchObject({
       ok: false,
@@ -180,7 +179,7 @@ describe('a qualifying round of several heats', () => {
       ok: false,
       offered: true,
       reason:
-        'Cannot undo heat redistribution because the latest heats already contain races. Undo the last race first.',
+        'This round cannot be undone: a race in it is already scored. Undo that race first.',
     });
   });
 
@@ -349,7 +348,7 @@ describe('the undos build the new log', () => {
     });
     expect(undoLatestRound(round1)).toMatchObject({
       ok: false,
-      reason: expect.stringMatching(/first-round heats/),
+      reason: expect.stringMatching(/these are the first heats/),
     });
   });
 

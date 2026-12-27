@@ -152,7 +152,7 @@ it('refuses once the Final Series has started', async () => {
 describe('undo the round', () => {
   it('refuses on the first round', async () => {
     await setUp(8, 2);
-    await expect(undoRound()).rejects.toThrow(/first-round heats/);
+    await expect(undoRound()).rejects.toThrow(/these are the first heats/);
   });
 
   it('takes the latest round back, the earlier ones stay', async () => {
@@ -183,6 +183,6 @@ describe('undo the round', () => {
     await event.scoreHeat(eventId, 'Heat B1');
     await nextRound();
     await event.scoreHeat(eventId, 'Heat A2');
-    await expect(undoRound()).rejects.toThrow(/already contain races/);
+    await expect(undoRound()).rejects.toThrow(/a race in it is already scored/);
   });
 });

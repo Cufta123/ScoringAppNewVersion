@@ -8,7 +8,11 @@ import {
   reportWarning,
   reportSuccess,
 } from '../utils/userFeedback';
-import { raceAgainWarning, unmatchedSailsMessage } from '../utils/heatRounds';
+import {
+  raceAgainWarning,
+  SCORE_ANYWAY,
+  unmatchedSailsMessage,
+} from '../utils/heatRounds';
 import type { ScoredBoat } from '../utils/finishOrder';
 import type { EventRow } from '../types';
 import type { ScoringHeat } from './useScoringInput';
@@ -126,7 +130,7 @@ export default function useScoringSession({
         const proceed = await confirmAction(
           raceAgainWarning(selectedHeat.heat_name, shown.races),
           'Scoring warning',
-          { confirmLabel: 'Score anyway' },
+          { confirmLabel: SCORE_ANYWAY },
         );
         if (!proceed) return false;
       }

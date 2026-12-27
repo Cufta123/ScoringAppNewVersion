@@ -1,8 +1,11 @@
+/** The button that goes on with it; the warning names it. */
+export const SCORE_ANYWAY = 'Score anyway';
+
 /** SHRS 3.2: a heat should race once per round before boats are redistributed. */
 export const raceAgainWarning = (heatName: string, racesDone: number): string =>
   `Warning: "${heatName}" has already completed Race ${racesDone}.\n\n` +
-  `According to SHRS 3.2 boats should be redistributed before racing again.\n\n` +
-  `Press OK to score Race ${racesDone + 1} anyway, or Cancel to go back and use "Create Round" at the top of the heats first.`;
+  `According to SHRS 3.2 the boats should be divided into new heats before racing again.\n\n` +
+  `Press "${SCORE_ANYWAY}" to score Race ${racesDone + 1} in this heat all the same, or "Cancel" to go back and use "Create Round" at the top of the heats.`;
 
 export const unmatchedSailsMessage = (
   heatName: string,

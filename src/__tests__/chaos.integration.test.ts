@@ -81,7 +81,8 @@ const GUARDS: RegExp[] = [
   /Cannot (create|build) new heats|no assignments/i,
   /no longer in the history/i,
   /final series/i,
-  /There is no heat redistribution to undo/i,
+  /There is no round to undo/i,
+  /This round cannot be undone: a race in it/i,
   /No scored race found to undo/i,
   /has already raced\. Undo its race first/i, // moving a boat
   /Score the current round before/i,

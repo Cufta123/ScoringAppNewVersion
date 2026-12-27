@@ -1,6 +1,7 @@
 import { laterRoundHeatNames } from '../shared/heatNames';
 import {
   raceAgainWarning,
+  SCORE_ANYWAY,
   unmatchedSailsMessage,
 } from '../renderer/utils/heatRounds';
 
@@ -41,7 +42,9 @@ describe('messages', () => {
   it('words the SHRS 3.2 warning with the next race number', () => {
     const text = raceAgainWarning('Heat A1', 2);
     expect(text).toContain('"Heat A1" has already completed Race 2');
-    expect(text).toContain('score Race 3 anyway');
+    // The dialog's own buttons, by name: there is no "OK".
+    expect(text).toContain(`Press "${SCORE_ANYWAY}" to score Race 3`);
+    expect(text).not.toContain('OK');
   });
 
   it('lists the unmatched sails and what to do', () => {

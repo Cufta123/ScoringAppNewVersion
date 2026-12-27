@@ -86,7 +86,7 @@ describe('the round bar', () => {
         heats: [statusHeat(3, 'Heat A2', 1), statusHeat(4, 'Heat B2', 0)],
         next: { kind: 'score', heat_id: 4, heat_name: 'Heat B2', race: 1 },
         undoRound: refused(
-          'Cannot undo heat redistribution because the latest heats already contain races. Undo the last race first.',
+          'This round cannot be undone: a race in it is already scored. Undo that race first.',
           true,
         ),
         startFinal: {
@@ -126,7 +126,7 @@ describe('the round bar', () => {
     expect(undoRound).toBeDisabled();
     expect(undoRound).toHaveAttribute(
       'title',
-      expect.stringMatching(/already contain races/),
+      expect.stringMatching(/a race in it is already scored/),
     );
     // Start Final Series stays clickable: it explains why not (see
     // HeatComponent.startFinalSeries).
