@@ -110,3 +110,13 @@ Nothing to change.
   USB copy is made in that case too (this last part has no test of its own).
 - **Test:** `changeJournal.integration.test.ts` (two races without a line, then
   room again: both lines there, in order, and going back to the first works).
+
+## N8. "Save backup file…" cannot spoil the last backup
+
+- **Found:** the file was written straight over the old one. A stick pulled out
+  half-way left neither. And with the computer's disk full, a backup saved to
+  a stick was reported as failed, because the app could not note it in its own
+  list.
+- **Now:** it is written whole beside the old one and then takes its place (as
+  the automatic USB copy already did), and a saved backup is reported as saved.
+- **Test:** `saveBackupFile.integration.test.ts`.

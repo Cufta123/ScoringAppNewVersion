@@ -1,12 +1,14 @@
 import { dialog } from 'electron';
 import fs from 'fs';
 import handle from './handle';
+import { logError } from '../errorLog';
 import { listBackupFiles, recordBackupFile } from '../functions/backupFiles';
 import {
   buildEventSnapshot,
   importEventSnapshot,
   restoreEventSnapshot,
 } from '../functions/eventSnapshot';
+import writeWhole from '../functions/writeWhole';
 import type { EventSnapshotInput } from '../../shared/eventSnapshot';
 
 /** The backup file the user picks, parsed; null when they cancel. */
@@ -51,12 +53,16 @@ handle('exportEventSnapshotToFile', async (_event, event_id) => {
     return { canceled: true };
   }
 
-  fs.writeFileSync(
-    saveResult.filePath,
-    JSON.stringify(snapshot, null, 2),
-    'utf-8',
-  );
-  recordBackupFile(Number(event_id), saveResult.filePath);
+  // Often over the last backup, on a USB stick: that one stays until this one
+  // is whole.
+  await writeWhole(saveResult.filePath, JSON.stringify(snapshot, null, 2));
+  try {
+    recordBackupFile(Number(event_id), saveResult.filePath);
+  } catch (error) {
+    // The backup is saved; only the list in "Undo and history" misses it
+    // (this computer's disk is full, and the backup went to a stick).
+    logError('the list of backup files', error);
+  }
 
   return {
     success: true,
