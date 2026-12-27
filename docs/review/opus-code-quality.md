@@ -199,3 +199,25 @@ or more (most of them in the exports and their dialogs), and no unused CSS.
 - **Check:** 4332 exported documents and 1200 drawn tables are the same.
 - **Test:** `SailorImport.test.tsx`: five new, on what follows an import (it
   had none).
+
+## Q16. Editing the leaderboard opens in half the time
+
+- **Measured** in the real app, 80 boats and 14 races, on a processor slowed
+  six times (median, until the screen shows it):
+
+  | Action                     | Before  | After  |
+  | -------------------------- | ------- | ------ |
+  | Edit Qualifying            | 1252 ms | 699 ms |
+  | Edit Final                 | 567 ms  | 329 ms |
+  | type a place (qualifying)  | 73 ms   | 51 ms  |
+  | choose a code (qualifying) | 81 ms   | 54 ms  |
+
+- Most of it was one thing: the table has 800 code menus, and to lay it out
+  the browser measured the text of every code in each, although their width is
+  set. `contain: size` says so. Not one box or pixel moved.
+- The menu's options are drawn again only when the choice changes.
+- `ScoreCell` (the most tangled component) was a cell for reading and one for
+  editing in one function: `ReadCell` and `EditCell`. The race, its status and
+  the boat are read from the row; the tables no longer pass them beside it.
+- **Test:** `ScoreCell.editAtMax.test.jsx`: two new; the 1200 drawn tables are
+  the same; the whole e2e set.

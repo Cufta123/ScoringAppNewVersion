@@ -431,6 +431,9 @@ td.lb-col-sail {
 }
 select.race-cell-status {
   width: 78px;
+  /* Its size is given here, so the browser need not measure the text of every
+     code in every menu: 40% of the time to open an 80-boat table for editing. */
+  contain: size;
   min-height: var(--control-h-sm);
   padding: 2px 2px 2px var(--space-1);
   border: 2px solid var(--border-strong);

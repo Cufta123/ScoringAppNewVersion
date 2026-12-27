@@ -2,7 +2,7 @@
 /* eslint-disable no-nested-ternary */
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { sumPoints } from 'regatta-core';
-import ScoreCell from './ScoreCell';
+import ScoreCell, { ReadCell } from './ScoreCell';
 import ComparePanel from './ComparePanel';
 import {
   ExplainableScore,
@@ -47,6 +47,16 @@ interface FinalFleetTableProps {
   /** Opens the score explanation; omitted while editing or comparing. */
   onExplain?: (entry: LeaderboardEntry) => void;
 }
+
+/** For a boat with no qualifying record: a dash in every qualifying race. */
+const NO_RECORD: LeaderboardEntry = {
+  boat_id: 0,
+  races: [],
+  race_points: [],
+  race_ids: [],
+  race_statuses: [],
+  computed_total: null,
+};
 
 /**
  * Table for one fleet's final-series results.
@@ -216,29 +226,16 @@ function FinalFleetTable({
 
                     {/* Qualifying race cells — always read-only */}
                     {Array.from({ length: qualRaceCount }, (_, ri) => {
-                      const qRace = qualifyingEntry?.races?.[ri];
-                      const qStatus =
-                        qualifyingEntry?.race_statuses?.[ri] || 'FINISHED';
-                      const qRaceId = qualifyingEntry?.race_ids?.[ri];
-
+                      const raceId = qualifyingEntry?.race_ids?.[ri];
                       return (
-                        <ScoreCell
+                        <ReadCell
                           key={`q-cell-${ri}`}
-                          race={qRace ?? '–'}
-                          raceStatus={qStatus}
                           raceIndex={ri}
-                          boatId={entry.boat_id}
-                          entry={qualifyingEntry || entry}
-                          editMode={editMode}
-                          isEditable={false}
+                          entry={qualifyingEntry ?? NO_RECORD}
                           isShared={
-                            isSelected && isSharedRace(sharedQualIds, qRaceId)
+                            isSelected && isSharedRace(sharedQualIds, raceId)
                           }
                           cellClassName={`lb-qual${ri === 0 ? ' lb-series-start' : ''}`}
-                          onRaceChange={onRaceChange}
-                          rdg2Picker={rdg2Picker}
-                          setRdg2Picker={setRdg2Picker}
-                          confirmRdg2={confirmRdg2}
                         />
                       );
                     })}
@@ -251,20 +248,14 @@ function FinalFleetTable({
                     )}
 
                     {/* Final race cells — editable */}
-                    {entry.races?.map((race, raceIndex) => {
-                      const raceStatus =
-                        entry.race_statuses?.[raceIndex] || 'FINISHED';
+                    {entry.races?.map((_, raceIndex) => {
                       const fRaceId = entry.race_ids?.[raceIndex];
                       return (
                         <ScoreCell
                           key={`f-cell-${entry.boat_id}-${raceIndex}`}
-                          race={race}
-                          raceStatus={raceStatus}
                           raceIndex={raceIndex}
-                          boatId={entry.boat_id}
                           entry={entry}
                           editMode={editMode}
-                          isEditable
                           isShared={
                             isSelected && isSharedRace(sharedIds, fRaceId)
                           }

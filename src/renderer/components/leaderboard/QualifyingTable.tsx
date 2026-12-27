@@ -175,9 +175,7 @@ function QualifyingTable({
                     </NetCell>
 
                     {/* Race score cells */}
-                    {entry.races?.map((race, ri) => {
-                      const raceStatus =
-                        entry.race_statuses?.[ri] || 'FINISHED';
+                    {entry.races?.map((_, ri) => {
                       const raceId = entry.race_ids?.[ri];
                       return (
                         <ScoreCell
@@ -187,13 +185,9 @@ function QualifyingTable({
                           // misreconciliation). Fall back to the race index, prefixed
                           // so a real race_id can't collide with a fallback index.
                           key={`ev-${entry.boat_id}-${raceId ?? `i${ri}`}`}
-                          race={race}
-                          raceStatus={raceStatus}
                           raceIndex={ri}
-                          boatId={entry.boat_id}
                           entry={entry}
                           editMode={editMode}
-                          isEditable
                           isShared={
                             isSelected && isSharedRace(sharedIds, raceId)
                           }

@@ -9,31 +9,37 @@ import { EditValidityProvider } from '../renderer/components/leaderboard/editVal
 // (e.g. 7 of 7) must stay editable. Before the draft-input fix the field was
 // fully controlled by the derived value, so clearing it snapped back and an
 // appended digit clamped straight to the max — the cell looked frozen.
-const renderCell = (overrides = {}) => {
+const renderCell = ({ race = '7', raceStatus = 'FINISHED', ...cell } = {}) => {
   const onRaceChange = jest.fn();
-  render(
-    <table>
-      <tbody>
-        <tr>
-          <ScoreCell
-            race="7"
-            raceStatus="FINISHED"
-            raceIndex={0}
-            boatId={1}
-            entry={{ boat_id: 1, races: ['7'], race_statuses: ['FINISHED'] }}
-            editMode
-            isEditable
-            maxPosition={7}
-            onRaceChange={onRaceChange}
-            setRdg2Picker={jest.fn()}
-            confirmRdg2={jest.fn()}
-            {...overrides}
-          />
-        </tr>
-      </tbody>
-    </table>,
+  const reportInvalid = jest.fn();
+  const tree = (editMode) => (
+    <EditValidityProvider value={reportInvalid}>
+      <table>
+        <tbody>
+          <tr>
+            <ScoreCell
+              raceIndex={0}
+              entry={{
+                boat_id: 1,
+                boat_number: 205,
+                races: [race],
+                race_statuses: [raceStatus],
+              }}
+              editMode={editMode}
+              maxPosition={7}
+              onRaceChange={onRaceChange}
+              setRdg2Picker={jest.fn()}
+              confirmRdg2={jest.fn()}
+              {...cell}
+            />
+          </tr>
+        </tbody>
+      </table>
+    </EditValidityProvider>
   );
-  return { onRaceChange };
+  const { rerender } = render(tree(true));
+  const setEditMode = (on) => rerender(tree(on));
+  return { onRaceChange, reportInvalid, setEditMode };
 };
 
 describe('ScoreCell editing at the max place', () => {
@@ -76,36 +82,7 @@ describe('ScoreCell refuses impossible input instead of correcting it', () => {
     ['2.5', /whole number/i],
     ['abc', /whole number/i],
   ])('place %s: shown in red, explained, not applied', (typed, reason) => {
-    const reportInvalid = jest.fn();
-    const onRaceChange = jest.fn();
-    render(
-      <EditValidityProvider value={reportInvalid}>
-        <table>
-          <tbody>
-            <tr>
-              <ScoreCell
-                race="3"
-                raceStatus="FINISHED"
-                raceIndex={0}
-                boatId={1}
-                entry={{
-                  boat_id: 1,
-                  boat_number: 205,
-                  races: ['3'],
-                  race_statuses: ['FINISHED'],
-                }}
-                editMode
-                isEditable
-                maxPosition={7}
-                onRaceChange={onRaceChange}
-                setRdg2Picker={jest.fn()}
-                confirmRdg2={jest.fn()}
-              />
-            </tr>
-          </tbody>
-        </table>
-      </EditValidityProvider>,
-    );
+    const { onRaceChange, reportInvalid } = renderCell({ race: '3' });
     const input = screen.getByLabelText('Race 1 value');
     fireEvent.change(input, { target: { value: typed } });
     fireEvent.blur(input);
@@ -225,5 +202,34 @@ describe('ScoreCell shows the exact points of a dead heat', () => {
       entry: { boat_id: 1, races: ['2'], race_statuses: ['FINISHED'] },
     });
     expect(screen.getByRole('cell')).toHaveTextContent(/^2$/);
+  });
+});
+
+describe('ScoreCell, from editing back to reading', () => {
+  it('forgets what was typed and that it was wrong', () => {
+    const { reportInvalid, setEditMode } = renderCell();
+    fireEvent.change(screen.getByLabelText('Race 1 value'), {
+      target: { value: '15' },
+    });
+    expect(reportInvalid).toHaveBeenLastCalledWith('1-0', expect.any(String));
+
+    setEditMode(false);
+    expect(reportInvalid).toHaveBeenLastCalledWith('1-0', null);
+    expect(screen.getByLabelText('Race cell: 7')).toHaveTextContent('7');
+
+    setEditMode(true);
+    expect(screen.getByLabelText('Race 1 value')).toHaveValue('7');
+  });
+
+  it('shows only the code of the chosen status, the others in full', () => {
+    renderCell({ race: '9', raceStatus: 'DNF' });
+    const labels = [...screen.getByLabelText('Race 1 status').options].map(
+      (option) => option.textContent,
+    );
+    expect(labels).toContain('DNF');
+    expect(labels).toContain('Finish');
+    expect(labels.filter((label) => label.startsWith('DSQ'))).toEqual([
+      expect.stringMatching(/^DSQ .+/),
+    ]);
   });
 });

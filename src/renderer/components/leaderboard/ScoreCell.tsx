@@ -1,4 +1,10 @@
-import React from 'react';
+import {
+  memo,
+  useEffect,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from 'react';
 import { PENALTY_CODES, scoringAbbreviation } from 'regatta-core';
 import {
   RESULT_CODES,
@@ -22,45 +28,139 @@ import type {
   Rdg2PickerState,
 } from '../../types';
 
-interface ScoreCellProps {
-  race: string | number;
-  raceStatus: string;
-  raceIndex: number;
-  boatId: number;
+/** A race of one boat: `raceIndex` counts the columns of `entry`. */
+interface RaceOfBoat {
   entry: LeaderboardEntry;
-  editMode: boolean;
-  isEditable?: boolean;
+  raceIndex: number;
+}
+
+interface CellLook {
   isShared?: boolean;
-  /** Number of boats in this race/fleet — caps the finishing place input. */
-  maxPosition?: number;
   /** Extra classes of the cell (a qualifying column in the final table). */
   cellClassName?: string;
+}
+
+interface EditCellProps extends RaceOfBoat, CellLook {
+  /** Number of boats in this race/fleet — caps the finishing place input. */
+  maxPosition?: number;
   onRaceChange: RaceChangeHandler;
   rdg2Picker?: Rdg2PickerState | null;
-  setRdg2Picker: React.Dispatch<React.SetStateAction<Rdg2PickerState | null>>;
+  setRdg2Picker: Dispatch<SetStateAction<Rdg2PickerState | null>>;
   confirmRdg2: () => void;
   /** Series of this cell, for RDG2 race labels (SHRS 5.6). */
   seriesPrefix?: 'Q' | 'F';
 }
 
-/**
- * A single score table cell.
- *
- * In read mode: renders a coloured <span> for the value.
- * In edit mode: renders an <input> + <select> for status, plus the RDG2 picker
- * when this is the active cell.
- *
- * Pass isEditable=false to force read-only even when the table is in edit mode
- * (used for qualifying columns inside the final-series table).
- */
-function ScoreCell({
-  race,
-  raceStatus,
-  raceIndex,
-  boatId,
+const statusOf = ({ entry, raceIndex }: RaceOfBoat): string =>
+  entry.race_statuses?.[raceIndex] || 'FINISHED';
+
+const cellClass = ({ isShared = false, cellClassName = '' }: CellLook) =>
+  `lb-race${isShared ? ' is-shared' : ''}${
+    cellClassName ? ` ${cellClassName}` : ''
+  }`;
+
+/** A result as saved, coloured, with its points where they are not the place. */
+export function ReadCell({
   entry,
-  editMode,
-  isEditable = true,
+  raceIndex,
+  isShared = false,
+  cellClassName = '',
+}: RaceOfBoat & CellLook) {
+  // A boat without this race (no qualifying record) has a dash.
+  const race = entry.races?.[raceIndex] ?? '–';
+  const raceStatus = statusOf({ entry, raceIndex });
+  const { displayText, displayColor, isPenalty, isRdgCell, isExcluded } =
+    getRaceCellDisplay(race, raceStatus);
+  // A plain penalty shows its points beside the code ("ZFP 5.2").
+  const penaltyPoints = getPenaltyPointsText(entry, raceIndex, raceStatus);
+  // A dead heat shows its shared points beside the place ("2 (2.5)").
+  const sharedPoints = getSharedPlacePoints(entry, raceIndex, raceStatus);
+
+  // Hovering a penalty/redress cell explains the code in plain language, so a
+  // bare "BFD" on the printed standings never has to be recalled from memory.
+  let statusTitle: string | undefined;
+  if (isPenalty || isRdgCell) statusTitle = penaltyLabel(raceStatus);
+  else if (sharedPoints != null) statusTitle = SHARED_PLACE_NOTE;
+  // "ZFP 5.2", "(DSQ 11)": the discard brackets stay around both. The
+  // code is the RRS A10 abbreviation (a post-race penalty prints SCP).
+  const printedCode = scoringAbbreviation(raceStatus);
+  const open = isExcluded ? '(' : '';
+  const close = isExcluded ? ')' : '';
+  let cellText = displayText;
+  if (penaltyPoints != null) {
+    cellText = `${open}${printedCode} ${penaltyPoints}${close}`;
+  } else if (sharedPoints != null) {
+    cellText = `${open}${stripExclusionParens(race)} (${sharedPoints})${close}`;
+  }
+  return (
+    <td
+      title={statusTitle}
+      aria-label={
+        isShared ? `Shared race cell: ${cellText}` : `Race cell: ${cellText}`
+      }
+      className={cellClass({ isShared, cellClassName })}
+    >
+      <span
+        style={{
+          color: displayColor,
+          fontWeight: isPenalty && !isExcluded ? 600 : 'inherit',
+        }}
+      >
+        {penaltyPoints != null && (
+          <>
+            {open}
+            {printedCode}
+            <span className="penalty-points"> {penaltyPoints}</span>
+            {close}
+          </>
+        )}
+        {penaltyPoints == null && sharedPoints != null && (
+          <>
+            {open}
+            {stripExclusionParens(race)}
+            <span className="penalty-points"> ({sharedPoints})</span>
+            {close}
+          </>
+        )}
+        {penaltyPoints == null && sharedPoints == null && displayText}
+      </span>
+    </td>
+  );
+}
+
+/**
+ * The result codes in regatta-core's order. Labels come from the shared
+ * penaltyLabels map so codes never appear bare in the open menu; the chosen
+ * one shows as its code alone, which is all the narrow closed menu has room
+ * for (its meaning is the tooltip). Kept as long as the choice is the same: an
+ * edit draws the whole table again, and it has a menu in every race cell.
+ */
+const StatusOptions = memo(function StatusOptions({
+  chosen,
+}: {
+  chosen: string;
+}) {
+  const option = (code: string) => (
+    <option key={code} value={code}>
+      {code === chosen ? workingCode(code) : penaltyLabel(code)}
+    </option>
+  );
+  return (
+    <>
+      <option value="FINISHED">Finish</option>
+      {RESULT_CODES.filter((code) => !RDG_TYPES.includes(code)).map(option)}
+      <optgroup label="RDG – Redress">{RDG_TYPES.map(option)}</optgroup>
+    </>
+  );
+});
+
+/**
+ * A result being edited: a box for the place (or the committee's points), a
+ * menu for the code, and the RDG2 picker when it is open for this cell.
+ */
+function EditCell({
+  entry,
+  raceIndex,
   isShared = false,
   maxPosition = 0,
   cellClassName = '',
@@ -69,18 +169,13 @@ function ScoreCell({
   setRdg2Picker,
   confirmRdg2,
   seriesPrefix = 'Q',
-}: ScoreCellProps) {
-  const { displayText, displayColor, isPenalty, isRdgCell, isExcluded } =
-    getRaceCellDisplay(
-      typeof race === 'string' ? race : String(race),
-      raceStatus,
-    );
-
-  // A plain penalty shows its points beside the code ("ZFP 5.2").
-  const penaltyPoints = getPenaltyPointsText(entry, raceIndex, raceStatus);
-  // A dead heat shows its shared points beside the place ("2 (2.5)").
-  const sharedPoints = getSharedPlacePoints(entry, raceIndex, raceStatus);
-
+}: EditCellProps) {
+  const boatId = entry.boat_id;
+  const raceStatus = statusOf({ entry, raceIndex });
+  const { isPenalty, isRdgCell } = getRaceCellDisplay(
+    entry.races[raceIndex],
+    raceStatus,
+  );
   const isPickerOpen =
     rdg2Picker?.boatId === boatId && rdg2Picker?.raceIndex === raceIndex;
 
@@ -88,8 +183,8 @@ function ScoreCell({
   // value". Typed text is never corrected on the fly: an impossible place
   // (0, 15 in a 10-boat heat, 2.5) stays visible in red with the reason, is
   // not applied to the preview, and blocks Save until it is fixed.
-  const rawNumeric = stripExclusionParens(race);
-  const [draft, setDraft] = React.useState<string | null>(null);
+  const rawNumeric = stripExclusionParens(entry.races[raceIndex]);
+  const [draft, setDraft] = useState<string | null>(null);
   const inputValue = draft ?? rawNumeric;
 
   const isManualRdg = raceStatus === 'RDG3';
@@ -107,7 +202,7 @@ function ScoreCell({
   const inputKind: RaceCellInputKind = isManualPoints ? 'points' : 'place';
 
   const check =
-    draft === null || isInputLocked || !editMode || !isEditable
+    draft === null || isInputLocked
       ? null
       : checkRaceCellInput(draft, inputKind, maxPosition);
   const invalid = check && !check.ok ? check : null;
@@ -121,93 +216,25 @@ function ScoreCell({
   const cellKey = `${boatId}-${raceIndex}`;
   const cellName = `Sail ${entry.boat_number ?? boatId}, ${seriesPrefix}${raceIndex + 1}`;
   const invalidMessage = invalid ? `${cellName}: ${invalid.message}` : null;
-  React.useEffect(() => {
+  useEffect(() => {
     reportInvalid(cellKey, invalidMessage);
   }, [reportInvalid, cellKey, invalidMessage]);
-  React.useEffect(
-    () => () => reportInvalid(cellKey, null),
-    [reportInvalid, cellKey],
-  );
+  useEffect(() => () => reportInvalid(cellKey, null), [reportInvalid, cellKey]);
 
   // A status that locks the number (DNS, DSQ, RDG1…) makes a half-typed
   // place irrelevant: drop it.
-  React.useEffect(() => {
+  useEffect(() => {
     if (isInputLocked) setDraft(null);
   }, [isInputLocked]);
-  // Leaving edit mode (Save or Cancel) forgets whatever was typed.
-  React.useEffect(() => {
-    if (!editMode) setDraft(null);
-  }, [editMode]);
 
-  const tdClass = `lb-race${isShared ? ' is-shared' : ''}${
-    cellClassName ? ` ${cellClassName}` : ''
-  }`;
-
-  // ── Read mode ─────────────────────────────────────────────────────────────
-  if (!editMode || !isEditable) {
-    // Hovering a penalty/redress cell explains the code in plain language, so a
-    // bare "BFD" on the printed standings never has to be recalled from memory.
-    let statusTitle: string | undefined;
-    if (isPenalty || isRdgCell) statusTitle = penaltyLabel(raceStatus);
-    else if (sharedPoints != null) statusTitle = SHARED_PLACE_NOTE;
-    // "ZFP 5.2", "(DSQ 11)": the discard brackets stay around both. The
-    // code is the RRS A10 abbreviation (a post-race penalty prints SCP).
-    const printedCode = scoringAbbreviation(raceStatus);
-    const open = isExcluded ? '(' : '';
-    const close = isExcluded ? ')' : '';
-    let cellText = displayText;
-    if (penaltyPoints != null) {
-      cellText = `${open}${printedCode} ${penaltyPoints}${close}`;
-    } else if (sharedPoints != null) {
-      cellText = `${open}${stripExclusionParens(race)} (${sharedPoints})${close}`;
-    }
-    return (
-      <td
-        title={statusTitle}
-        aria-label={
-          isShared ? `Shared race cell: ${cellText}` : `Race cell: ${cellText}`
-        }
-        className={tdClass}
-      >
-        <span
-          style={{
-            color: displayColor,
-            fontWeight: isPenalty && !isExcluded ? 600 : 'inherit',
-          }}
-        >
-          {penaltyPoints != null && (
-            <>
-              {open}
-              {printedCode}
-              <span className="penalty-points"> {penaltyPoints}</span>
-              {close}
-            </>
-          )}
-          {penaltyPoints == null && sharedPoints != null && (
-            <>
-              {open}
-              {stripExclusionParens(race)}
-              <span className="penalty-points"> ({sharedPoints})</span>
-              {close}
-            </>
-          )}
-          {penaltyPoints == null && sharedPoints == null && displayText}
-        </span>
-      </td>
-    );
-  }
-
-  // ── Edit mode ─────────────────────────────────────────────────────────────
   const selectedStatus = raceStatus === 'RAF' ? 'RET' : raceStatus;
   let statusTone = '';
   if (isRdgCell) statusTone = ' is-redress';
   else if (isPenalty) statusTone = ' is-code';
-  const optionLabel = (code: string) =>
-    code === selectedStatus ? workingCode(code) : penaltyLabel(code);
   return (
     <td
       aria-label={isShared ? 'Shared race editable cell' : 'Editable race cell'}
-      className={tdClass}
+      className={cellClass({ isShared, cellClassName })}
     >
       {/* The place box and the code menu side by side (they were stacked,
           which made every row 91px high). */}
@@ -280,23 +307,7 @@ function ScoreCell({
           }
           className={`race-cell-status${statusTone}`}
         >
-          <option value="FINISHED">Finish</option>
-          {/* The codes in regatta-core's order. Labels come from the shared
-              penaltyLabels map so codes never appear bare in the open menu;
-              the chosen one shows as its code alone, which is all the narrow
-              closed menu has room for (its meaning is the tooltip). */}
-          {RESULT_CODES.filter((code) => !RDG_TYPES.includes(code)).map(
-            (code) => (
-              <option key={code} value={code}>
-                {optionLabel(code)}
-              </option>
-            ),
-          )}
-          <optgroup label="RDG – Redress">
-            <option value="RDG1">{optionLabel('RDG1')}</option>
-            <option value="RDG2">{optionLabel('RDG2')}</option>
-            <option value="RDG3">{optionLabel('RDG3')}</option>
-          </optgroup>
+          <StatusOptions chosen={selectedStatus} />
         </select>
 
         {invalid && (
@@ -323,4 +334,39 @@ function ScoreCell({
   );
 }
 
-export default ScoreCell;
+/** One race of one boat that can be edited: as saved, or its editor. */
+export default function ScoreCell({
+  editMode,
+  entry,
+  raceIndex,
+  isShared = false,
+  maxPosition = 0,
+  cellClassName = '',
+  onRaceChange,
+  rdg2Picker = null,
+  setRdg2Picker,
+  confirmRdg2,
+  seriesPrefix = 'Q',
+}: EditCellProps & { editMode: boolean }) {
+  return editMode ? (
+    <EditCell
+      entry={entry}
+      raceIndex={raceIndex}
+      isShared={isShared}
+      maxPosition={maxPosition}
+      cellClassName={cellClassName}
+      onRaceChange={onRaceChange}
+      rdg2Picker={rdg2Picker}
+      setRdg2Picker={setRdg2Picker}
+      confirmRdg2={confirmRdg2}
+      seriesPrefix={seriesPrefix}
+    />
+  ) : (
+    <ReadCell
+      entry={entry}
+      raceIndex={raceIndex}
+      isShared={isShared}
+      cellClassName={cellClassName}
+    />
+  );
+}
