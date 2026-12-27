@@ -486,6 +486,10 @@ directory:
   headings may be a club's own, English or Croatian, under a title
   (`sailorColumns.ts`: add a heading there); a full name in one column is
   refused, never split.
+- `textSize.ts` — the text size of this computer (`text-size.json` beside the
+  database; Help menu, View menu, Ctrl +/-/0): the window's zoom factor, set
+  again after each load. New screens must fit 800 CSS pixels (Largest on a
+  1024-pixel screen).
 - `eventSnapshot.ts` — the backup file: export, restore into the same
   event, import as a new event (format and type: `shared/eventSnapshot.ts`).
   **An event's data is its decision log plus its Events row** (name, place,

@@ -15,12 +15,14 @@ const labels = (items: MenuItemConstructorOptions[]): string[] =>
 
 describe('the menu bar', () => {
   const setFullScreen = jest.fn();
+  const onTextSize = jest.fn();
   const webContents = { reload: jest.fn(), toggleDevTools: jest.fn() };
   const window = { setFullScreen, isFullScreen: () => false, webContents };
   beforeEach(() => jest.clearAllMocks());
   const builder = new MenuBuilder(window as unknown as BrowserWindow, {
     backupsDir: '/backups',
     errorLogDir: '/logs',
+    onTextSize,
   });
 
   it('names this app on a Mac, not the template it was made from', () => {
@@ -58,7 +60,24 @@ describe('the menu bar', () => {
       const view = (template() as MenuItemConstructorOptions[]).find((item) =>
         /^&?View$/.test(item.label ?? ''),
       );
-      const items = view?.submenu as MenuItemConstructorOptions[];
+      const all = view?.submenu as MenuItemConstructorOptions[];
+      const line = all.findIndex((item) => item.type === 'separator');
+      const items = all.slice(line + 1);
+      // Before the line: the text size, on the keys browsers have for it.
+      const sizes = all.slice(0, line);
+      expect(
+        sizes
+          .filter((item) => item.visible !== false)
+          .map((item) => [item.label, item.accelerator]),
+      ).toEqual([
+        ['Larger Text', 'CommandOrControl+Plus'],
+        ['Smaller Text', 'CommandOrControl+-'],
+        ['Normal Text', 'CommandOrControl+0'],
+      ]);
+      sizes.forEach((item) =>
+        (item.click as unknown as () => void).call(undefined),
+      );
+      expect(onTextSize.mock.calls.flat()).toEqual([1, 1, 1, -1, -1, 0]);
       expect(items.map((item) => [item.label, item.accelerator])).toEqual(
         mode === 'development' ? [reload, fullScreen, devTools] : [fullScreen],
       );

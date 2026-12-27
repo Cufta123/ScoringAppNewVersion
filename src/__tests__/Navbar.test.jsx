@@ -3,7 +3,13 @@
 import '@testing-library/jest-dom';
 import React from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { fireEvent, render, screen, within } from './helpers/renderWithQuery';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from './helpers/renderWithQuery';
 import Navbar from '../renderer/components/Navbar';
 import { requestProblemReport } from '../renderer/utils/problemReport';
 
@@ -114,6 +120,25 @@ describe('Help menu', () => {
     expect(screen.getByRole('dialog', { name: 'Help' })).toBeInTheDocument();
   });
 
+  it('sets the text size and stays open to try another', async () => {
+    const setTextSize = jest.fn(async () => {});
+    window.electron = {
+      sqlite: {
+        ...window.electron?.sqlite,
+        textSizeDB: { readTextSize: async () => 'large', setTextSize },
+      },
+    };
+    renderAt({});
+    fireEvent.click(helpButton());
+    const option = (name) => screen.getByRole('menuitemradio', { name });
+    await waitFor(() => expect(option('Large')).toBeChecked());
+    fireEvent.click(option('Largest'));
+    expect(option('Largest')).toBeChecked();
+    expect(option('Large')).not.toBeChecked();
+    expect(setTextSize).toHaveBeenCalledWith('largest');
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+  });
+
   it('moves with the arrow keys and closes on Escape, back on its button', () => {
     renderAt({});
     fireEvent.click(helpButton());
@@ -125,7 +150,9 @@ describe('Help menu', () => {
     expect(first).toHaveFocus();
     // Round from the first to the last, and back.
     fireEvent.keyDown(menu, { key: 'ArrowUp' });
-    expect(within(menu).getAllByRole('menuitem').at(-1)).toHaveFocus();
+    expect(
+      within(menu).getByRole('menuitemradio', { name: 'Largest' }),
+    ).toHaveFocus();
     fireEvent.keyDown(menu, { key: 'ArrowDown' });
     expect(first).toHaveFocus();
     fireEvent.keyDown(menu, { key: 'Escape' });

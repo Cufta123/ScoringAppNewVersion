@@ -2036,6 +2036,40 @@ button.help-menu-item > .fa {
   color: var(--text-secondary);
 }
 
+.text-size-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  padding: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+.text-size-choice > .help-menu-item-title {
+  flex-basis: 100%;
+  font-weight: 600;
+}
+button.text-size-option {
+  flex: 1;
+  padding: var(--space-1) var(--space-2);
+  background: transparent;
+  color: var(--ocean);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+button.text-size-option--large {
+  font-size: var(--text-md);
+}
+button.text-size-option--largest {
+  font-size: var(--text-lg);
+}
+button.text-size-option[aria-checked='true'] {
+  background: var(--ocean);
+  border-color: var(--ocean);
+  color: #fff;
+}
+
 /* ── Form building blocks ────────────────────────────────── */
 .form-grid-2 {
   display: grid;

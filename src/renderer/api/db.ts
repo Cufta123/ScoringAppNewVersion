@@ -32,6 +32,7 @@ type ProblemReportDB = IpcGroupApi<'problemReportDB'>;
 type UsbCopyDB = IpcGroupApi<'usbCopyDB'>;
 type RecoveredDB = IpcGroupApi<'recoveredDB'>;
 type FinishDraftDB = IpcGroupApi<'finishDraftDB'>;
+type TextSizeDB = IpcGroupApi<'textSizeDB'>;
 
 type UntypedGroup = Record<string, (...args: unknown[]) => Promise<unknown>>;
 
@@ -54,6 +55,7 @@ export const problemReportDB: ProblemReportDB = makeGroup('problemReportDB');
 export const usbCopyDB: UsbCopyDB = makeGroup('usbCopyDB');
 export const recoveredDB: RecoveredDB = makeGroup('recoveredDB');
 export const finishDraftDB: FinishDraftDB = makeGroup('finishDraftDB');
+export const textSizeDB: TextSizeDB = makeGroup('textSizeDB');
 
 /** Whether the preload offers the recovery-backup export (older builds may not). */
 export const canExportEventSnapshot = (): boolean =>

@@ -14,6 +14,7 @@ import './ipcHandlers/ExportHandler';
 import startProblemReportOutbox from './ipcHandlers/ProblemReportHandler';
 import './ipcHandlers/FinishDraftHandler';
 import './ipcHandlers/RecoveredDataHandler';
+import textSize from './ipcHandlers/TextSizeHandler';
 import usbCopy from './ipcHandlers/UsbCopyHandler';
 import { setCallObserver } from './ipcHandlers/handle';
 import { autoBackup, dbPath } from './database/DBManager';
@@ -259,6 +260,12 @@ const createWindow = async () => {
   const menuBuilder = new MenuBuilder(mainWindow, {
     backupsDir: autoBackup.dir,
     errorLogDir: path.join(path.dirname(dbPath), 'logs'),
+    onTextSize: (by) => {
+      if (!mainWindow) return;
+      textSize()
+        .step(mainWindow.webContents, by)
+        .catch((error) => logError('keeping the text size', error));
+    },
   });
   menuBuilder.buildMenu();
 
@@ -267,6 +274,7 @@ const createWindow = async () => {
   // so load the page again; a reload loop is stopped after a few tries.
   let reloads = 0;
   mainWindow.webContents.on('did-finish-load', () => {
+    if (mainWindow) textSize().apply(mainWindow.webContents);
     if (!backupStatus.ok) {
       sendToWindow(mainWindow?.webContents, 'app:backupStatus', backupStatus);
     }

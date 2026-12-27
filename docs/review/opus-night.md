@@ -155,3 +155,15 @@ country` was taken. A list with "Ime, Prezime, Broj jedra", or with a title
   one column is refused, not guessed apart.
 - No new package: ExcelJS is already there for the exports.
 - **Test:** `SailorImport.test.tsx` (real workbooks), `e2e/import-sailors.spec.ts`.
+
+## N11. The text can be made bigger
+
+- **Found:** nothing in the app made the text bigger. Even Ctrl + did nothing,
+  because the app has its own menu bar without it.
+- **Now:** Help has "Text size": Normal, Large, Largest. The menu stays open,
+  so each can be tried. Also in View, and with Ctrl +, Ctrl - and Ctrl 0. The
+  size is kept for the next start. Printed documents are not changed by it.
+- The Largest on a 1024-pixel screen is laid out as an 800-pixel one: the whole
+  tour of the app was run at 800 x 540 and every step could still be done.
+- **Test:** `textSize.test.ts`, `Navbar.test.jsx`, `menu.test.ts`,
+  `e2e/text-size.spec.ts`.

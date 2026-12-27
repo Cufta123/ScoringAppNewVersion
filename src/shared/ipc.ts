@@ -67,6 +67,7 @@ import type {
 import type { BoatScoreExplanation } from './scoring/explain';
 import type { FinishDraft } from './finishDraft';
 import type { RecoveredData } from './recoveredData';
+import type { TextSizeId } from './textSize';
 import type { UsbCopyStatus } from './usbCopy';
 import type { TieBreakExplanation } from './scoring/tieBreakTypes';
 
@@ -285,6 +286,12 @@ interface RecoveredChannels {
   takeRecoveredData(): RecoveredData | null;
 }
 
+/** How big the text is (main/ipcHandlers/TextSizeHandler). */
+interface TextSizeChannels {
+  readTextSize(): TextSizeId;
+  setTextSize(size: TextSizeId): void;
+}
+
 /** The copy of every event on a USB stick (main/ipcHandlers/UsbCopyHandler). */
 interface UsbCopyChannels {
   readUsbCopyStatus(): UsbCopyStatus;
@@ -308,6 +315,7 @@ export interface IpcContract {
   usbCopyDB: UsbCopyChannels;
   recoveredDB: RecoveredChannels;
   finishDraftDB: FinishDraftChannels;
+  textSizeDB: TextSizeChannels;
 }
 
 export type IpcGroup = keyof IpcContract;
@@ -322,7 +330,8 @@ interface IpcChannels
     ProblemReportChannels,
     UsbCopyChannels,
     RecoveredChannels,
-    FinishDraftChannels {}
+    FinishDraftChannels,
+    TextSizeChannels {}
 
 export type IpcChannel = keyof IpcChannels;
 

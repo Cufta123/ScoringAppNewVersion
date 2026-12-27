@@ -44,6 +44,7 @@ describe('preload / handler contract', () => {
     require('../main/ipcHandlers/ExportHandler');
     require('../main/ipcHandlers/ProblemReportHandler');
     require('../main/ipcHandlers/FinishDraftHandler');
+    require('../main/ipcHandlers/TextSizeHandler');
     require('../main/ipcHandlers/RecoveredDataHandler');
     require('../main/ipcHandlers/UsbCopyHandler');
   });
@@ -65,6 +66,7 @@ describe('preload / handler contract', () => {
       'problemReportDB',
       'recoveredDB',
       'sailorDB',
+      'textSizeDB',
       'usbCopyDB',
     ]);
   });

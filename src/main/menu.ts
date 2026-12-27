@@ -21,13 +21,25 @@ export default class MenuBuilder {
 
   errorLogDir: string;
 
+  onTextSize: (by: 1 | -1 | 0) => void;
+
   constructor(
     mainWindow: BrowserWindow,
-    { backupsDir, errorLogDir }: { backupsDir: string; errorLogDir: string },
+    {
+      backupsDir,
+      errorLogDir,
+      onTextSize,
+    }: {
+      backupsDir: string;
+      errorLogDir: string;
+      /** Bigger (1), smaller (-1) or normal (0) text. */
+      onTextSize: (by: 1 | -1 | 0) => void;
+    },
   ) {
     this.mainWindow = mainWindow;
     this.backupsDir = backupsDir;
     this.errorLogDir = errorLogDir;
+    this.onTextSize = onTextSize;
   }
 
   /**
@@ -105,6 +117,32 @@ export default class MenuBuilder {
     });
   }
 
+  /** The text size, with the keys every browser has for it. */
+  private buildTextSizeItems(): MenuItemConstructorOptions[] {
+    const item = (label: string, key: string, by: 1 | -1 | 0) => ({
+      label,
+      accelerator: `CommandOrControl+${key}`,
+      click: () => this.onTextSize(by),
+    });
+    return [
+      item('Larger Text', 'Plus', 1),
+      // "+" without Shift, and on the number pad.
+      ...['=', 'numadd'].map((key) => ({
+        ...item('Larger Text', key, 1),
+        visible: false,
+        acceleratorWorksWhenHidden: true,
+      })),
+      item('Smaller Text', '-', -1),
+      {
+        ...item('Smaller Text', 'numsub', -1),
+        visible: false,
+        acceleratorWorksWhenHidden: true,
+      },
+      item('Normal Text', '0', 0),
+      { type: 'separator' },
+    ];
+  }
+
   /**
    * The View menu, each item as its label and shortcut on this system. Reload
    * and the developer tools are only for whoever works on the app.
@@ -125,9 +163,10 @@ export default class MenuBuilder {
       process.env.NODE_ENV !== 'development' &&
       process.env.DEBUG_PROD !== 'true'
     ) {
-      return [toggleFullScreen];
+      return [...this.buildTextSizeItems(), toggleFullScreen];
     }
     return [
+      ...this.buildTextSizeItems(),
       item(reload, () => this.mainWindow.webContents.reload()),
       toggleFullScreen,
       item(devTools, () => this.mainWindow.webContents.toggleDevTools()),

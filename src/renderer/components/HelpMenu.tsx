@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
+import TextSizeChoice from './TextSizeChoice';
 
 interface HelpMenuProps {
   onOpenHelp: () => void;
@@ -9,7 +10,8 @@ interface HelpMenuProps {
 
 /**
  * The navbar's Help button: a small menu with the help and glossary, the
- * quick guide to print, the copy on a USB stick and "Report a problem", the way desktop apps keep both under Help. Opens on
+ * quick guide to print, the copy on a USB stick, "Report a problem" and the
+ * text size. Opens on
  * click, Enter or Space; arrow keys move, Escape closes and returns focus to
  * the button, a click outside or Tab closes it.
  */
@@ -28,7 +30,7 @@ function HelpMenu({
   const items = () =>
     [
       ...(menuRef.current?.querySelectorAll<HTMLButtonElement>(
-        '[role="menuitem"]',
+        '[role^="menuitem"]',
       ) ?? []),
     ] as HTMLButtonElement[];
 
@@ -167,6 +169,7 @@ function HelpMenu({
               </span>
             </span>
           </button>
+          <TextSizeChoice />
         </div>
       )}
     </div>
