@@ -245,3 +245,15 @@ country` was taken. A list with "Ime, Prezime, Broj jedra", or with a title
 - **Now:** the move is tried again for about a second (`src/main/moveFile.ts`),
   everywhere a file is replaced.
 - **Test:** `moveFile.test.ts` with a refused move. Not seen on a real Windows.
+
+## N18. A backup file that could not be opened on another computer
+
+- **Found** by random events with corrected sail numbers. A boat entered under
+  a wrong number and removed, then another boat corrected to that number: the
+  file has two boats CRO 30, and the import refused all of it ("are one boat on
+  this computer"). The copy on the USB stick was then of no use. An old bug,
+  not one of this night.
+- **Now:** the boats of the event come first; the removed one gets a record of
+  her own.
+- **Test:** `eventSnapshot.log.integration.test.ts` ("whose removed boat had the
+  number another boat has now"); it fails without the change.

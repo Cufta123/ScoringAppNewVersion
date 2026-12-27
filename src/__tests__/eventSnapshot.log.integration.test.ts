@@ -447,6 +447,50 @@ describe('a backup file with the decision log (schemaVersion 3)', () => {
     expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
   });
 
+  it('imports an event whose removed boat had the number another boat has now', async () => {
+    // Entered under a wrong number, removed, and the right boat corrected to
+    // that number: the file has two boats CRO 30.
+    const id = Number(
+      (await call('insertEvent', 'Kup', 'Split', '2026-05-01', '2026-05-02'))
+        .lastInsertRowid,
+    );
+    const wrong = await enter(id, 30);
+    await call('removeBoatFromEvent', wrong.boatId, id);
+    await enter(id, 31);
+    await enter(id, 32);
+    await call('updateSailor', {
+      boat_id: boatOf(31),
+      event_id: id,
+      name: 'Sailor31',
+      surname: 'Test',
+      category_name: 'SENIOR',
+      club_name: 'JK Split',
+      originalClubName: 'JK Split',
+      country: 'CRO',
+      sail_number: '30',
+      model: 'IOM',
+    });
+    await call('createInitialHeatsAtomic', id, 1);
+    await score(id, 'Heat A1');
+    const before = await standings(id);
+    const { file } = await saveBackup(id, 'two-boats.json');
+
+    freshDb();
+    pickFile(file);
+    const imported = await call('importEventSnapshotFromFile');
+    expect(await standings(imported.eventId)).toEqual(before);
+    expect(
+      all(
+        `SELECT b.sail_number, s.name FROM Boat_Event be
+         JOIN Boats b USING (boat_id) JOIN Sailors s USING (sailor_id)
+         ORDER BY 1`,
+      ),
+    ).toEqual([
+      { sail_number: 30, name: 'Sailor31' },
+      { sail_number: 32, name: 'Sailor32' },
+    ]);
+  });
+
   describe('its history', () => {
     const history = (id: number) =>
       call('readEventHistory', id) as Promise<HistoryAction[]>;

@@ -263,14 +263,18 @@ export function enterSailor(
   {
     useRegisteredSailor = false,
     keepOnFile = false,
+    anotherBoat = false,
   }: {
     useRegisteredSailor?: boolean;
     /** Keep the sailor on file also for a boat no event has (a backup file). */
     keepOnFile?: boolean;
+    /** Not the boat on file with her letters and number: one more (as an edit
+     *  can leave two). */
+    anotherBoat?: boolean;
   } = {},
 ): EntryResult {
   const entry = cleanEntry(raw);
-  const boat = findBoat(entry, eventId);
+  const boat = anotherBoat ? undefined : findBoat(entry, eventId);
 
   if (boat) {
     const ownerName = otherOwner(boat, entry);

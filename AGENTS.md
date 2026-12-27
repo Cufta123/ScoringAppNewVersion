@@ -519,8 +519,8 @@ directory:
   backup…", IPC `importEventSnapshotFromFile`) matches or creates each boat
   of the log by letters + sail number through `sailorEntry` (stored, not
   entered: the log enters them), renames the log's boats to them with
-  regatta-core's `renameBoats` (refused if two file boats are one boat
-  here), replays and projects it, and records an EventLogs row "came from a
+  regatta-core's `renameBoats` (the event's boats first; a removed one whose
+  number another boat has now gets a record of her own), replays and projects it, and records an EventLogs row "came from a
   backup file" (no anomalies; the start-up conversion leaves it alone); a
   taken name gets " (imported)". A **version 2** file (no `log`: older
   backups and problem reports) works as before: restore writes the tables

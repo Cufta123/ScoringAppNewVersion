@@ -622,7 +622,11 @@ export function importEventSnapshot(snapshot: EventSnapshotInput): {
     // with her sailor and club. `into` null only stores her (the log
     // enters her), else she is entered in the new event.
     const boatMap = new Map<number, number>();
-    const localBoat = (fileBoatId: number, into: number | null) => {
+    const localBoat = (
+      fileBoatId: number,
+      into: number | null,
+      anotherBoat = false,
+    ) => {
       const boat = boatById.get(fileBoatId) as SnapshotRow;
       const sailor = sailorById.get(Number(boat.sailor_id)) ?? {};
       const club = clubById.get(Number(sailor.club_id)) ?? {};
@@ -640,20 +644,24 @@ export function importEventSnapshot(snapshot: EventSnapshotInput): {
         into,
         // The results belong to the boat: enter her even if she is now
         // registered to someone else on this computer.
-        { useRegisteredSailor: true, keepOnFile: true },
+        { useRegisteredSailor: true, keepOnFile: true, anotherBoat },
       );
       if (outcome.status === 'ownerConflict') throw new Error(NOT_A_BACKUP);
       return outcome.boatId;
     };
 
     if (log) {
+      const inEvent = new Set(replay(log).state.boats.map((boat) => boat.id));
       const names: Record<string, string> = {};
       const fileBoatOf = new Map<number, number>();
       const nameHere = (fileId: string) => {
         if (fileId in names) return;
-        const local = localBoat(Number(fileId), null);
+        let local = localBoat(Number(fileId), null);
         const other = fileBoatOf.get(local);
-        if (other !== undefined) {
+        if (other !== undefined && !inEvent.has(fileId)) {
+          // Entered and removed again, and her number is another boat's now.
+          local = localBoat(Number(fileId), null, true);
+        } else if (other !== undefined) {
           const label = (id: number) => {
             const b = boatById.get(id) ?? {};
             return `${text(b.country)} ${text(b.sail_number)}`.trim();
@@ -665,7 +673,10 @@ export function importEventSnapshot(snapshot: EventSnapshotInput): {
         fileBoatOf.set(local, Number(fileId));
         names[fileId] = String(local);
       };
-      boatsNamed(log).forEach(nameHere);
+      // The boats of the event first: the one on file here is one of them.
+      boatsNamed(log)
+        .sort((a, b) => Number(inEvent.has(b)) - Number(inEvent.has(a)))
+        .forEach(nameHere);
       const renamed = renameBoats(log, names);
       if (!renamed.ok) {
         throw new Error(`Nothing was imported: ${renamed.reason}`);
