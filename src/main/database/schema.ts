@@ -70,35 +70,27 @@ const addMissingColumns = (
   });
 };
 
+/** The columns of each UNIQUE index of `table`, in the index's order. */
+const uniqueIndexes = (db: SqlConnection, table: string): string[][] =>
+  (db.prepare(`PRAGMA index_list('${table}')`).all() as IndexListRow[])
+    .filter((indexRow) => indexRow.unique)
+    .map((indexRow) => {
+      const quoted = `"${String(indexRow.name).replace(/"/g, '""')}"`;
+      return (
+        db.prepare(`PRAGMA index_info(${quoted})`).all() as ColumnInfoRow[]
+      ).map((row) => row.name);
+    });
+
 /** True when `table` has a UNIQUE index over exactly `columns`, in order. */
 const hasUniqueIndexOn = (
   db: SqlConnection,
   table: string,
   columns: string[],
 ): boolean =>
-  (db.prepare(`PRAGMA index_list('${table}')`).all() as IndexListRow[]).some(
-    (indexRow) => {
-      if (!indexRow.unique) return false;
-      const quoted = `"${String(indexRow.name).replace(/"/g, '""')}"`;
-      const indexed = (
-        db.prepare(`PRAGMA index_info(${quoted})`).all() as ColumnInfoRow[]
-      ).map((row) => row.name);
-      return (
-        indexed.length === columns.length &&
-        indexed.every((name, i) => name === columns[i])
-      );
-    },
-  );
-
-const hasUniqueSailNumberConstraint = (db: SqlConnection): boolean =>
-  (db.prepare("PRAGMA index_list('Boats')").all() as IndexListRow[]).some(
-    (indexRow) => {
-      if (!indexRow.unique) return false;
-      const quoted = `"${String(indexRow.name).replace(/"/g, '""')}"`;
-      return (
-        db.prepare(`PRAGMA index_info(${quoted})`).all() as ColumnInfoRow[]
-      ).some((row) => row.name === 'sail_number');
-    },
+  uniqueIndexes(db, table).some(
+    (indexed) =>
+      indexed.length === columns.length &&
+      indexed.every((name, i) => name === columns[i]),
   );
 
 const runInTransaction = (db: SqlConnection, fn: () => void): void => {
@@ -259,7 +251,10 @@ const BASELINE_TABLES = `
  * off, which SQLite ignores inside a transaction — hence its own transaction.
  */
 const dropUniqueSailNumber = (db: SqlConnection): void => {
-  if (!hasUniqueSailNumberConstraint(db)) return;
+  const sailNumberIsUnique = uniqueIndexes(db, 'Boats').some((indexed) =>
+    indexed.includes('sail_number'),
+  );
+  if (!sailNumberIsUnique) return;
   console.log(
     'Migrating Boats: removing UNIQUE constraint from sail_number...',
   );

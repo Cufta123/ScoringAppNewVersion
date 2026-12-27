@@ -206,28 +206,9 @@ export const reportWarning = (
 const safeString = (value: unknown, fallback: string): string =>
   typeof value === 'string' && value.trim() ? value : fallback;
 
-export const confirmAction = async (
-  message?: string,
-  title = 'Please confirm',
-  options: ConfirmOptions = {},
-): Promise<boolean> => {
-  const choice = await requestConfirm({
-    title,
-    body: message || 'Are you sure you want to continue?',
-    confirmLabel: safeString(options?.confirmLabel, 'Confirm'),
-    cancelLabel: safeString(options?.cancelLabel, 'Cancel'),
-    // Default to the neutral "proceed" colour (matching AppModal). Red is
-    // reserved for genuinely destructive confirms, which opt in via
-    // confirmClassName: 'btn-danger'. This stops benign confirms (start final
-    // series, create new heats, continue anyway…) from signalling danger.
-    confirmClassName: safeString(options?.confirmClassName, 'btn-success'),
-  });
-  return choice === 'confirm';
-};
-
 /**
- * Like confirmAction but for a three-way dialog (e.g. a primary action, an
- * alternative middle action, and Cancel). Resolves to which button was pressed:
+ * Asks in a dialog with a primary action, Cancel and, when `extraLabel` is
+ * given, an alternative action between them. Resolves to which button was pressed:
  * 'confirm', 'extra', or 'cancel' (also returned on Escape/backdrop dismiss).
  */
 export const confirmChoice = (
@@ -240,7 +221,19 @@ export const confirmChoice = (
     body: message || 'Are you sure you want to continue?',
     confirmLabel: safeString(options?.confirmLabel, 'Confirm'),
     cancelLabel: safeString(options?.cancelLabel, 'Cancel'),
+    // Default to the neutral "proceed" colour (matching AppModal). Red is
+    // reserved for genuinely destructive confirms, which opt in via
+    // confirmClassName: 'btn-danger'. This stops benign confirms (start final
+    // series, create new heats, continue anyway…) from signalling danger.
     confirmClassName: safeString(options?.confirmClassName, 'btn-success'),
     extraLabel: options?.extraLabel,
     extraClassName: safeString(options?.extraClassName, 'btn-danger'),
   });
+
+/** A yes/no question: true when the primary action was chosen. */
+export const confirmAction = async (
+  message?: string,
+  title?: string,
+  options: ConfirmOptions = {},
+): Promise<boolean> =>
+  (await confirmChoice(message, title, options)) === 'confirm';

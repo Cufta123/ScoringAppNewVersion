@@ -37,8 +37,8 @@ type ActionRef = Pick<
   'action_id' | 'reverts_action_id' | 'restores_to_action_id'
 >;
 
-/** Action ids in effect right after each action, oldest first. */
-function liveAfterEach(actions: ActionRef[]): Map<number, Set<number>> {
+/** Action ids in effect right after each action, and those in effect now. */
+function liveActions(actions: ActionRef[]) {
   const chronological = actions
     .filter((a): a is ActionRef & { action_id: number } => a.action_id != null)
     .sort((a, b) => a.action_id - b.action_id);
@@ -65,16 +65,14 @@ function liveAfterEach(actions: ActionRef[]): Map<number, Set<number>> {
     }
     liveAfter.set(id, live);
   });
-  return liveAfter;
+  return { liveAfter, now: live };
 }
 
 const isRestore = (action: ActionRef) => action.restores_to_action_id != null;
 
 /** Actions whose effect is no longer in the event (shown as "Undone"). */
 export function undoneActions(actions: ActionRef[]): Set<number> {
-  const liveAfter = liveAfterEach(actions);
-  const ids = [...liveAfter.keys()];
-  const now = ids.length ? liveAfter.get(Math.max(...ids))! : new Set();
+  const { now } = liveActions(actions);
   return new Set(
     actions
       .filter((a) => a.action_id != null && !isRestore(a))
@@ -95,27 +93,20 @@ export function restorePreview<T extends ActionRef>(
   actions: T[],
   targetId: number,
 ): RestorePreview<T> {
-  const liveAfter = liveAfterEach(actions);
-  const ids = [...liveAfter.keys()];
-  const now = ids.length ? liveAfter.get(Math.max(...ids))! : new Set();
+  const { liveAfter, now } = liveActions(actions);
   const then = liveAfter.get(targetId) ?? new Set<number>();
-  const byId = (a: T, b: T) => Number(a.action_id) - Number(b.action_id);
-  const listed = actions.filter((a) => a.action_id != null && !isRestore(a));
-  return {
-    undo: listed
+  /** The changes in effect in `one` and not in `other`, oldest first. */
+  const onlyIn = (one: Set<number>, other: Set<number>) =>
+    actions
       .filter(
         (a) =>
-          now.has(a.action_id as number) && !then.has(a.action_id as number),
+          a.action_id != null &&
+          !isRestore(a) &&
+          one.has(a.action_id) &&
+          !other.has(a.action_id),
       )
-      .sort(byId)
-      .reverse(),
-    redo: listed
-      .filter(
-        (a) =>
-          then.has(a.action_id as number) && !now.has(a.action_id as number),
-      )
-      .sort(byId),
-  };
+      .sort((a, b) => Number(a.action_id) - Number(b.action_id));
+  return { undo: onlyIn(now, then).reverse(), redo: onlyIn(then, now) };
 }
 
 interface TimelineRow {

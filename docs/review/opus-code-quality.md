@@ -165,3 +165,15 @@ or more (most of them in the exports and their dialogs), and no unused CSS.
   a country or subgroup not on the list) are drawn the same, attribute by
   attribute, with the focus on the same field.
 - **Test:** `formFields.test.tsx` (new).
+
+## Q13. Small copies
+
+- `restore.ts`: "what is in effect now" and the two lists of a go-back were
+  each written twice; `liveActions` gives both, `onlyIn` the lists.
+- `schema.ts`: two readers of a table's UNIQUE indexes are one.
+- `eventLog.ts`: a heat's first crew was worked out twice in a row, "this boat
+  joins the heat" written twice.
+- `confirmAction` is `confirmChoice` with one alternative less, not a second
+  copy of its defaults. The heats dialog draws its two column boxes in a loop.
+- **Check:** the whole unit set (3308), the whole e2e set (54), 1006 random
+  regattas moved between computers and converted: no difference.

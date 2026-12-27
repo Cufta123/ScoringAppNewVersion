@@ -408,13 +408,6 @@ export function eventToLog(eventId: number): EventLog {
     create: (heats: BoatId[][]) => void,
   ) => {
     const crews = stored.map(crewOf);
-    create(
-      crews.map(({ races, first }) =>
-        [...first]
-          .filter(([, n]) => n === 1 || races.length === 0)
-          .map(([b]) => b),
-      ),
-    );
     const members = crews.map(
       ({ first, races }) =>
         new Set(
@@ -423,6 +416,15 @@ export function eventToLog(eventId: number): EventLog {
             .map(([b]) => b),
         ),
     );
+    create(members.map((boats) => [...boats]));
+    const joinHeat = (boat: BoatId, heat: HeatRow) => {
+      enter(boat);
+      decisions.push({
+        type: 'boatAssigned',
+        boat,
+        heat: coreHeatId(heat.heat_name),
+      });
+    };
     const most = Math.max(0, ...crews.map(({ races }) => races.length));
     for (let n = 1; n <= most; n += 1) {
       stored.forEach((heat, h) => {
@@ -430,12 +432,7 @@ export function eventToLog(eventId: number): EventLog {
         if (!raceRow) return;
         crews[h].first.forEach((at, b) => {
           if (at === n && n > 1) {
-            enter(b);
-            decisions.push({
-              type: 'boatAssigned',
-              boat: b,
-              heat: coreHeatId(heat.heat_name),
-            });
+            joinHeat(b, heat);
             members[h].add(b);
           }
         });
@@ -446,14 +443,7 @@ export function eventToLog(eventId: number): EventLog {
     // Boats that joined after the heat's last race.
     stored.forEach((heat, h) =>
       crews[h].first.forEach((at, b) => {
-        if (at === 0 && crews[h].races.length > 0) {
-          enter(b);
-          decisions.push({
-            type: 'boatAssigned',
-            boat: b,
-            heat: coreHeatId(heat.heat_name),
-          });
-        }
+        if (at === 0 && crews[h].races.length > 0) joinHeat(b, heat);
       }),
     );
   };

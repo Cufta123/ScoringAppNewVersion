@@ -66,6 +66,11 @@ interface HeatsExportDialogProps {
   heats: HeatForExport[];
 }
 
+const COLUMNS = [
+  { key: 'subgroup', label: 'Subgroup' },
+  { key: 'boatModel', label: 'Boat model' },
+] as const;
+
 /** The export dialog of the heats: heat lists and scoring sheets. */
 export default function HeatsExportDialog({
   onClose,
@@ -195,35 +200,22 @@ export default function HeatsExportDialog({
       {/* Off unless ticked, as on the starting list: in a one-design event
           they repeat the same words on every row. */}
       <OptionSection title="Columns">
-        <CheckField
-          label="Subgroup"
-          checked={heatColumns.subgroup && !doc.scoringSheets}
-          disabled={doc.scoringSheets}
-          hint={
-            doc.scoringSheets
-              ? 'Scoring sheets have Place and Notes columns instead.'
-              : undefined
-          }
-          onChange={(on) =>
-            setDoc((c) => ({ ...c, columns: { ...heatColumns, subgroup: on } }))
-          }
-        />
-        <CheckField
-          label="Boat model"
-          checked={heatColumns.boatModel && !doc.scoringSheets}
-          disabled={doc.scoringSheets}
-          hint={
-            doc.scoringSheets
-              ? 'Scoring sheets have Place and Notes columns instead.'
-              : undefined
-          }
-          onChange={(on) =>
-            setDoc((c) => ({
-              ...c,
-              columns: { ...heatColumns, boatModel: on },
-            }))
-          }
-        />
+        {COLUMNS.map(({ key, label }) => (
+          <CheckField
+            key={key}
+            label={label}
+            checked={heatColumns[key] && !doc.scoringSheets}
+            disabled={doc.scoringSheets}
+            hint={
+              doc.scoringSheets
+                ? 'Scoring sheets have Place and Notes columns instead.'
+                : undefined
+            }
+            onChange={(on) =>
+              setDoc((c) => ({ ...c, columns: { ...heatColumns, [key]: on } }))
+            }
+          />
+        ))}
       </OptionSection>
     </ExportDialog>
   );
