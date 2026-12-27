@@ -132,3 +132,52 @@ it('scoring goes on when drafts cannot be read or kept', async () => {
   await waitFor(() => expect(keepFinishDraft).toHaveBeenCalled());
   expect(inOrder()).toEqual(['Sail #102']);
 });
+
+describe('a race that was taken back', () => {
+  const TAKEN = 'You took this race back.';
+  const takenBack = {
+    heatName: 'Heat A1',
+    raceNumber: 1,
+    savedAt: '2026-10-02T14:05:09.123Z',
+    takenBack: [
+      { boatId: 3, status: 'FINISHED', place: 1 },
+      { boatId: 1, status: 'FINISHED', place: 1 },
+      { boatId: 2, status: 'DNF', place: 4 },
+    ],
+  };
+
+  it('is offered, and on the screen only when asked for', async () => {
+    readFinishDraft.mockResolvedValue(takenBack);
+    show();
+    expect(await screen.findByText(TAKEN)).toBeInTheDocument();
+    expect(inOrder()).toEqual([]);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Bring the order back' }),
+    );
+    expect(inOrder()).toEqual(['Sail #103', 'Sail #101', 'Sail #102']);
+    expect(screen.getByText(/All 3 scored/)).toBeInTheDocument();
+    expect(screen.queryByText(TAKEN)).toBeNull();
+    // From now on it is what the officer is entering.
+    await waitFor(() => expect(keepFinishDraft).toHaveBeenCalled());
+    expect(keepFinishDraft.mock.calls[0][2].entry.ties).toEqual(['101::103']);
+  });
+
+  it('is forgotten with "Start empty"', async () => {
+    readFinishDraft.mockResolvedValue(takenBack);
+    show();
+    await screen.findByText(TAKEN);
+    fireEvent.click(screen.getByRole('button', { name: 'Start empty' }));
+    expect(screen.queryByText(TAKEN)).toBeNull();
+    expect(inOrder()).toEqual([]);
+    expect(keepFinishDraft).toHaveBeenLastCalledWith(3, 7, null);
+  });
+
+  it('is no longer offered once a boat is entered', async () => {
+    readFinishDraft.mockResolvedValue(takenBack);
+    show();
+    await screen.findByText(TAKEN);
+    type('102');
+    await waitFor(() => expect(screen.queryByText(TAKEN)).toBeNull());
+    expect(inOrder()).toEqual(['Sail #102']);
+  });
+});

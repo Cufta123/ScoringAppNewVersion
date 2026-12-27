@@ -12,6 +12,9 @@
  * then requires the handler files it needs, opens a database with `openDb`
  * and calls the handlers with `call`.
  */
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 import { createSqliteDbMock } from '../fixtures/eventLifecycleSchema';
 
 type Handler = (...args: any[]) => any;
@@ -33,7 +36,20 @@ export const electronMock = () => ({
   app: { getPath: jest.fn(() => '/tmp') },
 });
 
-export const dbManagerMock = () => ({ db: createSqliteDbMock(mockDbHolder) });
+export const dbManagerMock = () => {
+  // Where the app keeps its files beside the database: one per test file, as
+  // one process runs several.
+  const filesDir = path.join(
+    os.tmpdir(),
+    'iom-regatta-tests',
+    path.basename(expect.getState().testPath ?? 'test'),
+  );
+  fs.mkdirSync(filesDir, { recursive: true });
+  return {
+    db: createSqliteDbMock(mockDbHolder),
+    dbPath: path.join(filesDir, 'scoring_app.db'),
+  };
+};
 
 /** Call a handler as the renderer does. */
 export const call: Handler = (channel: string, ...args) =>

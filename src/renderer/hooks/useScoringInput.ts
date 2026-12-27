@@ -129,13 +129,12 @@ export default function useScoringInput({
   }, [heat.boats, entryKeyOf]);
 
   // A finish order typed in before the app stopped is brought back.
-  const boatKeys = useMemo(() => [...heatKeys.values()], [heatKeys]);
-  const { restoredFrom, hideRestored } = useFinishDraft({
+  const draft = useFinishDraft({
     eventId,
     heatId: heat.heat_id,
     heatName: heat.heat_name,
     raceNumber: heat.raceNumber ?? 0,
-    boatKeys,
+    boats: heat.boats,
     entry,
     onRestore: (restored) => edit(() => restored),
   });
@@ -154,7 +153,7 @@ export default function useScoringInput({
     setInvalidBoatNumbers([]);
     setMissingMarked([]);
     setTypedNotes([]);
-    hideRestored();
+    draft.hideRestored();
   };
 
   // Tell the parent whenever an unsubmitted finish order exists so it can warn
@@ -346,8 +345,7 @@ export default function useScoringInput({
     isMissingSail,
     missingToken,
     typedNotes,
-    restoredFrom,
-    hideRestored,
+    draft,
     startAgain,
     getPlaceDisplay,
     addBoat,

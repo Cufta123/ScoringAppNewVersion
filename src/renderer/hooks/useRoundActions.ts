@@ -126,7 +126,7 @@ export default function useRoundActions({ event }: Options) {
       const result = await undoLastScoredRace(heat.heat_id);
       reportSuccess(
         'Race undone',
-        `The results of race ${result.raceNumber} in ${result.heatName} are taken back. To get them again, open Undo / History.`,
+        `The results of race ${result.raceNumber} in ${result.heatName} are taken back. To correct them, score the heat again. To get them again, open Undo / History.`,
       );
     } catch (error) {
       reportError('Could not undo last race for selected heat.', error);

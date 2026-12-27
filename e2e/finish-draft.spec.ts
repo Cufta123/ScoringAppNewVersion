@@ -70,6 +70,23 @@ test('a finish order typed in when the app is killed is there again', async () =
   await score(window);
   await expect(places(window)).toHaveCount(0);
 
+  // Taken back to correct it: the order is offered, not filled in.
+  await window.getByRole('button', { name: /Back to Heats/i }).click();
+  await window
+    .locator('.heat-column[aria-label="Heat A1"]')
+    .getByRole('button', { name: /^Undo/ })
+    .click();
+  await window.getByRole('button', { name: 'Undo race', exact: true }).click();
+  await expect(window.getByText('Race undone')).toBeVisible();
+  await score(window);
+  await expect(window.getByText('You took this race back.')).toBeVisible();
+  await expect(places(window)).toHaveCount(0);
+  await window.getByRole('button', { name: 'Bring the order back' }).click();
+  await expect(places(window)).toHaveCount(3);
+  await expect(places(window).first()).toContainText('103');
+  await window.getByRole('button', { name: /Submit Scores/i }).click();
+  await score(window);
+
   // Thrown away: it does not come back.
   await type(window, '101');
   await window.getByRole('button', { name: /Back to Heats/i }).click();

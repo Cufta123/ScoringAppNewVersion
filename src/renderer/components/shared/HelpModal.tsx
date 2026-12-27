@@ -89,7 +89,8 @@ function HelpModal({ onClose }: HelpModalProps) {
             <li>
               <strong>A race entered wrongly:</strong> on the <em>Scoring</em>{' '}
               page press <em>Undo</em> on that heat&apos;s card, then score it
-              again.
+              again. <em>Bring the order back</em> puts the old finish order on
+              the screen, so you correct only what was wrong.
             </li>
             <li>
               <strong>Anything else:</strong> press <em>Undo / History</em> at

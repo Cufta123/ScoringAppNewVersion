@@ -7,17 +7,19 @@ import createFinishDrafts, {
 } from '../functions/finishDrafts';
 
 let drafts: FinishDrafts | null = null;
-const kept = (): FinishDrafts => {
+
+/** Made when first asked for: the database is open by then. */
+export default function finishDrafts(): FinishDrafts {
   drafts ??= createFinishDrafts(
     path.join(path.dirname(dbPath), 'finish-drafts.json'),
   );
   return drafts;
-};
+}
 
 handle('readFinishDraft', (_event, eventId, heatId) =>
-  kept().read(Number(eventId), Number(heatId)),
+  finishDrafts().read(Number(eventId), Number(heatId)),
 );
 
 handle('keepFinishDraft', (_event, eventId, heatId, draft) =>
-  kept().keep(Number(eventId), Number(heatId), draft),
+  finishDrafts().keep(Number(eventId), Number(heatId), draft),
 );

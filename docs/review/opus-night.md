@@ -71,3 +71,18 @@ races and made rounds of a 40-boat event, 25 times midway. After every restart
 the file was whole (`integrity_check`, `foreign_key_check`), no race was half
 written, and all 2729 races and rounds it had confirmed were there. This is a
 killed app, not a pulled plug: for that see N1.
+
+## N6. A race taken back does not have to be typed again
+
+- **Found:** the help says "press Undo on the heat, then score it again", but
+  then all 20 boats had to be entered anew to correct two of them.
+- **Now:** when that heat is scored again, the screen is empty and offers the
+  old order: "Bring the order back" or "Start empty". It is never filled in by
+  itself: a race that was sailed again must not get the old result by mistake.
+  It works for the Undo on the heat, "Undo last change" and "Go back to here",
+  with dead heats and codes. An undo goes through even if the offer cannot be
+  kept (disk full).
+- Also put right: in N5 the hidden check mark could take a second line.
+- **Test:** `takenBackRaces.integration.test.ts` (brought back and submitted
+  unchanged, it is the same race point for point), `finishDraft.ui.test.tsx`,
+  `e2e/finish-draft.spec.ts`, `e2e/scoring.spec.ts`.

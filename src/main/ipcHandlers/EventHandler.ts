@@ -2,7 +2,9 @@ import { db } from '../database/DBManager';
 import { deleteEventLog, markConversionSeen } from '../functions/decisionStore';
 import deleteEventRows from '../functions/deleteEventRows';
 import conversionReport from '../functions/conversionReport';
+import finishDrafts from './FinishDraftHandler';
 import handle from './handle';
+import offerTakenBack from '../functions/takenBackRaces';
 import { deleteBackupFiles } from '../functions/backupFiles';
 import { readEventHistory } from '../functions/changeJournal';
 import revertHistoryAction from '../functions/revertHistoryAction';
@@ -28,7 +30,9 @@ handle('revertHistoryAction', async (event, event_id, action_id) =>
 );
 
 handle('restoreEventToHistoryPoint', async (event, event_id, action_id) =>
-  restoreToHistoryPoint(Number(event_id), Number(action_id)),
+  offerTakenBack(finishDrafts, Number(event_id), () =>
+    restoreToHistoryPoint(Number(event_id), Number(action_id)),
+  ),
 );
 
 /**

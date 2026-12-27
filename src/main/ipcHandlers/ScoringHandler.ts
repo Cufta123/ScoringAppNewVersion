@@ -8,7 +8,9 @@ import {
   type EventState,
 } from 'regatta-core';
 import { db } from '../database/DBManager';
+import finishDrafts from './FinishDraftHandler';
 import handle from './handle';
+import offerTakenBack from '../functions/takenBackRaces';
 import { applyToEvent, previewOnEvent } from '../functions/libraryWrite';
 import correctionDecisions from '../functions/libraryCorrection';
 import { sanitizePositiveInteger } from '../functions/validation';
@@ -194,13 +196,15 @@ handle('undoLastScoredRaceForHeat', async (event, raw_heat_id) => {
       .prepare('SELECT COUNT(*) AS n FROM Scores WHERE race_id = ?')
       .get(lastRace.race_id) as { n: number }
   ).n;
-  applyToEvent(heatRow.event_id, {
-    rewrite: (log) => {
-      const undone = undoLastRace(log, coreHeatId(heatRow.heat_name));
-      if (!undone.ok) throw new Error(undone.reason);
-      return undone.log;
-    },
-  });
+  offerTakenBack(finishDrafts, heatRow.event_id, () =>
+    applyToEvent(heatRow.event_id, {
+      rewrite: (log) => {
+        const undone = undoLastRace(log, coreHeatId(heatRow.heat_name));
+        if (!undone.ok) throw new Error(undone.reason);
+        return undone.log;
+      },
+    }),
+  );
 
   return {
     success: true,

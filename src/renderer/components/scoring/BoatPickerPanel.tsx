@@ -134,13 +134,16 @@ export default function BoatPickerPanel({
                       title={title}
                     >
                       <td>
+                        {sailorFullName(boat)}
                         {/* The check is always there (hidden until added) so
                           adding a boat never reflows the row. The badge takes
                           its place, beside the name or under it when the name
-                          leaves no room. */}
-                        {sailorFullName(boat)}{' '}
+                          leaves no room (the space lets it go there). */}
                         {missing ? (
-                          <span className="pill pill--warn">Not scored</span>
+                          <>
+                            {' '}
+                            <span className="pill pill--warn">Not scored</span>
+                          </>
                         ) : (
                           <span
                             className={`scoring-added-check${isAdded ? '' : ' is-placeholder'}`}

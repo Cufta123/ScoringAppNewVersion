@@ -57,7 +57,7 @@ export const QUICK_GUIDE: Record<ExportLanguage, Guide> = {
         numbered: false,
         steps: [
           '**A wrong place or code:** [Leaderboard], then [Edit Results]. Correct it and press [Save Changes]. In the Final Series the button is [Edit Final] or [Edit Qualifying].',
-          '**A whole race is wrong:** on [Scoring] press [Undo this heat] (or “Undo race 2”, 3…) on its card, then score it again.',
+          '**A whole race is wrong:** on [Scoring] press [Undo this heat] (or “Undo race 2”, 3…) on its card, then score it again. Press [Bring the order back] to correct only what was wrong.',
           '**Anything else:** press [Undo / History] at the top, then [Undo last change].',
           '**Further back:** in [Undo / History] find the last line that was still right and press [Go back to here]. The app first shows what will be taken back.',
           '**You want it back after all:** press [Bring everything back]. Nothing is lost.',
@@ -109,7 +109,7 @@ export const QUICK_GUIDE: Record<ExportLanguage, Guide> = {
         numbered: false,
         steps: [
           '**Krivo mjesto ili oznaka:** [Leaderboard], pa [Edit Results]. Ispravi i pritisni [Save Changes]. U finalnoj seriji gumb je [Edit Final] ili [Edit Qualifying].',
-          '**Cijela utrka je kriva:** na [Scoring] pritisni [Undo this heat] (ili „Undo race 2”, 3…) na kartici heata, pa je upiši ponovno.',
+          '**Cijela utrka je kriva:** na [Scoring] pritisni [Undo this heat] (ili „Undo race 2”, 3…) na kartici heata, pa je upiši ponovno. [Bring the order back] vrati stari redoslijed, pa ispravi samo ono što je krivo.',
           '**Bilo što drugo:** pritisni [Undo / History] na vrhu, pa [Undo last change].',
           '**Još dalje unatrag:** u [Undo / History] nađi zadnji redak koji je još bio točan i pritisni [Go back to here]. Aplikacija prvo pokaže što će vratiti.',
           '**Ipak želiš sve natrag:** pritisni [Bring everything back]. Ništa se ne gubi.',

@@ -15,6 +15,14 @@ import type { FinishDraft } from '../shared/finishDraft';
 
 const RACE = { heatName: 'Heat A1', raceNumber: 2 };
 const BOATS = ['101', '102', 'ITA 12', '104'];
+/** The heat: 12 is in it twice, so she is entered by her letters too. */
+const HEAT = [
+  { boat_id: 1, country: 'CRO', sail_number: 101 },
+  { boat_id: 2, country: 'CRO', sail_number: 102 },
+  { boat_id: 3, country: 'ITA', sail_number: 12 },
+  { boat_id: 4, country: 'CRO', sail_number: 104 },
+  { boat_id: 5, country: 'CRO', sail_number: 12 },
+];
 /** Two boats level, one with a code that lost her place. */
 const entry = () =>
   setBoatPenalty(
@@ -26,7 +34,7 @@ const entry = () =>
 describe('the entry', () => {
   it('comes back exactly as it was, through the file', () => {
     const kept = JSON.parse(JSON.stringify(toDraft(RACE, entry())));
-    const back = fromDraft(kept, RACE, BOATS)!;
+    const back = fromDraft(kept, RACE, HEAT)!;
     expect(back).toEqual(entry());
     // Also what is only seen in the next edit: she returns to her own place.
     expect(setBoatPenalty(back, 'ITA 12', '')).toEqual(
@@ -35,24 +43,25 @@ describe('the entry', () => {
   });
 
   it.each([
-    ['the heat was raced since', { ...RACE, raceNumber: 3 }, BOATS],
-    ['the heat has another name', { ...RACE, heatName: 'Heat B1' }, BOATS],
-    ['a boat in it left the heat', RACE, ['101', '102', '104']],
+    ['the heat was raced since', { ...RACE, raceNumber: 3 }, HEAT],
+    ['the heat has another name', { ...RACE, heatName: 'Heat B1' }, HEAT],
+    ['a boat in it left the heat', RACE, HEAT.slice(1)],
   ])('does not come back when %s', (_why, race, boats) => {
     expect(fromDraft(toDraft(RACE, entry()), race, boats)).toBeNull();
   });
 
   it('comes back when a boat joined the heat', () => {
     expect(
-      fromDraft(toDraft(RACE, entry()), RACE, [...BOATS, '105']),
+      fromDraft(toDraft(RACE, entry()), RACE, [
+        ...HEAT,
+        { boat_id: 6, country: 'CRO', sail_number: 105 },
+      ]),
     ).not.toBeNull();
   });
 
   it('is nothing when nothing was kept', () => {
-    expect(fromDraft(null, RACE, BOATS)).toBeNull();
-    expect(
-      fromDraft(toDraft(RACE, emptyFinishEntry()), RACE, BOATS),
-    ).toBeNull();
+    expect(fromDraft(null, RACE, HEAT)).toBeNull();
+    expect(fromDraft(toDraft(RACE, emptyFinishEntry()), RACE, HEAT)).toBeNull();
   });
 });
 

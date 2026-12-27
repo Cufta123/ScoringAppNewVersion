@@ -230,7 +230,10 @@ A finish order typed in but not submitted is kept after every change in
 `hooks/useFinishDraft.ts`), and is back when that heat is scored again, with a
 notice. It is not a result and not in the history. Submitting or discarding
 removes it; one of a heat raced, renamed or without one of its boats since is
-not brought back.
+not brought back. The same file has the finish order of a race that was taken
+back (`main/functions/takenBackRaces.ts`: Undo on a heat, "Undo last change",
+"Go back to here"). That one is only offered ("Bring the order back"), never
+filled in, and nothing in keeping it can fail the undo.
 
 Those are on the computer's own disk. The copy outside it is the **USB copy**
 (`main/functions/usbCopy.ts`, wired in `ipcHandlers/UsbCopyHandler.ts`): the
