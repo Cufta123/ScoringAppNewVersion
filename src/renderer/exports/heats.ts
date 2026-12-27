@@ -8,7 +8,6 @@
  */
 import escapeHtml from '../utils/escapeHtml';
 import { sailorFullName } from '../utils/sailorName';
-import { toSubgroupLabel } from '../../shared/subgroups';
 import { compareFleetGroups } from '../utils/leaderboardUtils';
 import {
   countQualifyingGroups,
@@ -22,12 +21,14 @@ import {
   orientationFor,
   safeFileName,
 } from './documentShell';
+import { boatDetails, textOf, type ExportBoat } from './exportBoat';
 import {
   INK,
   MUTED,
   NAVY,
+  NAVY_LIGHT,
   RULE,
-  styleHeaderRow,
+  writeHeaderRow,
   wrapLongTexts,
   writeTitleBlock,
   calibri,
@@ -50,18 +51,6 @@ import type {
   OrientationChoice,
 } from './types';
 
-interface HeatBoat {
-  name?: string | null;
-  surname?: string | null;
-  country?: string | null;
-  sail_number?: number | string | null;
-  model?: string | null;
-  boat_type?: string | null;
-  subgroup?: string | null;
-  category?: string | null;
-  category_name?: string | null;
-}
-
 /** A heat as the heats screen has it, with its boats. */
 export interface HeatForExport {
   heat_id: number;
@@ -69,7 +58,7 @@ export interface HeatForExport {
   heat_type: string;
   /** Races already scored in this heat. */
   raceNumber?: number;
-  boats: HeatBoat[];
+  boats: ExportBoat[];
 }
 
 export interface HeatsOptions {
@@ -192,8 +181,6 @@ const compareHeats = (a: HeatForExport, b: HeatForExport): number => {
   return a.heat_name.localeCompare(b.heat_name, undefined, { numeric: true });
 };
 
-const textOf = (value: unknown): string => String(value ?? '').trim();
-
 export const buildHeatsModel = (
   heats: ReadonlyArray<HeatForExport>,
   options: HeatsOptions,
@@ -244,11 +231,7 @@ export const buildHeatsModel = (
           sail: textOf(boat.sail_number),
           sailor: sailorFullName(boat),
           country: textOf(boat.country).toUpperCase(),
-          subgroup:
-            toSubgroupLabel(
-              boat.subgroup || boat.category || boat.category_name,
-            ) ?? '',
-          model: textOf(boat.model ?? boat.boat_type),
+          ...boatDetails(boat),
         }));
       return {
         name: heat.heat_name,
@@ -542,12 +525,7 @@ export const buildHeatsWorkbook = async (
     );
     rowNumber += 1;
 
-    const header = sheet.getRow(rowNumber);
-    columns.forEach((column, index) => {
-      header.getCell(index + 1).value = column.header;
-    });
-    styleHeaderRow(header, columns.length, 'FF24385C', columns.length);
-    wrapLongTexts(sheet, header, columns.length);
+    writeHeaderRow(sheet, rowNumber, columns, NAVY_LIGHT);
     rowNumber += 1;
 
     heat.rows.forEach((row) => {

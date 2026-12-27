@@ -908,7 +908,8 @@ library's `packages/*/test` tests. CI runs typecheck, lint and
 `test:unit` on Node 22 and will not publish a release if they fail. Tests avoid
 the native `better-sqlite3` build. Prefer real SQLite via node:sqlite
 (Node >= 22.5), built with the real `migrate` (`database/schema.ts`) and
-served through `createSqliteDbMock` in `fixtures/eventLifecycleSchema.ts`,
+served through `helpers/mainProcess.ts` (its header shows the two mocks a test
+needs; `openDb` opens the database, `call` calls a handler),
 over SQL-sniffing mocks: a hand-built fixture whose shape production never
 writes (race_number = round) hid the DNC backfill bug for a release.
 

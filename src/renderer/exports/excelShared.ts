@@ -15,9 +15,10 @@ import type {
 } from './types';
 
 export const NAVY = 'FF14233F';
+export const NAVY_LIGHT = 'FF24385C';
 const ZEBRA = 'FFF5F7FB';
 export const RULE = 'FFCDD5E0';
-export const WHITE = 'FFFFFFFF';
+const WHITE = 'FFFFFFFF';
 export const INK = 'FF1B2433';
 export const MUTED = 'FF566274';
 export const DANGER = 'FFB3261E';
@@ -315,6 +316,21 @@ export const wrapLongTexts = (
     }
   }
   if (most > 1) row.height = Math.max(row.height, most * 13.5 + 3);
+};
+
+/** The header row of a list whose columns all hold text. */
+export const writeHeaderRow = (
+  sheet: ExcelJS.Worksheet,
+  rowNumber: number,
+  columns: ReadonlyArray<{ header: string }>,
+  fill: string,
+): void => {
+  const row = sheet.getRow(rowNumber);
+  columns.forEach((column, index) => {
+    row.getCell(index + 1).value = column.header;
+  });
+  styleHeaderRow(row, columns.length, fill, columns.length);
+  wrapLongTexts(sheet, row, columns.length);
 };
 
 /** Thin bottom rule and optional zebra tint of a body row. */

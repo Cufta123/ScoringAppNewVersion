@@ -15,6 +15,7 @@ import {
   INK,
   MUTED,
   NAVY,
+  NAVY_LIGHT,
   argb,
   styleBodyRow,
   styleHeaderRow,
@@ -126,7 +127,7 @@ const buildResultsWorkbook = async (
     sheet.mergeCells(firstRow, finalFrom, firstRow, totalColumns);
     groupRow.getCell(qualifyingFrom).value = strings.qualifyingShort;
     groupRow.getCell(finalFrom).value = strings.finalShort;
-    styleHeaderRow(groupRow, totalColumns, 'FF24385C');
+    styleHeaderRow(groupRow, totalColumns, NAVY_LIGHT);
     groupRow.height = 16;
     headerRow = firstRow + 1;
   }

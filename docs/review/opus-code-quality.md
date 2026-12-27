@@ -253,3 +253,13 @@ or more (most of them in the exports and their dialogs), and no unused CSS.
   to the top and the lint exceptions around them are gone.
 - **Check:** the 989 tests of the 43 files that held a copy, by name, before
   and after: the same ones, all passing. The whole set: 3315.
+
+## Q20. Boats and header rows of the exports
+
+- The heat lists and the starting list each described a boat, trimmed her
+  texts and worked out her subgroup and model; `exports/exportBoat.ts` does.
+  Their Excel header rows are one function (`writeHeaderRow`).
+- **Check:** 4332 generated documents, byte for byte the same.
+- **Measured, nothing to do:** opening the heats page (12 ms), picking a boat,
+  choosing a code and moving a boat while scoring (8 to 10 ms) with 80 boats
+  and a processor slowed 6 times.

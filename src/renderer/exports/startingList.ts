@@ -3,7 +3,6 @@
  * and column definitions. Pure functions from plain rows and options.
  */
 import escapeHtml from '../utils/escapeHtml';
-import { toSubgroupLabel } from '../../shared/subgroups';
 import {
   buildDocument,
   contentWidthMm,
@@ -14,13 +13,14 @@ import {
   safeFileName,
   LIST_CSS,
 } from './documentShell';
+import { boatDetails, textOf, type ExportBoat } from './exportBoat';
 import {
   GREEN,
   INK,
   MUTED,
   NAVY,
   styleBodyRow,
-  styleHeaderRow,
+  writeHeaderRow,
   wrapLongTexts,
   writeTitleBlock,
   calibri,
@@ -39,20 +39,11 @@ import type {
 } from './types';
 
 /** A boat entered in the event, as `readBoatsByEvent` returns it. */
-export interface StartingListBoat {
+export interface StartingListBoat extends ExportBoat {
   boat_id?: number;
-  name?: string | null;
-  surname?: string | null;
-  country?: string | null;
   boat_country?: string | null;
   club?: string | null;
   club_name?: string | null;
-  sail_number?: number | string | null;
-  model?: string | null;
-  boat_type?: string | null;
-  subgroup?: string | null;
-  category?: string | null;
-  category_name?: string | null;
 }
 
 export type StartingListSort = 'sail' | 'country' | 'surname';
@@ -101,9 +92,6 @@ interface StartingListModel {
   showModel: boolean;
 }
 
-const textOf = (value: string | null | undefined): string =>
-  String(value ?? '').trim();
-
 const compareText = (a: string, b: string): number =>
   a.localeCompare(b, 'hr', { sensitivity: 'base' });
 
@@ -132,11 +120,8 @@ export const buildStartingListModel = (
     surname: textOf(boat.surname),
     country: textOf(boat.country ?? boat.boat_country).toUpperCase(),
     club: textOf(boat.club ?? boat.club_name),
-    sail: textOf(boat.sail_number == null ? '' : String(boat.sail_number)),
-    subgroup:
-      toSubgroupLabel(boat.subgroup || boat.category || boat.category_name) ??
-      '',
-    model: textOf(boat.model ?? boat.boat_type),
+    sail: textOf(boat.sail_number),
+    ...boatDetails(boat),
   }));
 
   // Grouped by country the countries are in alphabetical order, whatever the
@@ -407,12 +392,7 @@ export const buildStartingListWorkbook = async (
     asOfLabel: strings.asOf,
     summary: totalLine(model, common),
   });
-  const header = sheet.getRow(firstRow);
-  columns.forEach((column, index) => {
-    header.getCell(index + 1).value = column.header;
-  });
-  styleHeaderRow(header, columns.length, NAVY, columns.length);
-  wrapLongTexts(sheet, header, columns.length);
+  writeHeaderRow(sheet, firstRow, columns, NAVY);
 
   let rowNumber = firstRow + 1;
   model.sections.forEach((section) => {
