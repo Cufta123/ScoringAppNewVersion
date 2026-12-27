@@ -2637,8 +2637,23 @@ button.submit-scores-btn.is-unavailable:hover {
 }
 
 @media (max-width: 900px) {
+  /* One column (a small screen, or the Largest text): typing and Submit on
+     top and pinned there, the boats under them, then the finish order. Under
+     20 boats the box to type in would be out of sight. */
   .scoring-layout {
     flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+  }
+  .scoring-panel {
+    flex: none;
+  }
+  .scoring-panel-right {
+    display: contents;
+  }
+  .scoring-panel-right > .scoring-panel-title,
+  .finish-actionbar {
+    order: -1;
   }
 }
 

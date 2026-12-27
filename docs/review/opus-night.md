@@ -167,3 +167,12 @@ country` was taken. A list with "Ime, Prezime, Broj jedra", or with a title
   tour of the app was run at 800 x 540 and every step could still be done.
 - **Test:** `textSize.test.ts`, `Navbar.test.jsx`, `menu.test.ts`,
   `e2e/text-size.spec.ts`.
+
+## N12. Scoring in one column: the box to type in is on top
+
+- **Found** while trying N11: below 900 pixels the scoring screen becomes one
+  column, and the box to type in and Submit were under all the boats of the
+  heat, out of sight.
+- **Now:** there they are on top and stay pinned, the boats under them, then
+  the finish order. The usual two columns are as before.
+- **Test:** `e2e/scoring-one-column.spec.ts`.
