@@ -63,3 +63,11 @@ commit, with its test; the newest entry is last.
   the missing boats did not fit on the screen.
 - **Now:** the headings have room and a marked boat takes two lines.
 - **Test:** `e2e/scoring.spec.ts` measures both at 1024 px.
+
+## Checked, nothing to change: the app killed while saving
+
+The built app was killed (SIGKILL) 94 times at a random moment while it saved
+races and made rounds of a 40-boat event, 25 times midway. After every restart
+the file was whole (`integrity_check`, `foreign_key_check`), no race was half
+written, and all 2729 races and rounds it had confirmed were there. This is a
+killed app, not a pulled plug: for that see N1.
