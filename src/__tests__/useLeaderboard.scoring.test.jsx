@@ -1180,6 +1180,7 @@ describe('useLeaderboard scoring/edit flow', () => {
       expect(reportWarning).toHaveBeenCalledWith(
         expect.stringMatching(/changed in the history while you were editing/),
         'Results changed',
+        { ofPage: true },
       ),
     );
     // The draft is not replaced underneath the user.
@@ -1221,6 +1222,7 @@ describe('useLeaderboard scoring/edit flow', () => {
     expect(reportWarning).not.toHaveBeenCalledWith(
       expect.anything(),
       'Results changed',
+      { ofPage: true },
     );
     await act(async () => {
       await result.current.handleSave();
@@ -1395,6 +1397,7 @@ describe('useLeaderboard scoring/edit flow', () => {
         expect(reportWarning).toHaveBeenCalledWith(
           expect.stringMatching(/changed in the history/),
           'Results changed',
+          { ofPage: true },
         ),
       );
 

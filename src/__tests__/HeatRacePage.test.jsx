@@ -439,6 +439,7 @@ describe('HeatRacePage', () => {
           /Heat A1 changed in the history.*Nothing was saved/,
         ),
         'Heat changed',
+        { ofPage: true },
       );
     });
 
@@ -459,6 +460,7 @@ describe('HeatRacePage', () => {
         expect(reportWarning).toHaveBeenCalledWith(
           expect.stringMatching(/Heat A1 changed in the history/),
           'Heat changed',
+          { ofPage: true },
         ),
       );
       expect(

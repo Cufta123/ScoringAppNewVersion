@@ -439,3 +439,18 @@ boats on one place by sail number only, without the national letters first
   `userFeedback.ts`, `App.css`; AGENTS.md updated.
 - **Test:** `toastsBehindDialog.test.tsx`; `e2e/scoring.spec.ts` saves a race
   and undoes it at once in a 1024 x 700 window.
+
+## B34. The page's own warning came up over the open Undo dialog
+
+- **Severity:** minor; the other half of B33, found the same way.
+- **What happened:** going back with "Undo / History" while a heat was being
+  scored closes that scoring and says so ("Heat A1 changed in the history
+  ..."). The warning stays until dismissed, came up while the dialog was still
+  open, and lay on its buttons when the user wanted to go back one step more.
+  "The results were changed in the history while you were editing" and
+  "Automatic backup failed" could do the same.
+- **Now:** a warning the page raises by itself (`reportWarning(..., { ofPage:
+true })`) waits behind an open dialog and is there when it closes.
+- **Where:** `userFeedback.ts`, `ToastMessage.tsx`, `toastsBehindDialog.ts`;
+  used in `HeatRacePage.tsx`, `useLeaderboardEdit.ts`, `App.tsx`.
+- **Test:** `toastsBehindDialog.test.tsx`.

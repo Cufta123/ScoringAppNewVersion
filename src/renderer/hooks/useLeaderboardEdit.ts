@@ -156,6 +156,7 @@ export default function useLeaderboardEdit(
     reportWarning(
       'The results were changed in the history while you were editing. Press Cancel Editing to see them, then edit again.',
       'Results changed',
+      { ofPage: true },
     );
   }, [savedRows, editModeRef, editIsStaleRef, resetPreview]);
 

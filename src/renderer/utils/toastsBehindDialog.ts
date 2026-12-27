@@ -9,8 +9,11 @@
  */
 const BEHIND = 'data-behind-dialog';
 
+let dialogIsOpen = false;
+
 /** A dialog opens: the toasts on screen now go behind it. */
 export function putToastsBehindDialog(): void {
+  dialogIsOpen = true;
   document
     .querySelectorAll('.Toastify__toast')
     .forEach((toast) => toast.setAttribute(BEHIND, ''));
@@ -18,9 +21,19 @@ export function putToastsBehindDialog(): void {
 
 /** The last open dialog closed: the page's own toasts are back. */
 export function bringToastsBack(): void {
+  dialogIsOpen = false;
   document
     .querySelectorAll(`[${BEHIND}]`)
     .forEach((toast) => toast.removeAttribute(BEHIND));
+}
+
+/**
+ * A message of the page came up while a dialog is open over it: it waits
+ * behind the dialog too.
+ */
+export function putNewToastBehindDialog(content: Element | null): void {
+  if (!dialogIsOpen) return;
+  content?.closest('.Toastify__toast')?.setAttribute(BEHIND, '');
 }
 
 /** A hidden message was reported again, now by the dialog: show it. */

@@ -1,8 +1,11 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
+import { putNewToastBehindDialog } from '../../utils/toastsBehindDialog';
 
 interface ToastMessageProps {
   title: string;
   body?: string;
+  /** Raised by the page behind: it waits while a dialog is open over it. */
+  ofPage?: boolean;
 }
 
 /**
@@ -10,9 +13,18 @@ interface ToastMessageProps {
  * it. The body keeps its own line breaks (`white-space: pre-line` in App.css)
  * so numbered steps stay on separate lines.
  */
-export default function ToastMessage({ title, body = '' }: ToastMessageProps) {
+export default function ToastMessage({
+  title,
+  body = '',
+  ofPage = false,
+}: ToastMessageProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  // Once, as it appears and before it is painted.
+  useLayoutEffect(() => {
+    if (ofPage) putNewToastBehindDialog(ref.current);
+  }, [ofPage]);
   return (
-    <div className="toast-message">
+    <div ref={ref} className="toast-message">
       <strong className="toast-title">{title}</strong>
       {body ? <div className="toast-text">{body}</div> : null}
     </div>

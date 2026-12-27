@@ -1251,7 +1251,8 @@ For most feature/fix requests, do this in order:
   is chosen centrally per toast (`userFeedback.toastPosition`, from the route
   when the toast is shown); never pass `position` at a call site. Toasts from
   before a dialog opened are hidden until it closes (`useDialogFocus` with
-  `utils/toastsBehindDialog.ts`): they lay on the dialog's buttons. Dark
+  `utils/toastsBehindDialog.ts`): they lay on the dialog's buttons. A warning
+  the page raises by itself passes `ofPage: true`, and waits the same way. Dark
   text, bold title over the body (`ToastMessage`), at most four at once, and an
   identical toast (same kind + title + body) is refreshed, not stacked
   (`userFeedback.showToast`). Errors, and warnings with no mark on the page,

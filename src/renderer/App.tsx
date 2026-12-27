@@ -62,7 +62,7 @@ function App() {
         reportWarning(
           `${status.reason ?? ''} Results are still saved, but no safety copies are being made until this is fixed.`.trim(),
           'Automatic backup failed',
-          { toastId: BACKUP_TOAST },
+          { toastId: BACKUP_TOAST, ofPage: true },
         );
       },
     );

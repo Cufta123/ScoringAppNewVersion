@@ -44,6 +44,7 @@ function HeatRacePage() {
       reportWarning(
         `${selectedHeat.heat_name} changed in the history while you were scoring it, so its scoring was closed. Nothing was saved for it; open it again if it still needs scoring.`,
         'Heat changed',
+        { ofPage: true },
       );
     }
   }, [

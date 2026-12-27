@@ -113,12 +113,13 @@ const showToast = (
   body: string | undefined,
   options: ToastOptions,
   toastId = toastKey(kind, title, body),
+  ofPage = false,
 ): void => {
-  const content = React.createElement(ToastMessage, { title, body });
+  const content = React.createElement(ToastMessage, { title, body, ofPage });
   const placed = { ...options, position: toastPosition() };
   if (toast.isActive(toastId)) {
     toast.update(toastId, { render: content, ...placed });
-    bringToastBack(toastId);
+    if (!ofPage) bringToastBack(toastId);
     return;
   }
   toast[kind](content, { ...placed, toastId });
@@ -176,10 +177,18 @@ export const INLINE_WARNING_MS = 8000;
 // INLINE_WARNING_MS (it pauses while the pointer or keyboard focus is on it)
 // instead of sitting over the work. Say so explicitly; a warning with no
 // mark on the page must stay until it is dismissed.
+//
+// `ofPage: true` is for a warning the page behind raises by itself, whatever
+// the user is doing: when a dialog is open it waits until that closes, rather
+// than lie on the dialog's buttons (utils/toastsBehindDialog).
 export const reportWarning = (
   message?: string,
   title = 'Please check',
-  { toastId, inline = false }: { toastId?: string; inline?: boolean } = {},
+  {
+    toastId = undefined,
+    inline = false,
+    ofPage = false,
+  }: { toastId?: string; inline?: boolean; ofPage?: boolean } = {},
 ): void => {
   showToast(
     'warning',
@@ -190,6 +199,7 @@ export const reportWarning = (
       closeOnClick: true,
     },
     toastId,
+    ofPage,
   );
 };
 

@@ -6,7 +6,11 @@ import { act, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { ToastContainer } from 'react-toastify';
 import AppModal from '../renderer/components/shared/AppModal';
-import { reportError, reportSuccess } from '../renderer/utils/userFeedback';
+import {
+  reportError,
+  reportSuccess,
+  reportWarning,
+} from '../renderer/utils/userFeedback';
 
 /**
  * A message from before a dialog opened must not lie over the dialog: on a
@@ -86,4 +90,19 @@ it('shows a hidden message again when the dialog reports the same', async () => 
   expect(await isBehind('Could not save the file.')).toBe(true);
   await say(() => reportError('Could not save the file.'));
   expect(await isBehind('Could not save the file.')).toBe(false);
+});
+
+it("the page's own warning waits until the dialog over it closes", async () => {
+  const warn = () => reportWarning('Look.', 'Heat changed', { ofPage: true });
+  const { rerender } = render(<Page dialog />);
+  await say(warn);
+  expect(await isBehind('Heat changed')).toBe(true);
+  rerender(<Page dialog={false} />);
+  expect(await isBehind('Heat changed')).toBe(false);
+});
+
+it("the page's own warning is seen at once when no dialog is open", async () => {
+  render(<Page dialog={false} />);
+  await say(() => reportWarning('Look.', 'Results changed', { ofPage: true }));
+  expect(await isBehind('Results changed')).toBe(false);
 });
