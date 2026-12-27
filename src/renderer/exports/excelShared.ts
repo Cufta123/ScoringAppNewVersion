@@ -69,6 +69,9 @@ const COLUMN_UNIT_PT = 5.25;
 const columnWidth = (sheet: ExcelJS.Worksheet, column: number): number =>
   sheet.getColumn(column).width ?? DEFAULT_COLUMN_WIDTH;
 
+/** What Excel keeps free at the sides of a cell. */
+const CELL_PADDING_PT = 3.75;
+
 /** One unit of column width in pixels. */
 const COLUMN_UNIT_PX = 7;
 
@@ -298,6 +301,33 @@ export const styleHeaderRow = (
     };
     cell.border = { bottom: { style: 'thin', color: { argb: RULE } } };
   }
+};
+
+/**
+ * Let the texts of a table row that are wider than their column wrap, and make
+ * the row tall enough for them: a name or a club is never cut off (as in
+ * columnWidths.ts). Call it when the first `columns` cells have their value,
+ * font and alignment and the row its height for one line.
+ */
+export const wrapLongTexts = (
+  sheet: ExcelJS.Worksheet,
+  row: ExcelJS.Row,
+  columns: number,
+): void => {
+  let most = 1;
+  for (let column = 1; column <= columns; column += 1) {
+    const cell = row.getCell(column);
+    if (typeof cell.value === 'string') {
+      const lines = linesNeeded(
+        cell.value,
+        cell.font?.size ?? 11,
+        columnWidth(sheet, column) * COLUMN_UNIT_PT - CELL_PADDING_PT,
+      );
+      if (lines > 1) cell.alignment = { ...cell.alignment, wrapText: true };
+      most = Math.max(most, lines);
+    }
+  }
+  if (most > 1) row.height = Math.max(row.height, most * 13.5 + 3);
 };
 
 /** Thin bottom rule and optional zebra tint of a body row. */

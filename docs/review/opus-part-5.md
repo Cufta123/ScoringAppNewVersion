@@ -686,3 +686,18 @@ true })`) waits behind an open dialog and is there when it closes.
 - **Now:** 1 nation / 2 nations; 1 država / 2 države / 5 država.
 - **Where:** `exports/i18n.ts` (`Counts.nations`), `exports/startingList.ts`.
 - **Test:** `exportDocuments.test.ts`, "counts the nations in words".
+
+## B50. Excel: long names, clubs and models were cut off in the tables
+
+- **Severity:** medium; the printed results lost the end of a club's name.
+- **What happened:** the columns have a fixed width and the rows were one line
+  high, so "Jedriličarsko društvo Galeb Kostrena" ended in the middle of a
+  word. The PDF wraps such texts (`columnWidths.ts`: never cut); the workbooks
+  did not.
+- **Now:** a text wider than its column wraps and its row grows, in the
+  results, the starting list, the heat lists and the scoring sheets. Rows whose
+  texts fit look as before.
+- **Where:** `exports/excelShared.ts` (`wrapLongTexts`), used by the three
+  workbook builders.
+- **Test:** `exportDocuments.test.ts`, "wraps a long name or club in the
+  workbooks instead of cutting it"; drawn with LibreOffice in both languages.

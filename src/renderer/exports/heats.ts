@@ -38,6 +38,7 @@ import {
   sheetName,
   styleHeaderRow,
   writeSignatures,
+  wrapLongTexts,
   writeTitleBlock,
 } from './excelShared';
 import {
@@ -603,6 +604,7 @@ export const buildHeatsWorkbook = async (
       header.getCell(index + 1).value = column.header;
     });
     styleHeaderRow(header, columns.length, 'FF24385C', columns.length);
+    wrapLongTexts(sheet, header, columns.length);
     rowNumber += 1;
 
     heat.rows.forEach((row) => {
@@ -640,6 +642,7 @@ export const buildHeatsWorkbook = async (
           : { bottom: { style: 'hair', color: { argb: RULE } } };
       });
       excelRow.height = sheets ? 26 : 17;
+      wrapLongTexts(sheet, excelRow, columns.length);
       rowNumber += 1;
     });
 

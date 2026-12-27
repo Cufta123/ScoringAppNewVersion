@@ -1202,6 +1202,50 @@ describe('starting list', () => {
     expect(totalLine(list, common({ language }))).toBe(line);
   });
 
+  it('wraps a long name or club in the workbooks instead of cutting it', async () => {
+    const club = 'Jedriličarsko društvo Galeb Kostrena';
+    const load = async (bytes: Uint8Array) => {
+      const workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.load(bytes as unknown as ArrayBuffer);
+      const rows: Record<string, { wrap: boolean; height: number }> = {};
+      workbook.worksheets[0].eachRow((row) =>
+        row.eachCell((cell) => {
+          rows[String(cell.value)] = {
+            wrap: Boolean(cell.alignment?.wrapText),
+            height: row.height,
+          };
+        }),
+      );
+      return rows;
+    };
+    const list = await load(
+      await buildStartingListWorkbook(
+        buildStartingListModel(
+          [{ ...boats[0], club_name: club }, boats[1]],
+          DEFAULT_STARTING_LIST_OPTIONS,
+        ),
+        common(),
+        context(),
+        'auto',
+      ),
+    );
+    expect(list[club]).toEqual({ wrap: true, height: 30 });
+    // The others keep their one line.
+    expect(list['Bob Adams']).toEqual({ wrap: false, height: 17 });
+    const results = await load(
+      await buildResultsWorkbook(
+        model(
+          { ...finalInput(), clubs: { 1: club } },
+          { columns: { ...DEFAULT_RESULTS_OPTIONS.columns, club: true } },
+        ),
+        common(),
+        context(),
+        'auto',
+      ),
+    );
+    expect(results[club]).toEqual({ wrap: true, height: 30 });
+  });
+
   it('writes a workbook with a country band per group', async () => {
     const grouped = buildStartingListModel(boats, {
       ...DEFAULT_STARTING_LIST_OPTIONS,

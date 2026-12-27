@@ -24,6 +24,7 @@ import {
   styleBodyRow,
   styleHeaderRow,
   writeSignatures,
+  wrapLongTexts,
   writeTitleBlock,
 } from './excelShared';
 import { fleetLabel, stringsFor } from './i18n';
@@ -148,6 +149,7 @@ const buildResultsWorkbook = async (
     NAVY,
     columns.filter((c) => c.left).length,
   );
+  wrapLongTexts(sheet, header, identityCount);
   const netIndex = columns.findIndex((column) => column.key === 'net');
   if (netIndex >= 0) {
     header.getCell(netIndex + 1).fill = {
@@ -225,6 +227,7 @@ const buildResultsWorkbook = async (
         bold: true,
         color: { argb: INK },
       };
+      wrapLongTexts(sheet, excelRow, identityCount);
       if (model.showTotal) {
         excelRow.getCell(columns.findIndex((c) => c.key === 'total') + 1).font =
           {

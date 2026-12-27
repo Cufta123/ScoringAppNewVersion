@@ -30,6 +30,7 @@ import {
   styleBodyRow,
   styleHeaderRow,
   writeSignatures,
+  wrapLongTexts,
   writeTitleBlock,
 } from './excelShared';
 import { allocateWidths, columnNeed } from './columnWidths';
@@ -448,6 +449,7 @@ export const buildStartingListWorkbook = async (
     header.getCell(index + 1).value = column.header;
   });
   styleHeaderRow(header, columns.length, NAVY, columns.length);
+  wrapLongTexts(sheet, header, columns.length);
 
   let rowNumber = firstRow + 1;
   model.sections.forEach((section) => {
@@ -494,6 +496,7 @@ export const buildStartingListWorkbook = async (
         cell.alignment = { vertical: 'middle', horizontal: 'left' };
       });
       excelRow.height = 17;
+      wrapLongTexts(sheet, excelRow, columns.length);
       styleBodyRow(excelRow, columns.length, index % 2 === 1);
       rowNumber += 1;
     });
