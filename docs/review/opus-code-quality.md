@@ -105,3 +105,18 @@ or more (most of them in the exports and their dialogs), and no unused CSS.
   Memory of the start screen 46 MB before, 34 MB after.
 - **Test:** `e2e/export-layout.spec.ts` saves a results workbook in the real
   app. Until now only the UI tour did.
+
+## Q9. One frame for all eight dialogs
+
+- The dimmed page, the box, the title bar, the focus trap and "a click beside
+  it closes" were written out in eight components. They are
+  `components/shared/Dialog.tsx`; a dialog now holds its content.
+- Help and the history were mounted all the time and reset themselves by an
+  effect each time they opened. They are mounted while open, so they start
+  fresh by themselves.
+- One behaviour changed, on purpose: five of the dialogs closed on the end of
+  a click, so selecting the text of the history filter and letting go beside
+  the dialog closed it. All eight now go by where the press began, as the
+  sailor and problem-report forms already did.
+- **Test:** `ConfirmDialogHost.test.jsx` (the press inside that ends beside),
+  `useDialogFocus.test.tsx`, `EventHistoryDialog.test.jsx`; the whole e2e set.

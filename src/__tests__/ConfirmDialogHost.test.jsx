@@ -100,7 +100,7 @@ describe('ConfirmDialogHost + AppModal (real confirm path)', () => {
     const overlay = container.ownerDocument.querySelector(
       '.feedback-modal-overlay',
     );
-    fireEvent.click(overlay);
+    fireEvent.mouseDown(overlay);
 
     await waitFor(() => {
       expect(screen.getByTestId('result')).toHaveTextContent('false');
@@ -115,8 +115,13 @@ describe('ConfirmDialogHost + AppModal (real confirm path)', () => {
     const dialog = await screen.findByRole('dialog', {
       name: 'Please confirm',
     });
-    // Clicking the dialog body must not bubble up into a backdrop dismiss.
+    // Clicking the dialog body must not bubble up into a backdrop dismiss, nor
+    // must a press inside that ends beside the dialog (selecting a text): the
+    // browser gives that click to the overlay.
+    fireEvent.mouseDown(dialog);
     fireEvent.click(dialog);
+    fireEvent.mouseDown(dialog);
+    fireEvent.click(dialog.parentElement);
 
     expect(screen.getByTestId('result')).toHaveTextContent('pending');
     expect(screen.getByRole('dialog')).toBeInTheDocument();

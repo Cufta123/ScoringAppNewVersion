@@ -6,21 +6,18 @@ import useDialogFocus, {
   refocusIfLost,
 } from '../renderer/hooks/useDialogFocus';
 
-function Dialog({
+function OpenDialog({
   label,
-  open = true,
   onClose,
   useInitial = false,
 }: {
   label: string;
-  open?: boolean;
   onClose: () => void;
   useInitial?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const lastRef = useRef<HTMLButtonElement>(null);
-  useDialogFocus(ref, open, onClose, useInitial ? lastRef : undefined);
-  if (!open) return null;
+  useDialogFocus(ref, onClose, useInitial ? lastRef : undefined);
   return (
     <div ref={ref} role="dialog" aria-label={label} tabIndex={-1}>
       <button type="button">{label} first</button>
@@ -33,6 +30,22 @@ function Dialog({
       </button>
     </div>
   );
+}
+
+function Dialog({
+  label,
+  open = true,
+  onClose,
+  useInitial = false,
+}: {
+  label: string;
+  open?: boolean;
+  onClose: () => void;
+  useInitial?: boolean;
+}) {
+  return open ? (
+    <OpenDialog label={label} onClose={onClose} useInitial={useInitial} />
+  ) : null;
 }
 
 const tab = (shiftKey = false) =>

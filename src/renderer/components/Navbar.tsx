@@ -133,13 +133,9 @@ function Navbar({
         />
       </div>
 
-      <HelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
-      {eventId != null && (
-        <EventHistoryDialog
-          eventId={eventId}
-          open={historyOpen}
-          onClose={closeHistory}
-        />
+      {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
+      {eventId != null && historyOpen && (
+        <EventHistoryDialog eventId={eventId} onClose={closeHistory} />
       )}
     </header>
   );

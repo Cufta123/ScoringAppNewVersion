@@ -1,7 +1,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import type { LeaderboardEntry, Rdg2PickerState } from '../../types';
-import useDialogFocus from '../../hooks/useDialogFocus';
+import Dialog from '../shared/Dialog';
 
 interface Rdg2PickerProps {
   entry: LeaderboardEntry;
@@ -35,12 +35,7 @@ function Rdg2Picker({
   confirmRdg2,
   seriesPrefix = 'Q',
 }: Rdg2PickerProps) {
-  const dialogRef = React.useRef<HTMLDivElement>(null);
   const close = () => setRdg2Picker(null);
-
-  // Focus in, Tab trapped, Escape closes, focus handed back to the cell
-  // control: the same behaviour as every other dialog.
-  useDialogFocus(dialogRef, Boolean(rdg2Picker), close);
 
   if (!rdg2Picker) return null;
 
@@ -50,90 +45,71 @@ function Rdg2Picker({
   const title = `RDG2 for ${boat} in ${seriesPrefix}${raceIndex + 1}: average of which races?`;
 
   return createPortal(
-    <div
-      className="feedback-modal-overlay"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) close();
-      }}
-    >
-      <div
-        ref={dialogRef}
-        className="dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        tabIndex={-1}
-      >
-        <header className="dialog-head">
-          <h3 className="dialog-title">{title}</h3>
-        </header>
-
-        <div className="dialog-body">
-          {entry.races.length <= 1 && (
-            <p>
-              No other race of this series has been sailed, so there is nothing
-              to average yet. Choose RDG1 or RDG3 instead.
-            </p>
-          )}
-          <div className="rdg2-races">
-            {/* SHRS 5.6: only this cell's own series is offered — see the
+    <Dialog title={title} onClose={close}>
+      <div className="dialog-body">
+        {entry.races.length <= 1 && (
+          <p>
+            No other race of this series has been sailed, so there is nothing to
+            average yet. Choose RDG1 or RDG3 instead.
+          </p>
+        )}
+        <div className="rdg2-races">
+          {/* SHRS 5.6: only this cell's own series is offered — see the
                 file header. `entry.races` is the active series' race list. */}
-            {entry.races.map((_, rIdx) => {
-              if (rIdx === raceIndex) return null;
-              const checked = rdg2Picker.selectedIndices?.has(rIdx) ?? false;
-              const label = `${seriesPrefix}${rIdx + 1}`;
-              return (
-                // The checkbox control is nested directly inside this label,
-                // which is a valid implicit association the rule misses here.
-                // eslint-disable-next-line jsx-a11y/label-has-associated-control
-                <label
-                  // eslint-disable-next-line react/no-array-index-key
-                  key={`f-${rIdx}`}
-                  className={`rdg2-race${checked ? ' is-checked' : ''}`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => {
-                      const newSet = new Set(rdg2Picker.selectedIndices);
-                      if (checked) newSet.delete(rIdx);
-                      else newSet.add(rIdx);
-                      setRdg2Picker({ ...rdg2Picker, selectedIndices: newSet });
-                    }}
-                  />
-                  {label}
-                </label>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="dialog-foot">
-          <span className="dialog-hint">
-            {totalSelected === 0
-              ? 'Tick at least one race.'
-              : `${totalSelected} ${totalSelected === 1 ? 'race' : 'races'} ticked.`}
-          </span>
-          <button type="button" className="btn-outline" onClick={close}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="btn-success"
-            onClick={confirmRdg2}
-            disabled={totalSelected === 0}
-            title={
-              totalSelected === 0
-                ? 'Tick at least one race to average'
-                : undefined
-            }
-          >
-            Use these races
-          </button>
+          {entry.races.map((_, rIdx) => {
+            if (rIdx === raceIndex) return null;
+            const checked = rdg2Picker.selectedIndices?.has(rIdx) ?? false;
+            const label = `${seriesPrefix}${rIdx + 1}`;
+            return (
+              // The checkbox control is nested directly inside this label,
+              // which is a valid implicit association the rule misses here.
+              // eslint-disable-next-line jsx-a11y/label-has-associated-control
+              <label
+                // eslint-disable-next-line react/no-array-index-key
+                key={`f-${rIdx}`}
+                className={`rdg2-race${checked ? ' is-checked' : ''}`}
+              >
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={() => {
+                    const newSet = new Set(rdg2Picker.selectedIndices);
+                    if (checked) newSet.delete(rIdx);
+                    else newSet.add(rIdx);
+                    setRdg2Picker({ ...rdg2Picker, selectedIndices: newSet });
+                  }}
+                />
+                {label}
+              </label>
+            );
+          })}
         </div>
       </div>
-    </div>,
+
+      <div className="dialog-foot">
+        <span className="dialog-hint">
+          {totalSelected === 0
+            ? 'Tick at least one race.'
+            : `${totalSelected} ${totalSelected === 1 ? 'race' : 'races'} ticked.`}
+        </span>
+        <button type="button" className="btn-outline" onClick={close}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          className="btn-success"
+          onClick={confirmRdg2}
+          disabled={totalSelected === 0}
+          title={
+            totalSelected === 0
+              ? 'Tick at least one race to average'
+              : undefined
+          }
+        >
+          Use these races
+        </button>
+      </div>
+    </Dialog>,
     document.body,
   );
 }

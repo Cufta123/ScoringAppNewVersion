@@ -1,5 +1,5 @@
-import React, { useRef } from 'react';
-import useDialogFocus from '../../hooks/useDialogFocus';
+import React from 'react';
+import Dialog from '../shared/Dialog';
 import PreviewFrame from './PreviewFrame';
 import {
   FORMAT_LABELS,
@@ -50,94 +50,79 @@ export default function ExportDialog({
   notice = null,
 }: ExportDialogProps) {
   const { previewHtml, orientation, busy, saved, onExport, onPrint } = output;
-  const dialogRef = useRef<HTMLDivElement>(null);
-  // Focus in, Tab trapped, Escape closes, focus handed back on close.
-  useDialogFocus(dialogRef, true, onClose);
 
   return (
-    <div
-      className="feedback-modal-overlay"
-      role="presentation"
-      onClick={(event) => {
-        if (event.target === event.currentTarget && !busy) onClose();
+    <Dialog
+      title={title}
+      className="dialog--full export-dialog"
+      onClose={onClose}
+      onBackdrop={() => {
+        if (!busy) onClose();
       }}
     >
-      <div
-        ref={dialogRef}
-        className="dialog dialog--full export-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        tabIndex={-1}
-      >
-        <header className="dialog-head">
-          <h3 className="dialog-title">{title}</h3>
-        </header>
+      <div className="export-dialog-main">
+        <div className="export-dialog-options">{children}</div>
 
-        <div className="export-dialog-main">
-          <div className="export-dialog-options">{children}</div>
-
-          <div className="export-dialog-preview">
-            <PreviewFrame html={previewHtml} orientation={orientation} />
-          </div>
-        </div>
-
-        <div className="dialog-foot export-dialog-bar">
-          {notice && (
-            <p className="export-dialog-notice" role="status">
-              {notice}
-            </p>
-          )}
-          {/* The outcome of a save is told here, not in a toast: a toast sat
-              on the Save buttons, which are what is pressed next. */}
-          {saved && !busy && (
-            <p className="export-dialog-saved" role="status">
-              <span>
-                <i className="fa fa-check" aria-hidden="true" /> Saved{' '}
-                {saved.fileName}
-              </span>
-              {saved.folder && (
-                <span className="export-dialog-saved-folder" title={saved.path}>
-                  in {shortenFolder(saved.folder)}
-                </span>
-              )}
-            </p>
-          )}
-          <div className="export-dialog-buttons">
-            <span className="export-dialog-save-label">Save as</span>
-            {formats.map((format) => (
-              <button
-                key={format}
-                type="button"
-                className={format === 'pdf' ? 'btn-success' : 'btn-outline'}
-                disabled={busy}
-                aria-label={`Save as ${FORMAT_LABELS[format]}`}
-                onClick={() => onExport(format)}
-              >
-                {FORMAT_LABELS[format]}
-              </button>
-            ))}
-            <button
-              type="button"
-              className="btn-outline"
-              disabled={busy}
-              onClick={onPrint}
-            >
-              <i className="fa fa-print" aria-hidden="true" /> Print…
-            </button>
-            <span className="export-dialog-spacer" />
-            {busy && (
-              <span className="export-dialog-busy" role="status">
-                <i className="fa fa-spinner fa-spin" aria-hidden="true" />{' '}
-                Working…
-              </span>
-            )}
-            <button type="button" className="btn-outline" onClick={onClose}>
-              Close
-            </button>
-          </div>
+        <div className="export-dialog-preview">
+          <PreviewFrame html={previewHtml} orientation={orientation} />
         </div>
       </div>
-    </div>
+
+      <div className="dialog-foot export-dialog-bar">
+        {notice && (
+          <p className="export-dialog-notice" role="status">
+            {notice}
+          </p>
+        )}
+        {/* The outcome of a save is told here, not in a toast: a toast sat
+              on the Save buttons, which are what is pressed next. */}
+        {saved && !busy && (
+          <p className="export-dialog-saved" role="status">
+            <span>
+              <i className="fa fa-check" aria-hidden="true" /> Saved{' '}
+              {saved.fileName}
+            </span>
+            {saved.folder && (
+              <span className="export-dialog-saved-folder" title={saved.path}>
+                in {shortenFolder(saved.folder)}
+              </span>
+            )}
+          </p>
+        )}
+        <div className="export-dialog-buttons">
+          <span className="export-dialog-save-label">Save as</span>
+          {formats.map((format) => (
+            <button
+              key={format}
+              type="button"
+              className={format === 'pdf' ? 'btn-success' : 'btn-outline'}
+              disabled={busy}
+              aria-label={`Save as ${FORMAT_LABELS[format]}`}
+              onClick={() => onExport(format)}
+            >
+              {FORMAT_LABELS[format]}
+            </button>
+          ))}
+          <button
+            type="button"
+            className="btn-outline"
+            disabled={busy}
+            onClick={onPrint}
+          >
+            <i className="fa fa-print" aria-hidden="true" /> Print…
+          </button>
+          <span className="export-dialog-spacer" />
+          {busy && (
+            <span className="export-dialog-busy" role="status">
+              <i className="fa fa-spinner fa-spin" aria-hidden="true" />{' '}
+              Working…
+            </span>
+          )}
+          <button type="button" className="btn-outline" onClick={onClose}>
+            Close
+          </button>
+        </div>
+      </div>
+    </Dialog>
   );
 }

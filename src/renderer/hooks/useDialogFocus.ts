@@ -47,8 +47,8 @@ export function refocusIfLost(
 }
 
 /**
- * The one keyboard behaviour of every dialog (confirmations, help, history,
- * score explanation, the RDG2 picker): while `open`
+ * The one keyboard behaviour of every dialog (components/shared/Dialog), from
+ * when it is mounted until it is unmounted:
  *  - focus moves into the dialog (to `initialFocusRef` if given, else the first
  *    control, else the dialog itself),
  *  - Tab and Shift+Tab cycle inside it and never reach the page behind, even
@@ -62,7 +62,6 @@ export function refocusIfLost(
  */
 export default function useDialogFocus(
   dialogRef: RefObject<HTMLElement>,
-  open: boolean,
   onClose: () => void,
   initialFocusRef?: RefObject<HTMLElement>,
 ): void {
@@ -70,7 +69,6 @@ export default function useDialogFocus(
   onCloseRef.current = onClose;
 
   useEffect(() => {
-    if (!open) return undefined;
     const dialog = dialogRef.current;
     if (!dialog) return undefined;
 
@@ -126,5 +124,5 @@ export default function useDialogFocus(
       }
     };
     // dialogRef and initialFocusRef are refs: their identity does not change.
-  }, [open, dialogRef, initialFocusRef]);
+  }, [dialogRef, initialFocusRef]);
 }

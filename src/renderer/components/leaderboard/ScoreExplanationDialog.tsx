@@ -2,7 +2,7 @@ import React, { useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { exactPoints as roundPoints, scoringAbbreviation } from 'regatta-core';
 import { queries } from '../../api/queries';
-import useDialogFocus from '../../hooks/useDialogFocus';
+import Dialog, { DialogHead } from '../shared/Dialog';
 import type {
   ExplainedRace,
   Reason,
@@ -146,7 +146,6 @@ function ScoreExplanationDialog({
   target,
   onClose,
 }: ScoreExplanationDialogProps) {
-  const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   // Shown in the dialog itself (it has room for the reason), not as a toast.
   const query = useQuery({
@@ -157,8 +156,6 @@ function ScoreExplanationDialog({
   const error = query.isError
     ? describeError(query.error, 'explaining a score')
     : null;
-
-  useDialogFocus(dialogRef, Boolean(target), onClose, closeRef);
 
   if (!target) return null;
 
@@ -202,22 +199,13 @@ function ScoreExplanationDialog({
   }
 
   return (
-    <div
-      className="feedback-modal-overlay"
-      role="presentation"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div
-        ref={dialogRef}
-        className="dialog dialog--wide explain-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        tabIndex={-1}
-      >
-        <header className="dialog-head">
+    <Dialog
+      title={title}
+      className="dialog--wide explain-modal"
+      onClose={onClose}
+      initialFocusRef={closeRef}
+      header={
+        <DialogHead>
           <div className="dialog-head-text">
             <h3 className="dialog-title">{title}</h3>
             <p className="dialog-subtitle">
@@ -225,20 +213,21 @@ function ScoreExplanationDialog({
               {target.place != null ? ` — place ${target.place}` : ''}
             </p>
           </div>
-        </header>
-        <div className="dialog-body help-modal-body">{body}</div>
-        <div className="dialog-foot">
-          <button
-            ref={closeRef}
-            type="button"
-            className="btn-outline"
-            onClick={onClose}
-          >
-            Close
-          </button>
-        </div>
+        </DialogHead>
+      }
+    >
+      <div className="dialog-body help-modal-body">{body}</div>
+      <div className="dialog-foot">
+        <button
+          ref={closeRef}
+          type="button"
+          className="btn-outline"
+          onClick={onClose}
+        >
+          Close
+        </button>
       </div>
-    </div>
+    </Dialog>
   );
 }
 

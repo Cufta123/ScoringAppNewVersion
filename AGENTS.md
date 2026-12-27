@@ -1275,9 +1275,10 @@ For most feature/fix requests, do this in order:
   not in a toast, which sat on the Save buttons. Dates on screen go through
   `utils/formatDate.ts` (dd.mm.yyyy; `formatDateTime` for dd.mm.yyyy
   HH:mm:ss, 24 hour; never `toLocale*String`, which shows US format). Every
-  dialog (AppModal, HelpModal, EventHistoryDialog, ScoreExplanationDialog,
-  Rdg2Picker, SailorEditDialog) uses `hooks/useDialogFocus` for initial focus, the Tab trap,
-  Escape (newest dialog only) and focus restore; a new dialog must too.
+  dialog is a `components/shared/Dialog`, mounted only while it is open: the
+  overlay, the title bar and, through `hooks/useDialogFocus`, initial focus,
+  the Tab trap, Escape (newest dialog only) and focus restore. A yes/no
+  question is an `AppModal` / `confirmAction`.
   Confirm buttons name the action ("Create heats", "Discard changes"), not
   "Confirm"/"OK", and the safe choice is the first button, focused by default.
   **Every race cell shows its exact points; nothing hides them** (the jury

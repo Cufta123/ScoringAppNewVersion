@@ -10,7 +10,8 @@ import { useQuery } from '@tanstack/react-query';
 import { eventDB } from '../api/db';
 import { queries } from '../api/queries';
 import { useWrite } from '../api/writes';
-import useDialogFocus, { refocusIfLost } from '../hooks/useDialogFocus';
+import { refocusIfLost } from '../hooks/useDialogFocus';
+import Dialog, { DialogHead } from './shared/Dialog';
 import { formatDay, formatTimeOfDay } from '../utils/formatDate';
 import {
   HistoryAction,
@@ -31,7 +32,6 @@ import { plainReason, describeError } from '../utils/userFeedback';
 
 interface EventHistoryDialogProps {
   eventId: number;
-  open: boolean;
   onClose: () => void;
 }
 
@@ -70,11 +70,7 @@ const wait = (ms: number) =>
  * the main process refuses it if a later change touched the same,
  * src/shared/history/revert.ts). The first two ask with GoBackQuestion.
  */
-function EventHistoryDialog({
-  eventId,
-  open,
-  onClose,
-}: EventHistoryDialogProps) {
+function EventHistoryDialog({ eventId, onClose }: EventHistoryDialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -91,24 +87,11 @@ function EventHistoryDialog({
 
   // The history is read through the query cache like everything else about
   // the event: any write to the event (an undo here included) reads it again.
-  const history = useQuery({
-    ...queries.history(eventId),
-    enabled: open,
-  });
+  const history = useQuery(queries.history(eventId));
   const actions = history.data ?? null;
   const error = history.isError
     ? describeError(history.error, 'loading the history')
     : null;
-
-  useEffect(() => {
-    if (!open) return;
-    setNotice(null);
-    setFailure(null);
-    setTarget(null);
-    setFilter('');
-    setLimit(PAGE);
-    setBackupOpen(false);
-  }, [open]);
 
   // An undo or a go-back changes the whole event: once it has succeeded every
   // screen showing the event reads it again (api/writes.ts) — the leaderboard
@@ -213,24 +196,19 @@ function EventHistoryDialog({
       'Could not go back. Nothing was changed; the details are in the log.',
     );
 
-  useDialogFocus(
-    dialogRef,
-    open,
-    () => {
-      if (busy) return;
-      // A pending question is closed first, not the dialog.
-      if (target != null) setTarget(null);
-      else onClose();
-    },
-    closeRef,
-  );
+  const closeOrGoBack = () => {
+    if (busy) return;
+    // A pending question is closed first, not the dialog.
+    if (target != null) setTarget(null);
+    else onClose();
+  };
 
   // After an action the button that had focus is gone or disabled, and the
   // browser would leave focus on the page behind. Move it to the dialog's
   // heading instead.
   useEffect(() => {
-    if (open && !busy) refocusIfLost(dialogRef.current, headingRef.current);
-  }, [open, busy, actions, target]);
+    if (!busy) refocusIfLost(dialogRef.current, headingRef.current);
+  }, [busy, actions, target]);
 
   // The place the event went to can be far down a long list: draw as far as
   // it, and bring it into view.
@@ -238,7 +216,7 @@ function EventHistoryDialog({
   const wentBack = view?.cameFrom != null;
   const asking = target != null;
   useEffect(() => {
-    if (!open || !wentBack || asking) return undefined;
+    if (!wentBack || asking) return undefined;
     const index = rows.findIndex((entry) => entry.row.action.action_id === at);
     if (index >= 0) setLimit((now) => Math.max(now, index + 10));
     else setLimit((now) => (at === START_OF_HISTORY ? rows.length : now));
@@ -250,9 +228,7 @@ function EventHistoryDialog({
     return () => cancelAnimationFrame(frame);
     // Only when the event moved, not while typing in the filter.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, wentBack, asking, at]);
-
-  if (!open) return null;
+  }, [wentBack, asking, at]);
 
   const name = (id: number) => (view as NonNullable<typeof view>).point(id);
   const preview =
@@ -344,24 +320,19 @@ function EventHistoryDialog({
   const now = view && view.rows.length > 0 ? name(view.at) : null;
 
   return (
-    <div
-      className="feedback-modal-overlay"
-      role="presentation"
-      onClick={(event) => {
+    <Dialog
+      title="Undo and history"
+      className="dialog--wide history-modal"
+      onClose={closeOrGoBack}
+      onBackdrop={() => {
         // A click beside the dialog does not throw away an open question.
-        if (event.target === event.currentTarget && !busy && !asking) onClose();
+        if (!busy && !asking) onClose();
       }}
-    >
-      <div
-        ref={dialogRef}
-        className="dialog dialog--wide history-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Undo and history"
-        tabIndex={-1}
-      >
-        {/* Title bar: the title, and the filter of the list beside it. */}
-        <header className="dialog-head">
+      dialogRef={dialogRef}
+      initialFocusRef={closeRef}
+      // Title bar: the title, and the filter of the list beside it.
+      header={
+        <DialogHead>
           <h3 ref={headingRef} className="dialog-title" tabIndex={-1}>
             Undo and history
           </h3>
@@ -377,120 +348,119 @@ function EventHistoryDialog({
               />
             </label>
           )}
-        </header>
-
-        {failure && (
-          <div className="dialog-fixed">
-            <div className="notice notice--danger">
-              <i className="fa fa-circle-exclamation" aria-hidden="true" />
-              <p role="alert">{failure}</p>
-            </div>
+        </DialogHead>
+      }
+    >
+      {failure && (
+        <div className="dialog-fixed">
+          <div className="notice notice--danger">
+            <i className="fa fa-circle-exclamation" aria-hidden="true" />
+            <p role="alert">{failure}</p>
           </div>
-        )}
+        </div>
+      )}
 
-        {target != null && preview ? (
-          <GoBackQuestion
-            point={name(target)}
-            isStart={target === START_OF_HISTORY}
-            takenBack={preview.undo.map((action) => ({
-              id: action.action_id as number,
-              ...name(action.action_id as number),
-            }))}
-            broughtBack={preview.redo.map((action) => ({
-              id: action.action_id as number,
-              ...name(action.action_id as number),
-            }))}
-            busy={busy}
-            onCancel={() => {
-              setFailure(null);
-              setTarget(null);
-            }}
-            onConfirm={() => goBack(target)}
-          />
-        ) : (
-          <>
-            {view && now && (
-              <section
-                className={`history-now${wentBack ? ' history-now--back' : ''}`}
-                aria-label="Where the event is now"
-              >
-                <div className="history-now-text">
-                  {notice && (
-                    <p role="status" className="history-now-done">
-                      <i className="fa fa-check" aria-hidden="true" /> {notice}
-                    </p>
-                  )}
-                  <p>
-                    {wentBack
-                      ? 'You went back. The event is now as it was '
-                      : 'Last change: '}
-                    {view.at === START_OF_HISTORY ? (
-                      <strong>at the start of the history</strong>
-                    ) : (
-                      <>
-                        {wentBack && 'right after '}
-                        <strong>{now.title}</strong>
-                        {now.at &&
-                          ` (${formatDay(now.at)}, ${formatTimeOfDay(now.at)})`}
-                      </>
-                    )}
-                    .
+      {target != null && preview ? (
+        <GoBackQuestion
+          point={name(target)}
+          isStart={target === START_OF_HISTORY}
+          takenBack={preview.undo.map((action) => ({
+            id: action.action_id as number,
+            ...name(action.action_id as number),
+          }))}
+          broughtBack={preview.redo.map((action) => ({
+            id: action.action_id as number,
+            ...name(action.action_id as number),
+          }))}
+          busy={busy}
+          onCancel={() => {
+            setFailure(null);
+            setTarget(null);
+          }}
+          onConfirm={() => goBack(target)}
+        />
+      ) : (
+        <>
+          {view && now && (
+            <section
+              className={`history-now${wentBack ? ' history-now--back' : ''}`}
+              aria-label="Where the event is now"
+            >
+              <div className="history-now-text">
+                {notice && (
+                  <p role="status" className="history-now-done">
+                    <i className="fa fa-check" aria-hidden="true" /> {notice}
                   </p>
-                </div>
-                <div className="history-now-actions">
-                  {view.before != null && (
-                    <button
-                      type="button"
-                      className="btn-outline"
-                      onClick={() => askGoBack(view.before as number)}
-                      disabled={busy}
-                    >
-                      <i className="fa fa-rotate-left" aria-hidden="true" />{' '}
-                      {wentBack ? 'Undo one more' : 'Undo last change'}
-                    </button>
+                )}
+                <p>
+                  {wentBack
+                    ? 'You went back. The event is now as it was '
+                    : 'Last change: '}
+                  {view.at === START_OF_HISTORY ? (
+                    <strong>at the start of the history</strong>
+                  ) : (
+                    <>
+                      {wentBack && 'right after '}
+                      <strong>{now.title}</strong>
+                      {now.at &&
+                        ` (${formatDay(now.at)}, ${formatTimeOfDay(now.at)})`}
+                    </>
                   )}
-                  {view.cameFrom != null && (
-                    <button
-                      type="button"
-                      className="btn-success"
-                      onClick={() => askGoBack(view.cameFrom as number)}
-                      disabled={busy}
-                    >
-                      <i className="fa fa-rotate-right" aria-hidden="true" />{' '}
-                      Bring everything back
-                    </button>
-                  )}
-                </div>
-              </section>
-            )}
-            <div className="dialog-body">{list}</div>
-            {backupOpen && (
-              <BackupFileSection eventId={eventId} disabled={busy} />
-            )}
-            <div className="dialog-foot history-foot">
-              <button
-                type="button"
-                className="btn-ghost"
-                aria-expanded={backupOpen}
-                onClick={() => setBackupOpen((value) => !value)}
-              >
-                <i className="fa fa-floppy-disk" aria-hidden="true" /> Backup
-                file
-              </button>
-              <button
-                ref={closeRef}
-                type="button"
-                className="btn-outline"
-                onClick={onClose}
-                disabled={busy}
-              >
-                Close
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
+                  .
+                </p>
+              </div>
+              <div className="history-now-actions">
+                {view.before != null && (
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    onClick={() => askGoBack(view.before as number)}
+                    disabled={busy}
+                  >
+                    <i className="fa fa-rotate-left" aria-hidden="true" />{' '}
+                    {wentBack ? 'Undo one more' : 'Undo last change'}
+                  </button>
+                )}
+                {view.cameFrom != null && (
+                  <button
+                    type="button"
+                    className="btn-success"
+                    onClick={() => askGoBack(view.cameFrom as number)}
+                    disabled={busy}
+                  >
+                    <i className="fa fa-rotate-right" aria-hidden="true" />{' '}
+                    Bring everything back
+                  </button>
+                )}
+              </div>
+            </section>
+          )}
+          <div className="dialog-body">{list}</div>
+          {backupOpen && (
+            <BackupFileSection eventId={eventId} disabled={busy} />
+          )}
+          <div className="dialog-foot history-foot">
+            <button
+              type="button"
+              className="btn-ghost"
+              aria-expanded={backupOpen}
+              onClick={() => setBackupOpen((value) => !value)}
+            >
+              <i className="fa fa-floppy-disk" aria-hidden="true" /> Backup file
+            </button>
+            <button
+              ref={closeRef}
+              type="button"
+              className="btn-outline"
+              onClick={onClose}
+              disabled={busy}
+            >
+              Close
+            </button>
+          </div>
+        </>
+      )}
+    </Dialog>
   );
 }
 

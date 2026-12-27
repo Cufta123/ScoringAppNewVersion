@@ -125,7 +125,7 @@ describe('event history dialog', () => {
 
   it('lists actions newest first with their changes', async () => {
     mockReadHistory.mockResolvedValue(actions);
-    render(<EventHistoryDialog eventId={4} open onClose={jest.fn()} />);
+    render(<EventHistoryDialog eventId={4} onClose={jest.fn()} />);
 
     await screen.findAllByText('Result changed');
     expect(mockReadHistory).toHaveBeenCalledWith(4);
@@ -148,7 +148,7 @@ describe('event history dialog', () => {
 
   it('filters to the changes of one boat', async () => {
     mockReadHistory.mockResolvedValue(actions);
-    render(<EventHistoryDialog eventId={4} open onClose={jest.fn()} />);
+    render(<EventHistoryDialog eventId={4} onClose={jest.fn()} />);
     await screen.findAllByText('Result changed');
 
     fireEvent.change(screen.getByLabelText('Find a boat or heat'), {
@@ -172,7 +172,7 @@ describe('event history dialog', () => {
   it('says when nothing has been recorded, and reports failures', async () => {
     mockReadHistory.mockResolvedValueOnce([]);
     const { unmount } = render(
-      <EventHistoryDialog eventId={4} open onClose={jest.fn()} />,
+      <EventHistoryDialog eventId={4} onClose={jest.fn()} />,
     );
     expect(
       await screen.findByText(/No changes recorded yet/),
@@ -180,7 +180,7 @@ describe('event history dialog', () => {
     unmount();
 
     mockReadHistory.mockRejectedValueOnce(new Error('database is locked'));
-    render(<EventHistoryDialog eventId={4} open onClose={jest.fn()} />);
+    render(<EventHistoryDialog eventId={4} onClose={jest.fn()} />);
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Could not load the history: database is locked',
     );
@@ -189,7 +189,7 @@ describe('event history dialog', () => {
   it('closes on Escape', async () => {
     mockReadHistory.mockResolvedValue([]);
     const onClose = jest.fn();
-    render(<EventHistoryDialog eventId={4} open onClose={onClose} />);
+    render(<EventHistoryDialog eventId={4} onClose={onClose} />);
     await screen.findByText(/No changes recorded yet/);
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onClose).toHaveBeenCalled();
@@ -269,7 +269,7 @@ describe('undo only one change', () => {
     mockRevert.mockResolvedValue({ success: true, actionId: 4 });
 
     const { queryClient } = render(
-      <EventHistoryDialog eventId={4} open onClose={jest.fn()} />,
+      <EventHistoryDialog eventId={4} onClose={jest.fn()} />,
     );
     const screens = watchScreens(queryClient);
     const undo = await openDetails();
@@ -305,7 +305,7 @@ describe('undo only one change', () => {
         'Cannot undo: CRO 12, Heat A1 race 1: place 1 (1 point) → DSQ (3 points) was changed again later by “Result changed”. Undo that change first.',
       ),
     );
-    render(<EventHistoryDialog eventId={4} open onClose={jest.fn()} />);
+    render(<EventHistoryDialog eventId={4} onClose={jest.fn()} />);
     fireEvent.click(await openDetails());
     expect(await screen.findByRole('alert')).toHaveTextContent(
       /changed again later by “Result changed”/,
@@ -365,7 +365,7 @@ describe('go back to a point in the history', () => {
   const open = async (list = history) => {
     mockReadHistory.mockResolvedValue(list);
     const onClose = jest.fn();
-    render(<EventHistoryDialog eventId={4} open onClose={onClose} />);
+    render(<EventHistoryDialog eventId={4} onClose={onClose} />);
     await screen.findByText('Race scored');
     return onClose;
   };
@@ -448,7 +448,7 @@ describe('go back to a point in the history', () => {
       ]);
     mockRestore.mockResolvedValue({ success: true, actionId: 4 });
     const { queryClient } = render(
-      <EventHistoryDialog eventId={4} open onClose={jest.fn()} />,
+      <EventHistoryDialog eventId={4} onClose={jest.fn()} />,
     );
     const screens = watchScreens(queryClient);
     fireEvent.click(
@@ -533,7 +533,7 @@ describe('go back to a point in the history', () => {
       action_id: 60 - i,
     }));
     mockReadHistory.mockResolvedValue(many);
-    render(<EventHistoryDialog eventId={4} open onClose={jest.fn()} />);
+    render(<EventHistoryDialog eventId={4} onClose={jest.fn()} />);
     fireEvent.click(
       await screen.findByRole('button', {
         name: 'Show older changes (20 more)',
@@ -556,7 +556,7 @@ describe('backup file in the history dialog', () => {
 
   it('saves the event to a file and lists it', async () => {
     mockExportFile.mockResolvedValue({ filePath: '/usb/kup.json' });
-    render(<EventHistoryDialog eventId={4} open onClose={jest.fn()} />);
+    render(<EventHistoryDialog eventId={4} onClose={jest.fn()} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Backup file' }));
     await act(async () => {}); // the list of earlier files is read
     fireEvent.click(screen.getByRole('button', { name: /Save backup file/ }));
@@ -569,7 +569,7 @@ describe('backup file in the history dialog', () => {
     mockConfirm.mockResolvedValue(true);
     mockRestoreFile.mockResolvedValue({ ok: true });
     const { queryClient } = render(
-      <EventHistoryDialog eventId={4} open onClose={jest.fn()} />,
+      <EventHistoryDialog eventId={4} onClose={jest.fn()} />,
     );
     const screens = watchScreens(queryClient);
     fireEvent.click(await screen.findByRole('button', { name: 'Backup file' }));
@@ -583,7 +583,7 @@ describe('backup file in the history dialog', () => {
 
   it('does nothing when the restore is not confirmed', async () => {
     mockConfirm.mockResolvedValue(false);
-    render(<EventHistoryDialog eventId={4} open onClose={jest.fn()} />);
+    render(<EventHistoryDialog eventId={4} onClose={jest.fn()} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Backup file' }));
     fireEvent.click(screen.getByRole('button', { name: /Restore from file/ }));
     await waitFor(() => expect(mockConfirm).toHaveBeenCalled());
