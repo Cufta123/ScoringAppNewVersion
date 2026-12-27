@@ -7,6 +7,7 @@ import { confirmAction, reportSuccess } from '../utils/userFeedback';
 import { queries, useReportQueryError } from '../api/queries';
 import LoadingState from './shared/LoadingState';
 import SailorEditDialog from './SailorEditDialog';
+import isLookedFor from '../utils/findBoat';
 import { sailorFullName } from '../utils/sailorName';
 
 // Numeric-aware, case-insensitive comparison so "Sail №" sorts 9, 10, 100
@@ -15,6 +16,9 @@ const collator = new Intl.Collator(undefined, {
   numeric: true,
   sensitivity: 'base',
 });
+
+/** From so many boats on, looking down the list is slower than typing. */
+const FIND_FROM = 10;
 
 type SortDirection = 'asc' | 'desc';
 
@@ -85,6 +89,7 @@ function SailorList({
 }: SailorListProps) {
   const [sortCriteria, setSortCriteria] = useState('name');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
+  const [typed, setTyped] = useState('');
   const [editingSailorId, setEditingSailorId] = useState<number | null>(null);
   const categoriesQuery = useQuery(queries.categories());
   useReportQueryError(
@@ -118,6 +123,11 @@ function SailorList({
         ) * dir,
     );
   }, [sailors, sortCriteria, sortDirection]);
+
+  const canFind = sailors.length >= FIND_FROM;
+  const shownSailors = canFind
+    ? sortedSailors.filter((sailor) => isLookedFor(sailor, typed))
+    : sortedSailors;
 
   // Always the boat as saved now, so a refresh while the dialog is open
   // (another window, an import) cannot leave it editing a stale copy.
@@ -157,7 +167,21 @@ function SailorList({
             </span>
           )}
         </h2>
-        <div className="list-header-actions">{headerActions}</div>
+        <div className="list-header-actions">
+          {canFind && (
+            <label className="find-field" htmlFor="find-boat">
+              Find a boat
+              <input
+                id="find-boat"
+                type="search"
+                value={typed}
+                onChange={(event) => setTyped(event.target.value)}
+                placeholder="Sail number, name or club"
+              />
+            </label>
+          )}
+          {headerActions}
+        </div>
       </div>
       {sailors.length === 0 && loading && (
         <LoadingState label="Loading boats…" />
@@ -172,7 +196,27 @@ function SailorList({
           </p>
         </div>
       )}
-      {sailors.length > 0 && (
+      {sailors.length > 0 && shownSailors.length === 0 && (
+        <div className="notice" role="status">
+          <i className="fa fa-circle-info" aria-hidden="true" />
+          <div>
+            <p>
+              No boat here matches “{typed.trim()}”. All {sailors.length} are
+              still entered.
+            </p>
+            <div className="notice-actions">
+              <button
+                type="button"
+                className="btn-outline btn-sm"
+                onClick={() => setTyped('')}
+              >
+                Show all boats
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {shownSailors.length > 0 && (
         <table className="data-table">
           <thead>
             <tr>
@@ -222,7 +266,7 @@ function SailorList({
             </tr>
           </thead>
           <tbody>
-            {sortedSailors.map((sailor) => (
+            {shownSailors.map((sailor) => (
               <tr
                 key={`${sailor.boat_id}-${sailor.sail_number}`}
                 className={

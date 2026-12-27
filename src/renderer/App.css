@@ -2912,7 +2912,8 @@ button.score-explain-btn:focus-visible {
   margin: 0;
 }
 
-.history-filter {
+.history-filter,
+.find-field {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -2922,7 +2923,8 @@ button.score-explain-btn:focus-visible {
   color: var(--text-secondary);
   white-space: nowrap;
 }
-.history-filter input {
+.history-filter input,
+.find-field input {
   width: 240px;
   min-height: var(--control-h-sm);
   padding: 2px var(--space-3);

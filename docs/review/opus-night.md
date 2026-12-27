@@ -396,3 +396,14 @@ put in on purpose and found each.
 - **Now:** the heat's card says "Not submitted: 12 of 20 boats" in place of "Not
   scored yet". After a power cut too.
 - **Test:** `e2e/finish-draft.spec.ts`.
+
+## N27. Finding a boat among 80 entries
+
+- **Found the same way:** to correct a sail number the officer has to find the
+  boat on the Entries page. Ctrl+F does nothing in the app, and the list of a big
+  regatta is several screens long.
+- **Now:** from ten boats on there is "Find a boat" above the list: a sail
+  number, name or club, also "CRO 12" and "saric" for Šarić. A number finds the
+  sails that begin with it. When nothing matches it says that all the boats are
+  still entered.
+- **Test:** `SailorList.find.test.tsx`.
