@@ -262,6 +262,8 @@ export default function useHeatManagement({
   );
 
   return {
+    /** Nobody is entered: there is nothing to make heats of yet. */
+    noEntries: entryCount === 0,
     numHeats,
     mostHeats,
     extraHeatsNote,

@@ -20,6 +20,8 @@ interface HeatComponentProps {
   event: EventRow;
   /** Open the scoring of this heat's next race. */
   onScoreHeat: (heat: HeatWithBoats) => void;
+  /** Open the Entries page (offered when no boat is entered yet). */
+  onGoToEntries?: (() => void) | null;
   onUndoLastRace?: ((heat: HeatWithBoats) => void) | null;
   /** Build the next qualifying round from the leaderboard (SHRS 3). */
   onCreateRound?: (() => void) | null;
@@ -33,6 +35,7 @@ interface HeatComponentProps {
 function HeatComponent({
   event,
   onScoreHeat,
+  onGoToEntries = null,
   onUndoLastRace = null,
   onCreateRound = null,
   onUndoRedistribution = null,
@@ -96,6 +99,8 @@ function HeatComponent({
   const hasMultipleRounds = heats.length > lastHeats.length;
 
   const canSetUp = !raceHappened && !finalSeriesStarted;
+  // Without entries the next step is on the Entries page, not here.
+  const needsEntries = canSetUp && management.noEntries;
 
   // A qualifying round of several heats: each heat sails once ("Score this
   // heat"). Otherwise the fleets, or the one fleet, sail race after race,
@@ -155,7 +160,7 @@ function HeatComponent({
         onToggleDisplayMode={() => setDisplayLastHeats((last) => !last)}
         heatsCreated={heatsCreated}
         setup={
-          canSetUp ? (
+          canSetUp && !needsEntries ? (
             <HeatSetupBar
               heatsCreated={heatsCreated}
               numHeats={management.numHeats}
@@ -217,16 +222,44 @@ function HeatComponent({
         />
       )}
 
-      {heatsToDisplay.length === 0 && !heatsCreated && !loadFailed && (
+      {needsEntries && (
         <div className="notice">
           <i className="fa fa-circle-info" aria-hidden="true" />
-          <p>
-            No heats yet. Choose the number of heats above and press{' '}
-            <strong>Create Heats</strong> — boats will be divided automatically
-            based on country and sail number.
-          </p>
+          <div>
+            <p>
+              No boats are entered yet. Enter them on the{' '}
+              <strong>Entries</strong> page first, then come back here to create
+              the heats.
+            </p>
+            {onGoToEntries && (
+              <div className="notice-actions">
+                <button
+                  type="button"
+                  className="btn-success"
+                  onClick={onGoToEntries}
+                >
+                  <i className="fa fa-users" aria-hidden="true" />
+                  Go to Entries
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       )}
+
+      {heatsToDisplay.length === 0 &&
+        !heatsCreated &&
+        !loadFailed &&
+        !needsEntries && (
+          <div className="notice">
+            <i className="fa fa-circle-info" aria-hidden="true" />
+            <p>
+              No heats yet. Choose the number of heats above and press{' '}
+              <strong>Create Heats</strong> — boats will be divided
+              automatically based on country and sail number.
+            </p>
+          </div>
+        )}
 
       {/* While the heats can still be changed: how to move a boat. Dragging
           is the hardest gesture on a touchpad, so each row has a menu too. */}

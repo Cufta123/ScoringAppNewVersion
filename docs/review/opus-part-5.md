@@ -623,3 +623,16 @@ true })`) waits behind an open dialog and is there when it closes.
   `HeatRaceHandler.saveLeaderboard.integration.test.ts`, "a boat ahead of the
   decided one loses her place". Besides, 829 random runs of a decision, a
   correction and the decision taken back all end as the correction alone.
+
+## B45. With no boats entered, the Scoring page said to create the heats
+
+- **Severity:** minor; the first thing a new user can run into.
+- **What happened:** an event with no entries showed "Choose the number of
+  heats above and press Create Heats", and pressing it was refused.
+- **Now:** the page says that no boats are entered yet and has the button "Go
+  to Entries". Create / Recreate Heats appear once there is a boat.
+- **Where:** `HeatComponent.tsx`, `useHeatManagement.ts` (`noEntries`),
+  `HeatRacePage.tsx`.
+- **Test:** `HeatComponent.heatCountDefault.test.jsx`, "with nobody entered
+  points to the entries". `e2e/error-messages.spec.ts` used this refusal as its
+  example; it now takes the only boat out behind the screen's back.

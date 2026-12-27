@@ -34,7 +34,7 @@ jest.mock('../renderer/utils/userFeedback', () => ({
 // heats of two or three for anyone who clicked straight through — not the
 // fewest possible, and a much worse regatta.
 describe('HeatComponent heat-count default', () => {
-  const setup = (entryCount, existingHeats = []) => {
+  const setup = (entryCount, existingHeats = [], props = {}) => {
     window.electron = {
       sqlite: {
         eventDB: {
@@ -56,7 +56,13 @@ describe('HeatComponent heat-count default', () => {
         },
       },
     };
-    render(<HeatComponent event={{ event_id: 5 }} onScoreHeat={jest.fn()} />);
+    render(
+      <HeatComponent
+        event={{ event_id: 5 }}
+        onScoreHeat={jest.fn()}
+        {...props}
+      />,
+    );
   };
 
   afterEach(() => {
@@ -64,6 +70,20 @@ describe('HeatComponent heat-count default', () => {
   });
 
   const heatSelect = () => screen.getByLabelText(/number of heats/i);
+
+  it('with nobody entered points to the entries, not to Create Heats', async () => {
+    const onGoToEntries = jest.fn();
+    setup(0, [], { onGoToEntries });
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Go to Entries' }),
+    );
+    expect(onGoToEntries).toHaveBeenCalled();
+    expect(screen.getByText(/No boats are entered yet/)).toBeInTheDocument();
+    expect(screen.queryByText(/No heats yet/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Create Heats/ }),
+    ).not.toBeInTheDocument();
+  });
 
   it.each([
     [12, '1'],

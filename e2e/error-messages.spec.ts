@@ -7,6 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import { test, expect } from '@playwright/test';
 import {
+  addSailor,
   launchApp,
   closeApp,
   createEvent,
@@ -21,8 +22,20 @@ test('a refusal says why, in plain words, and is in the error log', async () => 
     await createEvent(window, name);
     await openEvent(window, name);
 
-    // No boats entered yet: the main process refuses to create heats.
+    // The only boat is taken out behind the screen's back, so Create Heats
+    // is still offered and the main process refuses it.
+    await addSailor(window, { name: 'Ana', surname: 'Anić', sail: '101' });
     await window.getByRole('button', { name: /Go to Scoring/i }).click();
+    await window.getByRole('button', { name: 'Create Heats' }).waitFor();
+    await window.evaluate(async (eventName) => {
+      const { eventDB } = (window as any).electron.sqlite;
+      const events = await eventDB.readAllEvents();
+      const { event_id: id } = events.find(
+        (e: any) => e.event_name === eventName,
+      );
+      const [boat] = await eventDB.readBoatsByEvent(id);
+      await eventDB.removeBoatFromEvent(boat.boat_id, id);
+    }, name);
     await window.getByRole('button', { name: 'Create Heats' }).click();
     const toast = window.locator('.Toastify__toast').filter({
       hasText: /No boats are registered for this event yet/,

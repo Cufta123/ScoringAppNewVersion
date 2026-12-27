@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import HeatComponent from '../../components/HeatComponent';
 import ScoringInputComponent from '../../components/ScoringInputComponent';
 import Navbar from '../../components/Navbar';
@@ -8,6 +8,7 @@ import LoadingState from '../../components/shared/LoadingState';
 import './HeatRacePage.css';
 import { reportWarning } from '../../utils/userFeedback';
 import { nextRaceCode, type HeatWithBoats } from '../../utils/heatView';
+import eventPath from '../../utils/eventPath';
 import useRouteEvent from '../../hooks/useRouteEvent';
 import useHeatList from '../../hooks/useHeatList';
 import useRoundActions from '../../hooks/useRoundActions';
@@ -15,6 +16,7 @@ import useScoringSession from '../../hooks/useScoringSession';
 
 function HeatRacePage() {
   const { eventName } = useParams();
+  const navigate = useNavigate();
   const event = useRouteEvent(eventName);
   // The same heat list HeatComponent shows (one query): whether the Final
   // Series has started can never disagree with it, also while the scoring
@@ -91,6 +93,9 @@ function HeatRacePage() {
           <HeatComponent
             event={event}
             onScoreHeat={scoreHeat}
+            onGoToEntries={() =>
+              navigate(eventPath(event.event_name), { state: { event } })
+            }
             onUndoLastRace={rounds.undoLastRace}
             onCreateRound={rounds.createNewHeats}
             onUndoRedistribution={rounds.undoRedistribution}
