@@ -192,7 +192,9 @@ export const totalLine = (
   if (!model.options.totalEntries) return '';
   const strings = stringsFor(common.language);
   const nations =
-    model.nations > 0 ? ` · ${model.nations} ${strings.nations}` : '';
+    model.nations > 0
+      ? ` · ${countsFor(common.language).nations(model.nations)}`
+      : '';
   return `${strings.totalEntries}: ${model.total}${nations}`;
 };
 

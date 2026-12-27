@@ -21,6 +21,7 @@ import {
   buildStartingListDocument,
   buildStartingListModel,
   buildStartingListWorkbook,
+  totalLine,
 } from '../renderer/exports/startingList';
 import {
   buildHeatsDocument,
@@ -1184,6 +1185,21 @@ describe('starting list', () => {
       'auto',
     ).html;
     expect(empty).toContain('No entries to show.');
+  });
+
+  it.each([
+    ['en', 1, 'Total entries: 1 · 1 nation'],
+    ['en', 2, 'Total entries: 2 · 2 nations'],
+    ['hr', 1, 'Ukupno prijava: 1 · 1 država'],
+    ['hr', 2, 'Ukupno prijava: 2 · 2 države'],
+    ['hr', 5, 'Ukupno prijava: 5 · 5 država'],
+  ] as const)('counts the nations in words (%s, %i)', (language, n, line) => {
+    const nations = ['CRO', 'GBR', 'ITA', 'SLO', 'FRA'].slice(0, n);
+    const list = buildStartingListModel(
+      nations.map((country, i) => ({ ...boats[0], boat_id: i + 1, country })),
+      DEFAULT_STARTING_LIST_OPTIONS,
+    );
+    expect(totalLine(list, common({ language }))).toBe(line);
   });
 
   it('writes a workbook with a country band per group', async () => {

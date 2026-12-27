@@ -69,7 +69,6 @@ export interface Strings {
   continued: string;
   sheetTitle: string;
   totalEntries: string;
-  nations: string;
   heatsInRound: string;
   finalFleets: string;
   qualifyingHeats: string;
@@ -87,6 +86,7 @@ export interface Counts {
   discards(count: number): string;
   entries(count: number): string;
   boats(count: number): string;
+  nations(count: number): string;
 }
 
 const HR_PENALTY_DESCRIPTIONS: Record<string, string> = {
@@ -165,7 +165,6 @@ const EN: Strings = {
   continued: '(continued)',
   sheetTitle: 'Scoring sheet',
   totalEntries: 'Total entries',
-  nations: 'nations',
   heatsInRound: 'Heats',
   finalFleets: 'Final Series fleets',
   qualifyingHeats: 'Qualifying heats',
@@ -230,7 +229,6 @@ const HR: Strings = {
   continued: '(nastavak)',
   sheetTitle: 'Zapisnik bodovanja',
   totalEntries: 'Ukupno prijava',
-  nations: 'država',
   heatsInRound: 'Heatovi',
   finalFleets: 'Flote finalne serije',
   qualifyingHeats: 'Kvalifikacijski heatovi',
@@ -257,6 +255,7 @@ const englishCounts: Counts = {
     n === 0 ? 'no discards' : `${n} ${n === 1 ? 'discard' : 'discards'}`,
   entries: (n) => `${n} ${n === 1 ? 'entry' : 'entries'}`,
   boats: (n) => `${n} ${n === 1 ? 'boat' : 'boats'}`,
+  nations: (n) => `${n} ${n === 1 ? 'nation' : 'nations'}`,
 };
 
 const croatianCounts: Counts = {
@@ -285,6 +284,12 @@ const croatianCounts: Counts = {
   },
   boats: (n) => {
     const form = { one: 'brod', few: 'broda', other: 'brodova' }[
+      croatianPlural(n)
+    ];
+    return `${n} ${form}`;
+  },
+  nations: (n) => {
+    const form = { one: 'država', few: 'države', other: 'država' }[
       croatianPlural(n)
     ];
     return `${n} ${form}`;

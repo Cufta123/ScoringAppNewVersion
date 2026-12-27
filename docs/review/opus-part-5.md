@@ -677,3 +677,12 @@ true })`) waits behind an open dialog and is there when it closes.
 - **Where:** `exports/excelShared.ts` (`setupPage`, `shortened`).
 - **Test:** `exportDocuments.test.ts`, "keeps a long event name in the footer
   off the other texts"; drawn with LibreOffice.
+
+## B49. Starting list: "1 nations", "2 država"
+
+- **Severity:** cosmetic, on a published document.
+- **What happened:** the word next to the number of nations never changed with
+  the number, in either language.
+- **Now:** 1 nation / 2 nations; 1 država / 2 države / 5 država.
+- **Where:** `exports/i18n.ts` (`Counts.nations`), `exports/startingList.ts`.
+- **Test:** `exportDocuments.test.ts`, "counts the nations in words".
