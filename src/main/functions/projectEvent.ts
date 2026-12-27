@@ -27,6 +27,7 @@ import {
   type DiscardProfile,
   type EventState,
   type Heat,
+  type ProtestOutcome,
   type Race,
 } from 'regatta-core';
 import { db } from '../database/DBManager';
@@ -36,6 +37,17 @@ import { heatIdsByName } from './heatQueries';
 import settledPoints from './settledPoints';
 
 type Row = Record<string, unknown>;
+
+/** Finds the app's id of a race; undefined when the event has no such race. */
+type RaceIdOf = (heat: string, race: number) => number | undefined;
+
+/** The boats a statement gives, by the ids regatta-core uses. */
+const boatIds = (sql: string, id: number): Set<BoatId> =>
+  new Set(
+    (db.prepare(sql).all(id) as { boat_id: number }[]).map((row) =>
+      String(row.boat_id),
+    ),
+  );
 
 const heatType = (heat: Heat) =>
   heat.series === 'final' ? 'Final' : 'Qualifying';
@@ -53,11 +65,7 @@ function storedDiscards(profile: DiscardProfile): string {
         additionalEvery: profile.every,
       });
     default:
-      return normalizeDiscardConfigString({
-        firstDiscardAt: 4,
-        secondDiscardAt: 8,
-        additionalEvery: 8,
-      });
+      return normalizeDiscardConfigString('standard');
   }
 }
 
@@ -72,6 +80,19 @@ interface Cell {
   frozen?: { position: number; status: string };
 }
 
+/** The races an RDG2 averages, as the app stores them; null for the rest. */
+const averagedRaces = (
+  outcome: ProtestOutcome | undefined,
+  raceIdOf: RaceIdOf,
+): string | null =>
+  outcome?.kind === 'RDG2'
+    ? JSON.stringify(
+        outcome.races
+          .map((ref) => raceIdOf(ref.heat, ref.race))
+          .filter((id) => id !== undefined),
+      )
+    : null;
+
 /**
  * Every boat's row in one race. `settled` holds the points the standings
  * count (average redress worked out); `raceIds` maps races to app ids.
@@ -80,7 +101,7 @@ function cellsOf(
   race: Race,
   largest: number,
   settled: (boat: BoatId) => number | undefined,
-  raceIdOf: (heat: string, race: number) => number | undefined,
+  raceIdOf: RaceIdOf,
 ): Map<BoatId, Cell> {
   const noPlace = noPlacePoints(largest);
   const cells = new Map<BoatId, Cell>();
@@ -114,14 +135,7 @@ function cellsOf(
         points,
         status: decided.kind,
         held_place: line.code ? null : (result.place ?? null),
-        rdg_race_ids:
-          decided.kind === 'RDG2'
-            ? JSON.stringify(
-                decided.races
-                  .map((ref) => raceIdOf(ref.heat, ref.race))
-                  .filter((id) => id !== undefined),
-              )
-            : null,
+        rdg_race_ids: averagedRaces(decided, raceIdOf),
         ...(line.code
           ? { frozen: { position: noPlace, status: line.code } }
           : {}),
@@ -151,10 +165,7 @@ function cellsOf(
   return cells;
 }
 
-/** Make the event's tables what `state` says. Call inside a transaction. */
-export default function projectEvent(eventId: number, state: EventState) {
-  // ── Settings ────────────────────────────────────────────────────────
-  const { settings } = state;
+function projectSettings(eventId: number, settings: EventState['settings']) {
   const event = db
     .prepare(
       `SELECT shrs_qualifying_assignment_mode AS mode,
@@ -187,41 +198,27 @@ export default function projectEvent(eventId: number, state: EventState) {
        WHERE event_id = ?`,
     ).run(wanted.mode, wanted.q, wanted.f, wanted.overflow, eventId);
   }
+}
 
-  // ── Entries ─────────────────────────────────────────────────────────
-  const entered = new Set(
-    (
-      db
-        .prepare('SELECT boat_id FROM Boat_Event WHERE event_id = ?')
-        .all(eventId) as { boat_id: number }[]
-    ).map((row) => String(row.boat_id)),
-  );
-  const boats = new Set(state.boats.map((boat) => boat.id));
-  state.boats.forEach((boat) => {
-    if (!entered.has(boat.id)) {
-      db.prepare(
-        'INSERT OR IGNORE INTO Boat_Event (boat_id, event_id) VALUES (?, ?)',
-      ).run(Number(boat.id), eventId);
-    }
-  });
+const deleteRaces = (raceIds: number[]) => {
+  if (raceIds.length === 0) return;
+  const list = raceIds.join(',');
+  db.prepare(
+    `DELETE FROM RaceAssignmentSnapshots WHERE race_id IN (${list})`,
+  ).run();
+  db.prepare(`DELETE FROM Scores WHERE race_id IN (${list})`).run();
+  db.prepare(`DELETE FROM Races WHERE race_id IN (${list})`).run();
+};
 
-  // ── Heats, their boats, races and results ───────────────────────────
-  const heats = allHeats(state);
-  const stored = heatIdsByName(eventId);
-  const deleteRaces = (raceIds: number[]) => {
-    if (raceIds.length === 0) return;
-    const list = raceIds.join(',');
-    db.prepare(
-      `DELETE FROM RaceAssignmentSnapshots WHERE race_id IN (${list})`,
-    ).run();
-    db.prepare(`DELETE FROM Scores WHERE race_id IN (${list})`).run();
-    db.prepare(`DELETE FROM Races WHERE race_id IN (${list})`).run();
-  };
-
-  const wantedNames = new Set(heats.map(appHeatName));
-  // A heat stored under a name of an earlier version (the fifth fleet was
-  // "Final Fleet 5" before it was Iron) keeps its row, races and results:
-  // only its name changes.
+/**
+ * A heat stored under a name of an earlier version (the fifth fleet was
+ * "Final Fleet 5" before it was Iron) keeps its row, races and results: only
+ * its name changes.
+ */
+const renameOldFleets = (
+  stored: Map<string, number>,
+  wantedNames: Set<string>,
+) => {
   [...stored.entries()].forEach(([name, heatId]) => {
     const final = name.match(/^Final\s+(.*)$/);
     if (!final) return;
@@ -239,6 +236,10 @@ export default function projectEvent(eventId: number, state: EventState) {
     stored.delete(name);
     stored.set(current, heatId);
   });
+};
+
+/** The heats that are no longer in the event, with everything in them. */
+const dropHeats = (stored: Map<string, number>, wantedNames: Set<string>) => {
   stored.forEach((heatId, name) => {
     if (wantedNames.has(name)) return;
     deleteRaces(
@@ -252,178 +253,185 @@ export default function projectEvent(eventId: number, state: EventState) {
     db.prepare('DELETE FROM Heats WHERE heat_id = ?').run(heatId);
     stored.delete(name);
   });
+};
 
-  const heatIdOf = new Map<string, number>();
+const projectMembers = (heatId: number, heat: Heat) => {
+  const members = boatIds(
+    'SELECT boat_id FROM Heat_Boat WHERE heat_id = ?',
+    heatId,
+  );
+  heat.boats.forEach((boat) => {
+    if (!members.has(boat)) {
+      db.prepare('INSERT INTO Heat_Boat (heat_id, boat_id) VALUES (?, ?)').run(
+        heatId,
+        Number(boat),
+      );
+    }
+  });
+  members.forEach((boat) => {
+    if (!heat.boats.includes(boat)) {
+      db.prepare('DELETE FROM Heat_Boat WHERE heat_id = ? AND boat_id = ?').run(
+        heatId,
+        Number(boat),
+      );
+    }
+  });
+};
+
+/** The heat's races, a (heat, race number) keeping its id; ids by number. */
+const projectRaces = (heatId: number, heat: Heat): Map<number, number> => {
+  const raceIds = new Map<number, number>();
+  const existing = new Map(
+    (
+      db
+        .prepare('SELECT race_id, race_number FROM Races WHERE heat_id = ?')
+        .all(heatId) as { race_id: number; race_number: number }[]
+    ).map((row) => [Number(row.race_number), Number(row.race_id)]),
+  );
+  deleteRaces(
+    [...existing]
+      .filter(([n]) => n > heat.races.length)
+      .map(([, raceId]) => raceId),
+  );
+  heat.races.forEach((race) => {
+    const raceId =
+      existing.get(race.ref.race) ??
+      Number(
+        db
+          .prepare('INSERT INTO Races (heat_id, race_number) VALUES (?, ?)')
+          .run(heatId, race.ref.race).lastInsertRowid,
+      );
+    raceIds.set(race.ref.race, raceId);
+  });
+  return raceIds;
+};
+
+/** The event's heats, their boats and their races. */
+function projectHeats(eventId: number, state: EventState): RaceIdOf {
+  const heats = allHeats(state);
+  const stored = heatIdsByName(eventId);
+  const wantedNames = new Set(heats.map(appHeatName));
+  renameOldFleets(stored, wantedNames);
+  dropHeats(stored, wantedNames);
+
+  const races = new Map<string, Map<number, number>>();
   heats.forEach((heat) => {
-    let heatId = stored.get(appHeatName(heat));
-    if (heatId === undefined) {
-      heatId = Number(
+    const heatId =
+      stored.get(appHeatName(heat)) ??
+      Number(
         db
           .prepare(
             'INSERT INTO Heats (event_id, heat_name, heat_type) VALUES (?, ?, ?)',
           )
           .run(eventId, appHeatName(heat), heatType(heat)).lastInsertRowid,
       );
-    }
-    heatIdOf.set(heat.id, heatId);
-    const members = new Set(
-      (
-        db
-          .prepare('SELECT boat_id FROM Heat_Boat WHERE heat_id = ?')
-          .all(heatId) as { boat_id: number }[]
-      ).map((row) => String(row.boat_id)),
-    );
-    heat.boats.forEach((boat) => {
-      if (!members.has(boat)) {
-        db.prepare(
-          'INSERT INTO Heat_Boat (heat_id, boat_id) VALUES (?, ?)',
-        ).run(heatId, Number(boat));
-      }
-    });
-    members.forEach((boat) => {
-      if (!heat.boats.includes(boat)) {
-        db.prepare(
-          'DELETE FROM Heat_Boat WHERE heat_id = ? AND boat_id = ?',
-        ).run(heatId, Number(boat));
-      }
-    });
+    projectMembers(heatId, heat);
+    races.set(heat.id, projectRaces(heatId, heat));
   });
+  return (heat, race) => races.get(heat)?.get(race);
+}
 
-  // Races: (heat, race number) keeps its id.
-  const raceIdOfRef = new Map<string, number>();
-  heats.forEach((heat) => {
-    const heatId = heatIdOf.get(heat.id)!;
-    const existing = new Map(
-      (
-        db
-          .prepare('SELECT race_id, race_number FROM Races WHERE heat_id = ?')
-          .all(heatId) as { race_id: number; race_number: number }[]
-      ).map((row) => [Number(row.race_number), Number(row.race_id)]),
-    );
-    deleteRaces(
-      [...existing]
-        .filter(([n]) => n > heat.races.length)
-        .map(([, raceId]) => raceId),
-    );
-    heat.races.forEach((race) => {
-      const raceId =
-        existing.get(race.ref.race) ??
-        Number(
-          db
-            .prepare('INSERT INTO Races (heat_id, race_number) VALUES (?, ?)')
-            .run(heatId, race.ref.race).lastInsertRowid,
-        );
-      raceIdOfRef.set(`${heat.id}#${race.ref.race}`, raceId);
-    });
-  });
-  const raceIdOf = (heat: string, race: number) =>
-    raceIdOfRef.get(`${heat}#${race}`);
-
-  const settled = settledPoints(state);
-  /** DNCs of a race her round sailed without her heat: filed by round. */
-  const noHeat = settled.qualifying.standings.flatMap(({ boat, scores }) =>
-    scores.filter((score) => !score.ref).map((score) => ({ boat, score })),
-  );
-
-  const largestQualifying = largestHeat(state.rounds.flat());
-  const largestFinal = largestHeat(state.fleets ?? []);
-
-  /** Make one race's rows `wantedCells`. */
-  const writeCells = (raceId: number, wantedCells: Map<BoatId, Cell>) => {
-    const existing = new Map(
-      (
-        db
-          .prepare(
-            `SELECT boat_id, position, points, status, held_place, rdg_race_ids
-             FROM Scores WHERE race_id = ?`,
-          )
-          .all(raceId) as Row[]
-      ).map((row) => [String(row.boat_id), row]),
-    );
-    wantedCells.forEach((cell, boat) => {
-      const row = existing.get(boat);
-      if (!row) {
-        db.prepare(
-          `INSERT INTO Scores (race_id, boat_id, position, points, status, held_place, rdg_race_ids)
-           VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        ).run(
-          raceId,
-          Number(boat),
-          cell.position,
-          cell.points,
-          cell.status,
-          cell.held_place,
-          cell.rdg_race_ids,
-        );
-      } else if (
-        Number(row.position) !== cell.position ||
-        Number(row.points) !== cell.points ||
-        row.status !== cell.status ||
-        (row.held_place ?? null) !== cell.held_place ||
-        (row.rdg_race_ids ?? null) !== cell.rdg_race_ids
-      ) {
-        db.prepare(
-          `UPDATE Scores SET position = ?, points = ?, status = ?, held_place = ?, rdg_race_ids = ?
-           WHERE race_id = ? AND boat_id = ?`,
-        ).run(
-          cell.position,
-          cell.points,
-          cell.status,
-          cell.held_place,
-          cell.rdg_race_ids,
-          raceId,
-          Number(boat),
-        );
-      }
-    });
-    existing.forEach((_row, boat) => {
-      if (!wantedCells.has(boat)) {
-        db.prepare('DELETE FROM Scores WHERE race_id = ? AND boat_id = ?').run(
-          raceId,
-          Number(boat),
-        );
-      }
-    });
-    // SHRS 3.1(5): the committee's decisions beside the sheet (rewritten
-    // only when they change).
-    const frozen = [...wantedCells]
-      .filter(([, cell]) => cell.frozen)
-      .map(([boat, cell], i) => [
-        i + 1,
-        Number(boat),
-        cell.frozen!.position,
-        cell.frozen!.status,
-      ]);
-    const storedFrozen = (
+/** Make one race's rows `wantedCells`. */
+const writeCells = (raceId: number, wantedCells: Map<BoatId, Cell>) => {
+  const existing = new Map(
+    (
       db
         .prepare(
-          `SELECT rank, boat_id, frozen_position, frozen_status
-           FROM RaceAssignmentSnapshots WHERE race_id = ? ORDER BY rank`,
+          `SELECT boat_id, position, points, status, held_place, rdg_race_ids
+           FROM Scores WHERE race_id = ?`,
         )
         .all(raceId) as Row[]
-    ).map((row) => [
-      Number(row.rank),
-      Number(row.boat_id),
-      Number(row.frozen_position),
-      row.frozen_status,
-    ]);
-    if (JSON.stringify(frozen) !== JSON.stringify(storedFrozen)) {
-      db.prepare('DELETE FROM RaceAssignmentSnapshots WHERE race_id = ?').run(
+    ).map((row) => [String(row.boat_id), row]),
+  );
+  wantedCells.forEach((cell, boat) => {
+    const row = existing.get(boat);
+    if (!row) {
+      db.prepare(
+        `INSERT INTO Scores (race_id, boat_id, position, points, status, held_place, rdg_race_ids)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      ).run(
         raceId,
+        Number(boat),
+        cell.position,
+        cell.points,
+        cell.status,
+        cell.held_place,
+        cell.rdg_race_ids,
       );
-      frozen.forEach((values) =>
-        db
-          .prepare(
-            `INSERT INTO RaceAssignmentSnapshots (race_id, rank, boat_id, frozen_position, frozen_status)
-             VALUES (?, ?, ?, ?, ?)`,
-          )
-          .run(raceId, ...values),
+    } else if (
+      Number(row.position) !== cell.position ||
+      Number(row.points) !== cell.points ||
+      row.status !== cell.status ||
+      (row.held_place ?? null) !== cell.held_place ||
+      (row.rdg_race_ids ?? null) !== cell.rdg_race_ids
+    ) {
+      db.prepare(
+        `UPDATE Scores SET position = ?, points = ?, status = ?, held_place = ?, rdg_race_ids = ?
+         WHERE race_id = ? AND boat_id = ?`,
+      ).run(
+        cell.position,
+        cell.points,
+        cell.status,
+        cell.held_place,
+        cell.rdg_race_ids,
+        raceId,
+        Number(boat),
       );
     }
-  };
+  });
+  existing.forEach((_row, boat) => {
+    if (!wantedCells.has(boat)) {
+      db.prepare('DELETE FROM Scores WHERE race_id = ? AND boat_id = ?').run(
+        raceId,
+        Number(boat),
+      );
+    }
+  });
+  // SHRS 3.1(5): the committee's decisions beside the sheet (rewritten
+  // only when they change).
+  const frozen = [...wantedCells]
+    .filter(([, cell]) => cell.frozen)
+    .map(([boat, cell], i) => [
+      i + 1,
+      Number(boat),
+      cell.frozen!.position,
+      cell.frozen!.status,
+    ]);
+  const storedFrozen = (
+    db
+      .prepare(
+        `SELECT rank, boat_id, frozen_position, frozen_status
+         FROM RaceAssignmentSnapshots WHERE race_id = ? ORDER BY rank`,
+      )
+      .all(raceId) as Row[]
+  ).map((row) => [
+    Number(row.rank),
+    Number(row.boat_id),
+    Number(row.frozen_position),
+    row.frozen_status,
+  ]);
+  if (JSON.stringify(frozen) !== JSON.stringify(storedFrozen)) {
+    db.prepare('DELETE FROM RaceAssignmentSnapshots WHERE race_id = ?').run(
+      raceId,
+    );
+    frozen.forEach((values) =>
+      db
+        .prepare(
+          `INSERT INTO RaceAssignmentSnapshots (race_id, rank, boat_id, frozen_position, frozen_status)
+           VALUES (?, ?, ?, ?, ?)`,
+        )
+        .run(raceId, ...values),
+    );
+  }
+};
 
+/** Every race's rows as the standings count them, by the race's id. */
+function cellsOfEvent(state: EventState, raceIdOf: RaceIdOf) {
+  const settled = settledPoints(state);
+  const largestQualifying = largestHeat(state.rounds.flat());
+  const largestFinal = largestHeat(state.fleets ?? []);
   const cellsByRace = new Map<number, Map<BoatId, Cell>>();
-  heats.forEach((heat) => {
+  allHeats(state).forEach((heat) => {
     const largestHere =
       heat.series === 'final' ? largestFinal : largestQualifying;
     heat.races.forEach((race) => {
@@ -439,8 +447,11 @@ export default function projectEvent(eventId: number, state: EventState) {
       );
     });
   });
-  // A boat with no heat in a counted race: DNC (or redress for it), filed
-  // under that race of the round's first heat that sailed it.
+  const noHeat = settled.qualifying.standings.flatMap(({ boat, scores }) =>
+    scores.filter((score) => !score.ref).map((score) => ({ boat, score })),
+  );
+  // A boat with no heat in a race her round sailed: DNC (or redress for it),
+  // filed under that race of the round's first heat that sailed it.
   noHeat.forEach(({ boat, score }) => {
     const { round, raceNumber: race, points, code = 'DNC' } = score;
     const anchor = state.rounds[round - 1]?.find(
@@ -456,19 +467,35 @@ export default function projectEvent(eventId: number, state: EventState) {
       points,
       status: code,
       held_place: null,
-      rdg_race_ids:
-        outcome?.kind === 'RDG2'
-          ? JSON.stringify(
-              outcome.races
-                .map((ref) => raceIdOf(ref.heat, ref.race))
-                .filter((id) => id !== undefined),
-            )
-          : null,
+      rdg_race_ids: averagedRaces(outcome, raceIdOf),
     });
   });
-  cellsByRace.forEach((cells, raceId) => writeCells(raceId, cells));
+  return cellsByRace;
+}
 
-  // ── Entries no longer in the event (after the heats lost them) ──────
+/** Make the event's tables what `state` says. Call inside a transaction. */
+export default function projectEvent(eventId: number, state: EventState) {
+  projectSettings(eventId, state.settings);
+
+  const entered = boatIds(
+    'SELECT boat_id FROM Boat_Event WHERE event_id = ?',
+    eventId,
+  );
+  const boats = new Set(state.boats.map((boat) => boat.id));
+  boats.forEach((boat) => {
+    if (!entered.has(boat)) {
+      db.prepare(
+        'INSERT OR IGNORE INTO Boat_Event (boat_id, event_id) VALUES (?, ?)',
+      ).run(Number(boat), eventId);
+    }
+  });
+
+  const raceIdOf = projectHeats(eventId, state);
+  cellsOfEvent(state, raceIdOf).forEach((cells, raceId) =>
+    writeCells(raceId, cells),
+  );
+
+  // Entries no longer in the event, after the heats lost them.
   entered.forEach((boat) => {
     if (!boats.has(boat)) {
       db.prepare(

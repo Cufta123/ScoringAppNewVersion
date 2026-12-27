@@ -232,3 +232,13 @@ or more (most of them in the exports and their dialogs), and no unused CSS.
   `toDiscardProfile`.
 - **Check:** 1006 random regattas converted and moved: no difference.
 - **Test:** the round trip, differential, chaos and event suites (360).
+
+## Q18. Writing the event into the tables, step by step
+
+- `projectEvent` was one function of 325 lines. Its steps are functions now
+  (settings, heats renamed, dropped, their boats, their races, the results),
+  each under 80 lines, and the main one reads as the list of them.
+- The races an RDG2 averages were written out twice (`averagedRaces`), the
+  boats of a query twice (`boatIds`), the standard discards a second time.
+- **Check:** the whole unit set (3315); 1006 random regattas; saving a race
+  takes as long as before (11 to 12 ms).
