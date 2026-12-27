@@ -533,6 +533,36 @@ describe('export dialogs', () => {
   });
 
   describe('starting list', () => {
+    it('a list marked Official is provisional again after a late entry', async () => {
+      const dialog = (
+        <StartingListExportDialog open onClose={jest.fn()} event={event} />
+      );
+      const { unmount } = render(dialog);
+      await waitForPreview('Ana A');
+      fireEvent.change(screen.getByLabelText('Status'), {
+        target: { value: 'official' },
+      });
+      await waitForPreview('badge-official');
+      unmount();
+      // Nothing changed: it is still the official list.
+      const second = render(dialog);
+      await waitForPreview('Ana A');
+      expect(screen.getByLabelText('Status')).toHaveValue('official');
+      second.unmount();
+
+      const entered = await eventDB.readBoatsByEvent();
+      eventDB.readBoatsByEvent.mockResolvedValue([
+        ...entered,
+        { ...entered[0], boat_id: 3, name: 'Late', sail_number: 77 },
+      ]);
+      render(dialog);
+      await waitForPreview('Late A');
+      expect(screen.getByLabelText('Status')).toHaveValue('provisional');
+      expect(
+        screen.getByText(/entries have changed since the list was marked/),
+      ).toBeInTheDocument();
+    });
+
     it('previews the entries as saved and exports PDF and Excel', async () => {
       render(
         <StartingListExportDialog open onClose={jest.fn()} event={event} />,

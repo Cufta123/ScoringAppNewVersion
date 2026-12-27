@@ -10,6 +10,7 @@ import useExportRunner from '../../hooks/useExportRunner';
 import { queries, useReportQueryError } from '../../api/queries';
 import {
   DEFAULT_COMMON_SETTINGS,
+  contentMark,
   eventInfoOf,
   toCommonOptions,
   type CommonSettings,
@@ -40,11 +41,14 @@ const SORTS: ReadonlyArray<{ value: StartingListSort; label: string }> = [
 interface Settings {
   common: CommonSettings;
   doc: StartingListOptions;
+  /** The entries (`contentMark`) the status was chosen for. */
+  statusFor: string;
 }
 
 const DEFAULT_SETTINGS: Settings = {
   common: DEFAULT_COMMON_SETTINGS,
   doc: DEFAULT_STARTING_LIST_OPTIONS,
+  statusFor: '',
 };
 
 interface StartingListExportDialogProps {
@@ -70,13 +74,47 @@ export default function StartingListExportDialog({
     'startingList',
     DEFAULT_SETTINGS,
   );
-  const { common, doc } = settings;
+  const { doc, statusFor } = settings;
   const logo = useEventLogo(eventId, open);
 
   // Always the entries as saved now (read again after any change to them).
   const entries = useQuery({ ...queries.entries(eventId), enabled: open });
   useReportQueryError(entries, 'Could not read the entries.');
   const boats: StartingListBoat[] = entries.data ?? NO_BOATS;
+
+  // "Official" is said of the entries it was chosen for: after a late entry or
+  // a changed sail number the list is provisional again.
+  const mark = useMemo(
+    () =>
+      contentMark(
+        boats
+          .map((boat) =>
+            [
+              boat.boat_country ?? boat.country,
+              boat.sail_number,
+              boat.name,
+              boat.surname,
+              boat.club_name,
+              boat.model,
+              boat.category_name,
+            ].join('|'),
+          )
+          .sort(),
+      ),
+    [boats],
+  );
+  const statusEnded =
+    entries.data !== undefined &&
+    settings.common.status !== 'provisional' &&
+    statusFor !== '' &&
+    statusFor !== mark;
+  const common = useMemo<CommonSettings>(
+    () =>
+      statusEnded
+        ? { ...settings.common, status: 'provisional' }
+        : settings.common,
+    [settings.common, statusEnded],
+  );
 
   const flags = useMemo(
     () =>
@@ -175,14 +213,25 @@ export default function StartingListExportDialog({
       onExport={exportAs}
       onPrint={print}
       saved={saved}
+      notice={
+        statusEnded
+          ? 'The entries have changed since the list was marked Official, so the status is Provisional again.'
+          : null
+      }
     >
       <CommonOptionsFields
         settings={common}
         onChange={(update) =>
-          setSettings((current) => ({
-            ...current,
-            common: update(current.common),
-          }))
+          setSettings((current) => {
+            // The other options are changed on top of the status shown.
+            const next = update({ ...current.common, status: common.status });
+            return {
+              ...current,
+              common: next,
+              // Before the entries are read there is nothing to mark.
+              statusFor: entries.data ? mark : current.statusFor,
+            };
+          })
         }
         defaultTitle={defaultTitle}
         statuses={['provisional', 'official']}

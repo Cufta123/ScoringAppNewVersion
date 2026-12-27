@@ -35,6 +35,19 @@ export const DEFAULT_COMMON_SETTINGS: CommonSettings = {
   signatures: { enabled: false, left: '', right: '' },
 };
 
+/**
+ * A short text that changes with the content. A status other than provisional
+ * is remembered with the mark of what it was chosen for, and ends with it.
+ */
+export const contentMark = (content: unknown): string => {
+  const text = JSON.stringify(content);
+  let hash = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    hash = (hash * 31 + text.charCodeAt(i)) % 4294967291;
+  }
+  return `${text.length}-${hash}`;
+};
+
 /** The builders' options; `withStatus` false for documents with no status. */
 export const toCommonOptions = (
   settings: CommonSettings,

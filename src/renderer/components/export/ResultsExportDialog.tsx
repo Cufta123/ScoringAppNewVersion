@@ -10,6 +10,7 @@ import useExportRunner from '../../hooks/useExportRunner';
 import { queries, useReportQueryError } from '../../api/queries';
 import {
   DEFAULT_COMMON_SETTINGS,
+  contentMark,
   eventInfoOf,
   toCommonOptions,
   type CommonSettings,
@@ -45,8 +46,8 @@ interface ResultsSettings {
 }
 
 /** A short text that changes with any result of any boat. */
-const resultsMark = (rows: ReadonlyArray<LeaderboardEntry>): string => {
-  const text = JSON.stringify(
+const resultsMark = (rows: ReadonlyArray<LeaderboardEntry>): string =>
+  contentMark(
     rows
       .map((row) => [
         row.boat_id,
@@ -56,12 +57,6 @@ const resultsMark = (rows: ReadonlyArray<LeaderboardEntry>): string => {
       ])
       .sort((a, b) => Number(a[0]) - Number(b[0])),
   );
-  let hash = 0;
-  for (let i = 0; i < text.length; i += 1) {
-    hash = (hash * 31 + text.charCodeAt(i)) % 4294967291;
-  }
-  return `${text.length}-${hash}`;
-};
 
 const DEFAULT_SETTINGS: ResultsSettings = {
   common: DEFAULT_COMMON_SETTINGS,

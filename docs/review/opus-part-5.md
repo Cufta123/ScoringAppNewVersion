@@ -822,3 +822,15 @@ true })`) waits behind an open dialog and is there when it closes.
   (`escapeCsvCell` also quotes a semicolon).
 - **Test:** `exportDocuments.test.ts`, "Croatian CSV is written the way a
   Croatian Excel reads it". Not tried in a real Excel (none on this computer).
+
+## B61. The starting list stayed "Official" after a late entry
+
+- **Severity:** medium; the same as B56, on the other document with a status.
+- **What happened:** a starting list once marked Official was still headed
+  "Official" after a boat was added or a sail number changed.
+- **Now:** the status belongs to the entries it was chosen for; when they
+  change the list is Provisional again and the dialog says why.
+- **Where:** `components/export/StartingListExportDialog.tsx`,
+  `exports/commonSettings.ts` (`contentMark`, now shared with the results).
+- **Test:** `ExportDialogs.test.jsx`, "a list marked Official is provisional
+  again after a late entry".
