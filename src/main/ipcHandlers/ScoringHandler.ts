@@ -5,6 +5,7 @@ import {
   type PenaltyCode,
   type RaceLine,
   undoLastRace,
+  type EventState,
 } from 'regatta-core';
 import { db } from '../database/DBManager';
 import handle from './handle';
@@ -15,6 +16,7 @@ import { coreHeatId } from '../functions/eventLog';
 import normalizeScoreStatus from '../functions/scoreStatus';
 import { logError } from '../errorLog';
 import { explainError } from '../../shared/errors/explainError';
+import type { SaveRaceOperation } from '../../shared/rows';
 import {
   finalRows,
   overallRows,
@@ -208,6 +210,22 @@ handle('undoLastScoredRaceForHeat', async (event, raw_heat_id) => {
   };
 });
 
+/**
+ * What Save does, and what the preview shows before it: each race becomes the
+ * race office's corrected sheet and the committee's decisions that changed.
+ * regatta-core works the event out again and the tables follow, all in one
+ * transaction.
+ */
+const leaderboardChange = (
+  event_id: number,
+  operations: SaveRaceOperation[],
+) => ({
+  decide: (state: EventState) =>
+    operations.flatMap(({ raceId, cells }) =>
+      correctionDecisions(event_id, state, Number(raceId), cells),
+    ),
+});
+
 handle(
   'saveLeaderboardRaceResultsAtomic',
   async (_event, raw_event_id: number | string, operations) => {
@@ -221,20 +239,7 @@ handle(
       );
     }
 
-    // Each saved race becomes the race office's corrected sheet and the
-    // committee's decisions that changed; regatta-core works the event out
-    // again and the tables follow, all in one transaction.
-    applyToEvent(event_id, {
-      decide: (state) =>
-        safeOperations.flatMap((operation) =>
-          correctionDecisions(
-            event_id,
-            state,
-            Number(operation.raceId),
-            operation.cells,
-          ),
-        ),
-    });
+    applyToEvent(event_id, leaderboardChange(event_id, safeOperations));
     return { success: true, updatedCount: safeOperations.length };
   },
 );
@@ -254,17 +259,7 @@ handle('previewLeaderboardEdit', async (_event, raw_event_id, operations) => {
   try {
     return previewOnEvent(
       event_id,
-      {
-        decide: (state) =>
-          safeOperations.flatMap((operation) =>
-            correctionDecisions(
-              event_id,
-              state,
-              Number(operation.raceId),
-              operation.cells,
-            ),
-          ),
-      },
+      leaderboardChange(event_id, safeOperations),
       () => ({
         ok: true as const,
         eventResults: qualifyingRows(event_id),

@@ -143,3 +143,12 @@ or more (most of them in the exports and their dialogs), and no unused CSS.
 - **Check:** panel and tables drawn from 400 random states before and after:
   the HTML is the same to the letter.
 - **Test:** `compareTables.test.tsx` (new).
+
+## Q11. Text and Markdown results, Save and its preview
+
+- The two text formats each decided which fleets have a table, what stands in
+  a fleet's heading and what an empty sheet says: `sectionLines`.
+- "What you see before Save is what Save stores" rested on two copies of the
+  same step staying equal: `leaderboardChange` is now used by both.
+- **Check:** 4332 exported documents are the same as before.
+- **Test:** `exportDocuments.test.ts`, the leaderboard preview and save suites.

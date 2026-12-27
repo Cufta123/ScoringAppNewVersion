@@ -163,6 +163,36 @@ const textHeaderLines = (
   ];
 };
 
+/**
+ * The table of every fleet that has results, or the sentence that there are
+ * none. Only the look differs: `heading` writes a fleet's title, `tableLines`
+ * its rows.
+ */
+const sectionLines = (
+  model: ResultsModel,
+  table: TextTable,
+  language: ExportLanguage,
+  heading: (text: string) => string[],
+  tableLines: (rows: string[][]) => string[],
+): string[] => {
+  if (table.sections.every((section) => section.rows.length === 0)) {
+    return ['', stringsFor(language).noResults];
+  }
+  return table.sections.flatMap((section, index) => {
+    if (section.rows.length === 0) return [];
+    const races = model.finalCount
+      ? ''
+      : fleetSummary(model.sections[index].finalCount, language);
+    return [
+      '',
+      ...(section.title
+        ? heading(`${section.title}${races ? ` (${races})` : ''}`)
+        : []),
+      ...tableLines(section.rows),
+    ];
+  });
+};
+
 const padRows = (header: string[], rows: string[][]): number[] =>
   header.map((label, column) =>
     Math.max(label.length, ...rows.map((row) => (row[column] ?? '').length)),
@@ -194,23 +224,15 @@ export const buildResultsText = (
     statusLabel(common, 'results'),
     raceSummaryLine(model, common.language),
   );
-  if (table.sections.every((section) => section.rows.length === 0)) {
-    lines.push('', strings.noResults);
-  }
-  table.sections.forEach((section, index) => {
-    if (section.rows.length === 0) return;
-    lines.push('');
-    if (section.title) {
-      const meta = fleetSummary(
-        model.sections[index].finalCount,
-        common.language,
-      );
-      lines.push(
-        `=== ${section.title}${meta && !model.finalCount ? ` (${meta})` : ''} ===`,
-      );
-    }
-    lines.push(line(table.header), divider, ...section.rows.map(line));
-  });
+  lines.push(
+    ...sectionLines(
+      model,
+      table,
+      common.language,
+      (text) => [`=== ${text} ===`],
+      (rows) => [line(table.header), divider, ...rows.map(line)],
+    ),
+  );
   const legend = legendItems(model, common.language);
   if (legend.length > 0) {
     lines.push('', strings.legend.toUpperCase());
@@ -265,24 +287,15 @@ export const buildResultsMarkdown = (
 
   const mdLine = (cells: string[]) => `| ${cells.map(mdCell).join(' | ')} |`;
   const separator = `| ${table.header.map(() => '---').join(' | ')} |`;
-  if (table.sections.every((section) => section.rows.length === 0)) {
-    lines.push('', strings.noResults);
-  }
-  table.sections.forEach((section, index) => {
-    if (section.rows.length === 0) return;
-    lines.push('');
-    if (section.title) {
-      const extra = fleetSummary(
-        model.sections[index].finalCount,
-        common.language,
-      );
-      lines.push(
-        `### ${section.title}${extra && !model.finalCount ? ` (${extra})` : ''}`,
-        '',
-      );
-    }
-    lines.push(mdLine(table.header), separator, ...section.rows.map(mdLine));
-  });
+  lines.push(
+    ...sectionLines(
+      model,
+      table,
+      common.language,
+      (text) => [`### ${text}`, ''],
+      (rows) => [mdLine(table.header), separator, ...rows.map(mdLine)],
+    ),
+  );
   const legend = legendItems(model, common.language);
   if (legend.length > 0) {
     lines.push('', `### ${strings.legend}`, '');
