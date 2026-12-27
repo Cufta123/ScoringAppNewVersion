@@ -283,3 +283,28 @@ country` was taken. A list with "Ime, Prezime, Broj jedra", or with a title
   each was saved and asks which to open. The newer one is the green button.
 - **Test:** `eventSnapshot.log.integration.test.ts` ("beside another copy"),
   `useEventImport.test.tsx`, `e2e/usb-copy.spec.ts` with two computers.
+
+## Checked: any point again, and two events with the same boats
+
+- 7900 random regattas, taken back to points picked at random (also forward, to
+  a point before an earlier going back) 36 000 times, with new actions in
+  between: the event, its standings and the boats' details were each time
+  exactly what they had been at that point. No refusal, no difference.
+- 1251 pairs of events with the same boats, 34 000 actions and goings back in one of
+  them: the results of the other changed once, for the reason below.
+
+## Open question for the owner: level boats in a 5.7 circle (R6)
+
+Nothing was changed here; R6 covers it and it is rare.
+
+- **The case:** five boats on 4 points, sailed in two heats. SHRS 5.7(ii) goes
+  round in a circle (10 beats 9, 9 beats 8, 8 beats 4, 4 beats 10), so RRS A8
+  gives the first place. Boats 4 and 9 both have 3 and 1, never met, and are
+  level by A8 too. Then the national letters and sail number decide which of
+  the two is placed first (R6).
+- **What is odd:** with 9 first, 4 and 9 share 1st and 10 is 3rd. With 4 first,
+  4 is 1st, 10 is 2nd and 9 is 3rd. So a corrected sail number (also corrected
+  in another event of the same boat) can move a boat from a shared 1st to 3rd.
+- **The other way:** every boat level at the top of the circle shares the place,
+  as R13 does outside a circle. Here 4 and 9 would always share 1st. One small
+  change in `rankByTotal` (`packages/regatta-core/src/rules/ranking.ts`).
