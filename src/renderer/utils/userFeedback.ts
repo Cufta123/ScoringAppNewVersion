@@ -104,6 +104,17 @@ export const toastPosition = (): ToastPosition =>
     : 'bottom-left';
 
 /**
+ * How long a toast that closes by itself stays: long enough for a slow reader
+ * of English to see it and read it to the end (150 words a minute), and never
+ * less than `least`. "Race saved" goes in 5 seconds; three sentences on why
+ * the Final Series cannot start, and what to do, stay for 20.
+ */
+export const readingMs = (title: string, body = '', least = 5000): number => {
+  const words = `${title} ${body}`.trim().split(/\s+/).length;
+  return Math.max(least, 2000 + words * 400);
+};
+
+/**
  * Show a toast with a bold title and the explanation under it. An identical
  * toast that is still on screen is refreshed instead of stacked.
  */
@@ -150,7 +161,8 @@ export const reportError = (
 
 /** A neutral notice: something to know, nothing went wrong and nothing was done. */
 export const reportInfo = (message?: string, title = 'Notice'): void => {
-  showToast('info', title, message || 'Done.', {});
+  const body = message || 'Done.';
+  showToast('info', title, body, { autoClose: readingMs(title, body) });
 };
 
 /**
@@ -159,10 +171,12 @@ export const reportInfo = (message?: string, title = 'Notice'): void => {
  * "Race saved"), never just "Success"; the body is optional.
  */
 export const reportSuccess = (title: string, message?: string): void => {
-  showToast('success', title, message, {});
+  showToast('success', title, message, {
+    autoClose: readingMs(title, message),
+  });
 };
 
-/** How long a warning whose problem is also marked on the page stays up. */
+/** How long a warning whose problem is also marked on the page stays, at least. */
 const INLINE_WARNING_MS = 8000;
 
 // Blocking validation the user must act on (e.g. "these sail numbers are not in
@@ -173,8 +187,8 @@ const INLINE_WARNING_MS = 8000;
 //
 // `inline: true` is for a warning whose problem is ALSO marked where it is
 // (the missing boats in the boat table, the red leaderboard cells): that mark
-// is the lasting signal, so the toast closes by itself after
-// INLINE_WARNING_MS (it pauses while the pointer or keyboard focus is on it)
+// is the lasting signal, so the toast closes by itself once it can be read
+// (`readingMs`, at least INLINE_WARNING_MS; it pauses while the pointer or keyboard focus is on it)
 // instead of sitting over the work. Say so explicitly; a warning with no
 // mark on the page must stay until it is dismissed.
 //
@@ -190,12 +204,13 @@ export const reportWarning = (
     ofPage = false,
   }: { toastId?: string; inline?: boolean; ofPage?: boolean } = {},
 ): void => {
+  const body = message || 'Please review your input.';
   showToast(
     'warning',
     title,
-    message || 'Please review your input.',
+    body,
     {
-      autoClose: inline ? INLINE_WARNING_MS : false,
+      autoClose: inline ? readingMs(title, body, INLINE_WARNING_MS) : false,
       closeOnClick: true,
     },
     toastId,

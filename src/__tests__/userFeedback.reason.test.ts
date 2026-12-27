@@ -4,6 +4,7 @@ import { plainReason } from '../renderer/utils/userFeedback';
 jest.mock('react-toastify', () => ({
   toast: {
     error: jest.fn(),
+    success: jest.fn(),
     warning: jest.fn(),
     info: jest.fn(),
     isActive: jest.fn(() => false),
@@ -188,6 +189,22 @@ describe('toasts: bold title over the body, never duplicated', () => {
     feedback.reportInfo('x', 'y');
     expect(toast.warning.mock.calls[0][1].autoClose).toBe(false);
     expect(toast.error.mock.calls[0][1].autoClose).toBe(false);
-    expect(toast.info.mock.calls[0][1].autoClose).toBeUndefined();
+    expect(toast.info.mock.calls[0][1].autoClose).toBe(5000);
+  });
+
+  it('a toast that closes by itself stays as long as it takes to read', () => {
+    feedback.reportSuccess('Race saved');
+    // What the "Start Final Series" button says when a round is not sailed.
+    const why =
+      'Round 4 has been created but not sailed. The Final Series is split from the qualifying races as sailed, so first take that round back with "Undo round" on the Scoring page (or sail it), then start the Final Series.';
+    feedback.reportInfo(why, 'Cannot start final series');
+    feedback.reportWarning('Sail 12 is not scored.', 'Check', { inline: true });
+    feedback.reportWarning(why, 'Check', { inline: true });
+    const stays = ['success', 'info', 'warning'].flatMap((kind) =>
+      toast[kind].mock.calls.map(
+        ([, options]: [unknown, { autoClose: number }]) => options.autoClose,
+      ),
+    );
+    expect(stays).toEqual([5000, 19600, 8000, 18400]);
   });
 });

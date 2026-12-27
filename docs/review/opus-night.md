@@ -312,3 +312,25 @@ Nothing was changed here; R6 covers it and it is rare.
 - **The other way:** every boat level at the top of the circle shares the place,
   as R13 does outside a circle. Here 4 and 9 would always share 1st. One small
   change in `rankByTotal` (`packages/regatta-core/src/rules/ranking.ts`).
+
+## N21. A message stays long enough to be read
+
+- **Found** in screenshots of the app at 985 x 450 (a full HD laptop at 150 %
+  with the Largest text): "Cannot start final series" explains in 45 words what
+  is wrong and what to do, and was gone after 5 seconds, like "Race saved". So
+  was "Race undone", which says how to get the race back.
+- **Now:** a message that closes by itself stays as long as it takes to read it
+  slowly: 5 seconds for a few words, up to about 20 for three sentences. A click
+  still closes it at once. Errors stay until closed, as before.
+- **Test:** `userFeedback.reason.test.ts`.
+
+## Checked: a small window, and the app open all day
+
+- At 985 x 450 every button, box and link of the pages and dialogs opened (17
+  screens: events, new event, USB copy, help, report, entries, sailor, history,
+  heats, undo round, scoring, leaderboard, export, compare, editing) can be
+  reached.
+- 200 rounds through all the pages of an event with 40 boats and the history:
+  the memory (11 to 12 MB, 214 MB for the window) and the speed stayed the same.
+- The USB copy looks at every event after each change: with 11 big ones the
+  window waited 15 ms at most.

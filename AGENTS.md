@@ -1333,8 +1333,10 @@ For most feature/fix requests, do this in order:
   (`userFeedback.showToast`). Errors, and warnings with no mark on the page,
   stay until dismissed; a warning whose problem is ALSO marked on the page
   (missing boats in the boat table, red leaderboard cells) is reported with
-  `reportWarning(..., { inline: true })` and closes itself after 8 s (it
-  pauses on hover and keyboard focus). Say `inline` explicitly; never guess.
+  `reportWarning(..., { inline: true })` and closes itself. What closes itself
+  (that, `reportInfo`, `reportSuccess`) stays as long as it takes a slow reader
+  to read (`readingMs`: 5 or 8 s at least, 20 s for three sentences; it pauses
+  on hover and keyboard focus). Say `inline` explicitly; never guess.
   A Submit with boats missing marks them in the boat table ("Not scored",
   `useScoringInput` `isMissingSail`). What the typing box could not use (a
   sail number not in the heat, one that two boats share, one already in the
