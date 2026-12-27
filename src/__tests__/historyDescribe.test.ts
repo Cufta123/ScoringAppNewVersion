@@ -124,13 +124,51 @@ describe('describeChange', () => {
           },
           {
             event_name: 'Kup',
-            shrs_discard_profile_qualifying: 'never',
+            shrs_discard_profile_qualifying:
+              '{"firstDiscardAt":4,"thresholds":[],"neverDiscard":true}',
             shrs_discard_locked_final: 1,
           },
         ),
       ),
     ).toBe(
       'Discards (qualifying): standard → never; Final discards locked: no → yes',
+    );
+  });
+
+  it('event settings in the words of the event form, never as stored', () => {
+    const settings = (fields: Record<string, unknown>) => ({
+      event_name: 'Kup',
+      ...fields,
+    });
+    const line = describeChange(
+      change(
+        'Events',
+        'update',
+        settings({
+          start_date: '2026-06-01',
+          shrs_qualifying_assignment_mode: 'progressive',
+          // The same rule in its two spellings: not a change.
+          shrs_discard_profile_qualifying: 'standard',
+          shrs_discard_profile_final:
+            '{"firstDiscardAt":4,"secondDiscardAt":8,"additionalEvery":8}',
+          shrs_heat_overflow_policy: 'auto-increase',
+        }),
+        settings({
+          start_date: '2026-06-02',
+          shrs_qualifying_assignment_mode: 'pre-assigned',
+          shrs_discard_profile_qualifying:
+            '{"firstDiscardAt":4,"secondDiscardAt":8,"additionalEvery":8}',
+          shrs_discard_profile_final:
+            '{"firstDiscardAt":3,"secondDiscardAt":6,"additionalEvery":8,"thresholds":[3,6]}',
+          shrs_heat_overflow_policy: 'confirm-allow-oversize',
+        }),
+      ),
+    );
+    expect(line).toBe(
+      'Start date: 01.06.2026 → 02.06.2026; ' +
+        'Qualifying heat assignment: progressive assignment → pre-assignments; ' +
+        'Discards (final): standard → one more after 3, 6 races; ' +
+        'Final fleets over 20 boats: add a fleet → allowed if confirmed',
     );
   });
 });

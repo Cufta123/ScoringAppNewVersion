@@ -272,7 +272,7 @@ describe('change journal through the real handlers', () => {
     const [update] = await history(eventId);
     expect(actionLabel(update.channel)).toBe('Event settings changed');
     expect(sentences(update)).toEqual([
-      'Name: Kup → Kup Jadrana; End date: 2026-05-03 → 2026-05-04',
+      'Name: Kup → Kup Jadrana; End date: 03.05.2026 → 04.05.2026',
     ]);
   });
 });

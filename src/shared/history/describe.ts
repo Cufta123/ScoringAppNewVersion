@@ -4,6 +4,7 @@
  * can show the same history.
  */
 import { scoringAbbreviation } from 'regatta-core';
+import { toDiscardProfile } from '../discardProfile';
 
 export type JournalRow = Record<string, unknown>;
 
@@ -130,8 +131,43 @@ const EVENT_FIELDS: Record<string, string> = {
   shrs_discard_profile_final: 'Discards (final)',
   shrs_discard_locked_qualifying: 'Qualifying discards locked',
   shrs_discard_locked_final: 'Final discards locked',
-  shrs_heat_overflow_policy: 'Heat size overflow',
+  shrs_heat_overflow_policy: 'Final fleets over 20 boats',
 };
+
+/** What the choices of the event form are called there. */
+const EVENT_CHOICES: Record<string, string> = {
+  progressive: 'progressive assignment',
+  'pre-assigned': 'pre-assignments',
+  'auto-increase': 'add a fleet',
+  'confirm-allow-oversize': 'allowed if confirmed',
+};
+
+/** SHRS 5.4 as this event has it: "after 4, 10 races", not the stored JSON. */
+function discardWords(stored: unknown): string {
+  let profile;
+  try {
+    profile = toDiscardProfile(stored);
+  } catch {
+    return String(stored); // a list no version of the form allows
+  }
+  if (profile.kind === 'standard') return 'standard';
+  if (profile.kind === 'none') return 'never';
+  if (profile.kind === 'thresholds') {
+    return `one more after ${profile.at.join(', ')} races`;
+  }
+  return `after ${profile.first} and ${profile.second} races, then every ${profile.every}`;
+}
+
+/** An event setting as the event form shows it. */
+function eventValue(key: string, value: unknown): string {
+  if (key.startsWith('shrs_discard_locked_'))
+    return Number(value) ? 'yes' : 'no';
+  if (key.startsWith('shrs_discard_profile_')) return discardWords(value);
+  const text = String(value ?? '');
+  const day = /_date$/.test(key) && /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (day) return `${day[3]}.${day[2]}.${day[1]}`;
+  return EVENT_CHOICES[text] ?? (text || '(none)');
+}
 
 /** Sailor and boat details by name; the ids behind them are not shown. */
 const DETAIL_FIELDS: Record<string, Record<string, string>> = {
@@ -212,18 +248,15 @@ export function describeChange(change: HistoryChange): string {
     }
     case 'Events': {
       if (op === 'insert') return `Event "${row.event_name}" created`;
-      const show = (key: string, value: unknown) => {
-        if (key.startsWith('shrs_discard_locked_'))
-          return Number(value) ? 'yes' : 'no';
-        return String(value);
-      };
-      const fields = changedFields(change).map(
-        (key) =>
-          `${EVENT_FIELDS[key] ?? key}: ${show(
-            key,
-            change.old_row?.[key],
-          )} → ${show(key, change.new_row?.[key])}`,
-      );
+      const fields = changedFields(change)
+        .map((key) => ({
+          name: EVENT_FIELDS[key] ?? key,
+          before: eventValue(key, change.old_row?.[key]),
+          after: eventValue(key, change.new_row?.[key]),
+        }))
+        // The same setting stored in another spelling is no change to tell.
+        .filter(({ before, after }) => before !== after)
+        .map(({ name, before, after }) => `${name}: ${before} → ${after}`);
       return fields.length > 0 ? fields.join('; ') : 'Event changed';
     }
     default:

@@ -162,3 +162,16 @@ without the fix.
   `useLeaderboardStandings.ts`, `HeatComponent.tsx`.
 - **Test:** `explainError.test.ts` (also looks through the source for the old
   advice).
+
+## B12. The history showed a changed setting as stored JSON
+
+- **Severity:** minor (nothing wrong in the results; the history could not be
+  read).
+- **What happened:** changing the discards of an event was written as
+  `{"firstDiscardAt":4,…} → {"firstDiscardAt":3,…}` in Undo / History, and the
+  other settings by their internal names (`confirm-allow-oversize`).
+- **Now:** in the words of the event form: "Discards (final): standard → one
+  more after 3, 6 races". The same rule stored in another spelling is not
+  shown as a change. Dates are written dd.mm.yyyy.
+- **Where:** `src/shared/history/describe.ts`.
+- **Test:** `historyDescribe.test.ts`.
