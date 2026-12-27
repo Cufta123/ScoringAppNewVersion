@@ -804,6 +804,26 @@ describe('results text formats', () => {
     expect(widths.size).toBe(1);
   });
 
+  it('Croatian CSV is written the way a Croatian Excel reads it', () => {
+    const lines = buildResultsCsv(
+      model(
+        { ...finalInput(), clubs: { 1: 'JK Galeb; Rijeka' } },
+        {
+          columns: { ...DEFAULT_RESULTS_OPTIONS.columns, club: true },
+        },
+      ),
+      'hr',
+    )
+      .trim()
+      .split('\n');
+    expect(lines[0]).toBe(
+      'Rang;Ime;Država;Klub;Broj jedra;Flota;Ukupno;Neto;Q1;Q2;F1',
+    );
+    expect(lines[1]).toContain(';"JK Galeb; Rijeka";101;Gold;');
+    // A decimal comma: 9.4 would be read as the 9th of April.
+    expect(lines[2]).toContain(';Silver;9,4;9;2;3;');
+  });
+
   it('CSV shows a discard as [7]: a spreadsheet would read (7) as minus 7', () => {
     const sheet = model(
       qualifyingInput([

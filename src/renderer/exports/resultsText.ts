@@ -50,6 +50,25 @@ const headerLabels = (
 };
 
 /**
+ * One line of the CSV. Excel splits a CSV by the computer's own regional
+ * settings: where the decimal sign is a comma, as in Croatia, the separator is
+ * a semicolon. With commas and points a Croatian Excel puts the whole line in
+ * one column and reads 2.5 points as the 2nd of May.
+ */
+const csvLine = (cells: string[], language: ExportLanguage): string =>
+  language === 'hr'
+    ? cells
+        .map((cell) =>
+          escapeCsvCell(
+            /^\d+\.\d+$/.test(cell) ? cell.replace('.', ',') : cell,
+          ),
+        )
+        // A decimal comma needs no quotes here: the semicolon separates.
+        .map((cell) => cell.replace(/^"(\d+,\d+)"$/, '$1'))
+        .join(';')
+    : cells.map(escapeCsvCell).join(',');
+
+/**
  * A discard in the CSV: "[7]". A spreadsheet reads "(7)" as the number −7
  * (accounting brackets), which turns a discard into a wrong score.
  */
@@ -114,16 +133,10 @@ export const buildResultsCsv = (
     hasFleets
       ? [...cells.slice(0, fleetAt), fleet, ...cells.slice(fleetAt)]
       : cells;
-  const lines = [
-    withFleet(table.header, strings.fleet).map(escapeCsvCell).join(','),
-  ];
+  const lines = [csvLine(withFleet(table.header, strings.fleet), language)];
   table.sections.forEach((section) => {
     section.rows.forEach((cells) =>
-      lines.push(
-        withFleet(cells, section.fleet ?? '')
-          .map(escapeCsvCell)
-          .join(','),
-      ),
+      lines.push(csvLine(withFleet(cells, section.fleet ?? ''), language)),
     );
   });
   return `${lines.join('\n')}\n`;

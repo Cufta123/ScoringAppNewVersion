@@ -808,3 +808,17 @@ true })`) waits behind an open dialog and is there when it closes.
   it is in sight already.
 - **Where:** `components/leaderboard/FinalFleetTable.tsx`.
 - **Test:** `e2e/edit-final-in-sight.spec.ts`.
+
+## B60. The Croatian CSV could not be opened in a Croatian Excel
+
+- **Severity:** medium; points turned into dates.
+- **What happened:** Excel splits a CSV by the computer's regional settings,
+  with a semicolon where the decimal sign is a comma. The CSV exported in
+  Croatian used commas and decimal points, so a Croatian Excel put every line
+  in one column, and split by hand, 2.5 points became "2. svi".
+- **Now:** in Croatian the separator is a semicolon and the points have a
+  decimal comma. The English CSV is unchanged.
+- **Where:** `exports/resultsText.ts` (`csvLine`), `leaderboardUtils.ts`
+  (`escapeCsvCell` also quotes a semicolon).
+- **Test:** `exportDocuments.test.ts`, "Croatian CSV is written the way a
+  Croatian Excel reads it". Not tried in a real Excel (none on this computer).

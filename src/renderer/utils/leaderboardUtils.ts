@@ -157,8 +157,8 @@ export const getFlagCode = (iocCode: string): string =>
  * value whose first character is `=`, `+`, `-` or `@` is interpreted as a
  * formula by Excel/Sheets and can execute (e.g. `=HYPERLINK(...)`) — by
  * prefixing a single quote, which forces it to be read as literal text. Also
- * quotes cells containing a comma, double quote, or newline (LF/CR) so embedded
- * delimiters/newlines can't break the row/column grid.
+ * quotes cells containing a comma, semicolon, double quote, or newline (LF/CR)
+ * so embedded delimiters/newlines can't break the row/column grid.
  */
 export const escapeCsvCell = (value: unknown): string => {
   let s = String(value ?? '');
@@ -168,6 +168,7 @@ export const escapeCsvCell = (value: unknown): string => {
     s = `'${s}`;
   }
   return s.includes(',') ||
+    s.includes(';') ||
     s.includes('"') ||
     s.includes('\n') ||
     s.includes('\r')
