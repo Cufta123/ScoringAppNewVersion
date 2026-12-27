@@ -3,6 +3,7 @@
  * rows before anything is imported.
  */
 import IOC_NATIONS, { FORMER_LETTERS } from '../constants/iocNations';
+import readBirthday from '../../shared/birthday';
 import { normalizeEntryKey } from '../../shared/boatKeys';
 import {
   categoryNameToSubgroup,
@@ -116,7 +117,7 @@ export const missingInRow = (row: Record<string, unknown>): string[] =>
  * is not an IOC code (she would be another boat than the same one entered by
  * the form, seeded in the wrong order and without a flag), national letters
  * in the sail number, a subgroup the app does not know (it became Open
- * without a word). Rows with a required field missing are not wrong values:
+ * without a word), a birthday that is no date. Rows with a required field missing are not wrong values:
  * the preview lists them (`missingInRow`) and the import leaves them out.
  */
 export function csvRowProblems(rows: CsvRow[]): string[] {
@@ -147,6 +148,12 @@ export function csvRowProblems(rows: CsvRow[]): string[] {
     ) {
       problems.push(
         `${where}: "${subgroup}" is not a subgroup. Use M, GM, L, U25 or U16, or leave it empty.`,
+      );
+    }
+    const birthday = text(row.birthday);
+    if (readBirthday(birthday) === null) {
+      problems.push(
+        `${where}: "${birthday}" is not a birthday the app can read. Write it as 1980-05-31 (year-month-day), or leave it empty.`,
       );
     }
     return problems;

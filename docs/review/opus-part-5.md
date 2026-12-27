@@ -485,3 +485,19 @@ true })`) waits behind an open dialog and is there when it closes.
 - **Where:** `useHeatManagement.ts` (`mostHeats`), `HeatSetupBar.tsx`,
   `HeatComponent.tsx`.
 - **Test:** `HeatComponent.heatCountDefault.test.jsx`.
+
+## B37. A birthday written "1.5.1980." made the same sailor a second one
+
+- **Severity:** minor; only files with a birthday column.
+- **What happened:** the birthday in an import file was stored and compared as
+  the text it was. A spreadsheet set to Croatian rewrites 1980-05-01 as
+  "1.5.1980." when the file goes through it, and at the next event the sailor
+  on file was entered again as another person of the same name and club. A
+  birthday that is no date at all was stored without a word.
+- **Now:** year-month-day and day.month.year are read as the same day and
+  stored as 1980-05-01; birthdays stored before are compared the same way.
+  "5/1/1980" is not guessed (5 January or 1 May): the import names the line,
+  as it does for a wrong country.
+- **Where:** `shared/birthday.ts` (new), `sailorEntry.ts`, `sailorCsv.ts`.
+- **Test:** `birthday.test.ts`, `sailorEntry.integration.test.ts`,
+  `SailorImport.test.tsx`.

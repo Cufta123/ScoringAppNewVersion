@@ -153,6 +153,23 @@ describe('enterSailorInEvent', () => {
     ]);
   });
 
+  it('the same birthday written another way is the same sailor', async () => {
+    const eventId = await createEvent('Kup');
+    await call(
+      'enterSailorInEvent',
+      entry({ birthday: '1980-05-01' }),
+      eventId,
+    );
+    await call(
+      'enterSailorInEvent',
+      entry({ birthday: '1.5.1980.', sailNumber: '99' }),
+      eventId,
+    );
+    expect(all('SELECT birthday FROM Sailors')).toEqual([
+      { birthday: '1980-05-01' },
+    ]);
+  });
+
   it("writes nothing for someone else's boat until told to use her sailor", async () => {
     const first = await createEvent('First');
     await call('enterSailorInEvent', entry(), first);

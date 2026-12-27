@@ -68,6 +68,16 @@ describe('SailorImport', () => {
     expect(sailorDB.previewSailorImport).not.toHaveBeenCalled();
   });
 
+  it('takes a birthday as Excel writes it here, and refuses one it cannot read', async () => {
+    choose(
+      'name,surname,sail_number,country,birthday\nAna,Lukšić,12,CRO,1.5.1980.\nEva,Babić,13,CRO,5/1/1980\n',
+    );
+    expect(
+      await screen.findByText(/Line 3 .*"5\/1\/1980" is not a birthday/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Line 2 of the file/)).not.toBeInTheDocument();
+  });
+
   it('takes the empty rows Excel saves for no sailors', async () => {
     choose(
       `${HEADER}Ana,A,7,CRO,JK,M\r\n,,,,,\r\nIva,B,8,SLO,JK,\r\n, ,,,,\r\n`,

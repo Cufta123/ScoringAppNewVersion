@@ -26,6 +26,7 @@ import {
   storedSail,
   type KeyedBoat,
 } from '../../shared/boatKeys';
+import readBirthday from '../../shared/birthday';
 import type { EntryInput, EntryResult } from '../../shared/rows';
 
 // What the add form sends and gets back (IPC enterSailorInEvent).
@@ -37,13 +38,15 @@ const DEFAULT_CATEGORY_ID = 3;
 const NO_CLUB = 'Unknown';
 
 const text = (value: unknown) => String(value ?? '').trim();
+/** One way of writing a day; what cannot be read stays as it was written. */
+const birthdayOf = (value: unknown) => readBirthday(value) ?? text(value);
 
 /** Trimmed fields, country upper case, the sail number as it is stored. */
 export function cleanEntry(raw: EntryInput): EntryInput {
   return {
     name: text(raw.name),
     surname: text(raw.surname),
-    birthday: text(raw.birthday),
+    birthday: birthdayOf(raw.birthday),
     clubName: text(raw.clubName),
     country: text(raw.country).toUpperCase(),
     sailNumber: storedSail(raw.sailNumber),
@@ -173,10 +176,12 @@ export function resolveSailor(
       sameText(sailor.name, entry.name) &&
       sameText(sailor.surname, entry.surname),
   );
-  const birthday = text(entry.birthday);
+  const birthday = birthdayOf(entry.birthday);
   const match = candidates.find(
     (sailor) =>
-      !birthday || !text(sailor.birthday) || text(sailor.birthday) === birthday,
+      !birthday ||
+      !text(sailor.birthday) ||
+      birthdayOf(sailor.birthday) === birthday,
   );
   if (match) {
     const categoryId = entry.categoryId ?? match.category_id;
