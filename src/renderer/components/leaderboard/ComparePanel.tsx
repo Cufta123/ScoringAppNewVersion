@@ -15,6 +15,52 @@ function getStepStatusText(resolved: boolean | undefined): string {
   return 'info';
 }
 
+/** `key` is optional: without it the label, then the place in the row. */
+const gridKey = (race: CompareInfo['raceGrid'][number], index: number) =>
+  race.key ?? race.label ?? index;
+
+const scoreText = (
+  value: string | number | undefined | null,
+  excluded: boolean | undefined,
+): string | number => {
+  if (value === undefined || value === null) return '–';
+  return excluded ? `(${value})` : value;
+};
+
+const nameClass = (winner: boolean) =>
+  winner ? 'compare-name-winner' : 'compare-name-loser';
+
+/** One boat's line of the race-by-race grid. */
+function GridRow({
+  side,
+  name,
+  raceGrid,
+}: {
+  side: 'A' | 'B';
+  name: string;
+  raceGrid: CompareInfo['raceGrid'];
+}) {
+  return (
+    <>
+      <div
+        className={`compare-grid-row-label compare-grid-row-${side.toLowerCase()}`}
+      >
+        {name}
+      </div>
+      {raceGrid.map((race, ri) => (
+        <div
+          key={gridKey(race, ri)}
+          className={`compare-grid-score ${
+            race.isBreaker ? 'compare-grid-breaker' : ''
+          } ${race[`excluded${side}`] ? 'compare-grid-excluded' : ''}`}
+        >
+          {scoreText(race[`score${side}`], race[`excluded${side}`])}
+        </div>
+      ))}
+    </>
+  );
+}
+
 interface ComparePanelProps {
   show: boolean;
   compareInfo?: CompareInfo | null;
@@ -68,15 +114,6 @@ function ComparePanel({
     setShowDetail(false);
   }, [compareInfo]);
 
-  const renderScoreValue = (
-    value: string | number | undefined | null,
-    excluded: boolean | undefined,
-  ): string | number => {
-    if (value === undefined || value === null) return '–';
-    if (!excluded) return value;
-    return `(${value})`;
-  };
-
   const inner = (() => {
     if (!displayed) {
       let hint = 'Click two rows to compare (SHRS 5.7 tie-breaking).';
@@ -99,7 +136,6 @@ function ComparePanel({
       raceGrid = [],
       sharedRacePairs,
       sharedQualRacePairs,
-      sharedIds,
       otherTiedCount = 0,
       tiedGroupEntries = [],
     } = displayed;
@@ -218,62 +254,11 @@ function ComparePanel({
                     const statusClass = getStepStatusClass(step.resolved);
                     const statusText = getStepStatusText(step.resolved);
 
-                    let comparisonLine = null;
-                    if (step.comparison?.mode === 'A8.1') {
-                      comparisonLine = (
-                        <div className="compare-step-detail">
-                          <span
-                            className={
-                              boatAWins
-                                ? 'compare-name-winner'
-                                : 'compare-name-loser'
-                            }
-                          >
-                            {boatAName}
-                          </span>{' '}
-                          {step.comparison.scoreA} vs{' '}
-                          <span
-                            className={
-                              !boatAWins
-                                ? 'compare-name-winner'
-                                : 'compare-name-loser'
-                            }
-                          >
-                            {boatBName}
-                          </span>{' '}
-                          {step.comparison.scoreB} at sorted position{' '}
-                          {step.comparison.position}.
-                        </div>
-                      );
-                    }
-
-                    if (step.comparison?.mode === 'A8.2') {
-                      const breaker = raceGrid.find((race) => race.isBreaker);
-                      comparisonLine = (
-                        <div className="compare-step-detail">
-                          <span
-                            className={
-                              boatAWins
-                                ? 'compare-name-winner'
-                                : 'compare-name-loser'
-                            }
-                          >
-                            {boatAName}
-                          </span>{' '}
-                          {step.comparison.scoreA} vs{' '}
-                          <span
-                            className={
-                              !boatAWins
-                                ? 'compare-name-winner'
-                                : 'compare-name-loser'
-                            }
-                          >
-                            {boatBName}
-                          </span>{' '}
-                          {step.comparison.scoreB}
-                          {breaker ? ` at ${breaker.label}` : ''}.
-                        </div>
-                      );
+                    const { comparison } = step;
+                    const breaker = raceGrid.find((race) => race.isBreaker);
+                    let where = breaker ? ` at ${breaker.label}` : '';
+                    if (comparison?.mode === 'A8.1') {
+                      where = ` at sorted position ${comparison.position}`;
                     }
 
                     return (
@@ -292,7 +277,19 @@ function ComparePanel({
                             {step.subtitle}
                           </div>
                         )}
-                        {comparisonLine || (
+                        {comparison ? (
+                          <div className="compare-step-detail">
+                            <span className={nameClass(boatAWins)}>
+                              {boatAName}
+                            </span>{' '}
+                            {comparison.scoreA} vs{' '}
+                            <span className={nameClass(!boatAWins)}>
+                              {boatBName}
+                            </span>{' '}
+                            {comparison.scoreB}
+                            {where}.
+                          </div>
+                        ) : (
                           <div className="compare-step-note">{step.note}</div>
                         )}
                       </div>
@@ -325,10 +322,7 @@ function ComparePanel({
                       <div className="compare-grid-header-cell compare-grid-row-label" />
                       {raceGrid.map((race, ri) => (
                         <div
-                          // race.key is optional; fall back to label then
-                          // index so cells without a key don't collide on
-                          // `h-undefined` (duplicate React keys → misreconciliation).
-                          key={`h-${race.key ?? race.label ?? ri}`}
+                          key={gridKey(race, ri)}
                           className={`compare-grid-header-cell ${
                             race.isBreaker ? 'compare-grid-breaker' : ''
                           }`}
@@ -337,33 +331,8 @@ function ComparePanel({
                         </div>
                       ))}
 
-                      <div className="compare-grid-row-label compare-grid-row-a">
-                        {boatAName}
-                      </div>
-                      {raceGrid.map((race, ri) => (
-                        <div
-                          key={`a-${race.key ?? race.label ?? ri}`}
-                          className={`compare-grid-score ${
-                            race.isBreaker ? 'compare-grid-breaker' : ''
-                          } ${race.excludedA ? 'compare-grid-excluded' : ''}`}
-                        >
-                          {renderScoreValue(race.scoreA, race.excludedA)}
-                        </div>
-                      ))}
-
-                      <div className="compare-grid-row-label compare-grid-row-b">
-                        {boatBName}
-                      </div>
-                      {raceGrid.map((race, ri) => (
-                        <div
-                          key={`b-${race.key ?? race.label ?? ri}`}
-                          className={`compare-grid-score ${
-                            race.isBreaker ? 'compare-grid-breaker' : ''
-                          } ${race.excludedB ? 'compare-grid-excluded' : ''}`}
-                        >
-                          {renderScoreValue(race.scoreB, race.excludedB)}
-                        </div>
-                      ))}
+                      <GridRow side="A" name={boatAName} raceGrid={raceGrid} />
+                      <GridRow side="B" name={boatBName} raceGrid={raceGrid} />
                     </div>
                   </div>
                 </div>
@@ -372,7 +341,7 @@ function ComparePanel({
           </div>
         )}
 
-        {sharedQualRacePairs?.length > 0 || sharedIds.size > 0 ? (
+        {sharedQualRacePairs?.length > 0 || sharedRacePairs.length > 0 ? (
           <div className="compare-badges-wrap">
             <span className="compare-badges-label">Shared heat races:</span>
             {sharedQualRacePairs?.map((pair) => (

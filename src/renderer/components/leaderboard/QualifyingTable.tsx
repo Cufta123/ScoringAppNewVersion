@@ -10,8 +10,10 @@ import {
   IdentityCells,
   IdentityHeaders,
   NetCell,
-  RaceColumnHeader,
+  RaceHeaders,
+  TotalHeaders,
   CompareRow,
+  isSharedRace,
   leaderboardRowStyle,
 } from './TablePieces';
 import {
@@ -77,6 +79,8 @@ function QualifyingTable({
   const pendingTitle =
     'In progress: not every heat has sailed this race yet, so it is not counted (SHRS 1.1).';
 
+  const sharedIds = compareMode ? compareInfo?.sharedQualIds : undefined;
+
   // Boats sharing a race_id are the ones in the same physical race (heat). Used
   // to cap a finishing-place input at that race's boat count — across multiple
   // qualifying heats the same column index maps to different races.
@@ -115,40 +119,13 @@ function QualifyingTable({
               <tr>
                 <IdentityHeaders showType={showType} />
 
-                <th
-                  scope="col"
-                  className="lb-total"
-                  title="Total: all race points added up, before any score is excluded (SHRS 5.4)."
-                >
-                  Total
-                </th>
-
-                <th
-                  scope="col"
-                  className="lb-net"
-                  title="Net: points after excluding the worst score(s) (SHRS 5.4). This decides the ranking."
-                >
-                  Net
-                </th>
-
-                {/* Race headers */}
-                {Array.from({ length: raceCount }, (_, i) => {
-                  const colRaceId = leaderboard[0]?.race_ids?.[i];
-                  const colIsShared =
-                    compareMode &&
-                    selectedBoatIds.length === 2 &&
-                    colRaceId != null &&
-                    (compareInfo?.sharedQualIds?.has(colRaceId) ||
-                      compareInfo?.sharedIds?.has(colRaceId) ||
-                      false);
-                  return (
-                    <RaceColumnHeader
-                      key={`qh-r${i + 1}`}
-                      label={`Q${i + 1}`}
-                      shared={colIsShared}
-                    />
-                  );
-                })}
+                <TotalHeaders netTitle="Net: points after excluding the worst score(s) (SHRS 5.4). This decides the ranking." />
+                <RaceHeaders
+                  series="Q"
+                  count={raceCount}
+                  raceIds={leaderboard[0]?.race_ids}
+                  sharedIds={sharedIds}
+                />
                 {Array.from({ length: pendingCount }, (_, i) => (
                   <th
                     scope="col"
@@ -202,13 +179,6 @@ function QualifyingTable({
                       const raceStatus =
                         entry.race_statuses?.[ri] || 'FINISHED';
                       const raceId = entry.race_ids?.[ri];
-                      const isShared =
-                        compareMode &&
-                        selectedBoatIds.includes(entry.boat_id) &&
-                        raceId != null &&
-                        (compareInfo?.sharedQualIds?.has(raceId) ||
-                          compareInfo?.sharedIds?.has(raceId) ||
-                          false);
                       return (
                         <ScoreCell
                           // DNS placeholder cells have a null race_id, so
@@ -224,7 +194,9 @@ function QualifyingTable({
                           entry={entry}
                           editMode={editMode}
                           isEditable
-                          isShared={isShared}
+                          isShared={
+                            isSelected && isSharedRace(sharedIds, raceId)
+                          }
                           maxPosition={
                             raceId != null
                               ? raceIdCounts.get(String(raceId))

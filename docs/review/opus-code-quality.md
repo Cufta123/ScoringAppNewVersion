@@ -130,3 +130,16 @@ or more (most of them in the exports and their dialogs), and no unused CSS.
 - **Now:** qualifying races always come as qualifying races.
 - **Where:** `main/functions/libraryExplain.ts` (`explainTieBreak`).
 - **Test:** `libraryExplain.integration.test.ts` (failed on the old code).
+
+## Q10. The comparison panel and the two result tables
+
+- The panel wrote out every line twice, once for each boat, and the two rules
+  it explains (RRS A8.1, A8.2) twice again: `GridRow`, `nameClass`, one line
+  for both rules.
+- Both tables had their own Total and Net headings, race headings and test of
+  "did these two meet in this race": `TotalHeaders`, `RaceHeaders`,
+  `isSharedRace` in `TablePieces.tsx`. Since B62 the qualifying table needs to
+  look in one list, not two.
+- **Check:** panel and tables drawn from 400 random states before and after:
+  the HTML is the same to the letter.
+- **Test:** `compareTables.test.tsx` (new).

@@ -12,8 +12,10 @@ import {
   IdentityCells,
   IdentityHeaders,
   NetCell,
-  RaceColumnHeader,
+  RaceHeaders,
+  TotalHeaders,
   CompareRow,
+  isSharedRace,
   leaderboardRowStyle,
 } from './TablePieces';
 import {
@@ -89,6 +91,8 @@ function FinalFleetTable({
 
   if (!entries?.length) return null;
 
+  const { sharedIds, sharedQualIds } = (compareMode && compareInfo) || {};
+
   const fleetAccent = FLEET_COLORS[group] || FLEET_COLORS.General;
 
   // Derive the column count from the WIDEST boat, not just the top-ranked
@@ -137,38 +141,13 @@ function FinalFleetTable({
               <tr>
                 <IdentityHeaders showType={showType} />
 
-                <th
-                  scope="col"
-                  className="lb-total"
-                  title="Total: all race points added up, before any score is excluded (SHRS 5.4)."
-                >
-                  Total
-                </th>
-
-                <th
-                  scope="col"
-                  className="lb-net"
-                  title="Net: qualifying plus final series points after excluded scores (SHRS 5.4, 5.5). This decides the ranking."
-                >
-                  Net
-                </th>
-
-                {/* Qualifying race headers */}
-                {Array.from({ length: qualRaceCount }, (_, i) => {
-                  const colQRaceId = eventLeaderboard[0]?.race_ids?.[i];
-                  const colQIsShared =
-                    compareMode &&
-                    selectedBoatIds.length === 2 &&
-                    colQRaceId != null &&
-                    (compareInfo?.sharedQualIds?.has(colQRaceId) ?? false);
-                  return (
-                    <RaceColumnHeader
-                      key={`qh-r${i + 1}`}
-                      label={`Q${i + 1}`}
-                      shared={colQIsShared}
-                    />
-                  );
-                })}
+                <TotalHeaders netTitle="Net: qualifying plus final series points after excluded scores (SHRS 5.4, 5.5). This decides the ranking." />
+                <RaceHeaders
+                  series="Q"
+                  count={qualRaceCount}
+                  raceIds={eventLeaderboard[0]?.race_ids}
+                  sharedIds={sharedQualIds}
+                />
 
                 {/* Qualifying total */}
                 {qualRaceCount > 0 && showTotals && (
@@ -177,22 +156,12 @@ function FinalFleetTable({
                   </th>
                 )}
 
-                {/* Final race headers */}
-                {Array.from({ length: finalRaceCount }, (_, i) => {
-                  const colFRaceId = entries[0]?.race_ids?.[i];
-                  const colFIsShared =
-                    compareMode &&
-                    selectedBoatIds.length === 2 &&
-                    colFRaceId != null &&
-                    (compareInfo?.sharedIds?.has(colFRaceId) ?? false);
-                  return (
-                    <RaceColumnHeader
-                      key={`fh-r${i + 1}`}
-                      label={`F${i + 1}`}
-                      shared={colFIsShared}
-                    />
-                  );
-                })}
+                <RaceHeaders
+                  series="F"
+                  count={finalRaceCount}
+                  raceIds={entries[0]?.race_ids}
+                  sharedIds={sharedIds}
+                />
 
                 {/* Final total */}
                 {finalRaceCount > 0 && showTotals && (
@@ -251,11 +220,6 @@ function FinalFleetTable({
                       const qStatus =
                         qualifyingEntry?.race_statuses?.[ri] || 'FINISHED';
                       const qRaceId = qualifyingEntry?.race_ids?.[ri];
-                      const qIsShared =
-                        compareMode &&
-                        selectedBoatIds.includes(entry.boat_id) &&
-                        qRaceId != null &&
-                        (compareInfo?.sharedQualIds?.has(qRaceId) ?? false);
 
                       return (
                         <ScoreCell
@@ -267,7 +231,9 @@ function FinalFleetTable({
                           entry={qualifyingEntry || entry}
                           editMode={editMode}
                           isEditable={false}
-                          isShared={qIsShared}
+                          isShared={
+                            isSelected && isSharedRace(sharedQualIds, qRaceId)
+                          }
                           cellClassName={`lb-qual${ri === 0 ? ' lb-series-start' : ''}`}
                           onRaceChange={onRaceChange}
                           rdg2Picker={rdg2Picker}
@@ -289,11 +255,6 @@ function FinalFleetTable({
                       const raceStatus =
                         entry.race_statuses?.[raceIndex] || 'FINISHED';
                       const fRaceId = entry.race_ids?.[raceIndex];
-                      const isShared =
-                        compareMode &&
-                        selectedBoatIds.includes(entry.boat_id) &&
-                        fRaceId != null &&
-                        (compareInfo?.sharedIds?.has(fRaceId) ?? false);
                       return (
                         <ScoreCell
                           key={`f-cell-${entry.boat_id}-${raceIndex}`}
@@ -304,7 +265,9 @@ function FinalFleetTable({
                           entry={entry}
                           editMode={editMode}
                           isEditable
-                          isShared={isShared}
+                          isShared={
+                            isSelected && isSharedRace(sharedIds, fRaceId)
+                          }
                           maxPosition={entries.length}
                           cellClassName={
                             raceIndex === 0 ? 'lb-series-start' : ''

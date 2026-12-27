@@ -66,24 +66,60 @@ export function IdentityHeaders({ showType }: { showType: boolean }) {
   );
 }
 
-/** One race column header ("Q3", "F1"), highlighted when the race is shared. */
-export function RaceColumnHeader({
-  label,
-  shared,
-}: {
-  label: string;
-  shared: boolean;
-}) {
+/** Whether the two compared boats sailed this race together. */
+export const isSharedRace = (
+  sharedIds: Set<string> | undefined,
+  raceId: string | null | undefined,
+): boolean => raceId != null && (sharedIds?.has(raceId) ?? false);
+
+/** The Total and Net header cells; Net says what it adds up in this table. */
+export function TotalHeaders({ netTitle }: { netTitle: string }) {
   return (
-    <th
-      scope="col"
-      className={`lb-race${shared ? ' is-shared' : ''}`}
-      aria-label={shared ? `${label} shared race` : label}
-      title={shared ? 'Shared race with compared competitor' : undefined}
-    >
-      {label}
-    </th>
+    <>
+      <th
+        scope="col"
+        className="lb-total"
+        title="Total: all race points added up, before any score is excluded (SHRS 5.4)."
+      >
+        Total
+      </th>
+      <th scope="col" className="lb-net" title={netTitle}>
+        Net
+      </th>
+    </>
   );
+}
+
+/**
+ * The race column headers of one series ("Q1", "Q2", ...), those of a race
+ * the two compared boats sailed together (`sharedIds`) highlighted.
+ */
+export function RaceHeaders({
+  series,
+  count,
+  raceIds,
+  sharedIds,
+}: {
+  series: 'Q' | 'F';
+  count: number;
+  raceIds: LeaderboardEntry['race_ids'];
+  sharedIds: Set<string> | undefined;
+}) {
+  return Array.from({ length: count }, (_, i) => {
+    const label = `${series}${i + 1}`;
+    const shared = isSharedRace(sharedIds, raceIds?.[i]);
+    return (
+      <th
+        key={label}
+        scope="col"
+        className={`lb-race${shared ? ' is-shared' : ''}`}
+        aria-label={shared ? `${label} shared race` : label}
+        title={shared ? 'Shared race with compared competitor' : undefined}
+      >
+        {label}
+      </th>
+    );
+  });
 }
 
 /**
