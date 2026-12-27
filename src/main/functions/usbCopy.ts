@@ -9,10 +9,15 @@
  *
  * A file is written under another name, forced onto the stick and only then
  * put in place of the old one, so a stick pulled out half-way still has the
- * copy before. A file the app did not write (another laptop's, of an event
- * with the same name) is never written over: the copy gets a name of its own.
+ * copy before.
+ *
+ * Each file begins with a mark: whose it is (this computer and event) and what
+ * it holds. What is on the stick is always read from the marks, never
+ * remembered, so two sticks used in turn are each brought up to date. A file
+ * without this computer's mark (another laptop's, of an event with the same
+ * name) is never written over: the copy gets a name of its own.
  */
-import { createHash } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import {
@@ -22,19 +27,24 @@ import {
 } from '../../shared/usbCopy';
 import { cleanFileName } from './exportDocument';
 
-interface CopiedFile {
-  name: string;
-  /** Of what was written, without the moment it was written. */
+/** The mark at the start of every file. */
+interface Mark {
+  /** "<computer>/<event id>". */
+  of: string;
+  /** Of the content, without the moment it was written. */
   hash: string;
-  size: number;
+  /** Length of everything after the mark: a shorter file is damaged. */
+  bytes: number;
 }
 
 /** What is remembered between runs, in a file beside the database. */
 interface Remembered {
+  /** This computer, in the marks. */
+  computer: string;
   folder: string | null;
+  /** The folder was on another disk when it was picked. */
+  otherDisk: boolean;
   lastCopyAt: string | null;
-  /** By event id. */
-  files: Record<string, CopiedFile>;
 }
 
 interface UsbCopyOptions {
@@ -116,9 +126,6 @@ const problemOf = (error: unknown): UsbCopyProblem => {
   }
 };
 
-/** As a stick has it: "Kup.json" and "KUP.json" are one file. */
-const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
-
 const sizeOf = async (file: string): Promise<number | null> => {
   try {
     return (await fs.promises.stat(file)).size;
@@ -127,6 +134,53 @@ const sizeOf = async (file: string): Promise<number | null> => {
     throw error;
   }
 };
+
+const MARK_START = '{"usbCopy":';
+
+/** The file's text: the event's backup file with the mark as its first key. */
+const markedText = (of: string, hash: string, rest: string): string => {
+  const mark: Mark = { of, hash, bytes: Buffer.byteLength(rest) };
+  return `${MARK_START}${JSON.stringify(mark)},${rest}`;
+};
+
+interface FileThere {
+  /** null: not a file of this app's copies. */
+  mark: Mark | null;
+  /** All of it was written. */
+  whole: boolean;
+}
+
+/** What the stick has under this name; null when nothing. */
+async function look(file: string): Promise<FileThere | null> {
+  let handle: fs.promises.FileHandle;
+  try {
+    handle = await fs.promises.open(file, 'r');
+  } catch (error) {
+    if ((error as { code?: unknown }).code === 'ENOENT') return null;
+    throw error;
+  }
+  try {
+    const { buffer, bytesRead } = await handle.read(
+      Buffer.alloc(400),
+      0,
+      400,
+      0,
+    );
+    const start = buffer.toString('utf8', 0, bytesRead);
+    const end = start.indexOf('},');
+    if (!start.startsWith(MARK_START) || end < 0) {
+      return { mark: null, whole: true };
+    }
+    const mark: Mark = JSON.parse(start.slice(MARK_START.length, end + 1));
+    const { size } = await handle.stat();
+    return { mark, whole: size === end + 2 + mark.bytes };
+  } catch (error) {
+    if (error instanceof SyntaxError) return { mark: null, whole: true };
+    throw error;
+  } finally {
+    await handle.close();
+  }
+}
 
 /** Whole or not at all: see the top of this file. */
 async function writeWhole(file: string, text: string): Promise<void> {
@@ -153,19 +207,24 @@ class UnreadableEvent extends Error {
   }
 }
 
-const NOTHING: Remembered = { folder: null, lastCopyAt: null, files: {} };
-
 function remembered(settingsFile: string): Remembered {
   try {
     const read = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
     return {
+      computer:
+        typeof read.computer === 'string' ? read.computer : randomUUID(),
       folder: typeof read.folder === 'string' ? read.folder : null,
+      otherDisk: read.otherDisk === true,
       lastCopyAt: typeof read.lastCopyAt === 'string' ? read.lastCopyAt : null,
-      files: read.files && typeof read.files === 'object' ? read.files : {},
     };
   } catch {
     // Never set up, or not readable: the stick is picked again.
-    return { ...NOTHING };
+    return {
+      computer: randomUUID(),
+      folder: null,
+      otherDisk: false,
+      lastCopyAt: null,
+    };
   }
 }
 
@@ -184,6 +243,8 @@ export default function createUsbCopy({
   let sameDisk = false;
   /** `changeCount` when everything was last found on the stick. */
   let copiedAt: number | null = null;
+  /** Each event's content as it was then. */
+  const hashes = new Map<number, string>();
   let settling: ReturnType<typeof setTimeout> | null = null;
   let running: Promise<void> | null = null;
   let listener: (status: UsbCopyStatus) => void = () => {};
@@ -220,81 +281,99 @@ export default function createUsbCopy({
     }
   };
 
-  /** The name for an event's file: its own from before, else a free one. */
-  const nameFor = async (
-    dir: string,
-    eventId: number,
-    eventName: string,
-  ): Promise<string> => {
-    const mine = memory.files[eventId];
-    const others = new Set(
-      Object.entries(memory.files)
-        .filter(([id]) => Number(id) !== eventId)
-        .map(([, file]) => file.name.toLowerCase()),
-    );
-    // Short enough that the number is not what cleanFileName cuts off.
-    const stem = eventName.slice(0, 100);
+  const ownerMark = (eventId: number) => `${memory.computer}/${eventId}`;
+
+  /**
+   * The file for an event: one it has or a name nobody has. The stick is
+   * asked for each name, as only it knows which names it takes for one ("Kup"
+   * and "KUP", an "Š" as one letter or two).
+   */
+  const fileFor = async (dir: string, eventId: number, eventName: string) => {
+    // "Kup 2026/27": cleanFileName would take the slash for a folder. And
+    // short enough that the number is not what it cuts off.
+    const stem = eventName
+      .normalize('NFC')
+      .replace(/[\\/]/g, '-')
+      .slice(0, 100);
     for (let n = 1; ; n += 1) {
-      const mark = n === 1 ? '' : ` (${n})`;
-      const name = cleanFileName(`${stem}${mark}.json`, 'json');
-      if (!others.has(name.toLowerCase())) {
-        // eslint-disable-next-line no-await-in-loop
-        const size = await sizeOf(path.join(dir, name));
-        if (size === null) return name;
-        if (mine && sameName(mine.name, name) && mine.size === size) {
-          return name;
-        }
+      const number = n === 1 ? '' : ` (${n})`;
+      const file = path.join(
+        dir,
+        cleanFileName(`${stem}${number}.json`, 'json'),
+      );
+      // eslint-disable-next-line no-await-in-loop
+      const there = await look(file);
+      if (!there || there.mark?.of === ownerMark(eventId)) {
+        return { file, there };
       }
     }
   };
 
-  /** `nothingNew`: only look whether the file is still there. */
+  /**
+   * Whether the file had to be written. `nothingNew`: the event is as it was,
+   * only the stick may not be.
+   */
   const copyEvent = async (
     dir: string,
-    eventId: number,
-    eventName: string,
+    { eventId, name }: { eventId: number; name: string },
     nothingNew: boolean,
-  ) => {
-    const mine = memory.files[eventId];
-    if (nothingNew && mine) {
-      if ((await sizeOf(path.join(dir, mine.name))) === mine.size) return;
-    }
+  ): Promise<boolean> => {
+    const { file, there } = await fileFor(dir, eventId, name);
+    const has = (hash: string | undefined) =>
+      there?.whole === true && there.mark?.hash === hash;
+    if (nothingNew && has(hashes.get(eventId))) return false;
+
     const { exportedAt, ...content } = read(eventId);
     const hash = createHash('sha256')
-      .update(JSON.stringify(content))
+      .update(JSON.stringify([name, content]))
       .digest('hex');
-    const name = await nameFor(dir, eventId, eventName);
-    const before = memory.files[eventId];
-    if (before?.name === name && before.hash === hash) {
-      const there = await sizeOf(path.join(dir, name));
-      if (there === before.size) return;
-    }
-    const text = JSON.stringify({ exportedAt, ...content }, null, 2);
-    await writeWhole(path.join(dir, name), text);
-    // Renamed since: the file under the old name was this event's too.
-    if (before && !sameName(before.name, name)) {
-      const old = path.join(dir, before.name);
-      if ((await sizeOf(old)) === before.size) await fs.promises.rm(old);
-    }
-    remember({
-      ...memory,
-      lastCopyAt: new Date().toISOString(),
-      files: {
-        ...memory.files,
-        [eventId]: { name, hash, size: Buffer.byteLength(text) },
-      },
-    });
+    hashes.set(eventId, hash);
+    if (has(hash)) return false;
+    const rest = JSON.stringify({ exportedAt, ...content }).slice(1);
+    await writeWhole(file, markedText(ownerMark(eventId), hash, rest));
+    remember({ ...memory, lastCopyAt: new Date().toISOString() });
+    return true;
+  };
+
+  /**
+   * An event's file from before it was renamed would be taken for the event.
+   * It is known by what it holds: the file as it is now is never removed.
+   */
+  const removeOld = async (dir: string, eventIds: number[]) => {
+    const now = new Map(
+      eventIds.map((id) => [ownerMark(id), hashes.get(id)] as const),
+    );
+    const names = (await fs.promises.readdir(dir)).filter(
+      (name) => /\.json$/i.test(name) && !name.startsWith('.'),
+    );
+    await Promise.all(
+      names.map(async (name) => {
+        // As it was written. A Mac lists "Š" as two characters, and on exFAT
+        // removing it by that name says it worked but does nothing.
+        const file = path.join(dir, name.normalize('NFC'));
+        const mark = (await look(file))?.mark;
+        const hash = mark && now.get(mark.of);
+        if (hash && hash !== mark.hash) await fs.promises.rm(file);
+      }),
+    );
   };
 
   const copyAll = async (folder: string) => {
     let unreadable: unknown = null;
+    let wrote = false;
     try {
       const count = changeCount();
       const nothingNew = copiedAt === count;
       // The picked folder must be there: making it would put the copies on
       // the computer's own disk, where the stick used to be.
       const { dev } = await fs.promises.stat(folder);
-      sameDisk = dev === (await fs.promises.stat(path.dirname(dbPath))).dev;
+      const here = dev === (await fs.promises.stat(path.dirname(dbPath))).dev;
+      // The stick is out, and an empty folder stands where it was.
+      if (here && memory.otherDisk) {
+        throw Object.assign(new Error('The stick is out.'), { code: 'ENODEV' });
+      }
+      if (!here && !memory.otherDisk) remember({ ...memory, otherDisk: true });
+      sameDisk = here;
       const dir = path.join(folder, USB_COPY_FOLDER);
       // Not `recursive`: that would make the stick's own folder as well.
       await fs.promises.mkdir(dir).catch((error) => {
@@ -304,13 +383,14 @@ export default function createUsbCopy({
       if ((await sizeOf(readMe)) === null) {
         await writeWhole(readMe, `${BOM}${READ_ME.replace(/\n/g, '\r\n')}`);
       }
+      const events = listEvents();
       // One event at a time, with a breath between them for the window.
       // eslint-disable-next-line no-restricted-syntax
-      for (const { eventId, name } of listEvents()) {
+      for (const event of events) {
         if (memory.folder !== folder) return;
         try {
           // eslint-disable-next-line no-await-in-loop
-          await copyEvent(dir, eventId, name, nothingNew);
+          if (await copyEvent(dir, event, nothingNew)) wrote = true;
         } catch (error) {
           // An event that cannot be read must not keep the others back.
           if (!(error instanceof UnreadableEvent)) throw error;
@@ -318,6 +398,12 @@ export default function createUsbCopy({
         }
       }
       if (unreadable) throw unreadable;
+      if (wrote || !nothingNew) {
+        await removeOld(
+          dir,
+          events.map((event) => event.eventId),
+        );
+      }
       copiedAt = count;
       problem = null;
     } catch (error) {
@@ -365,9 +451,10 @@ export default function createUsbCopy({
           : picked;
       const same = folder === memory.folder;
       remember({
+        ...memory,
         folder,
+        otherDisk: false,
         lastCopyAt: same ? memory.lastCopyAt : null,
-        files: memory.files,
       });
       copiedAt = null;
       return copy(true);
@@ -377,7 +464,6 @@ export default function createUsbCopy({
       settling = null;
       problem = null;
       sameDisk = false;
-      // The files stay known, so picking the stick again goes on with them.
       remember({ ...memory, folder: null, lastCopyAt: null });
       tell();
       return status();

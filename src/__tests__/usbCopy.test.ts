@@ -235,3 +235,82 @@ it('two copies asked for at once do not run into each other', async () => {
   await Promise.all([copy.use(stick), copy.copyNow(), copy.copyNow()]);
   expect(files()).toHaveLength(3);
 });
+
+it('keeps the slash of a name like "Kup 2026/27" out of the file name', async () => {
+  events[1].name = 'Kup 2026/27';
+  await copy.use(stick);
+  expect(files()).toContain('Kup 2026-27.json');
+});
+
+it('brings each of two sticks used in turn up to date, one file an event', async () => {
+  const second = `${stick}-second`;
+  const other = `${stick}-other`;
+  const swap = () => {
+    fs.renameSync(stick, second);
+    fs.renameSync(other, stick);
+    fs.renameSync(second, other);
+  };
+  await copy.use(stick);
+  fs.mkdirSync(other);
+  swap();
+  // As long as before: only the content tells.
+  events[0].results = 'two race';
+  events[1].name = 'Zimski kup';
+  count += 1;
+  await copy.copyNow();
+  expect(resultsIn('Kup Šibenika.json')).toBe('two race');
+  swap();
+  expect(resultsIn('Kup Šibenika.json')).toBe('one race');
+  await copy.copyNow();
+  expect(resultsIn('Kup Šibenika.json')).toBe('two race');
+  expect(files()).toEqual([
+    'Kup Šibenika.json',
+    'READ ME.txt',
+    'Zimski kup.json',
+  ]);
+});
+
+it('writes a file again that was cut short', async () => {
+  await copy.use(stick);
+  const file = path.join(stick, USB_COPY_FOLDER, 'Zima 2026.json');
+  fs.truncateSync(file, fs.statSync(file).size - 3);
+  await copy.copyNow();
+  expect(resultsIn('Zima 2026.json')).toBe('none');
+});
+
+it('does not take an empty folder where the stick was for the stick', async () => {
+  // The stick on another disk than the database.
+  const real = fs.promises.stat;
+  let inside = true;
+  const stat = jest.spyOn(fs.promises, 'stat').mockImplementation((async (
+    file: string,
+  ) => {
+    const found = await real(file);
+    if (file === stick && inside) found.dev += 1;
+    return found;
+  }) as typeof fs.promises.stat);
+  try {
+    expect((await copy.use(stick)).sameDisk).toBe(false);
+    inside = false;
+    fs.rmSync(path.join(stick, USB_COPY_FOLDER), { recursive: true });
+    expect((await copy.copyNow()).problem).toBe('missing');
+    expect(fs.readdirSync(stick)).toEqual([]);
+    inside = true;
+    expect((await copy.copyNow()).problem).toBeNull();
+  } finally {
+    stat.mockRestore();
+  }
+});
+
+it('never removes the copy just made, however the stick spells its name', async () => {
+  await copy.use(stick);
+  const file = path.join(stick, USB_COPY_FOLDER, 'Kup Šibenika.json');
+  // A Mac lists the "Š" of a stick as two characters.
+  fs.renameSync(file, file.normalize('NFD'));
+  events[0].results = 'two races';
+  count += 1;
+  await copy.copyNow();
+  expect(resultsIn('Kup Šibenika.json')).toBe('two races');
+  await copy.copyNow();
+  expect(resultsIn('Kup Šibenika.json')).toBe('two races');
+});

@@ -222,11 +222,15 @@ user picks a stick once, and every event's backup file (the one "Import from
 backup…" opens) is kept up to date in `<stick>/IOM Regatta Manager`: 1.5 s
 after a change (the IPC observer in `main.ts` says something ran,
 `total_changes()` whether it wrote), at start, and on quit (at most 5 s). Every
-15 s it looks whether the stick is there. Rules: only events whose content
-changed are written; under another name first, then renamed; a file this
-computer did not write is never written over (the copy is "Name (2).json"); the
-picked folder is never created; a deleted event's file stays. What was written
-is remembered in `usb-copy.json` beside the database. Tests:
+15 s it looks whether the stick is there. Rules: every file starts with a
+mark (`usbCopy`: this computer and event, a hash of the content, its length),
+and what the stick holds is read from the marks, never remembered, so two
+sticks used in turn both come up to date; only events whose content differs are
+written, under another name first, then renamed; a file without this computer's
+mark is never written over (the copy is "Name (2).json"); the picked folder is
+never created, nor used when it was on another disk and now is not; a deleted
+event's file stays. The folder is remembered in `usb-copy.json` beside the
+database. Tests:
 `usbCopy.test.ts`, `UsbCopy.ui.test.tsx`, `e2e/usb-copy.spec.ts`.
 
 Key tables:
