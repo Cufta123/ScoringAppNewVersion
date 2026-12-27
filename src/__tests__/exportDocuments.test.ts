@@ -971,6 +971,28 @@ describe('results Excel workbook', () => {
     });
   });
 
+  it('has room for a discarded redress, brackets included', async () => {
+    const widthOf = async (cell: [string, string, string]) => {
+      const bytes = await buildResultsWorkbook(
+        model(qualifyingInput([entry(1, [cell, ['1', 'FINISHED', '1']])])),
+        common(),
+        context(),
+        'auto',
+      );
+      const sheet = (await read(bytes)).worksheets[0];
+      let width: number | undefined;
+      sheet.eachRow((row) =>
+        row.eachCell((c, column) => {
+          if (c.value === 'Q1') width = sheet.getColumn(column).width;
+        }),
+      );
+      return width;
+    };
+    // "(RDG (12.5))" lost its first and last letters in the narrow column.
+    expect(await widthOf(['(12.5)', 'RDG3', '12.5'])).toBe(11);
+    expect(await widthOf(['2', 'FINISHED', '2'])).toBe(7.5);
+  });
+
   it('has the title block, a styled header, fleet bands and numeric results', async () => {
     const bytes = await buildResultsWorkbook(
       model(finalInput()),

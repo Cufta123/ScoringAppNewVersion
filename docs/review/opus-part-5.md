@@ -772,3 +772,14 @@ true })`) waits behind an open dialog and is there when it closes.
   `statusFor`).
 - **Test:** `ExportDialogs.test.jsx`, "results marked Official are provisional
   again once they change".
+
+## B57. Excel results: a redress score was cut at both ends
+
+- **Severity:** medium; the bracket that marks a discarded race was lost.
+- **What happened:** the race columns are wider when a cell has points after a
+  code, but redress was left out of that check. With redress as the only such
+  entry, "(RDG (12.5))" was shown as "RDG (12.5)", like a score that counts.
+- **Now:** redress gets the wide column too.
+- **Where:** `exports/resultsExcel.ts` (`hasPoints`).
+- **Test:** `exportDocuments.test.ts`, "has room for a discarded redress,
+  brackets included"; drawn with LibreOffice.
