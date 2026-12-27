@@ -313,7 +313,7 @@ handle('restoreDeletedEvent', async (_event, raw_event_id) => {
       .get(event_id) as { event_name: string } | undefined;
     if (!row) {
       throw new Error(
-        'This event is no longer among the deleted events. Reload the page.',
+        'This event is no longer among the deleted events. Close the app and open it again.',
       );
     }
     const eventName = freeEventName(row.event_name, 'restored');

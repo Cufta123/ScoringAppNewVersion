@@ -273,7 +273,7 @@ handle(
       .get(from_heat_id, boat_id);
     if (!inFrom) {
       throw new Error(
-        'That boat is no longer in the heat it was dragged from (the heats changed in the meantime). Nothing was moved; reload the page and try again.',
+        'That boat is no longer in the heat it was dragged from (the heats changed in the meantime). Nothing was moved. Close the app and open it again, then try again.',
       );
     }
 

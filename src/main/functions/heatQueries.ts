@@ -15,7 +15,7 @@ export function requireHeat(heat_id: unknown): HeatRow {
     .get(heat_id) as HeatRow | undefined;
   if (!row) {
     throw new Error(
-      'This heat no longer exists (it may have been removed in the meantime). Reload the page.',
+      'This heat no longer exists (it may have been removed in the meantime). Close the app and open it again.',
     );
   }
   return row;

@@ -148,3 +148,17 @@ without the fix.
 - **Where:** `HeatComponent.tsx`, `useRoundActions.ts`.
 - **Test:** `HeatRacePage.roundActions.test.jsx`,
   `HeatComponent.startFinalSeries.integration.test.jsx`.
+
+## B11. "Reload the page" in an app that has no Reload
+
+- **Severity:** minor (advice nobody can follow, given just when something is
+  wrong).
+- **What happened:** eight messages told the person to reload the page. The
+  installed app has no Reload in its menu, and opening the screen again does not
+  read the data again.
+- **Now:** they say "Close the app and open it again".
+- **Where:** `explainError.ts`, `HeatHandler.ts`, `EventHandler.ts`,
+  `SailorHandler.ts`, `heatQueries.ts`, `libraryEvent.ts`,
+  `useLeaderboardStandings.ts`, `HeatComponent.tsx`.
+- **Test:** `explainError.test.ts` (also looks through the source for the old
+  advice).

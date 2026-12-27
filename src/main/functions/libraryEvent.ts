@@ -77,7 +77,7 @@ export function readEventStatus(eventId: number): EventStatusView {
     const heatId = ids.get(name);
     if (heatId === undefined) {
       throw new Error(
-        `${name} is in the results but not in the heats on this computer. Reload the page.`,
+        `${name} is in the results but not in the heats on this computer. Close the app and open it again.`,
       );
     }
     return { heat_id: heatId, heat_name: name };

@@ -100,7 +100,7 @@ handle('updateSailor', async (event, sailorData) => {
       .get(boat_id) as { sailor_id: number; club_id: number } | undefined;
     if (!boatRow) {
       throw new Error(
-        'This boat no longer exists (it may have been removed in the meantime). Reload the page.',
+        'This boat no longer exists (it may have been removed in the meantime). Close the app and open it again.',
       );
     }
     const { sailor_id } = boatRow;

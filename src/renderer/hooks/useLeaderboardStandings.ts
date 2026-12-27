@@ -54,7 +54,7 @@ export default function useLeaderboardStandings(eventId: number) {
   // differ from what Save writes; say so instead of guessing quietly.
   useReportQueryError(
     firstFailure(maxQualifying, maxFinal),
-    'Could not read the heat sizes. While editing, codes such as DNF may show a different score until you reload the page; Save always uses the right one.',
+    'Could not read the heat sizes. While editing, codes such as DNF may show a different score until you close the app and open it again; Save always uses the right one.',
   );
 
   // The final standings are only read once the Final Series has started.

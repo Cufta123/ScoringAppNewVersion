@@ -200,7 +200,7 @@ function HeatComponent({
           <i className="fa fa-triangle-exclamation" aria-hidden="true" />
           <p>
             Could not load the heats for this event. The list below may be
-            incomplete — reload the page to try again.
+            incomplete. Close the app and open it again.
           </p>
         </div>
       )}

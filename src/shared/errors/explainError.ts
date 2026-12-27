@@ -241,7 +241,7 @@ function explainDatabase(code: string, text: string): string | null {
     return 'The data file is damaged. Stop entering results, close the app and restore the latest backup (Help menu > Open Backups Folder).';
   }
   if (code === 'SQLITE_CONSTRAINT_FOREIGNKEY') {
-    return `Something this refers to no longer exists (it was removed in the meantime). Reload the page and try again. ${NOT_SAVED}`;
+    return `Something this refers to no longer exists (it was removed in the meantime). Close the app and open it again, then try again. ${NOT_SAVED}`;
   }
   if (
     code === 'SQLITE_CONSTRAINT_UNIQUE' ||

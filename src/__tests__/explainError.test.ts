@@ -44,7 +44,7 @@ describe('explainError: every failure in words the user can act on', () => {
     [
       'SQLITE_CONSTRAINT_FOREIGNKEY',
       'FOREIGN KEY constraint failed',
-      /no longer exists.*Reload the page/,
+      /no longer exists.*Close the app and open it again/,
     ],
     [
       'SQLITE_CONSTRAINT_UNIQUE',
@@ -137,4 +137,26 @@ describe('explainError: a file that cannot be written or read', () => {
     expect(explained.message).toMatch(expected);
     expect(explained.message).not.toContain(code);
   });
+});
+
+it('no message tells the person to reload the page: the installed app has no Reload', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires, global-require
+  const fs = require('fs');
+  // eslint-disable-next-line @typescript-eslint/no-var-requires, global-require
+  const path = require('path');
+  const root = path.join(__dirname, '..');
+  const files = fs
+    .readdirSync(root, { recursive: true })
+    .map(String)
+    .filter(
+      (file: string) => /\.tsx?$/.test(file) && !file.includes('__tests__'),
+    );
+  expect(files.length).toBeGreaterThan(50);
+  expect(
+    files.filter((file: string) =>
+      /(reload|refresh) (the|this) page/i.test(
+        fs.readFileSync(path.join(root, file), 'utf8'),
+      ),
+    ),
+  ).toEqual([]);
 });
