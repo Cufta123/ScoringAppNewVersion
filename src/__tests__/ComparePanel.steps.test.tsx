@@ -74,6 +74,20 @@ describe('ComparePanel: the rule steps', () => {
     expect(screen.getByText('2.2 pts')).toBeInTheDocument();
   });
 
+  it.each([
+    [1, '1 other boat is also tied at 10 pts.'],
+    [2, '2 other boats are also tied at 10 pts.'],
+  ])('says how many others are tied (%d)', (otherTiedCount, sentence) => {
+    render(
+      <ComparePanel
+        show
+        compareInfo={info({ otherTiedCount })}
+        selectedBoatIds={[1, 2]}
+      />,
+    );
+    expect(screen.getByText(sentence)).toBeInTheDocument();
+  });
+
   it('takes the route from the first SHRS step when none is sent', () => {
     const steps = [
       {

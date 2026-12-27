@@ -297,3 +297,9 @@ boats on one place by sail number only, without the national letters first
 - **Now:** "There is no comparison of these two to show."
 - **Where:** `useLeaderboardCompare.ts`, `ComparePanel.tsx`.
 - **Test:** `useLeaderboardCompare.test.tsx`.
+
+## B22. "2 other boat s are also tied"
+
+- **Severity:** cosmetic. A stray space in the compare panel when three or
+  more boats are tied.
+- **Where:** `ComparePanel.tsx`. **Test:** `ComparePanel.steps.test.tsx`.

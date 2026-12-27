@@ -162,9 +162,9 @@ function ComparePanel({
           <div className="notice notice--danger notice--compact compare-status">
             <div>
               <strong>
-                {otherTiedCount} other boat{' '}
-                {otherTiedCount !== 1 ? 's are' : 'is'} also tied at {totalA}{' '}
-                pts.
+                {otherTiedCount} other{' '}
+                {otherTiedCount !== 1 ? 'boats are' : 'boat is'} also tied at{' '}
+                {totalA} pts.
               </strong>{' '}
               Pairwise detail is shown below, while final ordering for this tie
               group is resolved winner-first and then recalculated for remaining
