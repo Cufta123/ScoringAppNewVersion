@@ -234,3 +234,14 @@ country` was taken. A list with "Ime, Prezime, Broj jedra", or with a title
   is newer, for opening one and for deleting old ones. Copies from before have
   no number and are older than all that do.
 - **Test:** `openDatabase.test.ts`, `backup.test.ts` with the clock set back.
+
+## N17. A file held by an antivirus on Windows
+
+- **Found by reading:** the app writes each copy under another name and then
+  moves it into place. On Windows an antivirus often holds a new file for a
+  moment and the move is refused (npm's own `graceful-fs` works around the same
+  thing). The app would say that the automatic backup failed or that the stick
+  is read-only, and could not put a safety copy in place of a damaged file.
+- **Now:** the move is tried again for about a second (`src/main/moveFile.ts`),
+  everywhere a file is replaced.
+- **Test:** `moveFile.test.ts` with a refused move. Not seen on a real Windows.

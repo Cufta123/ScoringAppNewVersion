@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { moveFile } from '../moveFile';
 
 /**
  * Write a file whole or not at all: under another name, forced onto the disk,
@@ -18,7 +19,7 @@ export default async function writeWhole(
     } finally {
       await handle.close();
     }
-    await fs.promises.rename(unfinished, file);
+    await moveFile(unfinished, file);
   } catch (error) {
     await fs.promises.rm(unfinished, { force: true }).catch(() => {});
     throw error;

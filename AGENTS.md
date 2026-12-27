@@ -223,7 +223,9 @@ or empty, the newest good backup is put in its place, the damaged file stays
 beside it as `scoring_app.damaged-<time>.db`, and the window says once from
 when the copy is (`RecoveredDataHandler.ts`, `RecoveredNotice.tsx`). The USB
 copy then writes under new names, so newer files on the stick are kept. With
-no good backup the app refuses to start and changes nothing. The connection
+no good backup the app refuses to start and changes nothing. A finished
+file gets its name through `src/main/moveFile.ts`, which waits while a Windows
+antivirus holds it; do not use `fs.rename` for that. The connection
 runs with `synchronous = FULL`: a saved race survives a power cut.
 
 A finish order typed in but not submitted is kept after every change in

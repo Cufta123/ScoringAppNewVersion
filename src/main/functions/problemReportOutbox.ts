@@ -16,6 +16,7 @@ import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
 import { REPORT_ID_PATTERN } from '../../shared/problemReport';
+import { moveFileSync } from '../moveFile';
 import type { ReportEndpoint } from './problemReportConfig';
 import type { ProblemReportPayload } from './problemReport';
 
@@ -50,7 +51,7 @@ export function saveToOutbox(
   const file = outboxFile(outboxDir, payload.reportId);
   const temp = `${file}.tmp`;
   fs.writeFileSync(temp, zlib.gzipSync(JSON.stringify(payload)));
-  fs.renameSync(temp, file);
+  moveFileSync(temp, file);
   return file;
 }
 
@@ -129,7 +130,7 @@ export async function sendFromOutbox(
   } else if (outcome.status === 'rejected') {
     const failedDir = path.join(outboxDir, 'failed');
     fs.mkdirSync(failedDir, { recursive: true });
-    fs.renameSync(file, path.join(failedDir, path.basename(file)));
+    moveFileSync(file, path.join(failedDir, path.basename(file)));
   }
   return outcome;
 }

@@ -25,6 +25,7 @@ import {
   type UsbCopyProblem,
   type UsbCopyStatus,
 } from '../../shared/usbCopy';
+import { moveFileSync } from '../moveFile';
 import { cleanFileName } from './exportDocument';
 import writeWhole from './writeWhole';
 
@@ -255,7 +256,7 @@ export default function createUsbCopy({
     try {
       const temp = `${settingsFile}.tmp`;
       fs.writeFileSync(temp, JSON.stringify(memory, null, 2), 'utf8');
-      fs.renameSync(temp, settingsFile);
+      moveFileSync(temp, settingsFile);
     } catch (error) {
       onError(error);
     }

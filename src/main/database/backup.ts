@@ -21,6 +21,7 @@
  */
 import fs from 'fs';
 import path from 'path';
+import { moveFileSync } from '../moveFile';
 import type { SqlConnection } from './connection';
 
 // Recent rolling copies (about two hours of busy scoring at the 5-minute
@@ -104,7 +105,7 @@ export function writeBackup(
   removeUnfinished(dir);
   try {
     db.exec(`VACUUM INTO ${sqlString(`${target}${UNFINISHED}`)}`);
-    fs.renameSync(`${target}${UNFINISHED}`, target);
+    moveFileSync(`${target}${UNFINISHED}`, target);
   } catch (error) {
     removeUnfinished(dir);
     throw error;

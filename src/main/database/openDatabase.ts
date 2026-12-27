@@ -10,6 +10,7 @@
  */
 import fs from 'fs';
 import path from 'path';
+import { moveFileSync } from '../moveFile';
 import { classifyDatabaseFailure } from '../../shared/errors/explainError';
 import { backupDirFor, byAge, hasUserData } from './backup';
 import type { SqlConnection } from './connection';
@@ -126,10 +127,10 @@ export default function openDatabase<D extends Closable>(
       .replace(/[:.]/g, '-')}.db`;
     PARTS.forEach((part) => {
       if (fs.existsSync(`${dbPath}${part}`)) {
-        fs.renameSync(`${dbPath}${part}`, `${aside}${part}`);
+        moveFileSync(`${dbPath}${part}`, `${aside}${part}`);
       }
     });
-    fs.renameSync(trial, dbPath);
+    moveFileSync(trial, dbPath);
     clearTrial();
     return { db: open(dbPath), recovered: { why, copyFrom: good.copyFrom } };
   };
