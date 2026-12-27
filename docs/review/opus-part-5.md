@@ -89,3 +89,17 @@ without the fix.
 - **Where:** `src/renderer/components/scoring/FinishOrderList.tsx`.
 - **Test:** `ScoringInputComponent.test.jsx`; with a real mouse in the real app
   in `e2e/scoring.spec.ts`.
+
+## B7. "07" typed at the finish was an unknown sail number
+
+- **Severity:** major for a fleet with single-digit numbers (the finish is
+  typed as the sails are read out).
+- **What happened:** a single-digit number is worn with a 0 in front (07). The
+  entry form takes "07" and stores 7; typing "07" in the finish order then said
+  "Not in Heat A1: 07". "CRO 07" the same.
+- **Checked:** the 0 in front is in the older texts of RRS Appendix E8 for radio
+  sailing. The 2025-2028 text of E8 was not found, but the boats wear it either
+  way, and the entry form already reads it so (F2).
+- **Now:** the finish order, and the main process, read 07 as 7.
+- **Where:** `src/shared/boatKeys.ts` (`normalizeEntryKey`).
+- **Test:** `sailInput.test.ts`.

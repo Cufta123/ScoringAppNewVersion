@@ -18,16 +18,6 @@ export interface KeyedBoat {
   country?: string | null;
 }
 
-/** "ita12", "ITA-12", " ita  12 " -> "ITA 12"; "012 " -> "012". */
-export function normalizeEntryKey(value: unknown): string {
-  const text = String(value ?? '')
-    .trim()
-    .toUpperCase()
-    .replace(/\s+/g, ' ');
-  const match = text.match(/^([A-Z]{2,3})[\s-]*([0-9][0-9A-Z]*)$/);
-  return match ? `${match[1]} ${match[2]}` : text;
-}
-
 /**
  * A sail number as it is stored: `Boats.sail_number` is a number column, so
  * "07" is kept as 7. Compare and record it in this form, or CRO 07 is another
@@ -36,6 +26,20 @@ export function normalizeEntryKey(value: unknown): string {
 export function storedSail(value: unknown): string {
   const text = String(value ?? '').trim();
   return /^\d{1,15}$/.test(text) ? String(Number(text)) : text;
+}
+
+/**
+ * "ita12", "ITA-12", " ita  12 " -> "ITA 12"; "07" -> "7", "cro 07" ->
+ * "CRO 7": a single-digit number is worn on the sail with a 0 in front, and
+ * is typed as it is seen there.
+ */
+export function normalizeEntryKey(value: unknown): string {
+  const text = String(value ?? '')
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, ' ');
+  const match = text.match(/^([A-Z]{2,3})[\s-]*([0-9][0-9A-Z]*)$/);
+  return match ? `${match[1]} ${storedSail(match[2])}` : storedSail(text);
 }
 
 const sailOf = (boat: KeyedBoat) => normalizeEntryKey(boat.sail_number);

@@ -48,6 +48,19 @@ describe('resolveTypedSails', () => {
     });
   });
 
+  // A single-digit number is worn with a 0 in front, and stored without it.
+  it('finds a boat typed as her sail shows her, "07"', () => {
+    const typed = tokenizeSailInput('07 ITA012 cro 07');
+    expect(resolveTypedSails(typed, boats)).toEqual({
+      validKeys: ['7', 'ITA 12'],
+      ambiguous: [],
+      unknown: [],
+    });
+    expect(resolveTypedSails(['012'], boats).ambiguous).toEqual([
+      { number: '12', options: ['ITA 12', 'CRO 12'] },
+    ]);
+  });
+
   it('asks for the letters when two boats share the number', () => {
     const result = resolveTypedSails(['12'], boats);
     expect(result.validKeys).toEqual([]);
