@@ -55,3 +55,11 @@ commit, with its test; the newest entry is last.
 - **Test:** `correction.test.ts`, `leaderboardEdit.wysiwyg` (random edits now
   make ties too; run once with 120 seeds, 1261 tests), `ScoreCell`,
   `e2e/leaderboard-edit.spec.ts`.
+
+## N5. The boat list on a small laptop
+
+- **Found** (screens at 1024 px): "Country" and "Sail #" ran into each other,
+  and every boat marked "Not scored" took three lines, one of them empty, so
+  the missing boats did not fit on the screen.
+- **Now:** the headings have room and a marked boat takes two lines.
+- **Test:** `e2e/scoring.spec.ts` measures both at 1024 px.

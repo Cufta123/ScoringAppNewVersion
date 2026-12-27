@@ -2236,21 +2236,21 @@ small.form-locked-note {
   table-layout: fixed;
 }
 
-/* Widths for the half-window panel at 1280px (about 590px; 510px at 1100px):
+/* Widths for the half-window panel at 1024px (about 470px; 590px at 1280px):
    "Country" and "Sail #" must fit their header, the penalty select needs room
    for its code, and the name wraps rather than the row growing. */
 .scoring-table th:nth-child(1),
 .scoring-table td:nth-child(1) {
-  width: 31%;
+  width: 30%;
   overflow-wrap: anywhere;
 }
 .scoring-table th:nth-child(2),
 .scoring-table td:nth-child(2) {
-  width: 14%;
+  width: 17%;
 }
 .scoring-table th:nth-child(3),
 .scoring-table td:nth-child(3) {
-  width: 13%;
+  width: 14%;
 }
 .scoring-table th:nth-child(4),
 .scoring-table td:nth-child(4) {
@@ -2258,7 +2258,7 @@ small.form-locked-note {
 }
 .scoring-table th:nth-child(5),
 .scoring-table td:nth-child(5) {
-  width: 30%;
+  width: 27%;
 }
 
 .scoring-table th {
@@ -2307,12 +2307,6 @@ small.form-locked-note {
 .scoring-table tbody tr.is-missing td:first-child {
   box-shadow: inset 4px 0 0 var(--amber-strong);
 }
-/* Beside the name, not under it: it only drops to the next line when the
-   name leaves no room, so the row does not grow just for the badge. */
-.scoring-missing-badge {
-  margin-left: var(--space-2);
-}
-
 /* Rows that can be used from the keyboard show where the focus is. */
 tr[tabindex]:focus-visible {
   /* !important: a selected leaderboard row sets its own outline inline. */

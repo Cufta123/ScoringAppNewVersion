@@ -134,20 +134,21 @@ export default function BoatPickerPanel({
                       title={title}
                     >
                       <td>
-                        {sailorFullName(boat)}
-                        {missing && (
-                          <span className="pill pill--warn scoring-missing-badge">
-                            Not scored
+                        {/* The check is always there (hidden until added) so
+                          adding a boat never reflows the row. The badge takes
+                          its place, beside the name or under it when the name
+                          leaves no room. */}
+                        {sailorFullName(boat)}{' '}
+                        {missing ? (
+                          <span className="pill pill--warn">Not scored</span>
+                        ) : (
+                          <span
+                            className={`scoring-added-check${isAdded ? '' : ' is-placeholder'}`}
+                            aria-hidden={!isAdded}
+                          >
+                            ✓
                           </span>
                         )}
-                        {/* Always rendered (hidden until added) so adding the
-                          check never reflows the row. */}
-                        <span
-                          className={`scoring-added-check${isAdded ? '' : ' is-placeholder'}`}
-                          aria-hidden={!isAdded}
-                        >
-                          ✓
-                        </span>
                       </td>
                       <td>{boat.country}</td>
                       <td className="scoring-sail-cell">{boat.sail_number}</td>

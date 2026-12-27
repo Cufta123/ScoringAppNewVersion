@@ -268,3 +268,22 @@ test('three boats level: every button stays inside its row', async () => {
   expect(past).toHaveLength(3);
   expect(Math.max(...past)).toBeLessThanOrEqual(0);
 });
+
+test('the boat list fits a small laptop: headings apart, missing boats two lines at most', async () => {
+  await enterFreshScoring();
+  // Text wider than its heading runs into the next one.
+  const over = await window
+    .locator('.scoring-table th')
+    .evaluateAll((heads) =>
+      heads.map((head) => head.scrollWidth - head.clientWidth),
+    );
+  expect(over).toHaveLength(5);
+  expect(Math.max(...over)).toBeLessThanOrEqual(0);
+
+  await window.getByRole('button', { name: /Submit Scores/i }).click();
+  await expect(window.getByText('Not scored')).toHaveCount(3);
+  const heights = await window
+    .locator('.scoring-table tr.is-missing')
+    .evaluateAll((rows) => rows.map((row) => row.clientHeight));
+  expect(Math.max(...heights)).toBeLessThanOrEqual(56);
+});
