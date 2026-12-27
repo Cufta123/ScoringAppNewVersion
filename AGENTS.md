@@ -216,6 +216,19 @@ copies are kept plus the last one of each earlier day; `pre-migration-*` are
 never pruned. Help → Open Backups Folder opens the folder. To restore: quit,
 copy a backup over `scoring_app.db`.
 
+Those are on the computer's own disk. The copy outside it is the **USB copy**
+(`main/functions/usbCopy.ts`, wired in `ipcHandlers/UsbCopyHandler.ts`): the
+user picks a stick once, and every event's backup file (the one "Import from
+backup…" opens) is kept up to date in `<stick>/IOM Regatta Manager`: 1.5 s
+after a change (the IPC observer in `main.ts` says something ran,
+`total_changes()` whether it wrote), at start, and on quit (at most 5 s). Every
+15 s it looks whether the stick is there. Rules: only events whose content
+changed are written; under another name first, then renamed; a file this
+computer did not write is never written over (the copy is "Name (2).json"); the
+picked folder is never created; a deleted event's file stays. What was written
+is remembered in `usb-copy.json` beside the database. Tests:
+`usbCopy.test.ts`, `UsbCopy.ui.test.tsx`, `e2e/usb-copy.spec.ts`.
+
 Key tables:
 
 - `Events`
@@ -1111,7 +1124,11 @@ For most feature/fix requests, do this in order:
     "Error invoking remote method" wrapping) whenever a message is matched
     or shown, never `error.message` directly.
   - Automatic-backup failures are told to the window (`app:backupStatus`)
-    and stay on screen until backups work again.
+    and stay on screen until backups work again. So do problems of the copy
+    on the USB stick (`app:usbCopyStatus`, `UsbCopyWatch`), which the navbar
+    shows as well ("USB copy 14:32" / "No USB copy"); its words are in
+    `utils/usbCopyText.ts`, its dialog is `UsbCopyDialog` (Help menu, navbar,
+    and the line under the events).
   - Only one copy of the app runs at a time (`requestSingleInstanceLock`;
     skipped when `SCORING_APP_DB_PATH` is set, as in the e2e tests).
   - Tests: `staleScreen.errors.integration.test.ts` calls every channel with

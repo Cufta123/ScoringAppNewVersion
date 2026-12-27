@@ -4,6 +4,7 @@ import EventForm from '../../components/EventForm';
 import EventList from '../../components/EventList';
 import DeletedEvents from '../../components/DeletedEvents';
 import Navbar from '../../components/Navbar';
+import UsbCopyRow from '../../components/UsbCopyRow';
 import { reportError, reportSuccess } from '../../utils/userFeedback';
 import useExclusiveAction from '../../hooks/useExclusiveAction';
 import './LandingPage.css';
@@ -144,6 +145,8 @@ function LandingPage() {
             <EventList events={events} />
           </section>
         )}
+
+        {hasEvents && <UsbCopyRow />}
 
         {/* ── Deleted events, each of which can be brought back ─── */}
         <DeletedEvents />

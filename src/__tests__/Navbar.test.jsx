@@ -121,6 +121,11 @@ describe('Help menu', () => {
     const [first, second] = within(menu).getAllByRole('menuitem');
     fireEvent.keyDown(menu, { key: 'ArrowDown' });
     expect(second).toHaveFocus();
+    fireEvent.keyDown(menu, { key: 'ArrowUp' });
+    expect(first).toHaveFocus();
+    // Round from the first to the last, and back.
+    fireEvent.keyDown(menu, { key: 'ArrowUp' });
+    expect(within(menu).getAllByRole('menuitem').at(-1)).toHaveFocus();
     fireEvent.keyDown(menu, { key: 'ArrowDown' });
     expect(first).toHaveFocus();
     fireEvent.keyDown(menu, { key: 'Escape' });

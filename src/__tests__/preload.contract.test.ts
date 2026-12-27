@@ -43,6 +43,7 @@ describe('preload / handler contract', () => {
     require('../main/ipcHandlers/HeatRaceHandler');
     require('../main/ipcHandlers/ExportHandler');
     require('../main/ipcHandlers/ProblemReportHandler');
+    require('../main/ipcHandlers/UsbCopyHandler');
   });
 
   const exposedChannels = () => {
@@ -53,13 +54,14 @@ describe('preload / handler contract', () => {
     return names;
   };
 
-  it('exposes the five api groups', () => {
+  it('exposes the api groups', () => {
     expect(Object.keys(exposed.electron.sqlite).sort()).toEqual([
       'eventDB',
       'exportDB',
       'heatRaceDB',
       'problemReportDB',
       'sailorDB',
+      'usbCopyDB',
     ]);
   });
 

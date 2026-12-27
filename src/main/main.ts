@@ -12,6 +12,7 @@ import './ipcHandlers/EventHandler';
 import './ipcHandlers/HeatRaceHandler';
 import './ipcHandlers/ExportHandler';
 import startProblemReportOutbox from './ipcHandlers/ProblemReportHandler';
+import usbCopy from './ipcHandlers/UsbCopyHandler';
 import { setCallObserver } from './ipcHandlers/handle';
 import { autoBackup, dbPath } from './database/DBManager';
 import {
@@ -28,8 +29,15 @@ import sendToWindow from './windowMessages';
 // Every error is written to logs/errors.log next to the database.
 setErrorLogDir(path.join(path.dirname(dbPath), 'logs'), app.getVersion());
 
-// Group what each IPC call writes into one entry of the event history.
-setCallObserver(journalObserver);
+// Group what each IPC call writes into one entry of the event history, then
+// put it on the USB stick, when there is one.
+setCallObserver({
+  ...journalObserver,
+  after: (mark: Parameters<typeof journalObserver.after>[0], channel) => {
+    journalObserver.after(mark, channel);
+    usbCopy().changed();
+  },
+});
 
 // An unexpected error outside an IPC call (each call already reports its own
 // failure to the screen) must not take the app down mid-race: results are
@@ -105,6 +113,10 @@ autoBackup.onStatus(({ ok, error }: { ok: boolean; error?: unknown }) => {
   backupStatus = ok ? { ok } : { ok, reason: backupFailureReason(error) };
   sendToWindow(mainWindow?.webContents, 'app:backupStatus', backupStatus);
 });
+
+usbCopy().onStatus((status) =>
+  sendToWindow(mainWindow?.webContents, 'app:usbCopyStatus', status),
+);
 
 if (process.env.NODE_ENV === 'production') {
   // eslint-disable-next-line global-require
@@ -290,10 +302,25 @@ const createWindow = async () => {
 // Final safety copy of anything scored since the last periodic backup. On
 // `will-quit`, when the window has closed: at `before-quit` the user can still
 // go back to unsaved results, and the app then ran on without backups.
-app.on('will-quit', () => {
-  if (!singleInstance) return;
+let lastCopyDone = false;
+app.on('will-quit', (event) => {
+  if (!singleInstance || lastCopyDone) return;
   autoBackup.stop();
   autoBackup.backupIfChanged();
+  // The last results go to the USB stick too; a stick that does not answer
+  // does not keep the app from closing.
+  if (!usbCopy().isBehind()) return;
+  event.preventDefault();
+  const tooLong = new Promise((resolve) => {
+    setTimeout(resolve, 5000);
+  });
+  Promise.race([usbCopy().copyNow(), tooLong])
+    .catch((error) => logError('last copy on the USB stick', error))
+    .then(() => {
+      lastCopyDone = true;
+      return app.quit();
+    })
+    .catch(() => {});
 });
 
 app.on('window-all-closed', () => {
@@ -337,6 +364,7 @@ app
     } catch (error) {
       logError('Moving events to the new scoring', error);
     }
+    usbCopy().start();
     createWindow();
     app.on('activate', () => {
       if (mainWindow === null) createWindow();

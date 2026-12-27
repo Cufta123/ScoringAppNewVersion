@@ -11,6 +11,7 @@ import HeatRacePage from './pages/HeatRacePage/HeatRacePage';
 import LeaderboardPage from './pages/LeaderboardPage/LeaderboardPage';
 import ConfirmDialogHost from './components/shared/ConfirmDialogHost';
 import ProblemReportHost from './components/ProblemReportHost';
+import UsbCopyWatch from './components/UsbCopyWatch';
 import ErrorBoundary from './components/ErrorBoundary';
 import { createQueryClient } from './api/queryClient';
 import {
@@ -126,6 +127,7 @@ function App() {
           draggable
           pauseOnHover
         />
+        <UsbCopyWatch />
         <ProblemReportHost />
         <ConfirmDialogHost />
       </Router>

@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { queryOptions } from '@tanstack/react-query';
-import { eventDB, heatRaceDB, sailorDB } from './db';
+import { eventDB, heatRaceDB, sailorDB, usbCopyDB } from './db';
 import queryKeys from './queryKeys';
 import { reportError } from '../utils/userFeedback';
 import type { HeatWithBoats } from '../utils/heatView';
 import type { HeatType } from '../../shared/rows';
+import { USB_COPY_OFF } from '../../shared/usbCopy';
 
 /**
  * Every read the screens make, as TanStack Query options: the key (from
@@ -31,6 +32,14 @@ export const queries = {
     queryOptions({
       queryKey: queryKeys.deletedEvents(),
       queryFn: async () => listOf(await eventDB.readDeletedEvents()),
+    }),
+
+  /** Read again when the main process says it changed (UsbCopyWatch). */
+  usbCopy: () =>
+    queryOptions({
+      queryKey: queryKeys.usbCopy(),
+      queryFn: async () =>
+        (await usbCopyDB.readUsbCopyStatus()) ?? USB_COPY_OFF,
     }),
 
   boatsOnFile: () =>

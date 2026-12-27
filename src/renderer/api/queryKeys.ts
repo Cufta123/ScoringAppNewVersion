@@ -22,6 +22,9 @@ const queryKeys = {
   /** readDeletedEvents: read again with the events list. */
   deletedEvents: () => ['events', 'deleted'] as const,
 
+  /** readUsbCopyStatus: the copy on the USB stick. */
+  usbCopy: () => ['usbCopy'] as const,
+
   /** Sailors, boats, clubs and categories on file (every event's). */
   onFile: () => ['onFile'] as const,
   /** readAllBoats: every boat on file. */

@@ -65,6 +65,7 @@ import type {
   SnapshotImportResult,
 } from './rows';
 import type { BoatScoreExplanation } from './scoring/explain';
+import type { UsbCopyStatus } from './usbCopy';
 import type { TieBreakExplanation } from './scoring/tieBreakTypes';
 
 /** Written as a function type: its parameters and return are the channel's. */
@@ -265,6 +266,15 @@ interface ProblemReportChannels {
   sendProblemReport(request: ProblemReportRequest): ProblemReportResult;
 }
 
+/** The copy of every event on a USB stick (main/ipcHandlers/UsbCopyHandler). */
+interface UsbCopyChannels {
+  readUsbCopyStatus(): UsbCopyStatus;
+  /** Asks for the stick, then copies everything; unchanged when cancelled. */
+  chooseUsbCopyFolder(): UsbCopyStatus;
+  copyToUsbNow(): UsbCopyStatus;
+  stopUsbCopy(): UsbCopyStatus;
+}
+
 /**
  * The invoke channels, grouped as the renderer uses them
  * (`window.electron.sqlite.<group>.<channel>`). A channel name is unique
@@ -276,6 +286,7 @@ export interface IpcContract {
   heatRaceDB: HeatRaceChannels;
   exportDB: ExportChannels;
   problemReportDB: ProblemReportChannels;
+  usbCopyDB: UsbCopyChannels;
 }
 
 export type IpcGroup = keyof IpcContract;
@@ -287,7 +298,8 @@ interface IpcChannels
     EventChannels,
     HeatRaceChannels,
     ExportChannels,
-    ProblemReportChannels {}
+    ProblemReportChannels,
+    UsbCopyChannels {}
 
 export type IpcChannel = keyof IpcChannels;
 
@@ -337,4 +349,6 @@ export interface MainToWindowMessages {
   'app:backupStatus': (status: BackupStatus) => void;
   /** Help > Report a Problem… in the app menu. */
   'app:openProblemReport': () => void;
+  /** The copy on the USB stick was made, or cannot be. */
+  'app:usbCopyStatus': (status: UsbCopyStatus) => void;
 }

@@ -34,6 +34,10 @@ export function backupDirFor(dbPath: string): string {
   return path.join(path.dirname(dbPath), 'backups');
 }
 
+/** Grows with every row this connection writes. */
+export const totalChanges = (db: SqlConnection): number =>
+  Number((db.prepare('SELECT total_changes() AS n').get() as { n: number }).n);
+
 /** True when the database holds anything worth keeping. */
 export function hasUserData(db: SqlConnection): boolean {
   try {
@@ -179,10 +183,6 @@ export function createAutoBackup(
       }
     }
   };
-  const totalChanges = (): number =>
-    Number(
-      (db.prepare('SELECT total_changes() AS n').get() as { n: number }).n,
-    );
   let lastBackedUpAt: number | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
 
@@ -190,7 +190,7 @@ export function createAutoBackup(
     try {
       if (!hasUserData(db)) return null;
       const file = writeBackup(db, dir, 'auto');
-      lastBackedUpAt = totalChanges();
+      lastBackedUpAt = totalChanges(db);
       report(true);
       try {
         pruneAutoBackups(dir);
@@ -213,7 +213,7 @@ export function createAutoBackup(
     },
     backupNow: backup,
     backupIfChanged() {
-      if (lastBackedUpAt !== null && totalChanges() === lastBackedUpAt) {
+      if (lastBackedUpAt !== null && totalChanges(db) === lastBackedUpAt) {
         return null;
       }
       return backup();

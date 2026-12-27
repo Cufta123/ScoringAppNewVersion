@@ -29,6 +29,7 @@ type HeatRaceDB = IpcGroupApi<'heatRaceDB'>;
 /** Saving and printing the exported documents (main/ipcHandlers/ExportHandler). */
 type ExportDB = IpcGroupApi<'exportDB'>;
 type ProblemReportDB = IpcGroupApi<'problemReportDB'>;
+type UsbCopyDB = IpcGroupApi<'usbCopyDB'>;
 
 type UntypedGroup = Record<string, (...args: unknown[]) => Promise<unknown>>;
 
@@ -48,6 +49,7 @@ export const eventDB: EventDB = makeGroup('eventDB');
 export const heatRaceDB: HeatRaceDB = makeGroup('heatRaceDB');
 export const exportDB: ExportDB = makeGroup('exportDB');
 export const problemReportDB: ProblemReportDB = makeGroup('problemReportDB');
+export const usbCopyDB: UsbCopyDB = makeGroup('usbCopyDB');
 
 /** Whether the preload offers the recovery-backup export (older builds may not). */
 export const canExportEventSnapshot = (): boolean =>

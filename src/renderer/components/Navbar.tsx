@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import HelpModal from './shared/HelpModal';
 import HelpMenu from './HelpMenu';
 import EventHistoryDialog from './EventHistoryDialog';
+import UsbCopyDialog from './UsbCopyDialog';
+import useUsbCopy from '../hooks/useUsbCopy';
+import { lastUsbCopy, usbCopyLabel } from '../utils/usbCopyText';
 import {
   requestProblemReport,
   setReportEventContext,
@@ -54,8 +57,8 @@ interface NavbarProps {
 
 /**
  * The top bar. Left: the app (home) and the event's three sections, the
- * main way around an event. Right, quieter: Undo / History and the Help menu
- * (help and "Report a problem"), which are needed now and then.
+ * main way around an event. Right, quieter: Undo / History, when the last copy
+ * on the USB stick was made (once one is chosen) and the Help menu.
  */
 function Navbar({
   event = null,
@@ -65,6 +68,8 @@ function Navbar({
   const navigate = useNavigate();
   const [helpOpen, setHelpOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [usbOpen, setUsbOpen] = useState(false);
+  const { status: usb } = useUsbCopy();
   const eventId = event?.event_id ?? null;
 
   const go = (action: () => void) =>
@@ -127,12 +132,32 @@ function Navbar({
             <span className="app-navbar-tool-label">Undo / History</span>
           </button>
         )}
+        {usb.folder !== null && (
+          <button
+            type="button"
+            className={`app-navbar-tool usb-copy-tool${usb.problem ? ' is-problem' : ''}`}
+            onClick={() => setUsbOpen(true)}
+            title={
+              usb.problem
+                ? 'The copy on the USB stick cannot be made now. Press to see why.'
+                : `Last copy on the USB stick: ${lastUsbCopy(usb) ?? 'none yet'}`
+            }
+          >
+            <i
+              className={`fa ${usb.problem ? 'fa-triangle-exclamation' : 'fa-circle-check'}`}
+              aria-hidden="true"
+            />
+            {usbCopyLabel(usb)}
+          </button>
+        )}
         <HelpMenu
           onOpenHelp={() => setHelpOpen(true)}
+          onOpenUsbCopy={() => setUsbOpen(true)}
           onReportProblem={requestProblemReport}
         />
       </div>
 
+      {usbOpen && <UsbCopyDialog onClose={() => setUsbOpen(false)} />}
       {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
       {eventId != null && historyOpen && (
         <EventHistoryDialog eventId={eventId} onClose={closeHistory} />

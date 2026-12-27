@@ -2,6 +2,7 @@
 /* eslint no-unused-vars: off */
 import { contextBridge, ipcRenderer, IpcRendererEvent } from 'electron';
 import { explainError } from '../shared/errors/explainError';
+import type { UsbCopyStatus } from '../shared/usbCopy';
 import type {
   BackupStatus,
   IpcApi,
@@ -82,6 +83,12 @@ const SQLITE_CHANNELS = {
   ],
   exportDB: ['exportDocumentPdf', 'exportDocumentFile', 'printDocument'],
   problemReportDB: ['captureProblemScreenshot', 'sendProblemReport'],
+  usbCopyDB: [
+    'readUsbCopyStatus',
+    'chooseUsbCopyFolder',
+    'copyToUsbNow',
+    'stopUsbCopy',
+  ],
 } as const satisfies ChannelNamesByGroup;
 
 type Listed<G extends IpcGroup> = (typeof SQLITE_CHANNELS)[G][number];
@@ -220,6 +227,9 @@ const appEvents = {
   },
   onBackupStatus(listener: (status: BackupStatus) => void) {
     return onMainMessage('app:backupStatus', (status) => listener(status));
+  },
+  onUsbCopyStatus(listener: (status: UsbCopyStatus) => void) {
+    return onMainMessage('app:usbCopyStatus', (status) => listener(status));
   },
   /** Help > Report a Problem… in the app menu. */
   onOpenProblemReport(listener: () => void) {

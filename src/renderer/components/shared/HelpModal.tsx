@@ -102,6 +102,16 @@ function HelpModal({ onClose }: HelpModalProps) {
         </section>
 
         <section>
+          <h4>If the computer breaks</h4>
+          <p>
+            Press <em>Help &gt; Copy on a USB stick…</em> and choose a stick
+            once: the app then keeps a copy of every event on it. On another
+            computer, press <em>Import from backup…</em> on the first screen and
+            choose the event&apos;s file on the stick.
+          </p>
+        </section>
+
+        <section>
           <h4>When a message appears</h4>
           <ul>
             <li>

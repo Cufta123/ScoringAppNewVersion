@@ -2,16 +2,21 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 
 interface HelpMenuProps {
   onOpenHelp: () => void;
+  onOpenUsbCopy: () => void;
   onReportProblem: () => void;
 }
 
 /**
- * The navbar's Help button: a small menu with the help and glossary and
- * "Report a problem", the way desktop apps keep both under Help. Opens on
+ * The navbar's Help button: a small menu with the help and glossary, the copy
+ * on a USB stick and "Report a problem", the way desktop apps keep both under Help. Opens on
  * click, Enter or Space; arrow keys move, Escape closes and returns focus to
  * the button, a click outside or Tab closes it.
  */
-function HelpMenu({ onOpenHelp, onReportProblem }: HelpMenuProps) {
+function HelpMenu({
+  onOpenHelp,
+  onOpenUsbCopy,
+  onReportProblem,
+}: HelpMenuProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -110,6 +115,21 @@ function HelpMenu({ onOpenHelp, onReportProblem }: HelpMenuProps) {
               <span className="help-menu-item-title">Help and glossary</span>
               <span className="help-menu-item-note">
                 How each screen works, and the terms used
+              </span>
+            </span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="help-menu-item"
+            tabIndex={-1}
+            onClick={() => choose(onOpenUsbCopy)}
+          >
+            <i className="fa fa-hard-drive" aria-hidden="true" />
+            <span>
+              <span className="help-menu-item-title">Copy on a USB stick…</span>
+              <span className="help-menu-item-note">
+                Keeps your events safe if this computer breaks
               </span>
             </span>
           </button>

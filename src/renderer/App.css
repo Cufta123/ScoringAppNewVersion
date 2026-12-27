@@ -1865,6 +1865,10 @@ button.app-navbar-tool[aria-expanded='true'] {
   color: #fff;
 }
 
+button.usb-copy-tool.is-problem {
+  color: #ffd27a;
+}
+
 /* Narrow windows (1024 px): the app name goes first (its anchor stays), then
    the word Help. "Undo / History" keeps its name at every width: whoever
    needs it has just made a mistake, and an icon alone does not say it. */
@@ -1920,6 +1924,51 @@ button.app-navbar-tool[aria-expanded='true'] {
   gap: var(--space-1) var(--space-3);
   margin: 0;
   color: var(--text);
+}
+
+/* ── Copy on a USB stick ─────────────────────────────────── */
+.usb-copy-dialog h4 {
+  margin: var(--space-5) 0 var(--space-2);
+}
+.usb-copy-dialog .dialog-body > p {
+  margin: 0 0 var(--space-3);
+}
+.usb-copy-folder {
+  color: var(--text-secondary);
+}
+.usb-copy-folder span {
+  overflow-wrap: anywhere;
+}
+.usb-copy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.usb-copy-steps {
+  margin: 0 0 0 var(--space-5);
+}
+.usb-copy-steps li {
+  list-style: decimal;
+  margin-bottom: var(--space-1);
+}
+
+.usb-copy-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  width: 100%;
+  max-width: 760px;
+  margin: 0 0 var(--space-4);
+  padding: 0 var(--space-1);
+  color: var(--text-secondary);
+}
+.usb-copy-row > .fa-circle-check {
+  color: var(--teal);
+}
+.usb-copy-row.is-problem,
+.usb-copy-row.is-problem > .fa {
+  color: var(--amber-strong);
 }
 
 /* ── Help menu (navbar) ──────────────────────────────────── */
