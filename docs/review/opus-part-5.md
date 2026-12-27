@@ -469,3 +469,19 @@ true })`) waits behind an open dialog and is there when it closes.
   `useHeatManagement.ts`, `raceScoring.ts`, regatta-core `event/replay.ts`.
 - **Test:** `FinishPlaceInput.test.tsx` (new), `raceCellInput.test.ts`,
   `HeatComponent.heatCountDefault.test.jsx`.
+
+## B36. The app offered 14 heats for 8 boats, asked twice, then refused
+
+- **Severity:** minor. Found by the monkey.
+- **Rule:** SHRS 2.1 (as few heats as possible), 2.2 (equal heats): a heat
+  without a boat is no heat.
+- **What happened:** "Number of heats" always offered 1 to 26. With 8 boats
+  and 14 chosen the app asked "Recreate all heats?", and after "yes" showed a
+  red "Could not recreate heats. 8 boats cannot fill 14 heats."
+- **Now:** the list ends at the number of boats entered (at most 26), also
+  when boats are removed after the choice. The core still refuses it.
+  (So the note of B35 can no longer speak of one boat; its wording there is
+  back to the plural only.)
+- **Where:** `useHeatManagement.ts` (`mostHeats`), `HeatSetupBar.tsx`,
+  `HeatComponent.tsx`.
+- **Test:** `HeatComponent.heatCountDefault.test.jsx`.

@@ -1,9 +1,10 @@
 import React from 'react';
-import { MAX_HEAT_COUNT } from '../../utils/heatView';
 
 interface HeatSetupBarProps {
   heatsCreated: boolean;
   numHeats: number;
+  /** The most that can be chosen: 26, or one for each boat entered. */
+  mostHeats: number;
   onNumHeatsChange: (count: number) => void;
   onCreateOrRecreate: () => void;
   busy: boolean;
@@ -18,6 +19,7 @@ interface HeatSetupBarProps {
 export default function HeatSetupBar({
   heatsCreated,
   numHeats,
+  mostHeats,
   onNumHeatsChange,
   onCreateOrRecreate,
   busy,
@@ -34,7 +36,7 @@ export default function HeatSetupBar({
           {/* Match the backend's 1–26 heat limit (createInitialHeatsAtomic)
                   so an event of up to 26×20=520 boats can be split without
                   hitting a UI dead-end. */}
-          {Array.from({ length: MAX_HEAT_COUNT }, (_, i) => (
+          {Array.from({ length: mostHeats }, (_, i) => (
             <option key={i + 1} value={i + 1}>
               {i + 1}
             </option>

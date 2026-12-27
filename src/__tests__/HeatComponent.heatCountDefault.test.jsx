@@ -2,7 +2,13 @@
 
 import '@testing-library/jest-dom';
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from './helpers/renderWithQuery';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from './helpers/renderWithQuery';
 import HeatComponent from '../renderer/components/HeatComponent';
 import { confirmAction } from '../renderer/utils/userFeedback';
 import { eventStatusView } from './helpers/eventStatus';
@@ -132,11 +138,17 @@ describe('HeatComponent heat-count default', () => {
     ).toBeVisible();
   });
 
-  it('speaks of one boat as one boat', async () => {
-    setup(1);
-    await waitFor(() => expect(heatSelect()).toHaveValue('1'));
-    fireEvent.change(heatSelect(), { target: { value: '2' } });
-    expect(screen.getByText(/^1 boat fits in 1 heat of/)).toBeVisible();
+  it('does not offer more heats than there are boats', async () => {
+    setup(8);
+    await waitFor(() =>
+      expect(within(heatSelect()).getAllByRole('option')).toHaveLength(8),
+    );
+  });
+
+  it('offers at most 26 heats (one letter each)', async () => {
+    setup(90);
+    await waitFor(() => expect(heatSelect()).toHaveValue('5'));
+    expect(within(heatSelect()).getAllByRole('option')).toHaveLength(26);
   });
 
   it('asks before creating more heats than needed, and stops on "Go back"', async () => {

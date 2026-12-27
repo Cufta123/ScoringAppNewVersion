@@ -16,6 +16,7 @@ import {
 import {
   BOAT_DRAG_MIME,
   boatMoveQuestion,
+  MAX_HEAT_COUNT,
   isHeatRecreateRefusal,
   isHeatSetupRefusal,
   parseBoatDrop,
@@ -85,12 +86,19 @@ export default function useHeatManagement({
   else if (heatsCreated && numQualifyingGroups > 0) {
     numHeats = numQualifyingGroups;
   }
+  // A heat needs a boat: more heats than boats are not offered, also when
+  // boats were removed since the number was chosen.
+  const mostHeats =
+    entryCount === null
+      ? MAX_HEAT_COUNT
+      : Math.min(MAX_HEAT_COUNT, Math.max(1, entryCount));
+  numHeats = Math.min(numHeats, mostHeats);
   // More heats than the entry list needs: allowed (the race committee may have
   // a reason), but SHRS 2.1 says as few as possible, so it is pointed out.
   const moreHeatsThanNeeded =
     entryCount !== null && entryCount > 0 && numHeats > minimumHeats;
   const extraHeatsNote = moreHeatsThanNeeded
-    ? `${entryCount} ${entryCount === 1 ? 'boat fits' : 'boats fit'} in ${minimumHeats} heat${minimumHeats === 1 ? '' : 's'} of at most 20. SHRS 2.1: the number of heats shall be as few as possible.`
+    ? `${entryCount} boats fit in ${minimumHeats} heat${minimumHeats === 1 ? '' : 's'} of at most 20. SHRS 2.1: the number of heats shall be as few as possible.`
     : null;
 
   const createHeats = useCallback(async () => {
@@ -255,6 +263,7 @@ export default function useHeatManagement({
 
   return {
     numHeats,
+    mostHeats,
     extraHeatsNote,
     chooseHeatCount: setChosenHeatCount,
     createHeats,

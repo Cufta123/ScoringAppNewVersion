@@ -159,6 +159,7 @@ function HeatComponent({
             <HeatSetupBar
               heatsCreated={heatsCreated}
               numHeats={management.numHeats}
+              mostHeats={management.mostHeats}
               onNumHeatsChange={management.chooseHeatCount}
               onCreateOrRecreate={() =>
                 runExclusive(
