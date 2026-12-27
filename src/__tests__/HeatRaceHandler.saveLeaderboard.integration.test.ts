@@ -266,6 +266,18 @@ describe('saveLeaderboardRaceResultsAtomic (real SQLite, FKs on)', () => {
       });
     });
 
+    it('a boat ahead of the decided one loses her place: the decided boat stays ahead of the next', async () => {
+      await save(db, raceB, b2, 1, 'DSQ');
+      // The race office finds that b1, first, did not finish.
+      await save(db, raceB, b1, 1, 'DNF');
+      // Sheet: b2 (decided), b3, then b1 with DNF.
+      expect(await nextRound()).toEqual({
+        b1: 'Heat C2',
+        b2: 'Heat B2',
+        b3: 'Heat A2',
+      });
+    });
+
     it('a decision taken back (DSQ to FINISHED) leaves the sheet as sailed', async () => {
       await save(db, raceB, b1, 1, 'DSQ');
       await save(db, raceB, b1, 1, 'FINISHED');

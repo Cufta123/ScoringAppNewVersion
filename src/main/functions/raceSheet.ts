@@ -323,6 +323,80 @@ export function sheetFromRows(
   return { lines, committee: committeeRows, notes, anomalies };
 }
 
+/** The boats of a sheet level with each other, group by group (RRS A7). */
+function levelGroups(lines: readonly RaceLine[]): RaceLine[][] {
+  const groups: RaceLine[][] = [];
+  lines.forEach((line) => {
+    if (line.code) return;
+    if (line.tied && groups.length > 0) groups[groups.length - 1].push(line);
+    else groups.push([line]);
+  });
+  return groups;
+}
+
+/**
+ * A corrected sheet with the boats the protest committee disqualified back
+ * between the boats they finished between. `sheetFromRows` can only put such
+ * a boat at the number of her old place, and that place belongs to another
+ * boat once the race office takes a boat ahead of her out of the order or
+ * puts one in. `before` is the sheet as it stood; `moved` are the boats the
+ * race office gave another place in this correction: they say nothing about
+ * where the disqualified boat finished, unless nothing else does.
+ */
+export function keepOrderOfDecided(
+  lines: readonly RaceLine[],
+  before: readonly RaceLine[],
+  decided: ReadonlySet<BoatId>,
+  moved: ReadonlySet<BoatId>,
+): RaceLine[] {
+  const old = levelGroups(before);
+  const rank = new Map<BoatId, number>();
+  old.forEach((group, i) => group.forEach((line) => rank.set(line.boat, i)));
+  const putBack = old
+    .flat()
+    .filter((line) => decided.has(line.boat))
+    .map((line) => line.boat);
+  const own = new Map(lines.map((line) => [line.boat, line]));
+  const groups = levelGroups(lines.filter((l) => !putBack.includes(l.boat)));
+
+  putBack.forEach((boat) => {
+    const at = rank.get(boat)!;
+    // Level with a boat she tied with, wherever that boat now stands.
+    const level = groups.find((group) =>
+      group.some((l) => rank.get(l.boat) === at && !moved.has(l.boat)),
+    );
+    if (level) {
+      level.push(own.get(boat)!);
+      return;
+    }
+    // Else where the fewest boats end up on the wrong side of her.
+    let best = { index: 0, wrong: Infinity };
+    for (let index = 0; index <= groups.length; index += 1) {
+      let wrong = 0;
+      groups.forEach((group, i) =>
+        group.forEach((line) => {
+          const other = rank.get(line.boat);
+          if (other === undefined || other === at) return;
+          const isAhead = i < index;
+          if (isAhead === other < at) return;
+          wrong += moved.has(line.boat) ? 1 : before.length + 1;
+        }),
+      );
+      if (wrong < best.wrong) best = { index, wrong };
+    }
+    groups.splice(best.index, 0, [own.get(boat)!]);
+  });
+
+  return [
+    ...groups.flatMap((group) =>
+      group.map(({ tied: _tied, ...line }, i) =>
+        i > 0 ? { ...line, tied: true } : line,
+      ),
+    ),
+    ...lines.filter((line) => line.code),
+  ];
+}
+
 /**
  * The sheet from a whole-race freeze (every boat's sheet row kept beside the
  * results when the protest committee decided something in the race): the

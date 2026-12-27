@@ -15,6 +15,7 @@
  */
 import {
   findHeat,
+  holdsPlace,
   noPlacePoints,
   scoreRace,
   sheetPlaces,
@@ -33,6 +34,7 @@ import { boatLabel, raceLabel } from './labels';
 import {
   COMMITTEE_DSQ,
   REDRESS,
+  keepOrderOfDecided,
   sheetFromRows,
   type SheetRow,
 } from './raceSheet';
@@ -165,6 +167,34 @@ export function correctionDecisions(
     noPlacePoints(maxBoats),
     `${ref.heat} race ${ref.race}`,
   );
+  const disqualified = new Set(
+    sheet.committee
+      .filter((row) => COMMITTEE_DSQ.has(row.status))
+      .map((row) => row.boat),
+  );
+  // The boats the race office gave another place (or none) in this save.
+  const placeNow = new Map(
+    scoreRace(race, maxBoats).map((result) => [result.boat, result.place]),
+  );
+  const moved = new Set(
+    rows
+      .filter((row) => {
+        const i = raceRows.findIndex((r) => String(r.boat_id) === row.boat);
+        const slot = holdsPlace(row.status) ? row.position : row.heldPlace;
+        return (
+          !disqualified.has(row.boat) &&
+          sentByIndex.get(i)?.edited === true &&
+          (slot ?? null) !== (placeNow.get(row.boat) ?? null)
+        );
+      })
+      .map((row) => row.boat),
+  );
+  const corrected = keepOrderOfDecided(
+    sheet.lines,
+    race.lines,
+    disqualified,
+    moved,
+  );
   const decisions: Decision[] = [];
 
   const decided = new Map<BoatId, ProtestOutcome>();
@@ -240,9 +270,9 @@ export function correctionDecisions(
   });
   if (
     !unchanged &&
-    sheet.lines.map(lineKey).join(',') !== race.lines.map(lineKey).join(',')
+    corrected.map(lineKey).join(',') !== race.lines.map(lineKey).join(',')
   ) {
-    decisions.unshift({ type: 'raceCorrected', race: ref, lines: sheet.lines });
+    decisions.unshift({ type: 'raceCorrected', race: ref, lines: corrected });
   }
   decisions.push(...noHeat);
   return decisions;

@@ -602,3 +602,24 @@ true })`) waits behind an open dialog and is there when it closes.
   History." and the same for a race; counts have their own singular.
 - **Where:** `useRoundActions.ts`, `finalSeriesMessages.ts`, `HeatHandler.ts`.
 - **Test:** `HeatRacePage.roundActions.test.jsx`, `finalSeriesMessages.test.ts`.
+
+## B44. A correction after a DSQ could mix up the disqualified boat with the one behind her
+
+- **Severity:** serious but rare: a race office correction in a race that
+  already has a protest committee's DSQ or DNE. It decides the heats of the
+  next round, and the scores if the disqualification is taken back.
+- **Rule:** SHRS 3.1(5): the next heats come from the order at the finish,
+  which the committee's decisions do not change. RRS A7 for the ties.
+- **What happened:** the corrected finishing order is built from the results
+  on the leaderboard, where a disqualified boat has no place, so she was put
+  back at the _number_ of her old place. With 1st a, 2nd D (disqualified) and
+  3rd b, a DNF for a makes b first, and D came back at "2", behind b. A tie
+  she was in was lost the same way.
+- **Now:** she goes back between the boats she finished between, level with
+  those she tied with. A boat the race office has just moved is not a mark
+  for that, unless there is no other.
+- **Where:** `raceSheet.ts` (`keepOrderOfDecided`), `libraryCorrection.ts`.
+- **Test:** `raceSheet.decidedOrder.test.ts`;
+  `HeatRaceHandler.saveLeaderboard.integration.test.ts`, "a boat ahead of the
+  decided one loses her place". Besides, 829 random runs of a decision, a
+  correction and the decision taken back all end as the correction alone.
