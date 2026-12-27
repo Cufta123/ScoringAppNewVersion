@@ -128,6 +128,15 @@ const linesNeeded = (value: string, size: number, width: number): number => {
   return lines;
 };
 
+/**
+ * The event name for the footer, on one line beside the page number. Excel
+ * takes at most 255 characters for the whole footer.
+ */
+const shortened = (name: string): string =>
+  [...name].length > 100
+    ? `${[...name].slice(0, 99).join('').trimEnd()}…`
+    : name;
+
 interface TitleBlock {
   /** Number of columns the table below uses. */
   columns: number;
@@ -357,8 +366,10 @@ export const setupPage = (
     // The title block can be wider than a table of few columns.
     printArea: `A1:${letter(Math.max(page.lastColumn, TITLE_COLUMNS))}${page.lastRow}`,
   };
+  // Left, middle and right are not kept apart: a long event name ran into the
+  // text in the middle, so that goes on a line of its own under the name.
   sheet.headerFooter = {
-    oddFooter: `&L&8${footerText(context.event.name)}&C&8${footerText(strings.generatedBy)}&R&8${footerText(strings.page)} &P ${footerText(strings.of)} &N`,
+    oddFooter: `&L&8${footerText(shortened(context.event.name))}\n${footerText(strings.generatedBy)}&R&8${footerText(strings.page)} &P ${footerText(strings.of)} &N`,
   };
 };
 
