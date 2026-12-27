@@ -1,6 +1,8 @@
 /**
- * IOC nation codes with the country name and the ISO alpha-2 code its flag
- * glyph is drawn from.
+ * The national letters a sail carries, with the country name and the ISO
+ * alpha-2 code its flag glyph is drawn from. Every entry of the National Sail
+ * Letters table (RRS 2025-2028, Appendix G) is here as that table writes it;
+ * the nations it does not list have their IOC code.
  *
  * This was two parallel tables — iocCountries.json (code -> name) and
  * iocToFlagCodeMap.ts (code -> flag) — of 207 entries each, keyed identically
@@ -43,6 +45,7 @@ const IOC_NATIONS: Record<string, IocNation> = {
   BIH: { name: 'Bosnia & Herzegovina', flag: 'BA' },
   BOT: { name: 'Botswana', flag: 'BW' },
   BRA: { name: 'Brazil', flag: 'BR' },
+  IVB: { name: 'British Virgin Islands', flag: 'VG' },
   BRU: { name: 'Brunei Darussalam', flag: 'BN' },
   BUL: { name: 'Bulgaria', flag: 'BG' },
   BUR: { name: 'Burkina Faso', flag: 'BF' },
@@ -115,6 +118,7 @@ const IOC_NATIONS: Record<string, IocNation> = {
   KIR: { name: 'Kiribati', flag: 'KI' },
   PRK: { name: 'North Korea', flag: 'KP' },
   KOR: { name: 'South Korea', flag: 'KR' },
+  KOS: { name: 'Kosovo', flag: 'XK' },
   KUW: { name: 'Kuwait', flag: 'KW' },
   KGZ: { name: 'Kyrgyzstan', flag: 'KG' },
   LAO: { name: "Lao People's Democratic Republic", flag: 'LA' },
@@ -149,6 +153,7 @@ const IOC_NATIONS: Record<string, IocNation> = {
   NRU: { name: 'Nauru', flag: 'NR' },
   NEP: { name: 'Nepal', flag: 'NP' },
   NED: { name: 'Netherlands', flag: 'NL' },
+  AHO: { name: 'Netherlands Antilles', flag: 'AN' },
   NZL: { name: 'New Zealand', flag: 'NZ' },
   NCA: { name: 'Nicaragua', flag: 'NI' },
   NIG: { name: 'Niger', flag: 'NE' },
@@ -181,7 +186,7 @@ const IOC_NATIONS: Record<string, IocNation> = {
   SRB: { name: 'Serbia', flag: 'RS' },
   SEY: { name: 'Seychelles', flag: 'SC' },
   SLE: { name: 'Sierra Leone', flag: 'SL' },
-  SIN: { name: 'Singapore', flag: 'SG' },
+  SGP: { name: 'Singapore', flag: 'SG' },
   SVK: { name: 'Slovakia', flag: 'SK' },
   SLO: { name: 'Slovenia', flag: 'SI' },
   SOL: { name: 'Solomon Islands', flag: 'SB' },
@@ -196,6 +201,7 @@ const IOC_NATIONS: Record<string, IocNation> = {
   SUI: { name: 'Switzerland', flag: 'CH' },
   SYR: { name: 'Syrian Arab Republic', flag: 'SY' },
   STP: { name: 'São Tomé and Príncipe', flag: 'ST' },
+  TAH: { name: 'Tahiti', flag: 'PF' },
   TPE: { name: 'Taiwan', flag: 'TW' },
   TJK: { name: 'Tajikistan', flag: 'TJ' },
   TAN: { name: 'Tanzania', flag: 'TZ' },
@@ -203,7 +209,7 @@ const IOC_NATIONS: Record<string, IocNation> = {
   TLS: { name: 'Timor-Leste', flag: 'TL' },
   TOG: { name: 'Togo', flag: 'TG' },
   TGA: { name: 'Tonga', flag: 'TO' },
-  TRI: { name: 'Trinidad And Tobago', flag: 'TT' },
+  TTO: { name: 'Trinidad And Tobago', flag: 'TT' },
   TUN: { name: 'Tunisia', flag: 'TN' },
   TUR: { name: 'Turkey', flag: 'TR' },
   TKM: { name: 'Turkmenistan', flag: 'TM' },
@@ -222,6 +228,16 @@ const IOC_NATIONS: Record<string, IocNation> = {
   YEM: { name: 'Yemen', flag: 'YE' },
   ZAM: { name: 'Zambia', flag: 'ZM' },
   ZIM: { name: 'Zimbabwe', flag: 'ZW' },
+};
+
+/**
+ * Letters this list had before, for the nations the table now writes
+ * otherwise: entries saved with them keep their flag, and an import that has
+ * them is told the right ones.
+ */
+export const FORMER_LETTERS: Record<string, string> = {
+  SIN: 'SGP',
+  TRI: 'TTO',
 };
 
 export default IOC_NATIONS;

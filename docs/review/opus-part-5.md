@@ -248,3 +248,21 @@ boats on one place by sail number only, without the national letters first
 - **Now:** 2.2 pts, through the library's own `exactPoints`.
 - **Where:** `src/renderer/components/leaderboard/ComparePanel.tsx`.
 - **Test:** `ComparePanel.steps.test.tsx`.
+
+## B18. Singapore, Trinidad & Tobago, Kosovo and three more could not be entered with their sail letters
+
+- **Severity:** medium for a boat of these nations: she could not be entered
+  under the letters on her sail, by the form or by an import.
+- **Rule:** RRS G1.1 and the National Sail Letters table of Appendix G
+  (2025-2028).
+- **What happened:** the list was the old IOC one. It had SIN and TRI, where
+  the table has SGP and TTO, and did not have KOS (Kosovo), IVB (British
+  Virgin Islands), TAH (Tahiti) and AHO (Netherlands Antilles). An import with
+  "SGP" was refused as an unknown code.
+- **Now:** all 138 letters of the table are in the list; nations the table
+  does not have keep their IOC code. An entry saved earlier as SIN or TRI
+  keeps its flag, and an import with those is told to use SGP / TTO.
+- **Not changed:** entries already saved as SIN or TRI are not rewritten.
+- **Where:** `src/renderer/constants/iocNations.ts`, `leaderboardUtils.ts`
+  (`getFlagCode`), `sailorCsv.ts` (`suggestedCode`).
+- **Test:** `iocNations.test.ts` (the whole table, copied from the rulebook).

@@ -5,7 +5,7 @@ import {
   scoringAbbreviation,
   sumPoints,
 } from 'regatta-core';
-import IOC_NATIONS from '../constants/iocNations';
+import IOC_NATIONS, { FORMER_LETTERS } from '../constants/iocNations';
 import type { LeaderboardEntry, RawLeaderboardEntry } from '../types';
 
 /**
@@ -150,7 +150,7 @@ export const hasMixedBoatTypes = (
   ).size > 1;
 
 export const getFlagCode = (iocCode: string): string =>
-  IOC_NATIONS[iocCode]?.flag || iocCode;
+  IOC_NATIONS[FORMER_LETTERS[iocCode] ?? iocCode]?.flag || iocCode;
 
 /**
  * Security: escape one CSV cell. Neutralises CSV formula injection — a

@@ -2,7 +2,7 @@
  * Reading the sailors CSV: the text of the file, and what is wrong with its
  * rows before anything is imported.
  */
-import IOC_NATIONS from '../constants/iocNations';
+import IOC_NATIONS, { FORMER_LETTERS } from '../constants/iocNations';
 import { normalizeEntryKey } from '../../shared/boatKeys';
 import {
   categoryNameToSubgroup,
@@ -57,8 +57,10 @@ export function filledRows(
   );
 }
 
-/** The IOC code of a country given by name or two-letter code, if clear. */
+/** The code of a country given by name, two-letter or former code, if clear. */
 const suggestedCode = (given: string): string | null => {
+  const former = FORMER_LETTERS[given.toUpperCase()];
+  if (former) return former;
   const wanted = given.toLowerCase();
   const match = Object.entries(IOC_NATIONS).find(
     ([, nation]) =>
