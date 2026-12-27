@@ -49,6 +49,20 @@ type SnapshotTables = {
 };
 
 /**
+ * A correction of the event's name, place or dates, or of a boat or a sailor
+ * (`id`: the file's): the fields it changed, before and after. A club and a
+ * subgroup are named, as their ids differ between computers.
+ */
+export interface SnapshotDetail {
+  /** Its place in `actions`. */
+  by: number;
+  of: 'event' | 'boat' | 'sailor';
+  id?: number;
+  was: Record<string, string>;
+  now: Record<string, string>;
+}
+
+/**
  * How the event came to be as it is: every decision, also the ones taken
  * back, and the actions of the history they belong to (by their place in
  * `actions`, oldest first). Written and read by functions/historyInFile.ts.
@@ -63,6 +77,7 @@ export interface SnapshotHistory {
     wentBackTo?: number;
   }[];
   decisions: { decision: Decision; madeBy: number; takenOutBy?: number }[];
+  details?: SnapshotDetail[];
 }
 
 /**

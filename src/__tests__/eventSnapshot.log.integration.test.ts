@@ -549,6 +549,124 @@ describe('a backup file with the decision log (schemaVersion 3)', () => {
       expect(await everyPoint(second.eventId)).toEqual(states);
     });
 
+    describe('with corrected details', () => {
+      const edit = (id: number, sail: number, to: Record<string, unknown>) =>
+        call('updateSailor', {
+          boat_id: boatOf(sail),
+          event_id: id,
+          name: `Sailor${sail}`,
+          surname: 'Test',
+          category_name: 'SENIOR',
+          club_name: 'JK Split',
+          originalClubName: 'JK Split',
+          country: 'CRO',
+          sail_number: String(sail),
+          model: 'IOM',
+          ...to,
+        });
+      /** The event's name, place and boats at every point, newest first. */
+      const details = (id: number) => ({
+        event: one(
+          'SELECT event_name, event_location, start_date FROM Events WHERE event_id = ?',
+          id,
+        ),
+        boats: all(
+          `SELECT b.country, b.sail_number, b.model, s.name, s.surname,
+                  c.club_name, k.category_name
+           FROM Boat_Event be JOIN Boats b USING (boat_id)
+           JOIN Sailors s USING (sailor_id) JOIN Clubs c USING (club_id)
+           JOIN Categories k USING (category_id)
+           WHERE be.event_id = ? ORDER BY s.name`,
+          id,
+        ),
+      });
+      const detailsAtEveryPoint = async (id: number) => {
+        const points = (await history(id)).slice(1);
+        const found = [];
+        for (const { action_id: point } of points) {
+          // eslint-disable-next-line no-await-in-loop
+          await call('restoreEventToHistoryPoint', id, point);
+          found.push(details(id));
+        }
+        return found;
+      };
+      const dates = ['2026-05-01', '2026-05-03'];
+
+      beforeEach(async () => {
+        await edit(eventId, 4, {
+          name: 'Ana',
+          sail_number: '44',
+          club_name: 'JK Piran',
+          country: 'SLO',
+        });
+        await call('updateEvent', eventId, 'Kup Splita', 'Preko', ...dates);
+        await edit(eventId, 5, { category_name: 'MASTER', model: 'Britpop' });
+        await call('updateEvent', eventId, 'Kup Jadrana', 'Zadar', ...dates);
+      });
+
+      it('each correction is a step, and goes back like here', async () => {
+        const { file } = await saveBackup(eventId, 'corrected.json');
+        const steps = await told(eventId);
+        const now = details(eventId);
+        const before = await detailsAtEveryPoint(eventId);
+        expect(before[0].event.event_location).toBe('Preko');
+
+        const imported = await importFile(file);
+        expect(imported.withHistory).toBe(true);
+        expect(details(imported.eventId)).toEqual(now);
+        expect(await told(imported.eventId)).toEqual(steps);
+        expect(await detailsAtEveryPoint(imported.eventId)).toEqual(before);
+      });
+
+      it('going back leaves a sailor and an event that were here before alone', async () => {
+        const { file } = await saveBackup(eventId, 'corrected.json');
+        freshDb();
+        const other = Number(
+          (await call('insertEvent', 'Kup Splita', 'Pula', ...dates))
+            .lastInsertRowid,
+        );
+        await call('insertEvent', 'Kup Jadrana', 'Pula', ...dates);
+        await enter(other, 5);
+
+        pickFile(file);
+        const imported = await call('importEventSnapshotFromFile');
+        expect(imported).toMatchObject({
+          eventName: 'Kup Jadrana (imported)',
+          withHistory: true,
+        });
+        const here = details(other);
+        await detailsAtEveryPoint(imported.eventId);
+        expect(details(other)).toEqual(here);
+        expect(
+          all('SELECT event_name FROM Events ORDER BY event_id').map(
+            (row) => row.event_name,
+          ),
+        ).toEqual(['Kup Splita', 'Kup Jadrana', 'Kup Jadrana (imported)']);
+      });
+
+      it('one taken back in another event is a change of details here', async () => {
+        // CRO 6 is corrected and taken back in another event she is in.
+        const other = Number(
+          (await call('insertEvent', 'Other', 'Pula', ...dates))
+            .lastInsertRowid,
+        );
+        await call('associateBoatWithEvent', boatOf(6), other);
+        const [entry] = await history(other);
+        await edit(other, 6, { model: 'V11' });
+        await call('restoreEventToHistoryPoint', other, entry.action_id);
+
+        const { file } = await saveBackup(eventId, 'elsewhere.json');
+        const steps = await told(eventId);
+        const imported = await importFile(file);
+        expect(imported.withHistory).toBe(true);
+        expect(await told(imported.eventId)).toEqual(steps);
+        expect((await history(imported.eventId))[0]).toMatchObject({
+          channel: 'updateSailor',
+          restores_to_action_id: null,
+        });
+      });
+    });
+
     it('of an event from before the log starts at its conversion', async () => {
       db.exec('DELETE FROM Decisions; DELETE FROM EventLogs;');
       convertEventsAtStartup();
@@ -571,6 +689,13 @@ describe('a backup file with the decision log (schemaVersion 3)', () => {
     it.each<[string, (h: SnapshotHistory) => unknown]>([
       ['missing (an older file)', () => undefined],
       ['not a history', () => ({ actions: [{}], decisions: 'x' })],
+      [
+        'with a correction of nothing it knows',
+        (h) => ({
+          ...h,
+          details: [{ by: 1, of: 'Scores', id: 1, was: {}, now: {} }],
+        }),
+      ],
       [
         'of another event',
         (h) => ({ ...h, decisions: h.decisions.slice(0, -1) }),

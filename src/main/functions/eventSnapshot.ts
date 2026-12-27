@@ -21,7 +21,7 @@ import {
 import { logError } from '../errorLog';
 import isAcceptableLogo from './exportLogo';
 import { reconvertAndProject, replaceEventLog } from './libraryWrite';
-import { enterSailor } from './sailorEntry';
+import { enterSailor, resolveClub } from './sailorEntry';
 import { parseRedressRaceIds } from './raceSheet';
 
 // Export, restore and import of one event (the backup file; its format is
@@ -578,8 +578,7 @@ export function importEventSnapshot(snapshot: EventSnapshotInput): {
       String(row.category_name ?? ''),
     ]),
   );
-  const localCategoryId = (fileId: unknown): number | null => {
-    const name = categoryNameById.get(Number(fileId));
+  const categoryIdOf = (name: string | undefined): number | null => {
     if (!name) return null;
     const row = db
       .prepare(
@@ -588,6 +587,8 @@ export function importEventSnapshot(snapshot: EventSnapshotInput): {
       .get(name) as { category_id: number } | undefined;
     return row?.category_id ?? null;
   };
+  const localCategoryId = (fileId: unknown) =>
+    categoryIdOf(categoryNameById.get(Number(fileId)));
   const text = (value: unknown) => String(value ?? '');
 
   let result: ReturnType<typeof importEventSnapshot> | null = null;
@@ -622,6 +623,11 @@ export function importEventSnapshot(snapshot: EventSnapshotInput): {
     // with her sailor and club. `into` null only stores her (the log
     // enters her), else she is entered in the new event.
     const boatMap = new Map<number, number>();
+    // The file's boats and sailors that were not here before.
+    const added = {
+      boats: new Map<number, number>(),
+      sailors: new Map<number, number>(),
+    };
     const localBoat = (
       fileBoatId: number,
       into: number | null,
@@ -647,6 +653,11 @@ export function importEventSnapshot(snapshot: EventSnapshotInput): {
         { useRegisteredSailor: true, keepOnFile: true, anotherBoat },
       );
       if (outcome.status === 'ownerConflict') throw new Error(NOT_A_BACKUP);
+      if (outcome.status === 'entered') {
+        const { boatId, sailorId, createdBoat, createdSailor } = outcome;
+        if (createdBoat) added.boats.set(fileBoatId, boatId);
+        if (createdSailor) added.sailors.set(Number(boat.sailor_id), sailorId);
+      }
       return outcome.boatId;
     };
 
@@ -681,27 +692,44 @@ export function importEventSnapshot(snapshot: EventSnapshotInput): {
       if (!renamed.ok) {
         throw new Error(`Nothing was imported: ${renamed.reason}`);
       }
+      const withHistory = (history: SnapshotHistory) => {
+        const decisions = allDecisions(history);
+        boatsNamed(decisions).forEach(nameHere);
+        const here = renameBoats(decisions, names);
+        if (!here.ok) throw new Error(here.reason);
+        // The event may have been given another name here.
+        const nameOf = (values: Record<string, string>) =>
+          values.event_name === undefined
+            ? values
+            : {
+                ...values,
+                event_name:
+                  values.event_name === text(row.event_name)
+                    ? eventName
+                    : freeEventName(values.event_name, 'imported', eventId),
+              };
+        makeAgain(
+          {
+            actions: history.actions,
+            decisions: history.decisions.map((made, i) => ({
+              ...made,
+              decision: here.log[i],
+            })),
+            details: history.details?.map((detail) => ({
+              ...detail,
+              was: nameOf(detail.was),
+              now: nameOf(detail.now),
+            })),
+          },
+          { eventId, ...added, clubId: resolveClub, categoryId: categoryIdOf },
+          mark,
+          FROM_FILE_NOTE,
+        );
+      };
       const { history } = snapshot;
       if (isHistory(history) && endsWith(history, log)) {
         try {
-          db.transaction(() => {
-            const decisions = allDecisions(history);
-            boatsNamed(decisions).forEach(nameHere);
-            const here = renameBoats(decisions, names);
-            if (!here.ok) throw new Error(here.reason);
-            makeAgain(
-              eventId,
-              {
-                actions: history.actions,
-                decisions: history.decisions.map((made, i) => ({
-                  ...made,
-                  decision: here.log[i],
-                })),
-              },
-              mark,
-              FROM_FILE_NOTE,
-            );
-          })();
+          db.transaction(() => withHistory(history))();
           result = { eventId, eventName, withHistory: true };
           return;
         } catch (error) {

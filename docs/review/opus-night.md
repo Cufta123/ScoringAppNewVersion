@@ -207,8 +207,8 @@ country` was taken. A list with "Ime, Prezime, Broj jedra", or with a title
   says whether the history came. An older file, or a history that cannot be
   read, imports as before, without it; an older version of the app opens the
   new file too, and leaves the history out.
-- **Not in it:** changes of the event's name and place or of a sailor's details,
-  and points from before an old event was moved to the new scoring.
+- **Not in it:** the logo, and points from before an old event was moved to the
+  new scoring.
 - **Checked:** 2892 random regattas (72 000 actions): the same history, and the
   same event at 15 000 points and after 5 000 undos on both computers. A very
   large event (80 boats, 60 races, over 200 actions) imports in 0.4 s here.
@@ -257,3 +257,18 @@ country` was taken. A list with "Ime, Prezime, Broj jedra", or with a title
   her own.
 - **Test:** `eventSnapshot.log.integration.test.ts` ("whose removed boat had the
   number another boat has now"); it fails without the change.
+
+## N19. Corrected sailors and event details in the moved history
+
+- **Found** by the same random events: after N14 the moved history did not have
+  the corrections of a sailor (a wrong sail number is the commonest thing to
+  correct) nor of the event's name, place and dates, and older steps named the
+  boat by her new number. A step taken back in another event with the same boat
+  was shown as going back in this one.
+- **Now:** they are in the file and made again step by step, for the boats and
+  sailors the import adds. A sailor who was on that computer before is left
+  alone: she may be in its other events.
+- **Checked:** 2819 random regattas with 8000 corrections and 2740 without, the
+  second kind with some of the boats already there: the same steps, and the same
+  event at each of 27 000 points and after 11 000 undos.
+- **Test:** `eventSnapshot.log.integration.test.ts` ("with corrected details").

@@ -132,7 +132,7 @@ export function ownerConflict(
  * The club with this name in this country, created when missing. "JK SPLIT"
  * in a CSV is the "JK Split" on file; written exactly alike goes first.
  */
-function resolveClub(rawName: string, country: string): number {
+export function resolveClub(rawName: string, country: string): number {
   const clubName = text(rawName) || NO_CLUB;
   const clubs = db
     .prepare(

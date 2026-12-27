@@ -530,11 +530,13 @@ directory:
   3 is refused by both. Standings are never read from a file (older files
   carry `Leaderboard` / `FinalLeaderboard`; they are ignored). The file's
   optional `history` (`functions/historyInFile.ts`: every decision, also the
-  ones taken back, and the action each belongs to) is made again by the
+  ones taken back, every correction of the event's name, place and dates and
+  of its sailors and boats, and the action each belongs to) is made again by the
   import, action by action under its own name and time, so the event can be
-  taken back to any point on the other computer too. Not in it: changes that
-  are not decisions (the event's name and place, a sailor's details) and anything before the event's
-  conversion. A missing, damaged or refused history never stops an import:
+  taken back to any point on the other computer too. Corrections
+  are made only to boats and sailors the import added (one who was here before
+  keeps what this computer has). Not in it: the logo and anything before the
+  event's conversion. A missing, damaged or refused history never stops an import:
   the event comes in with one action (`withHistory: false`). This is also how a problem report's
   `event-snapshot.json` is opened, and how an event deleted after "Back up,
   then delete" comes back (the restore only works on an event that still
