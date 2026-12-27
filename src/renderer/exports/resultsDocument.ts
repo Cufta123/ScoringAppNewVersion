@@ -104,8 +104,8 @@ interface ColumnWidths {
 
 /**
  * Millimetre widths of every column, so the table can use a fixed layout:
- * races share what the identity columns leave, a long name is cut with an
- * ellipsis instead of pushing the table off the page.
+ * races share what the identity columns leave, and a long name wraps instead
+ * of pushing the table off the page.
  */
 export const layoutColumns = (
   model: ResultsModel,
@@ -413,9 +413,10 @@ table.results td.rank { text-align: left; font-weight: 700; color: var(--navy); 
 table.results.large td.rank,
 table.results.large td.net { font-size: 1.14em; }
 table.results.large th.group { font-size: 0.89em; }
-/* A name or a club is never cut: it wraps onto a second line. */
+/* A name, a club or a boat type is never cut: it wraps onto a second line. */
 table.results td.name,
-table.results td.club {
+table.results td.club,
+table.results td.type {
   white-space: normal;
   overflow-wrap: anywhere;
   overflow: visible;

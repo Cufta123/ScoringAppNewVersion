@@ -701,3 +701,12 @@ true })`) waits behind an open dialog and is there when it closes.
   workbook builders.
 - **Test:** `exportDocuments.test.ts`, "wraps a long name or club in the
   workbooks instead of cutting it"; drawn with LibreOffice in both languages.
+
+## B51. PDF results: a long boat type was cut in the middle of a word
+
+- **Severity:** minor, on the published results.
+- **What happened:** names and clubs wrap in the PDF, the "Type" column did
+  not: "Kantun S Evolution 2026" was printed as "Kantun S E".
+- **Now:** the boat type wraps too.
+- **Where:** `exports/resultsDocument.ts` (`RESULTS_CSS`).
+- **Test:** `e2e/export-layout.spec.ts`, "a long boat type is shown whole".

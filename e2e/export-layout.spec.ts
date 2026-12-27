@@ -44,7 +44,7 @@ test.beforeAll(async () => {
           clubName: 'JK Test',
           country: 'CRO',
           sailNumber: String(i),
-          model: 'IOM',
+          model: i === 1 ? 'Kantun S Evolution 2026' : 'IOM',
           categoryId: 4,
         },
         id,
@@ -119,4 +119,13 @@ test('a fleet table is exactly as wide as the band above it', async () => {
     { left: 0, right: 0 },
     { left: 0, right: 0 },
   ]);
+});
+
+test('a long boat type is shown whole', async () => {
+  const cell = sheet().locator('td.type', { hasText: 'Kantun' }).first();
+  const { needed, wide } = await cell.evaluate((td) => ({
+    needed: td.scrollWidth,
+    wide: td.clientWidth,
+  }));
+  expect(needed).toBeLessThanOrEqual(wide);
 });
