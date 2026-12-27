@@ -119,3 +119,19 @@ without the fix.
   are left as they are until they are edited.
 - **Test:** `SailorForm.test.jsx`, `SailorList.edit.test.jsx`,
   `sailorEntry.integration.test.ts`.
+
+## B9. A backup cut short by a full disk took the last free space
+
+- **Severity:** critical (results can no longer be saved) on a nearly full
+  disk.
+- **What happened:** the automatic copy is made every few minutes. When the disk
+  filled up half way through one, SQLite reported the error but left its half
+  file and journal behind. They took every free byte, so the app could not save
+  the next race either, although there had been room before the copy. The half
+  file also looked like the newest good backup. Seen on a real 4 MB disk image.
+- **Now:** a copy is written as `….db.unfinished` and renamed when complete;
+  after a failure it is removed, and one left by a power cut is removed before
+  the next copy. On the same disk image the free space is back after the error.
+- **Where:** `src/main/database/backup.ts` (`writeBackup`), so also the copies
+  before a migration and before going back in the history.
+- **Test:** `backup.test.ts`.

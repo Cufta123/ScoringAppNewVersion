@@ -49,6 +49,32 @@ describe('automatic backups', () => {
     copy.close();
   });
 
+  it('leaves nothing behind when the disk fills up half way', () => {
+    db.exec("INSERT INTO Events VALUES (1, 'Kup')");
+    const dir = backup.backupDirFor(dbPath);
+    const good = backup.writeBackup(db, dir, 'auto');
+    // What SQLite does on a full disk: a part of the copy, its journal, and
+    // the error (seen on a 4 MB disk image).
+    const fullDisk = {
+      exec: (sql: string) => {
+        const file = sql.match(/VACUUM INTO '(.*)'/)![1];
+        fs.writeFileSync(file, 'SQLite format 3 - and no more');
+        fs.writeFileSync(`${file}-journal`, 'x');
+        throw new Error('database or disk is full');
+      },
+    };
+    expect(() => backup.writeBackup(fullDisk, dir, 'auto')).toThrow(/full/);
+    expect(backupFiles()).toEqual([path.basename(good)]);
+  });
+
+  it('clears away a copy the last power cut left unfinished', () => {
+    const dir = backup.backupDirFor(dbPath);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'auto-2026.db.unfinished'), 'half');
+    const file = backup.writeBackup(db, dir, 'auto');
+    expect(backupFiles()).toEqual([path.basename(file)]);
+  });
+
   it('skips an empty database — a fresh install has nothing to lose', () => {
     const auto = backup.createAutoBackup(db, dbPath);
     expect(auto.backupNow()).toBeNull();

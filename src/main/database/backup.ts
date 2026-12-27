@@ -49,6 +49,19 @@ export function hasUserData(db: SqlConnection): boolean {
   }
 }
 
+/** What a copy still being written ends with (SQLite adds its own `-journal`). */
+const UNFINISHED = '.unfinished';
+
+function removeUnfinished(dir: string): void {
+  try {
+    fs.readdirSync(dir)
+      .filter((name) => name.includes(`.db${UNFINISHED}`))
+      .forEach((name) => fs.rmSync(path.join(dir, name), { force: true }));
+  } catch (error) {
+    console.error('Removing an unfinished backup failed:', error);
+  }
+}
+
 /**
  * Write a snapshot of `db` into `dir` and return its path.
  * `kind` becomes the file-name prefix ('auto', 'pre-migration-v1-to-v2', …).
@@ -67,7 +80,17 @@ export function writeBackup(
     target = path.join(dir, `${kind}-${timestamp()}-${suffix}.db`);
     suffix += 1;
   }
-  db.exec(`VACUUM INTO ${sqlString(target)}`);
+  // Written under another name and renamed when complete: a copy cut short
+  // (full disk, power cut) must neither pass for a backup nor stay behind and
+  // take the last free space, which the results themselves need.
+  removeUnfinished(dir);
+  try {
+    db.exec(`VACUUM INTO ${sqlString(`${target}${UNFINISHED}`)}`);
+    fs.renameSync(`${target}${UNFINISHED}`, target);
+  } catch (error) {
+    removeUnfinished(dir);
+    throw error;
+  }
   return target;
 }
 
