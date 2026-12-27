@@ -458,7 +458,9 @@ describe('scoring agrees with an independent reading of the rules', () => {
       (a, b) =>
         splitScore(a) - splitScore(b) ||
         qualPlace.get(a.sail)! - qualPlace.get(b.sail)! ||
-        a.sail - b.sail,
+        // On one place at a fleet boundary: national letters, then sail
+        // number (docs/parity, R6).
+        sailOrder(a.sail, b.sail),
     );
     // SHRS 4.1: as many fleets as heats, as equal as possible, Gold largest.
     const FLEETS = ['Gold', 'Silver', 'Bronze', 'Copper'];

@@ -232,3 +232,10 @@ without the fix.
 - **Where:** `src/renderer/utils/sailorCsv.ts` (`repeatedBoats`),
   `SailorImport.tsx`.
 - **Test:** `SailorImport.test.tsx`.
+
+## Check: the scoring oracle on 250 events (no bug in the app)
+
+`scoringOracle.integration.test.ts` with `ORACLE_SEEDS=250` (40 by default)
+failed for four events. The app was right: at a fleet boundary the test ordered
+boats on one place by sail number only, without the national letters first
+(parity R6). Test corrected; 250 of 250 agree.
