@@ -69,6 +69,33 @@ const COLUMN_UNIT_PT = 5.25;
 const columnWidth = (sheet: ExcelJS.Worksheet, column: number): number =>
   sheet.getColumn(column).width ?? DEFAULT_COLUMN_WIDTH;
 
+/** One unit of column width in pixels. */
+const COLUMN_UNIT_PX = 7;
+
+/** Excel's own unit of length for pictures. */
+const EMU_PER_PIXEL = 9525;
+
+/**
+ * Where the logo goes: its right edge on the right edge of column `last`,
+ * 60 px high at most, as wide as the picture's shape asks, never stretched.
+ * `column` is the one its left edge is in, `offset` pixels from its start.
+ */
+const logoPlace = (
+  sheet: ExcelJS.Worksheet,
+  last: number,
+  logo: { width: number; height: number },
+) => {
+  const width = Math.min(170, Math.round((logo.width / logo.height) * 60));
+  const height = Math.round((width * logo.height) / logo.width);
+  let column = last;
+  let room = columnWidth(sheet, column) * COLUMN_UNIT_PX;
+  while (room < width && column > 1) {
+    column -= 1;
+    room += columnWidth(sheet, column) * COLUMN_UNIT_PX;
+  }
+  return { column, offset: Math.max(0, room - width), width, height };
+};
+
 /** Width of a letter in bold Calibri, as a part of the font size. */
 const letterWidth = (letter: string): number => {
   if (letter === ' ') return 0.23;
@@ -130,8 +157,10 @@ export const writeTitleBlock = (
   const { event } = context;
   const last = Math.max(block.columns, TITLE_COLUMNS);
   const logo = event.logo ? imageDimensions(event.logo) : null;
-  // Leave the right-hand corner to the logo when there is room for both.
-  const textLast = logo && last >= 9 ? last - 3 : last;
+  const picture = logo ? logoPlace(sheet, last, logo) : null;
+  // The right-hand corner is the logo's; the badge and the as-of line need
+  // three columns.
+  const textLast = picture ? Math.max(3, picture.column - 1) : last;
 
   let textWidth = 0;
   for (let column = 1; column <= textLast; column += 1) {
@@ -216,18 +245,20 @@ export const writeTitleBlock = (
     row += 1;
   }
 
-  if (event.logo && logo) {
+  if (event.logo && picture) {
     const extension = event.logo.startsWith('data:image/png') ? 'png' : 'jpeg';
     const imageId = workbook.addImage({ base64: event.logo, extension });
-    // 60 px high at most, as wide as the picture's shape asks, never stretched.
-    const height = 60;
-    const width = Math.min(
-      170,
-      Math.round((logo.width / logo.height) * height),
-    );
+    // The native offsets are exact; ExcelJS works fractions of a column out
+    // with a column width of its own.
+    const topLeft = {
+      nativeCol: picture.column - 1,
+      nativeColOff: Math.round(picture.offset * EMU_PER_PIXEL),
+      nativeRow: 0,
+      nativeRowOff: 5 * EMU_PER_PIXEL,
+    };
     sheet.addImage(imageId, {
-      tl: { col: Math.max(0, last - 2.9), row: 0.15 },
-      ext: { width, height: Math.round((width * logo.height) / logo.width) },
+      tl: topLeft as unknown as ExcelJS.Anchor,
+      ext: { width: picture.width, height: picture.height },
     });
   }
 

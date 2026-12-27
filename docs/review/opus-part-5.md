@@ -651,3 +651,16 @@ true })`) waits behind an open dialog and is there when it closes.
   `setupPage`).
 - **Test:** `exportDocuments.test.ts`, "gives a long event name the lines it
   needs, and prints all of it"; the workbooks were also drawn with LibreOffice.
+
+## B47. Excel: the logo covered the event name
+
+- **Severity:** medium; seen on every workbook of an event with a logo.
+- **What happened:** the logo was placed a number of columns from the right,
+  whatever their width, so it landed in the middle of the page. The title was
+  only kept clear of it in tables of nine columns or more.
+- **Now:** the logo's right edge is on the right edge of the title block and
+  the title gets the columns to the left of it (it wraps there, see B46).
+- **Where:** `exports/excelShared.ts` (`logoPlace`, `writeTitleBlock`).
+- **Test:** `exportDocuments.test.ts`, "keeps the logo off the event name in
+  …" (narrow and wide table; the narrow one fails without the fix); drawn with
+  LibreOffice.

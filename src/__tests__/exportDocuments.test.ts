@@ -918,6 +918,36 @@ describe('results Excel workbook', () => {
     expect(short.getRow(1).height).toBe(27);
   });
 
+  it.each([
+    [
+      'the narrow starting list',
+      (withLogo: DocumentContext) =>
+        buildStartingListWorkbook(
+          buildStartingListModel([], DEFAULT_STARTING_LIST_OPTIONS),
+          common(),
+          withLogo,
+          'auto',
+        ),
+    ],
+    [
+      'the wide results',
+      (withLogo: DocumentContext) =>
+        buildResultsWorkbook(model(finalInput()), common(), withLogo, 'auto'),
+    ],
+  ])('keeps the logo off the event name in %s', async (_, build) => {
+    const bytes = await build(
+      context({ event: { ...context().event, logo: png } }),
+    );
+    const sheet = (await read(bytes)).worksheets[0];
+    const { tl } = sheet.getImages()[0].range;
+    // The first cell under the logo's left edge is not part of the title.
+    [1, 2, 3].forEach((row) => {
+      expect(sheet.getCell(row, tl.nativeCol + 1).master.address).not.toBe(
+        `A${row}`,
+      );
+    });
+  });
+
   it('has the title block, a styled header, fleet bands and numeric results', async () => {
     const bytes = await buildResultsWorkbook(
       model(finalInput()),
