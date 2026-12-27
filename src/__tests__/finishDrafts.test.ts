@@ -33,7 +33,7 @@ const entry = () =>
 
 describe('the entry', () => {
   it('comes back exactly as it was, through the file', () => {
-    const kept = JSON.parse(JSON.stringify(toDraft(RACE, entry())));
+    const kept = JSON.parse(JSON.stringify(toDraft(RACE, entry(), HEAT)));
     const back = fromDraft(kept, RACE, HEAT)!;
     expect(back).toEqual(entry());
     // Also what is only seen in the next edit: she returns to her own place.
@@ -47,12 +47,47 @@ describe('the entry', () => {
     ['the heat has another name', { ...RACE, heatName: 'Heat B1' }, HEAT],
     ['a boat in it left the heat', RACE, HEAT.slice(1)],
   ])('does not come back when %s', (_why, race, boats) => {
-    expect(fromDraft(toDraft(RACE, entry()), race, boats)).toBeNull();
+    expect(fromDraft(toDraft(RACE, entry(), HEAT), race, boats)).toBeNull();
+  });
+
+  it('a boat whose sail number was corrected keeps her place', () => {
+    // 102, level with 101, is 77; and ITA 12 is 21, so CRO 12 is just 12.
+    const corrected = HEAT.map((boat) => ({
+      ...boat,
+      sail_number: { 2: 77, 3: 21 }[boat.boat_id as number] ?? boat.sail_number,
+    }));
+    const back = fromDraft(toDraft(RACE, entry(), HEAT), RACE, corrected)!;
+    expect(back.boatNumbers).toEqual(['101', '77', '104', '21']);
+    expect(back.penalties).toEqual({ '21': 'DNF' });
+    expect([...back.ties]).toEqual(['77::101']);
+    // Her code cleared: back to where she crossed.
+    expect(setBoatPenalty(back, '21', '').boatNumbers).toEqual([
+      '101',
+      '77',
+      '21',
+      '104',
+    ]);
+  });
+
+  it('two boats whose numbers were exchanged keep their places', () => {
+    const exchanged = HEAT.map((boat) => ({
+      ...boat,
+      sail_number:
+        { 1: 104, 4: 101 }[boat.boat_id as number] ?? boat.sail_number,
+    }));
+    const back = fromDraft(toDraft(RACE, entry(), HEAT), RACE, exchanged)!;
+    expect(back.boatNumbers).toEqual(['104', '102', '101', 'ITA 12']);
+  });
+
+  it('of an older version, without the boats behind the numbers', () => {
+    const { boats: _boats, ...old } = toDraft(RACE, entry(), HEAT);
+    expect(fromDraft(old, RACE, HEAT)).toEqual(entry());
+    expect(fromDraft(old, RACE, HEAT.slice(1))).toBeNull();
   });
 
   it('comes back when a boat joined the heat', () => {
     expect(
-      fromDraft(toDraft(RACE, entry()), RACE, [
+      fromDraft(toDraft(RACE, entry(), HEAT), RACE, [
         ...HEAT,
         { boat_id: 6, country: 'CRO', sail_number: 105 },
       ]),
@@ -61,7 +96,9 @@ describe('the entry', () => {
 
   it('is nothing when nothing was kept', () => {
     expect(fromDraft(null, RACE, HEAT)).toBeNull();
-    expect(fromDraft(toDraft(RACE, emptyFinishEntry()), RACE, HEAT)).toBeNull();
+    expect(
+      fromDraft(toDraft(RACE, emptyFinishEntry(), HEAT), RACE, HEAT),
+    ).toBeNull();
   });
 });
 
@@ -69,7 +106,7 @@ describe('the file', () => {
   let dir: string;
   let file: string;
   const draft = (raceNumber: number, savedAt = new Date().toISOString()) =>
-    ({ ...toDraft(RACE, entry()), raceNumber, savedAt }) as FinishDraft;
+    ({ ...toDraft(RACE, entry(), HEAT), raceNumber, savedAt }) as FinishDraft;
 
   beforeEach(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'iom-drafts-'));

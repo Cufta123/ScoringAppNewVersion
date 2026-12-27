@@ -353,3 +353,16 @@ put in on purpose and found each.
 - **Now:** the message says that this computer already had "Kup", that it was
   not changed, and to open the right one before scoring.
 - **Test:** `useEventImport.test.tsx`, `eventSnapshot.log.integration.test.ts`.
+
+## N23. A wrong sail number found in the middle of a finish order
+
+- **Found by thinking a race through:** the officer types the finish order and
+  sees that a boat was entered under a wrong sail number. It is corrected on the
+  Entries page, but on the way there the app only offered to throw away the
+  whole order ("Leaving will discard it"), 30 typed boats too.
+- **Now:** the order can wait (it is kept since N3): "Leave and keep it",
+  "Discard" or "Go on scoring". It is back when the heat is scored again.
+- Also, an order with a boat whose number was corrected was not brought back at
+  all. She now keeps her place under the new number.
+- **Test:** `finishDrafts.test.ts`, `e2e/finish-draft.spec.ts` ("in the middle of
+  a finish order").

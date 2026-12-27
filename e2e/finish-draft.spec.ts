@@ -97,3 +97,42 @@ test('a finish order typed in when the app is killed is there again', async () =
   await closeApp(app);
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('a wrong sail number is corrected in the middle of a finish order', async () => {
+  const { app, window } = await launchApp();
+  const name = uniqueName('Midway');
+  await createEvent(window, name);
+  await openEvent(window, name);
+  await addSailor(window, { name: 'Alice', surname: 'Skipper', sail: '101' });
+  await addSailor(window, { name: 'Bob', surname: 'Helm', sail: '102' });
+  await addSailor(window, { name: 'Cara', surname: 'Crew', sail: '103' });
+  await window.getByRole('button', { name: /Go to Scoring/i }).click();
+  await createHeats(window, 1);
+  await score(window);
+  await type(window, '103 101');
+  await expect(places(window)).toHaveCount(2);
+
+  // Alice's sail says 111: off to the Entries page and back.
+  await window.getByRole('button', { name: 'Entries', exact: true }).click();
+  const question = window.getByRole('dialog', {
+    name: 'Finish order not submitted',
+  });
+  await expect(question).toContainText('The finish order of Heat A1');
+  await question.getByRole('button', { name: 'Leave and keep it' }).click();
+  await window.getByRole('button', { name: /^Edit.*Alice/ }).click();
+  const form = window.getByRole('dialog');
+  await form.getByLabel(/Sail number/i).fill('111');
+  await form.getByRole('button', { name: /Save/ }).click();
+  await expect(form).toBeHidden();
+
+  await window.getByRole('button', { name: 'Scoring', exact: true }).click();
+  await score(window);
+  await expect(window.getByText(BACK)).toBeVisible();
+  await expect(places(window)).toHaveCount(2);
+  await expect(places(window).nth(0)).toContainText('103');
+  await expect(places(window).nth(1)).toContainText('111');
+  await type(window, '102');
+  await window.getByRole('button', { name: /Submit Scores/i }).click();
+  await expect(window.getByText('Race saved')).toBeVisible();
+  await closeApp(app);
+});

@@ -15,6 +15,11 @@ export interface DraftRace {
 export interface UnsubmittedOrder extends DraftRace {
   /** ISO moment of the last change. */
   savedAt: string;
+  /**
+   * The boat id behind each sail number in `entry`: her number may be
+   * corrected before the order is submitted.
+   */
+  boats?: Record<string, number>;
   entry: {
     boatNumbers: (string | number)[];
     penalties: Record<string, string>;

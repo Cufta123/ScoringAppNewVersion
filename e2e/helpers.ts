@@ -195,7 +195,7 @@ export async function answerConfirm(
  * order if the app asks.
  *
  * Entering a finish order and then leaving without submitting is guarded by
- * HeatRacePage's `confirmDiscardEntry`. Tests that reset to a clean scoring
+ * HeatRacePage's `confirmLeaving` (useScoringSession). Tests that reset to a clean scoring
  * screen genuinely do want the entry thrown away, so they answer "Discard";
  * without answering, the modal stays up and every later step times out.
  * No-ops when the scoring view is not open.
@@ -205,7 +205,9 @@ export async function leaveScoring(window: Page): Promise<void> {
   const back = window.getByRole('button', { name: /Back to Heats/i });
   if (!(await back.count())) return;
   await back.first().click();
-  await answerConfirm(window, /^Discard$/, { title: /Discard finish order/i });
+  await answerConfirm(window, /^Discard$/, {
+    title: /Finish order not submitted/i,
+  });
   // Wait until the scoring view has fully torn down before the caller
   // re-selects a heat, so `Heat A1` resolves to the heat card rather than the
   // scoring panel title.
@@ -219,7 +221,9 @@ export async function gotoHome(window: Page): Promise<void> {
   await dismissToasts(window);
   await window.getByRole('button', { name: 'Go to home page' }).click();
   // The brand button is guarded the same way "Back to Heats" is.
-  await answerConfirm(window, /^Discard$/, { title: /Discard finish order/i });
+  await answerConfirm(window, /^Discard$/, {
+    title: /Finish order not submitted/i,
+  });
   await expect(
     window.getByRole('heading', { name: 'Events', level: 1 }),
   ).toBeVisible();

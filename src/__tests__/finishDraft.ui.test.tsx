@@ -29,6 +29,7 @@ const draftOf = (...sails: string[]) =>
   toDraft(
     { heatName: 'Heat A1', raceNumber: 1 },
     addFinishers(emptyFinishEntry(), sails, sails),
+    heat.boats,
   );
 
 const readFinishDraft = jest.fn();

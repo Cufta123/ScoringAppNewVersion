@@ -75,7 +75,12 @@ export default function useFinishDraft({
     if (hasFinishEntry(entry)) {
       keptEntry.current = entry;
       setOffer(null);
-      keepDraft(eventId, heatId, toDraft({ heatName, raceNumber }, entry));
+      const { boats: inHeat } = latest.current;
+      keepDraft(
+        eventId,
+        heatId,
+        toDraft({ heatName, raceNumber }, entry, inHeat),
+      );
     } else if (keptEntry.current) {
       keptEntry.current = null;
       keepDraft(eventId, heatId, null);

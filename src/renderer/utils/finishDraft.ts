@@ -15,24 +15,59 @@ import {
   toggleTie,
 } from './finishEntry';
 import type { FinishEntryState } from './finishEntry';
-import { normalizeBoatNumber } from './finishOrder';
+import { getOrderedBoatNumbers, normalizeBoatNumber } from './finishOrder';
 
 /** The entry as it is kept between runs of the app. */
 export const toDraft = (
   race: DraftRace,
   { ties, autoAdded, ...entry }: FinishEntryState,
+  boatsInHeat: KeyedBoat[],
 ): UnsubmittedOrder => ({
   ...race,
   savedAt: new Date().toISOString(),
+  boats: Object.fromEntries(
+    [...entryKeysFor(boatsInHeat)].map(([id, key]) => [key, Number(id)]),
+  ),
   entry: { ...entry, ties: [...ties], autoAdded: [...autoAdded] },
 });
 
 const isOfRace = (draft: DraftRace, race: DraftRace): boolean =>
   draft.heatName === race.heatName && draft.raceNumber === race.raceNumber;
 
+/** The entry with each boat under the name `nameOf` gives her now. */
+function renamed(
+  { ties, autoAdded, ...entry }: UnsubmittedOrder['entry'],
+  nameOf: (boat: string) => string,
+): FinishEntryState {
+  const penalties = Object.fromEntries(
+    Object.entries(entry.penalties).map(([boat, code]) => [nameOf(boat), code]),
+  );
+  return {
+    boatNumbers: getOrderedBoatNumbers(
+      entry.boatNumbers.map((boat) => nameOf(normalizeBoatNumber(boat))),
+      penalties,
+    ),
+    penalties,
+    ties: new Set(ties.map((tie) => tie.split('::').map(nameOf).join('::'))),
+    autoAdded: new Set(autoAdded.map(nameOf)),
+    ...(entry.line ? { line: entry.line.map(nameOf) } : {}),
+    ...(entry.levelWith
+      ? {
+          levelWith: Object.fromEntries(
+            Object.entries(entry.levelWith).map(([boat, others]) => [
+              nameOf(boat),
+              others.map(nameOf),
+            ]),
+          ),
+        }
+      : {}),
+  };
+}
+
 /**
  * The kept entry again, or null when it is not of this race any more: the
  * heat has been raced or renamed since, or a boat in it is not in the heat.
+ * A boat whose sail number was corrected in the meantime keeps her place.
  */
 export function fromDraft(
   draft: FinishDraft | null | undefined,
@@ -40,14 +75,18 @@ export function fromDraft(
   boatsInHeat: KeyedBoat[],
 ): FinishEntryState | null {
   if (!draft || !('entry' in draft) || !isOfRace(draft, race)) return null;
-  const { ties, autoAdded, ...entry } = draft.entry;
-  const inHeat = new Set(entryKeysFor(boatsInHeat).values());
+  const { entry } = draft;
+  const keys = entryKeysFor(boatsInHeat);
+  const inHeat = new Set(keys.values());
+  const nameNow = (boat: string): string | undefined => {
+    // Kept by an older version: only her number is known.
+    if (!draft.boats) return inHeat.has(boat) ? boat : undefined;
+    return keys.get(String(draft.boats[boat]));
+  };
   const boats = [...entry.boatNumbers, ...Object.keys(entry.penalties)];
   if (boats.length === 0) return null;
-  if (!boats.every((boat) => inHeat.has(normalizeBoatNumber(boat)))) {
-    return null;
-  }
-  return { ...entry, ties: new Set(ties), autoAdded: new Set(autoAdded) };
+  if (!boats.every((boat) => nameNow(normalizeBoatNumber(boat)))) return null;
+  return renamed(entry, (boat) => nameNow(boat) ?? boat);
 }
 
 /**

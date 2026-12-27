@@ -5,6 +5,7 @@ import { queries } from '../api/queries';
 import { useReadNow, useWrite } from '../api/writes';
 import {
   confirmAction,
+  confirmChoice,
   reportError,
   reportWarning,
   reportSuccess,
@@ -26,8 +27,8 @@ interface Options {
 /**
  * The scoring view of the Heat Race page: which heat is selected, whether its
  * score-entry screen is open, whether a finish order has been typed but not
- * submitted, the submit itself, and the guards that stop that finish order
- * being thrown away by accident (leaving the view, closing the window).
+ * submitted, the submit itself, and the questions before that finish order is
+ * left behind (leaving the view, closing the window).
  */
 export default function useScoringSession({
   event,
@@ -36,7 +37,7 @@ export default function useScoringSession({
   const [selectedHeat, setSelectedHeat] = useState<ScoringHeat | null>(null);
   const [isScoring, setIsScoring] = useState(false);
   // True while the scoring view holds an entered-but-not-yet-submitted finish
-  // order. Guards "Back to Heats" so a misclick can't silently discard it.
+  // order. Guards "Back to Heats" so a misclick can't silently leave it behind.
   const [hasUnsavedEntry, setHasUnsavedEntry] = useState(false);
   // Holds the in-flight submit so an exit path can await its REAL outcome
   // instead of guessing. Null whenever no submit is pending.
@@ -70,42 +71,43 @@ export default function useScoringSession({
     setHasUnsavedEntry(false);
   }, []);
 
-  // Shared guard for any exit from the scoring view that would drop an
-  // entered-but-unsubmitted finish order. Returns true when it is safe to leave.
-  const confirmDiscardEntry = async (): Promise<boolean> => {
+  // Shared guard for any exit from the scoring view with a finish order entered
+  // but not submitted. It can wait (useFinishDraft): a sail number entered
+  // wrong is corrected on the Entries page in the middle of a race. Returns
+  // true when the view may be left.
+  const confirmLeaving = async (): Promise<boolean> => {
     // The user may have hit Submit and then immediately tried to leave. Wait
     // for the save to actually resolve rather than assuming it succeeded: on
-    // success there is nothing left to discard, and on failure the entered
-    // order must stay on screen, because it lives only in the scoring
-    // component's local state and unmounting would lose it for good.
+    // success there is nothing left to ask, and on failure the officer must
+    // see why, with the entered order still on screen.
     const inFlight = submitInFlightRef.current;
     if (inFlight) return inFlight;
     if (!isScoring || !hasUnsavedEntry) return true;
-    const discard = await confirmAction(
-      'You have entered a finish order that has not been submitted yet. ' +
-        'Leaving will discard it.',
-      'Discard finish order?',
+    const choice = await confirmChoice(
+      `The finish order of ${selectedHeat?.heat_name ?? 'this heat'} is not submitted, so it does not count yet.\n\n` +
+        'You can leave and go on later: it is kept, and is back when you score this heat again.',
+      'Finish order not submitted',
       {
-        confirmLabel: 'Discard',
-        cancelLabel: 'Keep scoring',
-        confirmClassName: 'btn-danger',
+        confirmLabel: 'Leave and keep it',
+        extraLabel: 'Discard',
+        cancelLabel: 'Go on scoring',
       },
     );
-    if (discard) forgetEntry();
-    return discard;
+    if (choice === 'extra') forgetEntry();
+    return choice !== 'cancel';
   };
 
   // Navigate away from the scoring view, confirming first if there is unsaved
   // work. Every navigation from the Navbar goes through it, so every exit —
   // not just "Back to Heats" — is protected.
   const guardedNavigate = async (navigateAway: () => void) => {
-    if (!(await confirmDiscardEntry())) return;
+    if (!(await confirmLeaving())) return;
     setHasUnsavedEntry(false);
     navigateAway();
   };
 
   const backToHeats = async () => {
-    if (!(await confirmDiscardEntry())) return;
+    if (!(await confirmLeaving())) return;
     setHasUnsavedEntry(false);
     setIsScoring(false);
   };

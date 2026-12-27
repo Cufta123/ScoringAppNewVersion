@@ -231,9 +231,11 @@ runs with `synchronous = FULL`: a saved race survives a power cut.
 A finish order typed in but not submitted is kept after every change in
 `finish-drafts.json` beside the database (`main/functions/finishDrafts.ts`,
 `hooks/useFinishDraft.ts`), and is back when that heat is scored again, with a
-notice. It is not a result and not in the history. Submitting or discarding
-removes it; one of a heat raced, renamed or without one of its boats since is
-not brought back. The same file has the finish order of a race that was taken
+notice. It is not a result and not in the history. Leaving the scoring view
+before submitting asks (`useScoringSession` `confirmLeaving`): leave and keep it,
+discard, or go on scoring. Submitting or discarding removes it; one of a heat
+raced, renamed or without one of its boats since is not brought back. It knows
+its boats by id, so one whose sail number was corrected keeps her place. The same file has the finish order of a race that was taken
 back (`main/functions/takenBackRaces.ts`: Undo on a heat, "Undo last change",
 "Go back to here"). That one is only offered ("Bring the order back"), never
 filled in, and nothing in keeping it can fail the undo.
