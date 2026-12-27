@@ -481,3 +481,9 @@ Nothing was changed here.
   While comparing, a boat already picked stays. While editing, the field is not
   there and every boat is in sight, because a new place moves the others.
 - **Test:** `e2e/find-boat.spec.ts` (entries, results, compare, edit, fleets).
+
+## Checked: random clicking after N28 to N32
+
+6 runs of 80 seconds (about 3,500 clicks), each with its own browser folder: no
+error of the app, no broken page. The only differences after a reload were the
+emptied "Find a boat" and the first tab of "Add Sailors", both as meant.
