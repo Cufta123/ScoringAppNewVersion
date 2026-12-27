@@ -498,3 +498,12 @@ emptied "Find a boat" and the first tab of "Add Sailors", both as meant.
   25 from 3 to DSQ. 9 other results change with it." The message after Save says
   the same, and where to take it back. A result put back is not in the list.
 - **Test:** `editChanges.test.ts`, `e2e/find-boat.spec.ts` (the edit part).
+
+## N34. The history finds a boat as the other lists do
+
+- **Was:** "Find a boat or heat" in Undo / History wanted the text exactly:
+  "saric" did not find Šarić, "cro12" and "CRO 07" found nothing, and "3" also
+  found CRO 13.
+- **Now:** the same forgiving words as in the entries and the results; a number
+  is a whole number at both ends.
+- **Test:** `SailorList.find.test.tsx` (the history lines).

@@ -2,7 +2,7 @@
 /** "Find a boat" on the Entries page. */
 import '@testing-library/jest-dom';
 import SailorList from '../renderer/components/SailorList';
-import isLookedFor from '../renderer/utils/findBoat';
+import isLookedFor, { mentions } from '../renderer/utils/findBoat';
 import { fireEvent, render, screen } from './helpers/renderWithQuery';
 
 jest.mock('react-world-flags', () => () => null);
@@ -49,6 +49,20 @@ it.each([
     .filter((row) => isLookedFor(row, typed))
     .map((row) => row.sail_number);
   expect(typeof found === 'number' ? sails.length : sails).toEqual(found);
+});
+
+it.each([
+  ['CRO 12: Ana Šarić entered', 'saric', true],
+  ['CRO 12: Ana Šarić entered', 'cro12', true],
+  ['CRO 7: 3rd', 'CRO-07', true],
+  ['ITA 30: DNF', 'ita 3', false],
+  ['CRO 13: DNF', '3', false],
+  ['CRO 13 and CRO 3', '3', true],
+  ['Heat B2 scored', 'b2', true],
+  ['Heat B2 scored', 'heat b', true],
+  ['Round 10 heats created', 'round 1', false],
+])('history line "%s", typed "%s"', (line, typed, found) => {
+  expect(mentions(line, typed)).toBe(found);
 });
 
 const show = (rows: typeof boats) => {

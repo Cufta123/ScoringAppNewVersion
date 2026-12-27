@@ -12,6 +12,7 @@ import { queries } from '../api/queries';
 import { useWrite } from '../api/writes';
 import { refocusIfLost } from '../hooks/useDialogFocus';
 import Dialog, { DialogHead } from './shared/Dialog';
+import { mentions } from '../utils/findBoat';
 import { formatDay, formatTimeOfDay } from '../utils/formatDate';
 import {
   HistoryAction,
@@ -45,18 +46,6 @@ const PAGE = 40;
  */
 const SHORTEST_WAIT_MS = 500;
 
-/** Whether a text names what was typed; "ITA 3" is not found in "ITA 30". */
-const mentions = (text: string, needle: string) => {
-  const hay = text.toLowerCase();
-  const wholeNumber = /\d$/.test(needle);
-  let at = hay.indexOf(needle);
-  while (at >= 0) {
-    if (!wholeNumber || !/\d/.test(hay.charAt(at + needle.length))) return true;
-    at = hay.indexOf(needle, at + 1);
-  }
-  return false;
-};
-
 const wait = (ms: number) =>
   new Promise((resolve) => {
     setTimeout(resolve, ms);
@@ -75,7 +64,7 @@ function EventHistoryDialog({ eventId, onClose }: EventHistoryDialogProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const [filter, setFilter] = useState('');
-  const needle = useDeferredValue(filter.trim().toLowerCase());
+  const needle = useDeferredValue(filter.trim());
   const [limit, setLimit] = useState(PAGE);
 
   const [busy, setBusy] = useState(false);

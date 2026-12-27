@@ -36,3 +36,26 @@ export default function isLookedFor(boat: ListedBoat, typed: string): boolean {
       : text.includes(word) || sail.startsWith(word),
   );
 }
+
+/**
+ * Whether a line of text names what was typed, for the history. "cro12" and
+ * "CRO-07" are looked for as the history writes them ("CRO 12", "CRO 7"), and
+ * a number is a whole one: "ITA 3" is not in "ITA 30", nor "3" in "13".
+ */
+export function mentions(text: string, typed: string): boolean {
+  const needle = plain(typed.trim()).replace(
+    /\b([a-z]{2,3})[\s-]*0*(\d)/g,
+    '$1 $2',
+  );
+  const hay = plain(text);
+  const digitAt = (at: number) => /\d/.test(hay.charAt(at));
+  let at = hay.indexOf(needle);
+  while (at >= 0) {
+    const end = at + needle.length;
+    const cutsNumber =
+      (digitAt(at) && digitAt(at - 1)) || (digitAt(end - 1) && digitAt(end));
+    if (!cutsNumber) return true;
+    at = hay.indexOf(needle, at + 1);
+  }
+  return false;
+}
