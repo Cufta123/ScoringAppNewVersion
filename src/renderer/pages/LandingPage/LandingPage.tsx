@@ -2,6 +2,7 @@ import React, { useState, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import EventForm from '../../components/EventForm';
 import EventList from '../../components/EventList';
+import DeletedEvents from '../../components/DeletedEvents';
 import Navbar from '../../components/Navbar';
 import { reportError, reportSuccess } from '../../utils/userFeedback';
 import useExclusiveAction from '../../hooks/useExclusiveAction';
@@ -25,7 +26,7 @@ function LandingPage() {
   }, [refetch]);
 
   // A backup file as a new event: from another computer, or an event that
-  // was deleted after "Back up, then delete". It brings its own sailors and
+  // was deleted for good after "Back up, then delete". It brings its own sailors and
   // boats too, so everything is read again.
   const importFromFile = useWrite(
     () => heatRaceDB.importEventSnapshotFromFile(),
@@ -143,6 +144,9 @@ function LandingPage() {
             <EventList events={events} />
           </section>
         )}
+
+        {/* ── Deleted events, each of which can be brought back ─── */}
+        <DeletedEvents />
 
         {/* ── How it works — onboarding, shown only before the first event ─── */}
         {isFirstRun && (

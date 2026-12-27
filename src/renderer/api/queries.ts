@@ -27,6 +27,12 @@ export const queries = {
       queryFn: async () => listOf(await eventDB.readAllEvents()),
     }),
 
+  deletedEvents: () =>
+    queryOptions({
+      queryKey: queryKeys.deletedEvents(),
+      queryFn: async () => listOf(await eventDB.readDeletedEvents()),
+    }),
+
   boatsOnFile: () =>
     queryOptions({
       queryKey: queryKeys.boatsOnFile(),

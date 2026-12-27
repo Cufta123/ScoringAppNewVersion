@@ -22,7 +22,7 @@
  */
 
 import type { ColumnInfoRow, IndexListRow, SqlConnection } from './connection';
-import { installJournal, installJournalTriggers } from './journal';
+import { ENTRY_BOAT, installJournal, installJournalTriggers } from './journal';
 import { COUNTED_RACES_VIEW } from './views';
 
 /** A column a migration adds when an older database lacks it. */
@@ -618,6 +618,33 @@ export const MIGRATIONS: Migration[] = [
       locks.forEach((name) =>
         db.exec(`ALTER TABLE Events DROP COLUMN ${name};`),
       );
+      installJournalTriggers(db);
+    },
+  },
+  {
+    version: 15,
+    name: 'everything a person does can be taken back',
+    // - Sailor and boat details are in the history of the events they are
+    //   entered in (journal.ts, DETAILS), from this version on.
+    // - A deleted event is kept, out of sight, until it is deleted for good.
+    // - ChangeActions.event_id: the event an undo or a go-back was made in.
+    //   Details are shared, so it can also write to another event's history,
+    //   where it is a plain change and not a go-back.
+    up(db: SqlConnection) {
+      addMissingColumns(db, 'Events', [
+        {
+          name: 'deleted_at',
+          sql: 'ALTER TABLE Events ADD COLUMN deleted_at TEXT;',
+        },
+      ]);
+      addMissingColumns(db, 'ChangeActions', [
+        {
+          name: 'event_id',
+          sql: 'ALTER TABLE ChangeActions ADD COLUMN event_id INTEGER;',
+        },
+      ]);
+      db.exec(`CREATE INDEX IF NOT EXISTS idx_changelog_entry_boat
+        ON ChangeLog (${ENTRY_BOAT}) WHERE table_name = 'Boat_Event';`);
       installJournalTriggers(db);
     },
   },

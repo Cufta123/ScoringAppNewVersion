@@ -41,6 +41,30 @@ export const formatDateTime = (
   );
 };
 
+const DAYS = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+];
+
+/** "Today" or "Saturday 27.12.2026": the day of a moment, for a heading. */
+export const formatDay = (value: string, now = new Date()): string => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  if (date.toDateString() === now.toDateString()) return 'Today';
+  return `${DAYS[date.getDay()]} ${formatDateTime(date).slice(0, 10)}`;
+};
+
+/** "15:40": the time of a moment, beside its day. */
+export const formatTimeOfDay = (value: string): string => {
+  const full = formatDateTime(value);
+  return /^\d{2}\.\d{2}\.\d{4} /.test(full) ? full.slice(11, 16) : full;
+};
+
 /**
  * A moment without the seconds: "29.10.2026 10:55", for the "Results as of"
  * line of an exported document. Same rules as `formatDateTime`.

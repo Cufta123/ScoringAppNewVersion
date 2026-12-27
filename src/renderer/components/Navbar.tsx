@@ -7,6 +7,7 @@ import {
   requestProblemReport,
   setReportEventContext,
 } from '../utils/problemReport';
+import eventPath from '../utils/eventPath';
 import type { EventRow } from '../types';
 
 /** The three screens of an event, in the order a regatta uses them. */
@@ -22,24 +23,24 @@ const SECTIONS: {
     id: 'entries',
     label: 'Entries',
     icon: 'fa-users',
-    path: (name) => `/event/${name}`,
+    path: (name) => eventPath(name),
   },
   {
     id: 'scoring',
     label: 'Scoring',
     icon: 'fa-flag-checkered',
-    path: (name) => `/event/${name}/heat-race`,
+    path: (name) => eventPath(name, 'heat-race'),
   },
   {
     id: 'leaderboard',
     label: 'Leaderboard',
     icon: 'fa-trophy',
-    path: (name) => `/event/${name}/leaderboard`,
+    path: (name) => eventPath(name, 'leaderboard'),
   },
 ];
 
 interface NavbarProps {
-  /** The event this page is about: shows its sections and History. */
+  /** The event this page is about: shows its sections and Undo / History. */
   event?: Pick<EventRow, 'event_id' | 'event_name'> | null;
   /** Which section is open (highlighted, not clickable). */
   section?: EventSection | null;
@@ -53,7 +54,7 @@ interface NavbarProps {
 
 /**
  * The top bar. Left: the app (home) and the event's three sections, the
- * main way around an event. Right, quieter: History and the Help menu
+ * main way around an event. Right, quieter: Undo / History and the Help menu
  * (help and "Report a problem"), which are needed now and then.
  */
 function Navbar({
@@ -120,11 +121,10 @@ function Navbar({
             type="button"
             className="app-navbar-tool"
             onClick={() => setHistoryOpen(true)}
-            aria-label="Open history and backups"
-            title="Every change, with undo, and the event's backup file"
+            title="Take back a mistake, see every change, and the event's backup file"
           >
             <i className="fa fa-clock-rotate-left" aria-hidden="true" />
-            <span className="app-navbar-tool-label">History</span>
+            <span className="app-navbar-tool-label">Undo / History</span>
           </button>
         )}
         <HelpMenu

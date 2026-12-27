@@ -17,7 +17,12 @@ import {
   normalizeHeatOverflowPolicy,
   normalizeQualifyingAssignmentMode,
 } from '../../shared/eventSettings';
-import type { EventBoatRow, EventRow } from '../../shared/rows';
+import { freeEventName } from '../functions/eventSnapshot';
+import type {
+  DeletedEventRow,
+  EventBoatRow,
+  EventRow,
+} from '../../shared/rows';
 
 handle('readEventHistory', async (event, event_id) =>
   readEventHistory(Number(event_id)),
@@ -70,10 +75,27 @@ const SERIES_STARTED_COLUMNS = `
 
 handle('readAllEvents', async () => {
   const events = (await db
-    .prepare(`SELECT ${EVENT_COLUMNS}, ${SERIES_STARTED_COLUMNS} FROM Events`)
+    .prepare(
+      `SELECT ${EVENT_COLUMNS}, ${SERIES_STARTED_COLUMNS} FROM Events
+       WHERE deleted_at IS NULL`,
+    )
     .all()) as EventRow[];
   return events;
 });
+
+/** The deleted events that can still be brought back, last deleted first. */
+handle(
+  'readDeletedEvents',
+  async () =>
+    db
+      .prepare(
+        `SELECT event_id, event_name, event_location, start_date, end_date,
+                deleted_at
+         FROM Events WHERE deleted_at IS NOT NULL
+         ORDER BY deleted_at DESC, event_id DESC`,
+      )
+      .all() as DeletedEventRow[],
+);
 
 handle('readEventExportLogo', async (event, raw_event_id) => {
   const row = db
@@ -264,7 +286,60 @@ handle(
   },
 );
 
+/**
+ * Deleting an event puts it out of sight, whole: its entries, results and
+ * history stay as they are until it is brought back or deleted for good.
+ */
 handle('deleteEvent', async (event, event_id) => {
+  db.prepare(
+    `UPDATE Events SET deleted_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+     WHERE event_id = ? AND deleted_at IS NULL`,
+  ).run(event_id);
+  return { success: true };
+});
+
+/**
+ * Bring a deleted event back exactly as it was. Events are opened by name,
+ * so when another one has taken its name since, it comes back as
+ * "Name (restored)".
+ */
+handle('restoreDeletedEvent', async (_event, raw_event_id) => {
+  const event_id = Number(raw_event_id);
+  return db.transaction(() => {
+    const row = db
+      .prepare(
+        'SELECT event_name FROM Events WHERE event_id = ? AND deleted_at IS NOT NULL',
+      )
+      .get(event_id) as { event_name: string } | undefined;
+    if (!row) {
+      throw new Error(
+        'This event is no longer among the deleted events. Reload the page.',
+      );
+    }
+    const eventName = freeEventName(row.event_name, 'restored');
+    if (eventName !== row.event_name) {
+      db.prepare('UPDATE Events SET event_name = ? WHERE event_id = ?').run(
+        eventName,
+        event_id,
+      );
+    }
+    db.prepare('UPDATE Events SET deleted_at = NULL WHERE event_id = ?').run(
+      event_id,
+    );
+    return { success: true as const, eventName };
+  })();
+});
+
+/** Delete for good. Only an event already deleted: never in one step. */
+handle('deleteEventForGood', async (event, event_id) => {
+  const row = db
+    .prepare('SELECT deleted_at FROM Events WHERE event_id = ?')
+    .get(event_id) as { deleted_at: string | null } | undefined;
+  if (row && !row.deleted_at) {
+    throw new Error(
+      'This event is not among the deleted events, so it was not deleted for good.',
+    );
+  }
   db.transaction(() => {
     // SHRS 3.1.5 assignment snapshots reference Races, so they must go before
     // the races do. Foreign keys are enforced (better-sqlite3 is built with

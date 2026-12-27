@@ -22,6 +22,7 @@ import { useWrite } from '../../api/writes';
 import type { EventBoatRow } from '../../types';
 import useRouteEvent from '../../hooks/useRouteEvent';
 import { sailorFullName } from '../../utils/sailorName';
+import eventPath from '../../utils/eventPath';
 import StartingListExportDialog from '../../components/export/StartingListExportDialog';
 
 type MappedEventBoat = EventBoatRow & {
@@ -92,12 +93,21 @@ function EventPage() {
   const [exportOpen, setExportOpen] = useState(false);
 
   const enterBoats = useWrite(
-    (boatIds: number[], toEvent: number) =>
-      Promise.all(
-        boatIds.map((boatId) =>
-          eventDB.associateBoatWithEvent(boatId, toEvent),
-        ),
-      ),
+    // One by one, and every one tried: a boat that is refused must not hide
+    // that the others were entered. Resolves with the refused ones.
+    async (boatIds: number[], toEvent: number) => {
+      const refused: { boatId: number; error: unknown }[] = [];
+      // eslint-disable-next-line no-restricted-syntax
+      for (const boatId of boatIds) {
+        try {
+          // eslint-disable-next-line no-await-in-loop
+          await eventDB.associateBoatWithEvent(boatId, toEvent);
+        } catch (error) {
+          refused.push({ boatId, error });
+        }
+      }
+      return refused;
+    },
     (_result, [, toEvent]) => ({ eventId: toEvent }),
   );
   const removeBoat = useWrite(
@@ -108,7 +118,7 @@ function EventPage() {
 
   const handleHeatRaceClick = () => {
     if (!event) return;
-    navigate(`/event/${event.event_name}/heat-race`, { state: { event } });
+    navigate(eventPath(event.event_name, 'heat-race'), { state: { event } });
   };
 
   const handleBoatSelection = async (e: React.FormEvent) => {
@@ -125,8 +135,22 @@ function EventPage() {
 
     try {
       const boatIds = selectedBoats.map((option) => option.value);
-      await enterBoats(boatIds, event.event_id);
-      setSelectedBoats([]); // Clear the selected boats
+      const refused = await enterBoats(boatIds, event.event_id);
+      // The refused ones stay chosen.
+      setSelectedBoats(
+        selectedBoats.filter((option) =>
+          refused.some(({ boatId }) => boatId === option.value),
+        ),
+      );
+      if (refused.length > 0) {
+        const entered = boatIds.length - refused.length;
+        reportError(
+          entered > 0
+            ? `${entered} of ${boatIds.length} boats were added. The boats still chosen were not.`
+            : 'Could not add selected boats to the event.',
+          refused[0].error,
+        );
+      }
     } catch (error) {
       reportError('Could not add selected boats to the event.', error);
     }
@@ -297,6 +321,7 @@ function EventPage() {
         {/* ── Sailors list ─── */}
         <div className="section-block">
           <SailorList
+            eventId={eventId}
             sailors={Array.isArray(boats) ? boats : []}
             loading={boatsLoading}
             onRemoveBoat={handleRemoveBoat}

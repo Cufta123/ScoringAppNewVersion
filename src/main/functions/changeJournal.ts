@@ -13,6 +13,8 @@ import type {
   HistoryChange,
 } from '../../shared/history/describe';
 
+import { isDetailsOnly } from '../../shared/history/revert';
+
 // The change journal's rows are written by SQLite triggers
 // (main/database/journal.ts). This module groups the rows one user action
 // wrote under a ChangeActions row, and reads an event's history back.
@@ -141,6 +143,8 @@ interface ChangeLogWithAction extends ChangeLogRow {
   reverts_action_id: number | null;
   reverts_channel: string | null;
   restores_to_action_id: number | null;
+  /** The event an undo or a go-back was made in (migration 15). */
+  made_in: number | null;
 }
 
 const toChange = (row: ChangeLogRow): HistoryChange => ({
@@ -153,9 +157,26 @@ const toChange = (row: ChangeLogRow): HistoryChange => ({
   context: parse(row.context) ?? {},
 });
 
+/** Say what an undo or a go-back took back, and in which event it was made. */
+export function markTakenBack(
+  actionId: number | null,
+  eventId: number,
+  what: { reverts: number } | { restoresTo: number },
+) {
+  if (actionId == null) return;
+  const [column, target] =
+    'reverts' in what
+      ? ['reverts_action_id', what.reverts]
+      : ['restores_to_action_id', what.restoresTo];
+  db.prepare(
+    `UPDATE ChangeActions SET ${column} = ?, event_id = ? WHERE action_id = ?`,
+  ).run(target, eventId, actionId);
+}
+
 /** One action with every row it wrote (in any event), oldest first. */
 export function readAction(
   action_id: number,
+  inEvent?: number,
 ): (HistoryAction & { eventIds: number[] }) | null {
   const action = db
     .prepare(
@@ -170,7 +191,9 @@ export function readAction(
     .all(action_id) as ChangeLogRow[];
   return {
     ...action,
-    changes: rows.map(toChange),
+    changes: rows
+      .filter((row) => inEvent == null || Number(row.event_id) === inEvent)
+      .map(toChange),
     eventIds: [...new Set(rows.map((row) => Number(row.event_id)))],
   };
 }
@@ -204,7 +227,7 @@ export function readEventHistory(event_id: number): HistoryAction[] {
       `SELECT c.change_id, c.action_id, c.at, c.table_name, c.op, c.row_key,
               c.old_row, c.new_row, c.context, a.channel, a.at AS action_at,
               a.reverts_action_id, ra.channel AS reverts_channel,
-              a.restores_to_action_id
+              a.restores_to_action_id, a.event_id AS made_in
        FROM ChangeLog c
        LEFT JOIN ChangeActions a ON a.action_id = c.action_id
        LEFT JOIN ChangeActions ra ON ra.action_id = a.reverts_action_id
@@ -233,5 +256,23 @@ export function readEventHistory(event_id: number): HistoryAction[] {
   });
   // Inside an action, show the changes in the order they were made.
   actions.forEach((action) => action.changes.reverse());
-  return actions;
+  // Something done in another event that changed a sailor or a boat of this
+  // one is, here, a change of her details: not an entry, nor a go-back.
+  const madeIn = new Map(rows.map((row) => [row.action_id, row.made_in]));
+  return actions.map((action) => {
+    const own = madeIn.get(action.action_id) ?? null;
+    const takenBack =
+      action.reverts_action_id != null || action.restores_to_action_id != null;
+    const fromElsewhere = takenBack && own != null && own !== event_id;
+    if (!isDetailsOnly(action.changes) || (takenBack && !fromElsewhere)) {
+      return action;
+    }
+    return {
+      ...action,
+      channel: 'updateSailor',
+      reverts_action_id: null,
+      reverts_channel: null,
+      restores_to_action_id: null,
+    };
+  });
 }

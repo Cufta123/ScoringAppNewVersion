@@ -46,7 +46,7 @@ describe('describeChange', () => {
       describeChange(
         change('Scores', 'insert', null, score('FINISHED', 1, 1), where),
       ),
-    ).toBe('CRO 12, Heat B2 race 3: 1 (1 point)');
+    ).toBe('CRO 12, Heat B2 race 3: place 1 (1 point)');
     expect(
       describeChange(
         change(
@@ -57,7 +57,9 @@ describe('describeChange', () => {
           where,
         ),
       ),
-    ).toBe('CRO 12, Heat B2 race 3: 4 (4 points) → 4 ZFP (5.2 points)');
+    ).toBe(
+      'CRO 12, Heat B2 race 3: place 4 (4 points) → place 4 ZFP (5.2 points)',
+    );
     expect(
       describeChange(
         change('Scores', 'delete', score('DNF', 9, 9), null, where),
@@ -70,7 +72,7 @@ describe('describeChange', () => {
       describeChange(
         change('Scores', 'insert', null, score('FINISHED', 2, 2), {}),
       ),
-    ).toBe('boat 4, a heat that no longer exists: 2 (2 points)');
+    ).toBe('boat 4, a heat that no longer exists: place 2 (2 points)');
   });
 
   it('heats, races, heat places and entries', () => {
@@ -146,7 +148,9 @@ describe('netChanges', () => {
       ),
     ]);
     expect(net).toHaveLength(1);
-    expect(describeChange(net[0])).toBe('CRO 12, Heat B2 race 3: 1 (1 point)');
+    expect(describeChange(net[0])).toBe(
+      'CRO 12, Heat B2 race 3: place 1 (1 point)',
+    );
   });
 
   it('drops a row created and removed again, or changed back', () => {
@@ -222,7 +226,7 @@ describe('actions', () => {
       }),
     ).toEqual({
       label: 'Result changed',
-      lines: ['CRO 12, Heat B2 race 3: 2 (2 points) → DSQ (9 points)'],
+      lines: ['CRO 12, Heat B2 race 3: place 2 (2 points) → DSQ (9 points)'],
     });
   });
 });

@@ -709,6 +709,37 @@ a:hover {
   padding: var(--space-2) 0;
 }
 
+/* Deleted events: folded, under the list. */
+.deleted-events {
+  width: 100%;
+  max-width: 760px;
+  color: var(--text-secondary);
+}
+
+.deleted-events > summary {
+  width: fit-content;
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+}
+
+.deleted-events-list {
+  margin: 0;
+  padding: 0 var(--space-3);
+  list-style: none;
+}
+
+.deleted-events-list > li + li {
+  border-top: 1px solid var(--border);
+}
+
+.deleted-events-list .event-item-text {
+  flex: 1;
+}
+
+.deleted-events-meta {
+  font-size: var(--text-sm);
+}
+
 button.event-list-item {
   display: flex;
   flex: 1;
@@ -1835,19 +1866,15 @@ button.app-navbar-tool[aria-expanded='true'] {
   color: #fff;
 }
 
-/* Narrow windows (1024 px): icons only for History and Help (their names
-   stay as tooltips and for screen readers), then the app name. */
+/* Narrow windows (1024 px): the app name goes first (its anchor stays), then
+   the word Help. "Undo / History" keeps its name at every width: whoever
+   needs it has just made a mistake, and an icon alone does not say it. */
 @media (max-width: 1180px) {
   .app-navbar {
     padding: var(--space-2) var(--space-4);
   }
-  .app-navbar-tool-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  .app-navbar-brand-name {
+    display: none;
   }
   button.app-navbar-section {
     padding: var(--space-2) var(--space-3);
@@ -1855,8 +1882,13 @@ button.app-navbar-tool[aria-expanded='true'] {
 }
 
 @media (max-width: 900px) {
-  .app-navbar-brand-name {
-    display: none;
+  .help-menu .app-navbar-tool-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   button.app-navbar-brand {
     margin-right: var(--space-1);
@@ -2757,12 +2789,17 @@ button.score-explain-btn:focus-visible {
   margin-bottom: var(--space-1);
 }
 
-/* ── History and backups dialog ───────────────────────────────
-   The list is why the officer opened it, so it gets the height: the title
-   bar, the filter, any message or question, the backup row and Close stay in
-   view and the list scrolls between them. */
+/* ── Undo and history dialog ──────────────────────────────────
+   One line per change, so a small screen shows a morning's work. In view all
+   the time: where the event is now, and the buttons. */
+.history-modal {
+  height: 94vh;
+}
 .history-modal .dialog-body {
   min-height: 120px;
+}
+.history-modal .dialog-fixed .notice {
+  margin: 0;
 }
 
 .history-filter {
@@ -2775,11 +2812,42 @@ button.score-explain-btn:focus-visible {
   color: var(--text-secondary);
   white-space: nowrap;
 }
-
 .history-filter input {
   width: 240px;
   min-height: var(--control-h-sm);
   padding: 2px var(--space-3);
+}
+
+/* Where the event is now, and the two buttons most people came for. */
+.history-now {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--border);
+  background: var(--teal-light);
+}
+.history-now--back {
+  background: var(--amber-light);
+}
+.history-now-text {
+  flex: 1 1 320px;
+  min-width: 0;
+  line-height: 1.4;
+}
+.history-now-text p {
+  margin: 0;
+}
+.history-now-done {
+  color: var(--teal-strong);
+  font-weight: 700;
+}
+.history-now-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .history-list {
@@ -2787,95 +2855,129 @@ button.score-explain-btn:focus-visible {
   padding: 0;
   list-style: none;
 }
-
-.history-entry {
+.history-list > li {
   list-style: none;
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--border);
 }
-.history-entry:first-child {
+.history-day {
+  position: sticky;
+  top: calc(-1 * var(--space-4));
+  z-index: 1;
+  background: var(--surface);
+  padding: var(--space-3) 0 var(--space-1);
+  color: var(--navy);
+  font-weight: 700;
+}
+.history-day:first-child {
   padding-top: 0;
 }
 
-.history-entry-head {
+.history-row {
+  border-top: 1px solid var(--border);
+}
+.history-row-line,
+.history-went-back {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
   align-items: center;
-  gap: var(--space-1) var(--space-3);
+  gap: var(--space-3);
+  min-height: 48px;
+  padding: var(--space-1) var(--space-2);
+}
+.history-row time,
+.history-went-back time {
+  flex: 0 0 3.2em;
+  color: var(--text-secondary);
+}
+.history-row-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--navy);
 }
-
-.history-entry-head time {
-  font-size: var(--text-sm);
+.history-row-title .pill {
+  margin-left: var(--space-2);
+}
+.history-row--gone strong {
+  color: var(--text-muted);
+  font-weight: 400;
+  text-decoration: line-through;
+}
+.history-row--here {
+  background: var(--teal-light);
+  box-shadow: inset 5px 0 0 var(--teal);
+}
+.history-went-back {
+  border-top: 1px solid var(--border);
   color: var(--text-secondary);
-  white-space: nowrap;
+  font-style: italic;
 }
 
+.history-details {
+  padding: 0 var(--space-2) var(--space-3) calc(3.2em + var(--space-5));
+}
 .history-lines {
-  margin: var(--space-1) 0 0;
-  padding-left: var(--space-5);
-  font-size: var(--text-sm);
+  margin: 0;
+  padding-left: var(--space-4);
 }
-
 .history-lines li {
   list-style: disc;
 }
-
-.history-more {
-  margin-top: var(--space-1);
+.history-only {
+  margin: var(--space-2) 0 0;
 }
-
-.history-entry-side {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.history-undone .history-lines {
-  color: var(--text-secondary);
-  text-decoration: line-through;
-}
-
-.history-undone-tag {
-  margin-left: var(--space-2);
-}
-
-.history-modal .dialog-fixed .notice {
-  margin: 0 0 var(--space-2);
-}
-
-/* The question before going back to an earlier point. */
-.history-confirm {
-  display: block;
-  max-height: 46vh;
-  overflow-y: auto;
-}
-.history-confirm h4 {
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-md);
-  color: var(--text);
-}
-.history-confirm p {
-  margin: var(--space-1) 0;
-}
-.history-confirm ul {
-  margin: var(--space-1) 0 var(--space-2) var(--space-5);
-}
-.history-confirm-note {
-  font-size: var(--text-sm);
-}
-.history-confirm-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-3);
+.history-older {
   margin-top: var(--space-3);
 }
-.history-entry.history-target {
-  outline: 3px solid var(--danger);
-  outline-offset: 2px;
-  border-radius: var(--radius-sm);
+
+/* The question before going back: it takes the place of the list. */
+.history-question {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.history-question h4 {
+  margin: 0 0 var(--space-2);
+  color: var(--navy);
+  font-size: var(--text-lg);
+}
+.history-question-point {
+  margin: 0;
+}
+.history-group {
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-left: 6px solid var(--danger);
   background: var(--danger-light);
+}
+.history-group--back {
+  border-color: var(--teal);
+  background: var(--teal-light);
+}
+.history-group h5 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-md);
+}
+.history-group ul {
+  margin: 0;
+  padding: 0;
+}
+.history-group li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 2px 0;
+  list-style: none;
+}
+.history-group time {
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.history-safe {
+  color: var(--text);
+  font-size: var(--text-md);
+}
+.history-foot {
+  justify-content: space-between;
 }
 
 /* The backup file: one row above the footer. */
@@ -2888,13 +2990,6 @@ button.score-explain-btn:focus-visible {
   padding: var(--space-2) var(--space-5);
   border-top: 1px solid var(--border);
   background: var(--surface-2);
-}
-
-.backup-file h4 {
-  margin: 0;
-  font-size: var(--text-md);
-  color: var(--navy);
-  white-space: nowrap;
 }
 
 .backup-file-hint {

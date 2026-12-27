@@ -237,3 +237,20 @@ describe('missingBoatsLine', () => {
     );
   });
 });
+
+describe('a penalty picked by mistake', () => {
+  it('cleared, puts the finisher back where she was', () => {
+    let state = setBoatPenalty(entryOf('1', '2', '3', '4'), '2', 'DNF');
+    expect(state.boatNumbers).toEqual(['1', '3', '4', '2']);
+    // Changing the code first does not lose her place either.
+    state = setBoatPenalty(state, '2', 'DSQ');
+    state = setBoatPenalty(state, '2', '');
+    expect(state.boatNumbers).toEqual(['1', '2', '3', '4']);
+  });
+
+  it('changed to one that keeps the place, too', () => {
+    let state = setBoatPenalty(entryOf('1', '2', '3'), '1', 'DNF');
+    state = setBoatPenalty(state, '1', 'ZFP');
+    expect(state.boatNumbers).toEqual(['1', '2', '3']);
+  });
+});

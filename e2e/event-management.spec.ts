@@ -119,11 +119,13 @@ test('renaming an event onto another existing name is rejected', async () => {
   ).toBeVisible();
 });
 
-test('deleting an event: Escape cancels, confirm removes it', async () => {
+test('deleting an event: Escape cancels, confirm moves it to the deleted ones, from where it comes back', async () => {
   const name = uniqueName('Delete Me');
   await createEvent(window, name);
 
-  const row = window.locator('.event-row', { hasText: name }).first();
+  const row = window.locator('.event-list-stack .event-row', {
+    hasText: name,
+  });
 
   // Open the confirm dialog, then dismiss it with Escape — event must survive.
   await row.getByRole('button', { name: 'Delete event' }).click();
@@ -135,8 +137,37 @@ test('deleting an event: Escape cancels, confirm removes it', async () => {
 
   // Now confirm the deletion for real.
   await row.getByRole('button', { name: 'Delete event' }).click();
-  await window.getByRole('button', { name: /Delete permanently/i }).click();
-  await expect(window.getByText(name, { exact: true })).toHaveCount(0);
+  await window.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(row).toHaveCount(0);
+
+  // It waits under "Deleted events", and comes back from there.
+  await window.getByText(/^Deleted events \(\d+\)$/).click();
+  await window.getByRole('button', { name: `Bring back ${name}` }).click();
+  await expect(
+    window.getByRole('button', { name: `Bring back ${name}` }),
+  ).toHaveCount(0);
+  await expect(
+    window.locator('.event-list-stack', { hasText: name }),
+  ).toBeVisible();
+
+  // Deleted for good only from there, after a second question.
+  await window
+    .locator('.event-list-stack .event-row', { hasText: name })
+    .getByRole('button', { name: 'Delete event' })
+    .click();
+  await window.getByRole('button', { name: 'Delete', exact: true }).click();
+  const deleted = window.locator('.deleted-events');
+  if ((await deleted.getAttribute('open')) === null) {
+    await deleted.locator('summary').click();
+  }
+  await deleted
+    .getByRole('button', { name: `Delete ${name} for good` })
+    .click();
+  await window
+    .getByRole('button', { name: 'Delete for good', exact: true })
+    .last()
+    .click();
+  await expect(window.getByText(name)).toHaveCount(0);
 });
 
 test('delete confirm dialog dismisses on backdrop click', async () => {

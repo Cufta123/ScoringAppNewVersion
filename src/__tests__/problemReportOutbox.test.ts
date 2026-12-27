@@ -136,6 +136,15 @@ describe('problem report outbox', () => {
     expect(pendingReportIds(dir)).toEqual(['R-AAAAA002', 'R-AAAAA003']);
   });
 
+  it('a report that cannot be read does not keep the others from being sent', async () => {
+    // A folder where the oldest report should be: reading it throws.
+    fs.mkdirSync(outboxFile(dir, 'R-AAAAA001'));
+    fs.utimesSync(outboxFile(dir, 'R-AAAAA001'), 1, 1);
+    saveToOutbox(dir, payload('R-AAAAA002'));
+    expect(await flushOutbox(dir, endpoint, answering(200))).toBe(1);
+    expect(pendingReportIds(dir)).toEqual(['R-AAAAA001']);
+  });
+
   it('ignores files that are not reports', () => {
     fs.writeFileSync(path.join(dir, 'notes.txt'), 'x');
     fs.writeFileSync(path.join(dir, 'evil.json.gz'), 'x');

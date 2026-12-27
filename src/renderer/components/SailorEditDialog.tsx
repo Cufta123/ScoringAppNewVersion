@@ -4,6 +4,7 @@ import Flag from 'react-world-flags';
 import useDialogFocus from '../hooks/useDialogFocus';
 import IOC_NATIONS from '../constants/iocNations';
 import { getFlagCode } from '../utils/leaderboardUtils';
+import { storedSail } from '../../shared/boatKeys';
 import { SUBGROUP_OPTIONS, toSubgroupLabel } from '../../shared/subgroups';
 import { sailorDB } from '../api/db';
 import { queries } from '../api/queries';
@@ -144,6 +145,8 @@ interface SailorEditDialogProps {
   /** Every boat in the event, to refuse a sail number already in use. */
   eventSailors: SailorListSailor[];
   categories: CategoryRow[];
+  /** The event the edit is made in (rows.ts SailorEdit). */
+  eventId?: number;
   onClose: () => void;
 }
 
@@ -156,6 +159,7 @@ export default function SailorEditDialog({
   sailor,
   eventSailors,
   categories,
+  eventId = undefined,
   onClose,
 }: SailorEditDialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -246,7 +250,10 @@ export default function SailorEditDialog({
       const clash = eventSailors.find(
         (other) =>
           other.boat_id !== sailor.boat_id &&
-          sameText(other.sail_number, draft.sail_number) &&
+          sameText(
+            storedSail(other.sail_number),
+            storedSail(draft.sail_number),
+          ) &&
           sameText(other.country, draft.country),
       );
       if (clash) {
@@ -286,6 +293,7 @@ export default function SailorEditDialog({
         sail_number: draft.sail_number.trim(),
         country,
         model: draft.model.trim(),
+        event_id: eventId,
       });
       if (!result) {
         reportError('Could not save sailor changes.');

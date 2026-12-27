@@ -103,11 +103,11 @@ function HelpModal({ open, onClose }: HelpModalProps) {
                 again.
               </li>
               <li>
-                <strong>Go back further:</strong> open <em>History</em> and
-                press <em>Go back to here</em> on the last entry that was still
-                right. The app lists everything it will take back and asks
-                first; a backup is saved, and <em>Undo going back</em> returns
-                you to where you were.
+                <strong>Anything else:</strong> press <em>Undo / History</em> at
+                the top, then <em>Undo last change</em>. To go back further,
+                press <em>Go back to here</em> on the last line that was still
+                right. The app first shows what will be taken back. Nothing is
+                lost: <em>Bring everything back</em> brings it all back.
               </li>
             </ul>
           </section>

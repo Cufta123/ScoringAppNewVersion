@@ -119,3 +119,22 @@ describe('explainError: every failure in words the user can act on', () => {
     ).toBe('refusal');
   });
 });
+
+describe('explainError: a file that cannot be written or read', () => {
+  it.each([
+    ['EBUSY', 'resource busy or locked', /open in another program/],
+    ['EPERM', 'operation not permitted', /another folder/],
+    ['EACCES', 'permission denied', /another folder/],
+    ['ENOSPC', 'no space left on device', /disk is full/],
+    ['ENOENT', 'no such file or directory', /cannot be found/],
+  ])('explains %s', (code, words, expected) => {
+    const error = Object.assign(
+      new Error(`${code}: ${words}, open 'C:\\Users\\Ana\\results.xlsx'`),
+      { code },
+    );
+    const explained = explainError(error, 'REF1');
+    expect(explained.kind).toBe('file');
+    expect(explained.message).toMatch(expected);
+    expect(explained.message).not.toContain(code);
+  });
+});

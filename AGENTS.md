@@ -132,8 +132,10 @@ Use this document first. Only search the repo when this file does not answer the
   the events list (every heat, scoring, leaderboard, entry and history write);
   `{ eventId, onFile: true }` = also the boats/clubs on file (entering a
   sailor); `'events'` (a new event); `'everything'` (import of an event, restore
-  from a file, a sailor's details, a CSV import). Deleting an event removes its
-  queries. Undo / go back in the history are writes like any other. Never
+  from a file, a sailor's details, a CSV import, an undo or go-back). Deleting
+  an event puts it in "Deleted events" on the event list (`Events.deleted_at`,
+  `DeletedEvents.tsx`), whole, until `restoreDeletedEvent` or
+  `deleteEventForGood`; the latter removes its queries. Undo / go back in the history are writes like any other. Never
   reload a screen by hand, never add a window event or a refresh token: say
   what the write affected.
 - **Editing is never overwritten**: the leaderboard shows the saved standings
@@ -265,7 +267,10 @@ Important migration details:
   as JSON, plus readable labels in `context`). An update that changes nothing
   is not logged. The decision log is not journalled: it is its own history.
   Deleting
-  an event deletes its history. The triggers list the columns as they were
+  an event for good deletes its history. Updates of `Boats` and `Sailors`
+  (migration 15) append a row for each event the boat is or was entered in;
+  `ChangeActions.event_id` is the event an undo or go-back was made in, so in
+  another event's history it reads as a change of details. The triggers list the columns as they were
   when installed: a migration that adds a column to a journalled table must
   call `installJournalTriggers(db)` again. The IPC wrapper (`handle.ts`) groups
   what one call wrote under a `ChangeActions` row via the observer that
@@ -289,9 +294,12 @@ Important migration details:
   (`libraryWrite.reconvertAndProject`, as the start-up conversion does), so
   the tables are always what the log replays to. The undo is recorded
   with `ChangeActions.reverts_action_id`, so it can be undone too. The undo is
-  a `useWrite` on the event, so every screen showing it reads it again (§3,
+  a `useWrite` on everything, so every screen reads again (§3,
   the one refresh rule); an edit in progress on the leaderboard keeps its draft
   and refuses Save.
+  An action that only changed sailor or boat details in the event
+  (`isDetailsOnly`) is undone field by field (`entryDetails.undoDetails`),
+  refused only if the same field was changed again.
   Covered by `changeJournal.integration.test.ts` (real migrations and
   handlers; an undo restores results, SHRS 3.1.5 rows and standings exactly),
   `historyDescribe.test.ts`, `historyRevert.test.ts` and
@@ -423,7 +431,8 @@ directory:
   form (`enterSailorInEvent`, one IPC call, one transaction), the CSV import
   and `importEventSnapshot`: a boat is letters + sail number (reused with her
   sailor; someone else's boat answers `ownerConflict` and writes nothing until
-  called again with `useRegisteredSailor`), a sailor is name + club (+ birthday
+  called again with `useRegisteredSailor`; a boat in no event is nobody's and
+  is entered as typed), a sailor is name + club (+ birthday
   when both have one), a club is name + country. The form used to make six
   calls (insertClub/insertSailor/insertBoat/associate…): a Cancel on the
   owner question left a sailor with no boat, and a second "Ivan Horvat" got the
@@ -844,6 +853,8 @@ The app on the library:
 - `regattaCore.differential.integration.test.ts` (`DIFF_SEEDS`): random
   events through the real handlers, every step compared with the same
   event as a log replayed by the library.
+- `timeTravel.integration.test.ts`, `entryDetails.integration.test.ts`: going
+  back to any point and repeating the same actions.
 - `chaos.integration.test.ts` (`CHAOS_SEEDS`): random sessions of every
   race-office action; after each step the tables convert back to a log
   that gives the same event (§10).
@@ -992,7 +1003,19 @@ For most feature/fix requests, do this in order:
   shows `UnassignedEntriesNotice`; `insertHeatBoat` only accepts an entered
   boat into a current-round qualifying heat that has not raced.
 - Sailor/boat edits intentionally apply everywhere, past events included
-  (one record per sailor/boat). Do not add per-event entry snapshots.
+  (one record per sailor/boat). Do not add per-event entry snapshots. They ARE
+  in the history of every event the boat is (or was) entered in, and go back
+  with it (`entryDetails.ts`, migration 15; owner, 27 Dec 2026).
+- **Everything a person does can be taken back, and the same actions give the
+  same result** (owner's first priority, 27 Dec 2026). A new write must be
+  journalled or a decision, covered by "Go back", and added to
+  `timeTravel.integration.test.ts`: random sessions through the real handlers;
+  going back to any point gives exactly what the screens showed then, and
+  repeating the actions, from there or in an empty database, gives the same
+  step by step (`CHAOS_SEEDS`, `CHAOS_FROM`). Never make a result depend on a
+  row id, the time or chance. Not in the history: the export logo.
+- Events are independent (the league idea is dropped): never refuse something
+  in one event because of another.
 - Point totals go through regatta-core's `sumPoints` / `exactPoints`. A
   plain sum of tenth-point RDG scores carries float noise, equal totals stop
   comparing equal, and the SHRS 5.7 tie-break is skipped.
@@ -1013,23 +1036,34 @@ For most feature/fix requests, do this in order:
   of the event made after the chosen action: on the log, the log as it was
   in force right after that action (`logHistory.restoreLogToAction`; the
   event's own columns come back from the journal); before the event's log,
-  row by row, newest first, then converted again and the tables written
-  from that log (`reconvertAndProject`). One transaction. Each row must
-  be exactly as the change being put back left it, or nothing changes (a row
+  row by row, then converted again and the tables written
+  from that log (`reconvertAndProject`). One transaction. Each row
+  is written once, straight to its value then (`netRows`): putting back change
+  by change would repeat every earlier going back. Each row must be exactly as the change being put back left it, or nothing changes (a row
   altered outside the journal, or a boat since deleted from the app, is
   refused with a plain message). A `before-going-back-*` backup is written
-  first (never pruned); if it fails nothing is changed. Going back is itself
-  an action, undone by going back to the entry just before it ("Undo going
-  back"). Not taken back: sailor/boat details (global by design).
+  first (never pruned); if it fails nothing is changed. Going on from a going
+  back with nothing done between writes no second copy: the first one has
+  everything. Going back is itself
+  an action, undone by going to the newest change before it ("Bring
+  back everything"). Sailor and boat details go back too (`entryDetails.restoreDetails`):
+  a value is what the first change made to it since found there; only for
+  boats the event had then, or that no other event has. An event older than
+  its history can also go back to before its first entry (action id 0,
+  `START_OF_HISTORY`). A name another event has taken since comes back as
+  "Name (restored)".
   `shared/history/restore.ts` works out which entries are in effect
   (`undoneActions`, following undo chains and earlier go-backs) and what a
   go-back would take back and bring back (`restorePreview`), which the
   dialog lists before asking. Afterwards every screen showing the event reads
   it again (the one refresh rule, §3); a scoring view whose heat changed is
   closed, and a leaderboard edit started before is refused on Save.
+  `timeline` (same file) is what the dialog shows: one row per thing done, and
+  the one place where the event stands (`at`, `before`, `cameFrom`). Going
+  back moves that place; it is not one more change on top.
   `restoreToHistoryPoint.integration.test.ts` checks, over random sessions,
   that going back to any earlier entry gives exactly the state recorded then,
-  that another event is untouched, and that "Undo going back" returns.
+  that another event is untouched, and that going to the newest change returns.
 
 - **Shared sail numbers** (`shared/boatKeys.ts`): sail numbers are national,
   so ITA 12 and CRO 12 can both race. Heats are built by boat_id; in scoring a
@@ -1099,10 +1133,21 @@ For most feature/fix requests, do this in order:
   (`heats/HeatsSummary`). The heats (`HeatComponent`: creating them, moving
   boats, the Final Series, "Export heats…") are on the Scoring page
   only; the event page used to show the whole component a second time.
-- **Taking the event back is in one place**: the Navbar's History opens
-  "History and backups" (`EventHistoryDialog`): the change history with
-  Undo / Go back to here, and below it the backup file
-  (`history/BackupFileSection`: Save backup file…, Restore from file…, the
+- **Taking the event back is in one place**: the Navbar's "Undo / History" (its
+  name shows at every window width) opens "Undo and history"
+  (`EventHistoryDialog`). It is for someone who has just made a mistake, often
+  over 60, on a small screen, so keep it this plain: on top the last change
+  (or, after going back, where the event is now) with one or two buttons,
+  "Undo last change" and "Bring everything back"; below, one line per change
+  in words that tell it from the next (`actionTitle`: "Heat B4 scored", not
+  "Race scored"), changes that no longer count struck through as "Taken back",
+  and "The event is here now" on one line. Details, with "Undo only this
+  change" for a result or a sailor's details, open on demand. Every going back
+  asks first with `history/GoBackQuestion`, in place of the list: what will be
+  taken back or count again, change by change. A change shows as running for
+  at least half a second, so a double click does not press what comes next.
+  40 lines are drawn at first. The backup file is behind the footer's "Backup
+  file" (`history/BackupFileSection`: Save backup file…, Restore from file…, the
   files saved recently: the `BackupFiles` table, migration 13, recorded by
   the main process when it writes a file, IPC `readBackupFiles`, marked when
   a file has been moved or deleted since; not the window's localStorage). A restore invalidates everything (§3) and the

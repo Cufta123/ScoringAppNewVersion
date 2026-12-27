@@ -24,6 +24,7 @@ import {
   saveLog,
 } from './decisionStore';
 import projectEvent from './projectEvent';
+import { boatOnFile } from './entryDetails';
 import { actionLabel } from '../../shared/history/describe';
 
 /** The races a decision is about. */
@@ -114,39 +115,24 @@ export function undoActionOnLog(eventId: number, actionId: number) {
 }
 
 /**
- * Sailor and boat details are the app's, not one event's, and are never
- * taken back (they are not in the event's history). A log from an earlier
- * point names each boat as she was then: a `boatChanged` for every boat
- * whose letters, sail number or name the app holds differently now, so the
- * event orders its seeding and SHRS's ties by the boat the screens show.
+ * A log from an earlier point names each boat as she was then, and so do
+ * the details on file, taken back just before (entryDetails). Where they
+ * still differ (details changed before the history recorded them, or shared
+ * with another event), a `boatChanged` makes the event order its seeding
+ * and SHRS's ties by the boat the screens show.
  */
 function boatsAsOnFile(state: EventState): Decision[] {
-  const onFile = db.prepare(
-    `SELECT b.country, b.sail_number,
-            TRIM(COALESCE(s.name, '') || ' ' || COALESCE(s.surname, '')) AS name
-     FROM Boats b LEFT JOIN Sailors s ON s.sailor_id = b.sailor_id
-     WHERE b.boat_id = ?`,
-  );
   return state.boats.flatMap((boat): Decision[] => {
-    const row = onFile.get(Number(boat.id)) as
-      | { country: string | null; sail_number: unknown; name: string }
-      | undefined;
-    if (!row) return [];
-    const nat = String(row.country ?? '').trim();
-    const sail = String(row.sail_number ?? '').trim();
-    // A boatChanged without a name leaves the name as it is, so a boat
-    // with no sailor on file has nothing to say about hers.
-    const sameName = row.name === '' || (boat.name ?? '') === row.name;
-    if (boat.nat === nat && boat.sail === sail && sameName) return [];
-    return [
-      {
-        type: 'boatChanged',
-        boat: boat.id,
-        nat,
-        sail,
-        ...(row.name ? { name: row.name } : {}),
-      },
-    ];
+    const onFile = boatOnFile(Number(boat.id));
+    if (
+      !onFile ||
+      (boat.nat === onFile.nat &&
+        boat.sail === onFile.sail &&
+        (onFile.name === undefined || (boat.name ?? '') === onFile.name))
+    ) {
+      return [];
+    }
+    return [{ type: 'boatChanged', boat: boat.id, ...onFile }];
   });
 }
 
@@ -154,9 +140,7 @@ function boatsAsOnFile(state: EventState): Decision[] {
 export function restoreLogToAction(eventId: number, actionId: number) {
   const then = logAfterAction(eventId, actionId);
   const result = replay(then);
-  applyLog(
-    eventId,
-    result.ok ? [...then, ...boatsAsOnFile(result.state)] : then,
-    'Cannot go back',
-  );
+  const renamed = result.ok ? [...then, ...boatsAsOnFile(result.state)] : then;
+  // Going back never fails over a name: the log as it was then stands.
+  applyLog(eventId, replay(renamed).ok ? renamed : then, 'Cannot go back');
 }

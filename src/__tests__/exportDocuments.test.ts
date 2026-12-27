@@ -803,6 +803,23 @@ describe('results text formats', () => {
     expect(widths.size).toBe(1);
   });
 
+  it('CSV shows a discard as [7]: a spreadsheet would read (7) as minus 7', () => {
+    const sheet = model(
+      qualifyingInput([
+        entry(1, [
+          ['(7)', 'FINISHED', '7'],
+          ['(DNF)', 'DNF', '10'],
+          ['1', 'FINISHED', '1'],
+        ]),
+      ]),
+    );
+    expect(buildResultsCsv(sheet, 'en').trim().split('\n')[1]).toMatch(
+      /,\[7\],\[DNF 10\],1$/,
+    );
+    // The other formats keep the round brackets sailors know.
+    expect(buildResultsText(sheet, common(), context())).toContain('(7)');
+  });
+
   it('CSV of a qualifying-only sheet has no Fleet column, and leaves missing values empty', () => {
     const csv = buildResultsCsv(
       model(
@@ -1204,6 +1221,25 @@ describe('heat lists and scoring sheets', () => {
     expect((html.match(/<section class="heat new-page">/g) ?? []).length).toBe(
       1,
     );
+  });
+
+  it('a one-fleet event: the sheet names the race, not the round', () => {
+    // All races are sailed in Heat A1; three are scored, Q4 is next.
+    const single = [
+      {
+        ...heats[0],
+        heat_name: 'Heat A1',
+        heat_type: 'Qualifying',
+        raceNumber: 3,
+      },
+    ];
+    const m = buildHeatsModel(single, {
+      round: '1',
+      onePerPage: false,
+      scoringSheets: true,
+    });
+    const { html } = buildHeatsDocument(m, common(), context(), 'auto');
+    expect(html).toContain('Race to be sailed: Q4');
   });
 
   it('scoring sheets: one heat per page, blank Place and Notes columns, race to sail, scorer line', () => {

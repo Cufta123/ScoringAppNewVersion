@@ -44,6 +44,14 @@ function useDiscardSeries(): DiscardSeries & {
   const [input, setInputState] = useState(DEFAULT_THRESHOLD_PREVIEW);
   const [error, setError] = useState('');
   const [locked, setLocked] = useState(false);
+  // The stored profile and the list it was shown as. An older first / second /
+  // every profile has no list of its own: saved again untouched it must stay
+  // what it is, not become the four steps of its preview.
+  const [loaded, setLoaded] = useState<{
+    profile: string;
+    mode: string;
+    input: string;
+  } | null>(null);
 
   const setMode = (value: string) => {
     setModeState(value);
@@ -64,6 +72,11 @@ function useDiscardSeries(): DiscardSeries & {
     const parsed = parseDiscardModeAndConfig(profile);
     setModeState(parsed.mode);
     setInputState(parsed.thresholdsInput);
+    setLoaded(
+      profile
+        ? { profile, mode: parsed.mode, input: parsed.thresholdsInput }
+        : null,
+    );
     setError('');
     setLocked(isLocked);
   };
@@ -71,6 +84,7 @@ function useDiscardSeries(): DiscardSeries & {
   const reset = () => {
     setModeState('standard');
     setInputState(DEFAULT_THRESHOLD_PREVIEW);
+    setLoaded(null);
     setError('');
     setLocked(false);
   };
@@ -85,7 +99,10 @@ function useDiscardSeries(): DiscardSeries & {
     return message || null;
   };
 
-  const serialize = () => serializeDiscardProfile(mode, input);
+  const serialize = () =>
+    loaded && loaded.mode === mode && loaded.input === input
+      ? loaded.profile
+      : serializeDiscardProfile(mode, input);
 
   return {
     mode,

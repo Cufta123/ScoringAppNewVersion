@@ -62,6 +62,8 @@ export interface SailorListSailor {
 }
 
 interface SailorListProps {
+  /** The event whose entries these are. */
+  eventId?: number;
   sailors: SailorListSailor[];
   /** Resolves true when the boat was removed (false/void: it was not). */
   onRemoveBoat: (boatId: number) => boolean | void | Promise<boolean | void>;
@@ -74,6 +76,7 @@ interface SailorListProps {
 }
 
 function SailorList({
+  eventId = undefined,
   sailors,
   onRemoveBoat,
   canRemove = true,
@@ -271,6 +274,7 @@ function SailorList({
           sailor={editingSailor}
           eventSailors={sailors}
           categories={categories}
+          eventId={eventId}
           onClose={() => setEditingSailorId(null)}
         />
       )}

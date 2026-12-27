@@ -15,7 +15,7 @@ import {
   resultsTitle,
   statusLabel,
 } from './resultsCopy';
-import type { ResultRow, ResultsModel } from './resultsModel';
+import type { ResultCell, ResultRow, ResultsModel } from './resultsModel';
 import type {
   CommonDocumentOptions,
   DocumentContext,
@@ -49,10 +49,20 @@ const headerLabels = (
   ];
 };
 
+/**
+ * A discard in the CSV: "[7]". A spreadsheet reads "(7)" as the number −7
+ * (accounting brackets), which turns a discard into a wrong score.
+ */
+const csvCell = (cell: ResultCell): string =>
+  cell.discarded && /^\(.*\)$/.test(cell.text)
+    ? `[${cell.text.slice(1, -1)}]`
+    : cell.text;
+
 const rowValues = (
   row: ResultRow,
   model: ResultsModel,
   empty: string,
+  cellText: (cell: ResultCell) => string,
 ): string[] => {
   const num = (value: number | null) =>
     value === null ? empty : String(value);
@@ -65,7 +75,7 @@ const rowValues = (
     ...(model.showType ? [row.boatType || empty] : []),
     ...(model.showTotal ? [num(row.total)] : []),
     ...(model.showNet ? [num(row.net)] : []),
-    ...row.cells.map((cell) => cell.text),
+    ...row.cells.map(cellText),
   ];
 };
 
@@ -73,18 +83,20 @@ const buildTable = (
   model: ResultsModel,
   language: ExportLanguage,
   empty: string,
+  cellText: (cell: ResultCell) => string = (cell) => cell.text,
 ): TextTable => ({
   header: headerLabels(model, language),
   sections: model.sections.map((section) => ({
     fleet: section.fleet,
     title: section.fleet ? fleetLabel(section.fleet, language) : null,
-    rows: section.rows.map((row) => rowValues(row, model, empty)),
+    rows: section.rows.map((row) => rowValues(row, model, empty, cellText)),
   })),
 });
 
 /**
  * CSV: a clean data table. The fleet is a column, missing values are empty
- * cells (never a dash or a made-up value), and cells are escaped against
+ * cells (never a dash or a made-up value), a discard is in square brackets
+ * (csvCell), and cells are escaped against
  * formula injection (escapeCsvCell).
  */
 export const buildResultsCsv = (
@@ -97,7 +109,7 @@ export const buildResultsCsv = (
   // The Fleet column sits before the totals, where the fixed columns end.
   const fleetAt =
     header.indexOf(strings.sailNumber) + 1 + (model.showType ? 1 : 0);
-  const table = buildTable(model, language, '');
+  const table = buildTable(model, language, '', csvCell);
   const withFleet = (cells: string[], fleet: string) =>
     hasFleets
       ? [...cells.slice(0, fleetAt), fleet, ...cells.slice(fleetAt)]

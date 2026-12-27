@@ -9,12 +9,15 @@ import { reconvertAndProject } from './libraryWrite';
 import {
   laterActionOn,
   lastChangeId,
+  markTakenBack,
   readAction,
   tagChanges,
 } from './changeJournal';
+import { undoDetails } from './entryDetails';
 import { rescoreRace } from './raceScoring';
 import {
   RevertStep,
+  isDetailsOnly,
   isUntouchedSince,
   revertSteps,
   whyNotRevertable,
@@ -97,6 +100,20 @@ export default function revertHistoryAction(
   if (!action || action.changes.length === 0) {
     throw new Error('This change is no longer in the history.');
   }
+  // Sailor and boat details can be in several events' histories; what else
+  // the action did is not this event's.
+  const here = readAction(action_id, event_id);
+  if (here && isDetailsOnly(here.changes)) {
+    const detailsReason = whyNotRevertable(here);
+    if (detailsReason) throw new Error(detailsReason);
+    const detailsMark = lastChangeId();
+    return db.transaction(() => {
+      undoDetails(event_id, here.changes);
+      const undoId = tagChanges(detailsMark, 'revertHistoryAction');
+      markTakenBack(undoId, event_id, { reverts: action_id });
+      return { success: true as const, actionId: undoId };
+    })();
+  }
   if (action.eventIds.some((id) => id !== event_id)) {
     throw new Error('This change belongs to another event.');
   }
@@ -124,11 +141,7 @@ export default function revertHistoryAction(
     return db.transaction(() => {
       undoActionOnLog(event_id, action_id);
       const undoId = tagChanges(logMark, 'revertHistoryAction');
-      if (undoId != null) {
-        db.prepare(
-          'UPDATE ChangeActions SET reverts_action_id = ? WHERE action_id = ?',
-        ).run(action_id, undoId);
-      }
+      markTakenBack(undoId, event_id, { reverts: action_id });
       return { success: true as const, actionId: undoId };
     })();
   }
@@ -177,11 +190,7 @@ export default function revertHistoryAction(
     reconvertAndProject(event_id);
 
     const undoId = tagChanges(mark, 'revertHistoryAction');
-    if (undoId != null) {
-      db.prepare(
-        'UPDATE ChangeActions SET reverts_action_id = ? WHERE action_id = ?',
-      ).run(action_id, undoId);
-    }
+    markTakenBack(undoId, event_id, { reverts: action_id });
     return { success: true as const, actionId: undoId };
   })();
 }

@@ -1,11 +1,15 @@
 import { db, dbPath } from '../database/DBManager';
 import { backupDirFor, writeBackup } from '../database/backup';
-import { lastChangeId, tagChanges } from './changeJournal';
+import { lastChangeId, markTakenBack, tagChanges } from './changeJournal';
+import { recordBoatInEvents, restoreDetails } from './entryDetails';
+import { DETAIL_TABLES } from '../../shared/history/revert';
+import { START_OF_HISTORY } from '../../shared/history/restore';
 import {
   conversionAction,
   laterActionsWithoutDecisions,
 } from './decisionStore';
 import { restoreLogToAction } from './logHistory';
+import { freeEventName } from './eventSnapshot';
 import { reconvertAndProject } from './libraryWrite';
 
 /**
@@ -27,6 +31,7 @@ type Row = Record<string, unknown>;
 interface JournalRow {
   change_id: number;
   table_name: string;
+  row_key: string;
   op: 'insert' | 'update' | 'delete';
   old_row: string | null;
   new_row: string | null;
@@ -72,6 +77,61 @@ function current(table: string, key: Row): Row | null {
 }
 
 class HistoryMismatch extends Error {}
+
+const parse = (json: string | null) =>
+  json == null ? null : (JSON.parse(json) as Row);
+
+/** Parents before children, so rows are put back in this order. */
+const TABLE_ORDER = Object.keys(KEY_COLUMNS);
+
+/**
+ * The changes to put back, one per row: from how the newest change left it
+ * straight to how it was before the oldest. Going back is journalled too, so
+ * putting back change by change would repeat every earlier going back, and
+ * each step of "undo one more" would write twice as much as the last.
+ *
+ * `newestFirst` in, and out in an order the database's rules accept: rows
+ * that go, children first; then the others, parents first. An older record
+ * that changed a row's own key is followed change by change, as it was made.
+ */
+function netRows(newestFirst: JournalRow[]): JournalRow[] {
+  const rekeyed = newestFirst.some((change) => {
+    const before = parse(change.old_row);
+    const after = parse(change.new_row);
+    return (
+      before != null &&
+      after != null &&
+      (KEY_COLUMNS[change.table_name] ?? []).some(
+        (column) => !same(before[column], after[column]),
+      )
+    );
+  });
+  if (rekeyed) return newestFirst;
+
+  const byRow = new Map<string, JournalRow>();
+  newestFirst.forEach((change) => {
+    const id = `${change.table_name}:${change.row_key}`;
+    const newest = byRow.get(id);
+    if (newest) newest.old_row = change.old_row;
+    else byRow.set(id, { ...change });
+  });
+  const depth = (change: JournalRow) => TABLE_ORDER.indexOf(change.table_name);
+  const net = [...byRow.values()].flatMap((change): JournalRow[] => {
+    if (change.old_row == null && change.new_row == null) return [];
+    let op: JournalRow['op'] = 'update';
+    if (change.old_row == null) op = 'insert';
+    else if (change.new_row == null) op = 'delete';
+    return [{ ...change, op }];
+  });
+  return [
+    ...net
+      .filter((change) => change.op === 'insert')
+      .sort((a, b) => depth(b) - depth(a)),
+    ...net
+      .filter((change) => change.op !== 'insert')
+      .sort((a, b) => depth(a) - depth(b)),
+  ];
+}
 
 /** Put back the row as it was before one journalled change. */
 function invert(change: JournalRow) {
@@ -126,39 +186,55 @@ function backupFirst() {
   return writeBackup(db, backupDirFor(dbPath), 'before-going-back');
 }
 
+/** The journal row a point of the history ends with. */
+function lastChangeOfPoint(event_id: number, action_id: number): number {
+  const gone = new Error(
+    'This point is no longer in the history of this event.',
+  );
+  if (action_id === START_OF_HISTORY) {
+    // An event whose creation is recorded has no "before".
+    const created = db
+      .prepare(
+        "SELECT 1 FROM ChangeLog WHERE event_id = ? AND table_name = 'Events' AND op = 'insert'",
+      )
+      .get(event_id);
+    if (created) throw gone;
+    return 0;
+  }
+  const row = db
+    .prepare(
+      'SELECT MAX(change_id) AS last FROM ChangeLog WHERE action_id = ? AND event_id = ?',
+    )
+    .get(action_id, event_id) as { last: number | null } | undefined;
+  if (row?.last == null) throw gone;
+  return Number(row.last);
+}
+
 /**
  * Take an event back to exactly how it was right after one action of its
- * history: every change recorded after that action is put back, newest first,
+ * history: every row changed after that action is put back as it was then,
  * in one transaction — all of it, or nothing. Results, heats, entries, rounds,
- * the final series and the event settings all go back.
+ * the final series, the event settings and the details of its sailors and
+ * boats all go back. Details are one record for every event, so another event
+ * with the same boat shows them too, as it does when they are edited.
  *
- * Safe by construction: each row must be exactly as the change being put back
+ * Safe by construction: each row must be exactly as the last change to it
  * left it, or nothing is changed. A copy of the database is saved first. The
  * step is itself recorded in the history (restores_to_action_id), so going
  * back can be reversed by going back to the entry just before it.
- *
- * Not in the history, so not taken back: sailor and boat details, which apply
- * to every event by design.
  */
 export default function restoreToHistoryPoint(
   event_id: number,
   action_id: number,
 ) {
-  const target = db
-    .prepare(
-      `SELECT MAX(change_id) AS last, COUNT(*) AS n FROM ChangeLog
-       WHERE action_id = ? AND event_id = ?`,
-    )
-    .get(action_id, event_id) as { last: number | null; n: number };
-  if (!target || Number(target.n) === 0 || target.last == null) {
-    throw new Error('This point is no longer in the history of this event.');
-  }
+  const last = lastChangeOfPoint(event_id, action_id);
   const later = db
     .prepare(
-      `SELECT change_id, table_name, op, old_row, new_row FROM ChangeLog
+      `SELECT change_id, table_name, row_key, op, old_row, new_row
+       FROM ChangeLog
        WHERE event_id = ? AND change_id > ? ORDER BY change_id DESC`,
     )
-    .all(event_id, target.last) as JournalRow[];
+    .all(event_id, last) as JournalRow[];
   if (later.length === 0) {
     throw new Error('Nothing was changed after this point.');
   }
@@ -167,10 +243,19 @@ export default function restoreToHistoryPoint(
       `SELECT COUNT(DISTINCT action_id) AS n FROM ChangeLog
        WHERE event_id = ? AND change_id > ? AND action_id IS NOT NULL`,
     )
-    .get(event_id, target.last) as { n: number };
+    .get(event_id, last) as { n: number };
 
+  // Straight after a going back, the copy saved before that one still has
+  // everything anyone did: stepping back change by change on a slow disk does
+  // not write the whole database every time.
+  const newest = db
+    .prepare(
+      `SELECT restores_to_action_id AS went_back FROM ChangeActions
+       WHERE action_id = (SELECT MAX(action_id) FROM ChangeLog WHERE event_id = ?)`,
+    )
+    .get(event_id) as { went_back: number | null } | undefined;
   try {
-    backupFirst();
+    if (newest?.went_back == null) backupFirst();
   } catch (error) {
     // eslint-disable-next-line no-console
     console.error('Backup before going back failed:', error);
@@ -188,26 +273,43 @@ export default function restoreToHistoryPoint(
     laterActionsWithoutDecisions(event_id, action_id).length === 0;
 
   const mark = lastChangeId();
+  const rows = later.filter(
+    (change) => !DETAIL_TABLES.includes(change.table_name),
+  );
   try {
     return db.transaction(() => {
+      // First: the log is compared with, or converted with, these names.
+      const boats = restoreDetails(event_id, last);
       if (onLog) {
-        later
-          .filter((change) => change.table_name === 'Events')
-          .forEach(invert);
+        netRows(
+          rows.filter((change) => change.table_name === 'Events'),
+        ).forEach(invert);
         restoreLogToAction(event_id, action_id);
       } else {
-        later.forEach(invert);
+        netRows(rows).forEach(invert);
       }
       // A point before the log: the restored tables become the log, and
       // are then written from it (the rules' results, as after the move).
       if (!onLog) reconvertAndProject(event_id);
 
-      const restoreId = tagChanges(mark, 'restoreEventToHistoryPoint');
-      if (restoreId != null) {
-        db.prepare(
-          'UPDATE ChangeActions SET restores_to_action_id = ? WHERE action_id = ?',
-        ).run(action_id, restoreId);
+      // Events are opened by name: when another event has taken the name this
+      // one had then, it comes back as "Name (restored)".
+      const { name } = db
+        .prepare('SELECT event_name AS name FROM Events WHERE event_id = ?')
+        .get(event_id) as { name: string };
+      const free = freeEventName(name, 'restored', event_id);
+      if (free !== name) {
+        db.prepare('UPDATE Events SET event_name = ? WHERE event_id = ?').run(
+          free,
+          event_id,
+        );
       }
+      boats.forEach((boat) =>
+        recordBoatInEvents(boat, event_id, { othersOnly: true }),
+      );
+
+      const restoreId = tagChanges(mark, 'restoreEventToHistoryPoint');
+      markTakenBack(restoreId, event_id, { restoresTo: action_id });
       return {
         success: true as const,
         actionId: restoreId,

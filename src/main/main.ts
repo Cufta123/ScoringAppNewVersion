@@ -22,6 +22,7 @@ import convertEventsAtStartup from './functions/startupConversion';
 import { logError, setErrorLogDir } from './errorLog';
 import { newErrorRef } from '../shared/errors/explainError';
 import type { BackupStatus } from '../shared/ipc';
+import guardUnsavedWork from './unsavedWorkGuard';
 import sendToWindow from './windowMessages';
 
 // Every error is written to logs/errors.log next to the database.
@@ -231,6 +232,8 @@ const createWindow = async () => {
     }
   });
 
+  guardUnsavedWork(mainWindow);
+
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
@@ -284,8 +287,10 @@ const createWindow = async () => {
   });
 };
 
-// Final safety copy of anything scored since the last periodic backup.
-app.on('before-quit', () => {
+// Final safety copy of anything scored since the last periodic backup. On
+// `will-quit`, when the window has closed: at `before-quit` the user can still
+// go back to unsaved results, and the app then ran on without backups.
+app.on('will-quit', () => {
   if (!singleInstance) return;
   autoBackup.stop();
   autoBackup.backupIfChanged();

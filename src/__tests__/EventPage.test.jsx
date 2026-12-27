@@ -3,14 +3,18 @@
 import '@testing-library/jest-dom';
 import React from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { render, screen, waitFor } from './helpers/renderWithQuery';
+import { fireEvent, render, screen, waitFor } from './helpers/renderWithQuery';
 import EventPage from '../renderer/pages/EventPage/EventPage';
 
 jest.mock(
   'react-select',
   () =>
-    function () {
-      return <div>React Select Mock</div>;
+    function ({ options = [], onChange }) {
+      return (
+        <button type="button" onClick={() => onChange(options)}>
+          React Select Mock: choose all
+        </button>
+      );
     },
 );
 jest.mock(
@@ -154,6 +158,40 @@ describe('EventPage', () => {
         window.electron.sqlite.eventDB.removeBoatFromEvent,
       ).toHaveBeenCalledWith(55, 1);
     });
+  });
+
+  it('one refused boat does not hide that the others were entered', async () => {
+    // eslint-disable-next-line global-require
+    const { reportError } = require('../renderer/utils/userFeedback');
+    const { eventDB, sailorDB } = window.electron.sqlite;
+    sailorDB.readAllBoats.mockResolvedValue(
+      [1, 2, 3].map((id) => ({
+        boat_id: id,
+        sail_number: id,
+        boat_country: 'CRO',
+        name: `Ime${id}`,
+        surname: 'Prezime',
+      })),
+    );
+    eventDB.associateBoatWithEvent.mockImplementation(async (boatId) => {
+      if (boatId === 1) throw new Error('Sail CRO 1 is already entered.');
+      return true;
+    });
+    renderEventPage({ pathname: '/event/Test Event', state: { event } });
+    fireEvent.click(await screen.findByRole('button', { name: /on file/i }));
+    const chooseAll = await screen.findByRole('button', { name: /choose all/ });
+    await waitFor(() => expect(sailorDB.readAllBoats).toHaveBeenCalled());
+    fireEvent.click(chooseAll);
+    const reads = eventDB.readBoatsByEvent.mock.calls.length;
+    fireEvent.submit(chooseAll.closest('form'));
+    await waitFor(() =>
+      expect(reportError).toHaveBeenCalledWith(
+        '2 of 3 boats were added. The boats still chosen were not.',
+        expect.any(Error),
+      ),
+    );
+    expect(eventDB.associateBoatWithEvent).toHaveBeenCalledTimes(3);
+    expect(eventDB.readBoatsByEvent.mock.calls.length).toBeGreaterThan(reads);
   });
 
   it('blocks removing a boat after a race has happened', async () => {

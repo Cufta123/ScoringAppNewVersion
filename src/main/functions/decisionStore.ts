@@ -390,7 +390,12 @@ export function logAfterAction(eventId: number, actionId: number): Decision[] {
     .map((row) => JSON.parse(row.body) as Decision);
 }
 
-/** Actions after `actionId` that changed the event without decisions. */
+/**
+ * Actions after `actionId` that changed the event's results without
+ * decisions. The event's own columns (its name) and the sailor and boat
+ * details (a club, a subgroup) are not the log's, and are taken back on
+ * their own.
+ */
 export function laterActionsWithoutDecisions(
   eventId: number,
   actionId: number,
@@ -404,7 +409,8 @@ export function laterActionsWithoutDecisions(
     db
       .prepare(
         `SELECT DISTINCT action_id FROM ChangeLog
-         WHERE event_id = ? AND action_id > ?`,
+         WHERE event_id = ? AND action_id > ?
+           AND table_name NOT IN ('Events', 'Boats', 'Sailors')`,
       )
       .all(eventId, actionId) as { action_id: number }[]
   )

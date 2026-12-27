@@ -351,3 +351,48 @@ describe('importEventSnapshot (another computer)', () => {
     expect(count('Events')).toBe(0);
   });
 });
+
+describe('a sail number typed with a leading zero (stored as a number)', () => {
+  it('is the same boat as the one on file', async () => {
+    const first = await createEvent('Prvi');
+    const second = await createEvent('Drugi');
+    await call('enterSailorInEvent', entry({ sailNumber: '07' }), first);
+    const again = await call(
+      'enterSailorInEvent',
+      entry({ sailNumber: '07' }),
+      second,
+    );
+    expect(again).toMatchObject({ status: 'entered', createdBoat: false });
+    expect(count('Boats')).toBe(1);
+  });
+
+  it('cannot give two boats of an event the same number by an edit', async () => {
+    const eventId = await createEvent('Kup');
+    await call('enterSailorInEvent', entry({ sailNumber: '12' }), eventId);
+    const other = await call(
+      'enterSailorInEvent',
+      entry({ sailNumber: '13', name: 'Ana' }),
+      eventId,
+    );
+    await expect(
+      Promise.resolve().then(() =>
+        call('updateSailor', {
+          name: 'Ana',
+          surname: 'Horvat',
+          category_name: 'SENIOR',
+          club_name: 'JK Split',
+          originalClubName: 'JK Split',
+          boat_id: other.boatId,
+          sail_number: '012',
+          country: 'CRO',
+          model: 'IOM',
+        }),
+      ),
+    ).rejects.toThrow(/12/);
+    expect(
+      all('SELECT sail_number FROM Boats ORDER BY boat_id').map(
+        (row: any) => row.sail_number,
+      ),
+    ).toEqual([12, 13]);
+  });
+});

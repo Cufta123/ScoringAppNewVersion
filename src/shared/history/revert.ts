@@ -24,6 +24,18 @@ const POINTS_FROM_RULES: ReadonlySet<string> = new Set([
   ...PENALTY_CODES,
 ]);
 
+/**
+ * The sailor and boat records, one for every event (database/journal.ts).
+ * An action that changed nothing else in an event is undone field by field
+ * (main/functions/entryDetails.ts).
+ */
+export const DETAIL_TABLES = ['Boats', 'Sailors'];
+
+/** Whether an action only changed sailor or boat details. */
+export const isDetailsOnly = (changes: HistoryChange[]): boolean =>
+  changes.length > 0 &&
+  changes.every((change) => DETAIL_TABLES.includes(change.table_name));
+
 /** The tables an undo may write, with the columns that identify a row. */
 export const REVERTABLE_TABLES: Record<string, string[]> = {
   Scores: ['score_id'],
@@ -63,7 +75,7 @@ const SCORING_PAGE_REASON =
  * updateEventLeaderboard and updateFinalLeaderboard are removed channels, kept
  * for history rows recorded under them in existing databases.
  */
-const AUTOMATIC_CHANNELS = [
+export const AUTOMATIC_CHANNELS = [
   // Moving an event to regatta-core at start-up (startupConversion.ts).
   'convertEventLog',
   'readLeaderboard',
@@ -131,6 +143,11 @@ export function changesToRevert(action: HistoryAction): HistoryChange[] {
 
 /** Why this action cannot be undone from the history, or null if it can. */
 export function whyNotRevertable(action: HistoryAction): string | null {
+  if (isDetailsOnly(action.changes)) {
+    return netChanges(action.changes).length > 0
+      ? null
+      : 'This action left nothing to undo.';
+  }
   if (action.channel == null || AUTOMATIC_CHANNELS.includes(action.channel)) {
     return 'The app made this change by itself and would make it again.';
   }

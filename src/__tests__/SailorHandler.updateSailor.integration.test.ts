@@ -68,6 +68,10 @@ function buildSeededDb() {
       boat_id INTEGER,
       event_id INTEGER
     );
+    CREATE TABLE Events (
+      event_id INTEGER PRIMARY KEY AUTOINCREMENT,
+      deleted_at TEXT
+    );
     INSERT INTO Categories (category_id, category_name) VALUES
       (1,'KADET'),(2,'JUNIOR'),(3,'SENIOR'),(4,'VETERAN'),(5,'MASTER');
     INSERT INTO Clubs (club_name, country) VALUES ('YC Split','CRO');

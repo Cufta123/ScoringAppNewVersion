@@ -184,12 +184,14 @@ describe('change journal through the real handlers', () => {
     expect(sentences(scored)).toEqual(
       expect.arrayContaining([
         'Heat A1 race 1 added',
-        `CRO ${firstSail}, Heat A1 race 1: 1 (1 point)`,
+        `CRO ${firstSail}, Heat A1 race 1: place 1 (1 point)`,
       ]),
     );
     expect(sentences(protest)).toContainEqual(
       expect.stringMatching(
-        new RegExp(`^CRO ${firstSail}, Heat A1 race 1: 1 \\(1 point\\) → DSQ`),
+        new RegExp(
+          `^CRO ${firstSail}, Heat A1 race 1: place 1 \\(1 point\\) → DSQ`,
+        ),
       ),
     );
     expect(sentences(undo)).toContain('Heat A1 race 1 removed');
@@ -242,6 +244,7 @@ describe('change journal through the real handlers', () => {
     const keptHistory = await history(kept);
 
     await call('deleteEvent', gone);
+    await call('deleteEventForGood', gone);
 
     expect(await history(gone)).toEqual([]);
     expect(await history(kept)).toEqual(keptHistory);
@@ -355,7 +358,7 @@ describe('undoing a change from the history (real handlers)', () => {
       'Undid “Results edited on the leaderboard”',
     );
     expect(summarizeAction(actions[0]).lines).toContainEqual(
-      expect.stringMatching(/→ 1 \(1 point\)$/),
+      expect.stringMatching(/→ place 1 \(1 point\)$/),
     );
 
     await call('revertHistoryAction', eventId, actions[0].action_id);

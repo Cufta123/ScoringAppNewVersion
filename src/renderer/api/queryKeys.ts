@@ -19,6 +19,8 @@ export type StandingsSeries = 'qualifying' | 'final' | 'overall';
 export const queryKeys = {
   /** readAllEvents */
   events: () => ['events'] as const,
+  /** readDeletedEvents: read again with the events list. */
+  deletedEvents: () => ['events', 'deleted'] as const,
 
   /** Sailors, boats, clubs and categories on file (every event's). */
   onFile: () => ['onFile'] as const,

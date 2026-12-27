@@ -1,6 +1,6 @@
 /**
  * The backup files saved for an event (migration 13): recorded when the
- * main process writes one, read for the "History and backups" dialog.
+ * main process writes one, read for the "Undo and history" dialog.
  */
 import fs from 'fs';
 import path from 'path';

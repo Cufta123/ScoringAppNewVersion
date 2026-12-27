@@ -3,12 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   confirmAction,
-  confirmChoice,
   reportError,
   reportInfo,
   reportSuccess,
 } from '../utils/userFeedback';
-import { eventDB, heatRaceDB } from '../api/db';
+import { eventDB } from '../api/db';
 import { queryKeys } from '../api/queryKeys';
 import { useWrite } from '../api/writes';
 import type { EventRow } from '../types';
@@ -16,6 +15,7 @@ import useEventSettings, {
   reportInvalidSettings,
 } from '../hooks/useEventSettings';
 import { formatEventDateRange } from '../utils/formatDate';
+import eventPath from '../utils/eventPath';
 import AdvancedEventSettings from './AdvancedEventSettings';
 import {
   getAssignmentLabel,
@@ -76,7 +76,7 @@ export default function EventList({ events }: EventListProps) {
   };
 
   const handleEventClick = (event: EventRow) => {
-    navigate(`/event/${event.event_name}`, { state: { event } });
+    navigate(eventPath(event.event_name), { state: { event } });
   };
 
   const startEdit = async (e: React.MouseEvent, event: EventRow) => {
@@ -205,41 +205,23 @@ export default function EventList({ events }: EventListProps) {
     e.stopPropagation();
     const eventId = event.event_id;
 
-    // Echo the event name (so a misclick on the wrong row is obvious) and offer
-    // a recovery path: save a backup file before the irreversible delete.
-    const choice = await confirmChoice(
-      `This permanently deletes "${event.event_name}" and all its sailors, heats, races and scores. This cannot be undone.\n\n` +
-        'You can save a backup file first. It can be opened again later with "Import from backup…" on this page, on this or another computer.',
+    // Echo the event name, so a misclick on the wrong row is obvious.
+    const proceed = await confirmAction(
+      `Delete "${event.event_name}"? It goes to "Deleted events" on this page with all its sailors, heats, races, scores and history, and can be brought back from there.`,
       'Delete event',
       {
-        confirmLabel: 'Delete permanently',
-        extraLabel: 'Back up, then delete',
+        confirmLabel: 'Delete',
         cancelLabel: 'Keep event',
         confirmClassName: 'btn-danger',
-        extraClassName: 'btn-success',
       },
     );
-
-    if (choice === 'cancel') return;
-
-    if (choice === 'extra') {
-      try {
-        const result = await heatRaceDB.exportEventSnapshotToFile(eventId);
-        // If the user cancels the save dialog, abort the delete too — deleting
-        // without the backup they just asked for would be the worst outcome.
-        if (result?.canceled) return;
-      } catch (error) {
-        reportError(
-          'Could not save the backup, so the event was NOT deleted. Please try again.',
-          error,
-        );
-        return;
-      }
-    }
+    if (!proceed) return;
 
     try {
       await deleteEvent(eventId);
-      reportSuccess('Event deleted');
+      reportSuccess(
+        'Event deleted. You can bring it back from "Deleted events".',
+      );
     } catch (error) {
       reportError('Could not delete the event.', error);
     }

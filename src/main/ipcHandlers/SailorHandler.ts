@@ -1,6 +1,6 @@
 import { db } from '../database/DBManager';
-import { applyToEvent, currentEvent } from '../functions/libraryWrite';
-import { logError } from '../errorLog';
+import { recordBoatInEvents } from '../functions/entryDetails';
+import { storedSail } from '../../shared/boatKeys';
 import { subgroupToCategoryName } from '../../shared/subgroups';
 import handle from './handle';
 import retryWhenBusy from '../functions/retryWhenBusy';
@@ -78,10 +78,14 @@ handle('updateSailor', async (event, sailorData) => {
     club_name,
     originalClubName,
     boat_id,
-    sail_number,
     country,
     model,
   } = sailorData;
+  // As the column keeps it, so the rules compare the number on file.
+  const sail_number =
+    sailorData.sail_number == null
+      ? sailorData.sail_number
+      : storedSail(sailorData.sail_number);
 
   // One transaction: a new club, the sailor row and the boat row change
   // together or not at all. A failure part-way (e.g. on the boat update)
@@ -147,55 +151,11 @@ handle('updateSailor', async (event, sailorData) => {
       .run(sail_number, country, model, boat_id);
 
     // Letters, sail number and name are part of every event she is entered
-    // in (they order the seeding and SHRS's ties): a boatChanged decision
-    // in each, which regatta-core refuses if another entry has them.
-    (
-      db
-        .prepare('SELECT event_id FROM Boat_Event WHERE boat_id = ?')
-        .all(boat_id) as { event_id: number }[]
-    ).forEach(({ event_id }) => {
-      // An event whose results cannot be worked out as they stand (older
-      // records the rules cannot read, a conversion that fails) says so on
-      // its own pages. It must not refuse the correction of a sailor for
-      // every other event she is entered in: it is left as it is. (A change
-      // the rules refuse in an event that does work is still refused.)
-      try {
-        currentEvent(Number(event_id));
-      } catch (error) {
-        logError(
-          `Boat ${boat_id}'s details not recorded in event ${event_id}`,
-          error,
-        );
-        return;
-      }
-      applyToEvent(Number(event_id), {
-        decide: (state) => {
-          const before = state.boats.find((b) => b.id === String(boat_id));
-          const changed = {
-            nat: String(country ?? '').trim(),
-            sail: String(sail_number ?? '').trim(),
-            name: `${name ?? ''} ${surname ?? ''}`.trim(),
-          };
-          if (
-            before &&
-            before.nat === changed.nat &&
-            before.sail === changed.sail &&
-            (before.name ?? '') === changed.name
-          ) {
-            return [];
-          }
-          return [
-            {
-              type: 'boatChanged',
-              boat: String(boat_id),
-              nat: changed.nat,
-              sail: changed.sail,
-              ...(changed.name ? { name: changed.name } : {}),
-            },
-          ];
-        },
-      });
-    });
+    // in (they order the seeding and SHRS's ties).
+    recordBoatInEvents(
+      Number(boat_id),
+      sailorData.event_id == null ? null : Number(sailorData.event_id),
+    );
 
     return {
       sailorChanges: sailorResult.changes,
@@ -258,7 +218,7 @@ handle('previewSailorImport', (_event, rows) => {
     const entry = entryOfRow(row);
     if (!entry) return;
     const clean = cleanEntry(entry);
-    const boat = findBoat(clean.sailNumber, clean.country);
+    const boat = findBoat(clean, eventIdOfRow(row));
     const ownerName = boat ? ownerConflict(boat, clean) : null;
     if (ownerName) {
       conflicts.push({

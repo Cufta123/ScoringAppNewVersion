@@ -11,7 +11,10 @@ import escapeHtml from '../utils/escapeHtml';
 import { sailorFullName } from '../utils/sailorName';
 import { toSubgroupLabel } from '../../shared/subgroups';
 import { compareFleetGroups } from '../utils/leaderboardUtils';
-import { getHeatRoundFromName } from '../../shared/heatNames';
+import {
+  countQualifyingGroups,
+  getHeatRoundFromName,
+} from '../../shared/heatNames';
 import {
   LIST_CSS,
   contentWidthMm,
@@ -222,11 +225,26 @@ export const buildHeatsModel = (
         )
         .sort(compareHeats)
     : [];
+  const qualifying = heats.filter((heat) => !isFinalHeat(heat));
+  const oneRacePerHeat = countQualifyingGroups(qualifying) > 1;
+  /**
+   * The race to be sailed next, as the scoring screen names it: with several
+   * heats a round is one race. With one fleet every race is sailed in the
+   * same heat, so the races sailed so far say it, not the round (always 1).
+   */
+  const raceOf = (heat: HeatForExport): string => {
+    if (isFinalHeat(heat)) return `F${(heat.raceNumber ?? 0) + 1}`;
+    const round = roundOf(heat);
+    if (oneRacePerHeat || round === null) return `Q${round ?? ''}`;
+    const sailed = qualifying
+      .filter((other) => (roundOf(other) ?? 1) <= round)
+      .reduce((sum, other) => sum + (other.raceNumber ?? 0), 0);
+    return `Q${sailed + 1}`;
+  };
   return {
     choice,
     options,
     heats: chosen.map((heat) => {
-      const final = isFinalHeat(heat);
       const rows = [...(heat.boats ?? [])]
         .sort((a, b) =>
           textOf(a.sail_number).localeCompare(
@@ -250,10 +268,7 @@ export const buildHeatsModel = (
         }));
       return {
         name: heat.heat_name,
-        // A qualifying heat races once per round, so its race is its round.
-        race: final
-          ? `F${(heat.raceNumber ?? 0) + 1}`
-          : `Q${roundOf(heat) ?? ''}`,
+        race: raceOf(heat),
         rows,
       };
     }),

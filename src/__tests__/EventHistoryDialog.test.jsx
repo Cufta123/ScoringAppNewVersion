@@ -4,6 +4,7 @@ import '@testing-library/jest-dom';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -126,33 +127,46 @@ describe('event history dialog', () => {
     mockReadHistory.mockResolvedValue(actions);
     render(<EventHistoryDialog eventId={4} open onClose={jest.fn()} />);
 
-    expect(await screen.findByText('Result changed')).toBeInTheDocument();
+    await screen.findAllByText('Result changed');
     expect(mockReadHistory).toHaveBeenCalledWith(4);
+    // One line per action; what it changed is shown when asked for.
+    expect(screen.queryByText(/CRO 12/)).not.toBeInTheDocument();
+    const details = screen.getAllByRole('button', { name: /^Details: / });
+    expect(details.map((b) => b.getAttribute('aria-label'))).toEqual([
+      expect.stringMatching(/^Details: Result changed/),
+      expect.stringMatching(/^Details: Race scored/),
+    ]);
+    fireEvent.click(details[0]);
     expect(
-      screen.getByText('CRO 12, Heat A1 race 1: 1 (1 point) → DSQ (3 points)'),
+      screen.getByText(
+        'CRO 12, Heat A1 race 1: place 1 (1 point) → DSQ (3 points)',
+      ),
     ).toBeInTheDocument();
-    // The long action is cut to 6 lines until asked.
-    expect(screen.queryByText(/CRO 27/)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Show all 8 changes' }));
+    fireEvent.click(details[1]);
     expect(screen.getByText(/CRO 27/)).toBeInTheDocument();
   });
 
   it('filters to the changes of one boat', async () => {
     mockReadHistory.mockResolvedValue(actions);
     render(<EventHistoryDialog eventId={4} open onClose={jest.fn()} />);
-    await screen.findByText('Result changed');
+    await screen.findAllByText('Result changed');
 
-    fireEvent.change(screen.getByLabelText('Filter by sail, heat or result'), {
+    fireEvent.change(screen.getByLabelText('Find a boat or heat'), {
       target: { value: 'ita 5' },
     });
     expect(screen.getByText(/ITA 5, Heat A1 race 1/)).toBeInTheDocument();
     expect(screen.queryByText(/CRO 12/)).not.toBeInTheDocument();
     expect(screen.queryByText('Race scored')).not.toBeInTheDocument();
+    // A sail number is a whole number: CRO 2 is not CRO 20.
+    fireEvent.change(screen.getByLabelText('Find a boat or heat'), {
+      target: { value: 'CRO 2' },
+    });
+    expect(screen.getByText('Nothing found for “CRO 2”.')).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('Filter by sail, heat or result'), {
+    fireEvent.change(screen.getByLabelText('Find a boat or heat'), {
       target: { value: 'GBR 1' },
     });
-    expect(screen.getByText('No change matches “GBR 1”.')).toBeInTheDocument();
+    expect(screen.getByText('Nothing found for “GBR 1”.')).toBeInTheDocument();
   });
 
   it('says when nothing has been recorded, and reports failures', async () => {
@@ -191,7 +205,7 @@ describe('History button in the navbar', () => {
       </MemoryRouter>,
     );
     expect(
-      screen.queryByRole('button', { name: 'Open history and backups' }),
+      screen.queryByRole('button', { name: 'Undo / History' }),
     ).not.toBeInTheDocument();
 
     rerender(
@@ -199,11 +213,9 @@ describe('History button in the navbar', () => {
         <Navbar event={{ event_id: 7, event_name: 'Kup' }} />
       </MemoryRouter>,
     );
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Open history and backups' }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Undo / History' }));
     const dialog = await screen.findByRole('dialog', {
-      name: 'History and backups',
+      name: 'Undo and history',
     });
     expect(
       await within(dialog).findByText(/No changes recorded yet/),
@@ -212,16 +224,27 @@ describe('History button in the navbar', () => {
   });
 });
 
-describe('undo from the history', () => {
+describe('undo only one change', () => {
+  // A race scored after the correction: undoing only the correction keeps it.
+  const later = { ...actions[1], action_id: 3 };
+  const history = [later, ...actions];
+
   beforeEach(() => {
     mockReadHistory.mockReset();
     mockRevert.mockReset();
   });
 
-  it('offers Undo for a result change only, and undoes it', async () => {
-    const undoneHistory = [
+  const openDetails = async () => {
+    fireEvent.click(
+      await screen.findByRole('button', { name: /^Details: Result changed/ }),
+    );
+    return screen.getByRole('button', { name: /^Undo only this change: / });
+  };
+
+  it('is under Details of a result change only, and undoes it', async () => {
+    const undone = [
       {
-        action_id: 3,
+        action_id: 4,
         channel: 'revertHistoryAction',
         reverts_action_id: 2,
         reverts_channel: 'updateRaceResult',
@@ -238,58 +261,52 @@ describe('undo from the history', () => {
           },
         ],
       },
-      ...actions,
+      ...history,
     ];
     mockReadHistory
-      .mockResolvedValueOnce(actions)
-      .mockResolvedValueOnce(undoneHistory);
-    mockRevert.mockResolvedValue({ success: true, actionId: 3 });
+      .mockResolvedValueOnce(history)
+      .mockResolvedValueOnce(undone);
+    mockRevert.mockResolvedValue({ success: true, actionId: 4 });
 
     const { queryClient } = render(
       <EventHistoryDialog eventId={4} open onClose={jest.fn()} />,
     );
     const screens = watchScreens(queryClient);
-    await screen.findByText('Result changed');
-    const undoButtons = screen.getAllByRole('button', { name: /^Undo: / });
-    // "Race scored" (index 1) is undone on the scoring page instead.
-    expect(undoButtons).toHaveLength(1);
-    expect(undoButtons[0]).toHaveAccessibleName(/^Undo: Result changed/);
+    const undo = await openDetails();
+    // A scored race has no such button.
+    screen
+      .getAllByRole('button', { name: /^Details: Race scored/ })
+      .forEach((b) => fireEvent.click(b));
+    expect(
+      screen.getAllByRole('button', { name: /^Undo only this change: / }),
+    ).toHaveLength(1);
 
-    fireEvent.click(undoButtons[0]);
+    fireEvent.click(undo);
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'Undone: Result changed. The standings were recalculated.',
+      '“Result changed” was undone. Everything else stayed as it was.',
     );
     expect(mockRevert).toHaveBeenCalledWith(4, 2);
-    // The other screens showing the event read it again; another event's
-    // screens do not.
+    // Every screen reads again: sailor and boat details are taken back too,
+    // and those are shown in every event the boat is in.
     expect(screens.eventReread()).toBe(true);
-    expect(screens.otherReread()).toBe(false);
+    expect(screens.otherReread()).toBe(true);
 
-    // The reloaded history shows the undo, and the decision as undone; the
-    // undo itself can be undone.
+    // The undo is the last change, and the correction no longer counts.
     expect(
-      await screen.findByText('Undid “Result changed”'),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Undone')).toBeInTheDocument();
-    expect(
-      screen
-        .getAllByRole('button', { name: /^Undo: / })
-        .map((b) => b.getAttribute('aria-label')),
-    ).toEqual([expect.stringMatching(/^Undo: Undid “Result changed”/)]);
+      screen.getByRole('region', { name: 'Where the event is now' }),
+    ).toHaveTextContent('Last change: Undid “Result changed”');
+    expect(screen.getByText('Taken back')).toBeInTheDocument();
   });
 
   it('shows why an undo was refused', async () => {
-    mockReadHistory.mockResolvedValue(actions);
+    mockReadHistory.mockResolvedValue(history);
     mockRevert.mockRejectedValue(
       new Error(
-        'Cannot undo: CRO 12, Heat A1 race 1: 1 (1 point) → DSQ (3 points) was changed again later by “Result changed”. Undo that change first.',
+        'Cannot undo: CRO 12, Heat A1 race 1: place 1 (1 point) → DSQ (3 points) was changed again later by “Result changed”. Undo that change first.',
       ),
     );
     render(<EventHistoryDialog eventId={4} open onClose={jest.fn()} />);
-    await screen.findByText('Result changed');
-    fireEvent.click(
-      screen.getByRole('button', { name: /^Undo: Result changed/ }),
-    );
+    fireEvent.click(await openDetails());
     expect(await screen.findByRole('alert')).toHaveTextContent(
       /changed again later by “Result changed”/,
     );
@@ -316,6 +333,24 @@ describe('go back to a point in the history', () => {
   const raced = { ...actions[1], action_id: 2 };
   const corrected = { ...actions[0], action_id: 3 };
   const history = [corrected, raced, heats];
+  // Going back to right after the race: the correction is taken back.
+  const restore = {
+    action_id: 4,
+    channel: 'restoreEventToHistoryPoint',
+    restores_to_action_id: 2,
+    at: '2026-05-02T13:00:00.000Z',
+    changes: [
+      {
+        change_id: 30,
+        table_name: 'Scores',
+        op: 'update',
+        row_key: '1',
+        old_row: score(1, 3, 'DSQ'),
+        new_row: score(1, 1),
+        context: where('CRO 12'),
+      },
+    ],
+  };
 
   beforeEach(() => {
     mockReadHistory.mockReset();
@@ -323,58 +358,78 @@ describe('go back to a point in the history', () => {
     mockRevert.mockReset();
   });
 
+  const button = (name) => screen.getByRole('button', { name });
+  const now = () =>
+    screen.getByRole('region', { name: 'Where the event is now' });
+
   const open = async (list = history) => {
     mockReadHistory.mockResolvedValue(list);
     const onClose = jest.fn();
     render(<EventHistoryDialog eventId={4} open onClose={onClose} />);
-    await screen.findByText('Result changed');
+    await screen.findByText('Race scored');
     return onClose;
   };
 
-  it('is offered on every entry but the newest', async () => {
+  it('is offered on every line but the one the event is at', async () => {
     await open();
-    const buttons = screen.getAllByRole('button', { name: /^Go back to here/ });
-    expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual([
+    expect(
+      screen
+        .getAllByRole('button', { name: /^Go back to here/ })
+        .map((b) => b.getAttribute('aria-label')),
+    ).toEqual([
       expect.stringMatching(/^Go back to here: Race scored/),
-      expect.stringMatching(/^Go back to here: Heats created/),
+      expect.stringMatching(/^Go back to here: Heats created: 1 heat/),
+      // This event is older than its history: how it was before is a point.
+      'Go back to here: Start of the history',
     ]);
+    expect(
+      screen.getByText('The event is here now').closest('li'),
+    ).toHaveTextContent('Result changed');
+    expect(now()).toHaveTextContent('Last change: Result changed');
+    expect(
+      screen.queryByRole('button', { name: 'Bring everything back' }),
+    ).not.toBeInTheDocument();
   });
 
-  it('asks first, saying exactly what will be taken back; Cancel changes nothing', async () => {
+  it('goes back to the start of the history of an event older than it', async () => {
+    mockRestore.mockResolvedValue({ success: true, actionId: 9 });
     await open();
-    fireEvent.click(
-      screen.getByRole('button', { name: /^Go back to here: Heats created/ }),
+    fireEvent.click(button('Go back to here: Start of the history'));
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(
+      'The event will be as it was at the start of the history.',
     );
-    const question = screen.getByRole('alertdialog');
-    expect(question).toHaveTextContent(
-      'Go back to how the event was after “Heats created”',
-    );
-    expect(
-      within(question).getByText('1 × Result changed'),
-    ).toBeInTheDocument();
-    expect(within(question).getByText('1 × Race scored')).toBeInTheDocument();
-    expect(question).toHaveTextContent(
-      'A backup of the database is saved first',
-    );
-    // Focus lands on Cancel, the safe choice.
-    expect(
-      within(question).getByRole('button', { name: 'Cancel' }),
-    ).toHaveFocus();
-    // Other actions wait while the question is open.
-    screen
-      .getAllByRole('button', { name: /^Go back to here/ })
-      .forEach((b) => expect(b).toBeDisabled());
+    fireEvent.click(button('Yes, go back'));
+    await screen.findByRole('status');
+    expect(mockRestore).toHaveBeenCalledWith(4, 0);
+  });
 
-    fireEvent.click(within(question).getByRole('button', { name: 'Cancel' }));
+  it('asks first, naming everything that will be taken back; Cancel changes nothing', async () => {
+    await open();
+    fireEvent.click(button(/^Go back to here: Heats created/));
+    const question = screen.getByRole('alertdialog');
+    expect(question).toHaveTextContent('Go back to this point?');
+    expect(question).toHaveTextContent('right after Heats created: 1 heat');
+    expect(question).toHaveTextContent('2 changes will be taken back');
+    expect(
+      within(question)
+        .getAllByRole('listitem')
+        .map((li) => li.firstChild.textContent),
+    ).toEqual(['Result changed', 'Race scored']);
+    expect(question).toHaveTextContent('Nothing is lost');
+    // The question is the only thing there, and focus is on the safe choice.
+    expect(
+      screen.queryByRole('button', { name: /^Go back to here/ }),
+    ).not.toBeInTheDocument();
+    expect(button('Cancel')).toHaveFocus();
+
+    fireEvent.click(button('Cancel'));
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(mockRestore).not.toHaveBeenCalled();
   });
 
   it('Escape closes the question first, then the history', async () => {
     const onClose = await open();
-    fireEvent.click(
-      screen.getByRole('button', { name: /^Go back to here: Race scored/ }),
-    );
+    fireEvent.click(button(/^Go back to here: Race scored/));
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
@@ -382,66 +437,53 @@ describe('go back to a point in the history', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('goes back, tells the other screens, and shows the step in the history', async () => {
-    const restore = {
-      action_id: 4,
-      channel: 'restoreEventToHistoryPoint',
-      restores_to_action_id: 2,
-      at: '2026-05-02T13:00:00.000Z',
-      changes: [
-        {
-          change_id: 30,
-          table_name: 'Scores',
-          op: 'update',
-          row_key: '1',
-          old_row: score(1, 3, 'DSQ'),
-          new_row: score(1, 1),
-          context: where('CRO 12'),
-        },
-      ],
-    };
+  it('undoes the last change, tells the other screens, and offers the way back', async () => {
     mockReadHistory
       .mockResolvedValueOnce(history)
-      .mockResolvedValueOnce([restore, ...history]);
-    mockRestore.mockResolvedValue({
-      success: true,
-      actionId: 4,
-      undoneActions: 1,
-    });
+      .mockResolvedValueOnce([restore, ...history])
+      .mockResolvedValue([
+        { ...restore, action_id: 5, restores_to_action_id: 3 },
+        restore,
+        ...history,
+      ]);
+    mockRestore.mockResolvedValue({ success: true, actionId: 4 });
     const { queryClient } = render(
       <EventHistoryDialog eventId={4} open onClose={jest.fn()} />,
     );
     const screens = watchScreens(queryClient);
-    await screen.findByText('Result changed');
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Undo last change' }),
+    );
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(
+      'Undo “Result changed”?',
+    );
     expect(screens.eventReread()).toBe(false);
-
-    fireEvent.click(
-      screen.getByRole('button', { name: /^Go back to here: Race scored/ }),
-    );
-    fireEvent.click(
-      within(screen.getByRole('alertdialog')).getByRole('button', {
-        name: 'Go back',
-      }),
-    );
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      /back to how it was after “Race scored”.*1 later action was taken back.*backup was saved/,
-    );
-    expect(mockRestore).toHaveBeenCalledWith(4, 2);
+    fireEvent.click(button('Yes, undo it'));
+    expect(await screen.findByRole('status')).toHaveTextContent('Done.');
+    expect(mockRestore).toHaveBeenLastCalledWith(4, 2);
     expect(screens.eventReread()).toBe(true);
 
-    // The step is the newest entry; what it took back is marked Undone; it
-    // can itself be undone (back to just before it, i.e. after entry 3).
+    // The place moved, what was taken back is marked, and the going back is
+    // not one more line on top.
+    expect(now()).toHaveTextContent(
+      'You went back. The event is now as it was right after Race scored',
+    );
     expect(
-      await screen.findByText(/^Went back to after “Race scored”/),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Undone')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /^Undo going back/ }));
-    const question = screen.getByRole('alertdialog');
-    expect(question).toHaveTextContent('after “Result changed”');
-    expect(
-      within(question).getByText('1 × Result changed'),
-    ).toBeInTheDocument();
-    expect(question).toHaveTextContent('brings back');
+      screen.getByText('The event is here now').closest('li'),
+    ).toHaveTextContent('Race scored');
+    expect(screen.getAllByText('Taken back')).toHaveLength(1);
+    expect(screen.queryByText(/Went back to/)).not.toBeInTheDocument();
+    expect(button(/^Return to here: Result changed/)).toBeEnabled();
+
+    fireEvent.click(button('Bring everything back'));
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(
+      'Bring back 1 change?',
+    );
+    fireEvent.click(button('Yes, bring it back'));
+    await screen.findByRole('status');
+    expect(mockRestore).toHaveBeenLastCalledWith(4, 3);
+    expect(now()).toHaveTextContent('Last change: Result changed');
+    expect(screen.queryByText('Taken back')).not.toBeInTheDocument();
   });
 
   it('shows why going back was refused, without the technical wrapping', async () => {
@@ -451,14 +493,8 @@ describe('go back to a point in the history', () => {
         "Error invoking remote method 'restoreEventToHistoryPoint': Error: Cannot go back: the data no longer matches the history (it was changed another way). Nothing was changed; a backup was saved.",
       ),
     );
-    fireEvent.click(
-      screen.getByRole('button', { name: /^Go back to here: Heats created/ }),
-    );
-    fireEvent.click(
-      within(screen.getByRole('alertdialog')).getByRole('button', {
-        name: 'Go back',
-      }),
-    );
+    fireEvent.click(button(/^Go back to here: Heats created/));
+    fireEvent.click(button('Yes, go back'));
     const alert = await screen.findByText(
       /^Cannot go back: the data no longer matches/,
     );
@@ -468,8 +504,8 @@ describe('go back to a point in the history', () => {
     expect(screen.getByRole('alertdialog')).toBeInTheDocument();
   });
 
-  it('a double click goes back once', async () => {
-    await open();
+  it('a double click goes back once, and cannot be closed while it works', async () => {
+    const onClose = await open();
     let finish;
     mockRestore.mockImplementation(
       () =>
@@ -477,18 +513,35 @@ describe('go back to a point in the history', () => {
           finish = resolve;
         }),
     );
-    fireEvent.click(
-      screen.getByRole('button', { name: /^Go back to here: Heats created/ }),
-    );
-    const go = within(screen.getByRole('alertdialog')).getByRole('button', {
-      name: 'Go back',
-    });
+    fireEvent.click(button(/^Go back to here: Heats created/));
+    const go = button('Yes, go back');
     fireEvent.click(go);
     fireEvent.click(go);
+    expect(go).toBeDisabled();
+    expect(go).toHaveTextContent('Please wait…');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
     await waitFor(() => expect(mockRestore).toHaveBeenCalled());
-    finish({ success: true, actionId: 9, undoneActions: 2 });
+    finish({ success: true, actionId: 9 });
     await screen.findByRole('status');
     expect(mockRestore).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws a long history in parts', async () => {
+    const many = Array.from({ length: 60 }, (_, i) => ({
+      ...actions[1],
+      action_id: 60 - i,
+    }));
+    mockReadHistory.mockResolvedValue(many);
+    render(<EventHistoryDialog eventId={4} open onClose={jest.fn()} />);
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Show older changes (20 more)',
+      }),
+    );
+    expect(screen.getAllByRole('button', { name: /^Details/ })).toHaveLength(
+      60,
+    );
   });
 });
 
@@ -504,9 +557,9 @@ describe('backup file in the history dialog', () => {
   it('saves the event to a file and lists it', async () => {
     mockExportFile.mockResolvedValue({ filePath: '/usb/kup.json' });
     render(<EventHistoryDialog eventId={4} open onClose={jest.fn()} />);
-    fireEvent.click(
-      await screen.findByRole('button', { name: /Save backup file/ }),
-    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Backup file' }));
+    await act(async () => {}); // the list of earlier files is read
+    fireEvent.click(screen.getByRole('button', { name: /Save backup file/ }));
     expect(await screen.findByText(/Saved recently: kup\.json/)).toBeVisible();
     mockBackupFiles.length = 0;
     expect(mockExportFile).toHaveBeenCalledWith(4);
@@ -519,9 +572,8 @@ describe('backup file in the history dialog', () => {
       <EventHistoryDialog eventId={4} open onClose={jest.fn()} />,
     );
     const screens = watchScreens(queryClient);
-    fireEvent.click(
-      await screen.findByRole('button', { name: /Restore from file/ }),
-    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Backup file' }));
+    fireEvent.click(screen.getByRole('button', { name: /Restore from file/ }));
     await screen.findByText(/No changes recorded yet/);
     // A file can bring sailors and boats too: everything is read again.
     await waitFor(() => expect(screens.eventReread()).toBe(true));
@@ -532,9 +584,8 @@ describe('backup file in the history dialog', () => {
   it('does nothing when the restore is not confirmed', async () => {
     mockConfirm.mockResolvedValue(false);
     render(<EventHistoryDialog eventId={4} open onClose={jest.fn()} />);
-    fireEvent.click(
-      await screen.findByRole('button', { name: /Restore from file/ }),
-    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Backup file' }));
+    fireEvent.click(screen.getByRole('button', { name: /Restore from file/ }));
     await waitFor(() => expect(mockConfirm).toHaveBeenCalled());
     expect(mockRestoreFile).not.toHaveBeenCalled();
   });

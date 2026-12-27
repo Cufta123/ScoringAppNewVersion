@@ -1,13 +1,15 @@
 /**
  * Turns any error into something the person at the screen can act on.
  *
- * Three kinds of failure reach the user:
+ * Four kinds of failure reach the user:
  *  - refusal: the app said no on purpose and its message already explains
  *    why and what to do ("Heat B3 has not raced yet. Score the current round
  *    first."). Shown as is.
  *  - database: the database could not do it (disk full, file read-only, the
  *    file is busy in another copy of the app, a row vanished). Explained in
  *    plain words by the SQLite error code.
+ *  - file: a file the user chose could not be read or written (open in Excel,
+ *    disk full, no permission).
  *  - unexpected: a fault in the app itself. The user is told that, given a
  *    short reference to quote, and the details go to the error log.
  *
@@ -15,7 +17,7 @@
  * error crosses to the window, and by the window for its own errors.
  */
 
-export type ErrorKind = 'refusal' | 'database' | 'unexpected';
+export type ErrorKind = 'refusal' | 'database' | 'file' | 'unexpected';
 
 export interface ExplainedError {
   kind: ErrorKind;
@@ -197,6 +199,30 @@ export function classifyDatabaseFailure(
     : null;
 }
 
+/**
+ * A file the user chose (an export, a backup file) that could not be read or
+ * written. Node's own text ("EBUSY: resource busy or locked, open 'C:\\…'")
+ * says nothing to a race officer; the usual cause is the last export still
+ * open in Excel.
+ */
+function explainFile(error: unknown, text: string): string | null {
+  const code = (error as { code?: unknown } | null)?.code;
+  if (typeof code !== 'string' || !text.startsWith(`${code}:`)) return null;
+  if (code === 'EBUSY') {
+    return 'The file is open in another program (for example Excel). Close it there, or choose another file name, then try again.';
+  }
+  if (code === 'EPERM' || code === 'EACCES' || code === 'EROFS') {
+    return 'The computer does not allow this file to be opened or saved there. If it is open in another program, close it; otherwise choose another folder, such as Documents.';
+  }
+  if (code === 'ENOSPC') {
+    return 'The disk is full. Free some space or choose another drive, then try again.';
+  }
+  if (code === 'ENOENT') {
+    return 'The file or its folder cannot be found (a USB stick may have been taken out). Choose it again.';
+  }
+  return null;
+}
+
 function explainDatabase(code: string, text: string): string | null {
   const failure = failureOfCode(code);
   if (failure === 'busy') {
@@ -248,6 +274,10 @@ export function explainError(
   if (code) {
     const message = explainDatabase(code, text);
     if (message) return { kind: 'database', message, ref: fallbackRef };
+  }
+  const fileProblem = explainFile(error, text);
+  if (fileProblem) {
+    return { kind: 'file', message: fileProblem, ref: fallbackRef };
   }
   const deliberate =
     error instanceof Error

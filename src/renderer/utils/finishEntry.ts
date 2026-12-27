@@ -32,6 +32,11 @@ export interface FinishEntryState {
    * again instead of leaving them behind as orphan finishers.
    */
   autoAdded: Set<string>;
+  /**
+   * Where a finisher stood (her index) when a code took her place away. A
+   * code picked by mistake and cleared puts her back there, not last.
+   */
+  stoodAt?: Record<string, number>;
 }
 
 export const emptyFinishEntry = (): FinishEntryState => ({
@@ -140,7 +145,27 @@ export function setBoatPenalty(
   );
 
   const autoAdded = new Set(state.autoAdded);
+  const stoodAt = { ...state.stoodAt };
   let { boatNumbers } = state;
+  const lostPlace = (code: string | undefined) =>
+    Boolean(code) && !holdsPlace(code as string);
+  const hadLost = lostPlace(state.penalties[boatNumber]);
+  if (wasInList && !hadLost && lostPlace(penalty)) {
+    stoodAt[norm] = boatNumbers.findIndex(
+      (b) => normalizeBoatNumber(b) === norm,
+    );
+  } else if (hadLost && !lostPlace(penalty)) {
+    const index = stoodAt[norm];
+    delete stoodAt[norm];
+    if (index !== undefined) {
+      const others = boatNumbers.filter((b) => normalizeBoatNumber(b) !== norm);
+      boatNumbers = [
+        ...others.slice(0, index),
+        boatNumber,
+        ...others.slice(index),
+      ];
+    }
+  }
   if (penalty) {
     if (!wasInList) {
       autoAdded.add(norm);
@@ -162,6 +187,7 @@ export function setBoatPenalty(
     penalties,
     ties: pruneTies(ordered, penalties, state.ties),
     autoAdded,
+    stoodAt,
   };
 }
 

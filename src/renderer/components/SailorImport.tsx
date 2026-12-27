@@ -4,9 +4,20 @@ import { sailorDB, type ImportSailorsResult } from '../api/db';
 import type { ImportOwnerConflict } from '../../shared/importSailors';
 import { describeError } from '../utils/userFeedback';
 import { useWrite } from '../api/writes';
+import { csvRowProblems, decodeCsv } from '../utils/sailorCsv';
 
 const TEMPLATE_CSV =
-  'name,surname,birthday,sail_number,country,model,club_name,category_name\nJohn,Doe,,12345,CRO,Laser,YC Zagreb,M\nJane,Smith,,67890,SVN,Optimist,JK Piran,U16';
+  'name,surname,birthday,sail_number,country,model,club_name,category_name\nJohn,Doe,,45,CRO,IOM,JK Zagreb,M\nJane,Smith,,67,SLO,IOM,JK Piran,U16';
+
+/** The file's bytes (FileReader: jsdom's File has no arrayBuffer). */
+const readBytes = (file: File): Promise<Uint8Array> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer));
+    reader.onerror = () =>
+      reject(new Error('The file could not be read. Choose it again.'));
+    reader.readAsArrayBuffer(file);
+  });
 
 interface SailorImportProps {
   eventId: number;
@@ -46,14 +57,31 @@ function SailorImport({ eventId }: SailorImportProps) {
     URL.revokeObjectURL(url);
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const fail = (errors: string[]) =>
+    setResult({ imported: 0, skipped: 0, errors });
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
     if (!file) return;
     setBusy(true);
     setResult(null);
     setPending(null);
 
-    Papa.parse<Record<string, string>>(file, {
+    let csv: string;
+    try {
+      csv = decodeCsv(await readBytes(file));
+    } catch (error) {
+      setBusy(false);
+      fail([describeError(error, 'reading the sailors file')]);
+      return;
+    } finally {
+      // The same file, corrected, can be chosen again: with the old choice
+      // still in the field the browser reports no change.
+      input.value = '';
+    }
+
+    Papa.parse<Record<string, string>>(csv, {
       header: true,
       skipEmptyLines: true,
       transformHeader: (h) => h.trim().toLowerCase(),
@@ -79,6 +107,11 @@ function SailorImport({ eventId }: SailorImportProps) {
             skipped: 0,
             errors: [`Missing columns: ${missing.join(', ')}`],
           });
+          return;
+        }
+        const problems = csvRowProblems(data);
+        if (problems.length > 0) {
+          fail(problems);
           return;
         }
         // Stage for the confirm step instead of importing straight away,

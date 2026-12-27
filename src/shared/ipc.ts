@@ -43,6 +43,7 @@ import type {
 import type {
   CategoryRow,
   ClubRow,
+  DeletedEventRow,
   EntryInput,
   EntryResult,
   EventBoatRow,
@@ -130,7 +131,13 @@ export interface EventChannels {
     finalDiscardProfile?: string,
     heatOverflowPolicy?: string,
   ): { success: true };
+  /** Out of sight, whole; `restoreDeletedEvent` brings it back. */
   deleteEvent(eventId: number): { success: true };
+  readDeletedEvents(): DeletedEventRow[];
+  /** `eventName` differs when another event has taken the name since. */
+  restoreDeletedEvent(eventId: number): { success: true; eventName: string };
+  /** Only an event already deleted. Cannot be undone. */
+  deleteEventForGood(eventId: number): { success: true };
   /** The event's change history, newest action first. */
   readEventHistory(eventId: number): HistoryAction[];
   /** Undo one result change from the history (refused if overwritten since). */
@@ -141,6 +148,7 @@ export interface EventChannels {
   /**
    * Take the event back to how it was right after one history entry: every
    * later change is put back, all or nothing (a backup is saved first).
+   * `START_OF_HISTORY` (0): before the first, for an event older than it.
    */
   restoreEventToHistoryPoint(
     eventId: number,

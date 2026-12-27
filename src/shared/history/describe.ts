@@ -46,6 +46,11 @@ const ACTION_LABELS: Record<string, string> = {
   unfinishedCall: 'Change saved just before the app last stopped',
   updateEvent: 'Event settings changed',
   associateBoatWithEvent: 'Boat entered',
+  enterSailorInEvent: 'Boat entered',
+  importSailors: 'Boats imported from a file',
+  updateSailor: 'Sailor or boat details changed',
+  restoreDeletedEvent: 'Event brought back after it was deleted',
+  importEventSnapshotFromFile: 'Event imported from a backup file',
   removeBoatFromEvent: 'Boat removed from the event',
   createInitialHeatsAtomic: 'Heats created',
   recreateInitialHeatsAtomic: 'Heats recreated',
@@ -59,7 +64,7 @@ const ACTION_LABELS: Record<string, string> = {
   updateRaceResult: 'Result changed',
   saveLeaderboardRaceResultsAtomic: 'Results edited on the leaderboard',
   transferBoatBetweenHeats: 'Boat moved to another heat',
-  startFinalSeriesAtomic: 'Final series started',
+  startFinalSeriesAtomic: 'Final Series started',
   deleteScore: 'Score deleted',
   createNewHeatsBasedOnLeaderboard: 'Next round heats created',
   undoLastScoredRaceForHeat: 'Last race of a heat undone',
@@ -77,6 +82,10 @@ const ACTION_LABELS: Record<string, string> = {
 /** Rows kept for exact undo but not worth a line in the history. */
 const HIDDEN_TABLES = ['RaceAssignmentSnapshots'];
 
+/** Whether a change is worth a line in the history. */
+export const isShown = (change: HistoryChange): boolean =>
+  !HIDDEN_TABLES.includes(change.table_name);
+
 export function actionLabel(channel: string | null): string {
   if (channel == null) return 'Automatic change';
   return ACTION_LABELS[channel] ?? channel;
@@ -86,15 +95,16 @@ const SCORED_PENALTIES = ['ZFP', 'SCP', 'T1'];
 
 const plural = (n: unknown) => (Number(n) === 1 ? 'point' : 'points');
 
-/** "4", "4 ZFP" or "DNF", then the points: "4 ZFP (5.2 points)". */
+/** "place 4", "place 4 ZFP" or "DNF", then the points: "DNF (9 points)". */
 function resultOf(row: JournalRow): string {
   const status = String(row.status ?? 'FINISHED');
   const { position, points } = row;
   // The code as RRS A10 records it (T1: SCP; DGM of older records: DNE).
   const code = scoringAbbreviation(status);
   let result = code;
-  if (status === 'FINISHED') result = String(position);
-  else if (SCORED_PENALTIES.includes(status)) result = `${position} ${code}`;
+  if (status === 'FINISHED') result = `place ${position}`;
+  else if (SCORED_PENALTIES.includes(status))
+    result = `place ${position} ${code}`;
   return `${result} (${points} ${plural(points)})`;
 }
 
@@ -121,6 +131,23 @@ const EVENT_FIELDS: Record<string, string> = {
   shrs_discard_locked_qualifying: 'Qualifying discards locked',
   shrs_discard_locked_final: 'Final discards locked',
   shrs_heat_overflow_policy: 'Heat size overflow',
+};
+
+/** Sailor and boat details by name; the ids behind them are not shown. */
+const DETAIL_FIELDS: Record<string, Record<string, string>> = {
+  Boats: {
+    country: 'Country',
+    sail_number: 'Sail number',
+    model: 'Boat model',
+    sailor: 'Sailor',
+  },
+  Sailors: {
+    name: 'First name',
+    surname: 'Surname',
+    birthday: 'Birthday',
+    club: 'Club',
+    category: 'Subgroup',
+  },
 };
 
 function changedFields(change: HistoryChange): string[] {
@@ -168,6 +195,21 @@ export function describeChange(change: HistoryChange): string {
       return op === 'delete'
         ? `${sail(context, row)} removed from the entry list`
         : `${sail(context, row)} entered`;
+    case 'Boats':
+    case 'Sailors': {
+      const names = DETAIL_FIELDS[change.table_name];
+      const show = (value: unknown) =>
+        value == null || value === '' ? '(none)' : String(value);
+      const fields = changedFields(change)
+        .filter((key) => key in names)
+        .map(
+          (key) =>
+            `${names[key]}: ${show(change.old_row?.[key])} → ${show(
+              change.new_row?.[key],
+            )}`,
+        );
+      return `${sail(context, row)}: ${fields.join('; ') || 'details changed'}`;
+    }
     case 'Events': {
       if (op === 'insert') return `Event "${row.event_name}" created`;
       const show = (key: string, value: unknown) => {
@@ -235,8 +277,121 @@ export function summarizeAction(action: HistoryAction): {
       : actionLabel(action.channel);
   return {
     label,
-    lines: netChanges(action.changes)
-      .filter((change) => !HIDDEN_TABLES.includes(change.table_name))
-      .map(describeChange),
+    lines: netChanges(action.changes).filter(isShown).map(describeChange),
   };
+}
+
+const several = (names: string[]) =>
+  names.length <= 3
+    ? names.join(', ')
+    : `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`;
+
+/**
+ * What one action did, in a few words that tell it from the next one of its
+ * kind: "Heat B4 scored", "CRO 12 entered", "Round 4 heats created". The
+ * history is a list of these; `summarizeAction` has the details. `target` is
+ * the action an undo took back.
+ */
+export function actionTitle(
+  action: HistoryAction,
+  target?: HistoryAction | null,
+): string {
+  if (action.reverts_action_id != null) {
+    return `Undid “${target ? actionTitle(target) : actionLabel(action.reverts_channel ?? null)}”`;
+  }
+  const { channel, changes } = action;
+  const label = actionLabel(channel);
+  const of = (table: string, op?: HistoryChange['op']) =>
+    changes.filter(
+      (change) =>
+        change.table_name === table && (op === undefined || change.op === op),
+    );
+  const sails = (table: string, op?: HistoryChange['op']) => [
+    ...new Set(
+      of(table, op)
+        .map((change) => change.context.sail)
+        .filter((name) => name != null)
+        .map(String),
+    ),
+  ];
+  const raceName = (change: HistoryChange) => {
+    const row = change.new_row ?? change.old_row ?? {};
+    const number = Number(row.race_number ?? change.context.race_number);
+    const heat = change.context.heat_name;
+    if (heat == null) return null;
+    // A qualifying heat sails one race; a number would only puzzle.
+    return number > 1 || change.context.heat_type === 'Final'
+      ? `${heat}, race ${number}`
+      : String(heat);
+  };
+  const heatNames = (op: HistoryChange['op']) =>
+    of('Heats', op).map((change) =>
+      String((change.new_row ?? change.old_row)?.heat_name ?? ''),
+    );
+  const roundOf = (names: string[]) => names[0]?.match(/(\d+)$/)?.[1];
+
+  switch (channel) {
+    case 'submitHeatRaceScoresAtomic': {
+      const race = of('Races', 'insert').map(raceName)[0];
+      return race ? `${race} scored` : label;
+    }
+    case 'undoLastScoredRaceForHeat': {
+      const race = of('Races', 'delete').map(raceName)[0];
+      return race ? `${race}: scores removed` : label;
+    }
+    case 'saveLeaderboardRaceResultsAtomic': {
+      const races = [
+        ...new Set(of('Scores').map(raceName).filter(Boolean)),
+      ] as string[];
+      return races.length > 0 ? `Results corrected: ${several(races)}` : label;
+    }
+    case 'createNewHeatsBasedOnLeaderboard': {
+      const round = roundOf(heatNames('insert'));
+      return round ? `Round ${round} heats created` : label;
+    }
+    case 'undoLatestHeatRedistribution': {
+      const round = roundOf(heatNames('delete'));
+      return round ? `Round ${round} heats removed` : label;
+    }
+    case 'createInitialHeatsAtomic':
+    case 'recreateInitialHeatsAtomic': {
+      const count = heatNames('insert').length;
+      if (count === 0) return label;
+      return `${label}: ${count === 1 ? '1 heat' : `${count} heats`}`;
+    }
+    case 'transferBoatBetweenHeats': {
+      const [moved] = of('Heat_Boat', 'insert');
+      return moved?.context.sail && moved.context.heat_name
+        ? `${moved.context.sail} moved to ${moved.context.heat_name}`
+        : label;
+    }
+    case 'insertHeatBoat': {
+      const [added] = of('Heat_Boat', 'insert');
+      return added?.context.sail && added.context.heat_name
+        ? `${added.context.sail} added to ${added.context.heat_name}`
+        : label;
+    }
+    case 'associateBoatWithEvent':
+    case 'enterSailorInEvent': {
+      const names = sails('Boat_Event', 'insert');
+      return names.length > 0 ? `${several(names)} entered` : label;
+    }
+    case 'importSailors': {
+      const count = of('Boat_Event', 'insert').length;
+      if (count === 0) return label;
+      return `${count === 1 ? '1 boat' : `${count} boats`} imported from a file`;
+    }
+    case 'removeBoatFromEvent': {
+      const names = sails('Boat_Event', 'delete');
+      return names.length > 0
+        ? `${several(names)} removed from the event`
+        : label;
+    }
+    case 'updateSailor': {
+      const names = [...new Set([...sails('Boats'), ...sails('Sailors')])];
+      return names.length > 0 ? `${names[0]}: details changed` : label;
+    }
+    default:
+      return label;
+  }
 }

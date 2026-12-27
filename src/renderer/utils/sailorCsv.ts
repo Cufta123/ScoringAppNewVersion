@@ -1,0 +1,78 @@
+/**
+ * Reading the sailors CSV: the text of the file, and what is wrong with its
+ * rows before anything is imported.
+ */
+import IOC_NATIONS from '../constants/iocNations';
+import {
+  categoryNameToSubgroup,
+  subgroupToCategoryName,
+} from '../../shared/subgroups';
+
+/**
+ * The text of a CSV file. Excel's plain "CSV" is not UTF-8 but the computer's
+ * own code page, on a Croatian (or Slovenian, Czech, Polish) Windows 1250:
+ * read as UTF-8, "Lukšić" lost its letters for good. Text that is not valid
+ * UTF-8 is therefore read as Windows-1250.
+ */
+export function decodeCsv(bytes: ArrayBuffer | Uint8Array): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder('windows-1250').decode(bytes);
+  }
+}
+
+const text = (value: unknown) => String(value ?? '').trim();
+
+/** The IOC code of a country given by name or two-letter code, if clear. */
+const suggestedCode = (given: string): string | null => {
+  const wanted = given.toLowerCase();
+  const match = Object.entries(IOC_NATIONS).find(
+    ([, nation]) =>
+      nation.name.toLowerCase() === wanted ||
+      nation.flag.toLowerCase() === wanted,
+  );
+  return match ? match[0] : null;
+};
+
+/**
+ * One sentence per value the add form would not accept either: a country that
+ * is not an IOC code (she would be another boat than the same one entered by
+ * the form, seeded in the wrong order and without a flag), national letters
+ * in the sail number, a subgroup the app does not know (it became Open
+ * without a word). Rows with a required field missing are left to the import,
+ * which counts them.
+ */
+export function csvRowProblems(rows: Record<string, unknown>[]): string[] {
+  return rows.flatMap((row, index) => {
+    const where = `Line ${index + 2} of the file`; // the header is line 1
+    const problems: string[] = [];
+    const country = text(row.country);
+    if (
+      country &&
+      !Object.prototype.hasOwnProperty.call(IOC_NATIONS, country.toUpperCase())
+    ) {
+      const code = suggestedCode(country);
+      problems.push(
+        `${where}: "${country}" is not an IOC country code${code ? ` (use ${code})` : ', such as CRO or SLO'}.`,
+      );
+    }
+    const sail = text(row.sail_number);
+    if (/^[A-Za-z]{2,3}[\s-]*\d/.test(sail)) {
+      problems.push(
+        `${where}: write the sail number without the national letters ("${sail.replace(/^[A-Za-z]+[\s-]*/, '')}", not "${sail}").`,
+      );
+    }
+    const subgroup = text(row.category_name);
+    if (
+      subgroup &&
+      !subgroupToCategoryName(subgroup) &&
+      !categoryNameToSubgroup(subgroup)
+    ) {
+      problems.push(
+        `${where}: "${subgroup}" is not a subgroup. Use M, GM, L, U25 or U16, or leave it empty.`,
+      );
+    }
+    return problems;
+  });
+}

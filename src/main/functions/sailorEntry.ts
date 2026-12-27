@@ -6,7 +6,9 @@
  *  - a boat is her national letters + sail number. A boat already on file is
  *    reused, and she keeps her sailor; when the typed name is someone else,
  *    nothing is written until the user agrees to enter the boat under her
- *    registered sailor (`ownerConflict`).
+ *    registered sailor (`ownerConflict`). A boat no event has (her entry was
+ *    removed, or taken back in the history) is nobody's: she is entered as
+ *    typed, as if she had never been on file.
  *  - a sailor is her name AND club (and birthday when both have one). Two
  *    "Ivan Horvat" of different clubs are two people; matching on the name
  *    alone gave the second one the first one's club and subgroup.
@@ -21,6 +23,7 @@ import { db } from '../database/DBManager';
 import { applyToEvent } from './libraryWrite';
 import {
   findIndistinguishableBoats,
+  storedSail,
   type KeyedBoat,
 } from '../../shared/boatKeys';
 import type { EntryInput, EntryResult } from '../../shared/rows';
@@ -35,7 +38,7 @@ const NO_CLUB = 'Unknown';
 
 const text = (value: unknown) => String(value ?? '').trim();
 
-/** Trimmed fields, country upper case. */
+/** Trimmed fields, country upper case, the sail number as it is stored. */
 export function cleanEntry(raw: EntryInput): EntryInput {
   return {
     name: text(raw.name),
@@ -43,7 +46,7 @@ export function cleanEntry(raw: EntryInput): EntryInput {
     birthday: text(raw.birthday),
     clubName: text(raw.clubName),
     country: text(raw.country).toUpperCase(),
-    sailNumber: text(raw.sailNumber),
+    sailNumber: storedSail(raw.sailNumber),
     model: text(raw.model),
     categoryId:
       raw.categoryId == null || Number.isNaN(Number(raw.categoryId))
@@ -62,24 +65,39 @@ export interface RegisteredBoat {
   surname: string | null;
 }
 
-/** The boat on file with these national letters and sail number. */
+const isEntered = (boatId: number, eventId: number) =>
+  Boolean(
+    db
+      .prepare('SELECT 1 FROM Boat_Event WHERE boat_id = ? AND event_id = ?')
+      .get(boatId, eventId),
+  );
+
+/**
+ * The boat on file with these national letters and sail number. An edit can
+ * leave two (a number taken by another event's boat): then the one entered
+ * in this event, else the one whose sailor is the typed one.
+ */
 export function findBoat(
-  sailNumber: unknown,
-  country: string,
+  entry: Pick<EntryInput, 'sailNumber' | 'country' | 'name' | 'surname'>,
+  eventId: number | null,
 ): RegisteredBoat | undefined {
-  return db
+  const boats = db
     .prepare(
       `SELECT b.boat_id, b.sailor_id, s.name, s.surname
        FROM Boats b LEFT JOIN Sailors s ON s.sailor_id = b.sailor_id
        WHERE CAST(b.sail_number AS TEXT) = ? AND UPPER(b.country) = UPPER(?)
-       ORDER BY b.boat_id
-       LIMIT 1`,
+       ORDER BY b.boat_id`,
     )
-    .get(text(sailNumber), country) as RegisteredBoat | undefined;
+    .all(storedSail(entry.sailNumber), entry.country) as RegisteredBoat[];
+  return (
+    boats.find((boat) => eventId != null && isEntered(boat.boat_id, eventId)) ??
+    boats.find((boat) => boat.sailor_id != null && !otherOwner(boat, entry)) ??
+    boats[0]
+  );
 }
 
-/** Her registered sailor's name when that is not the typed one, else null. */
-export function ownerConflict(
+/** Her sailor's name on file when that is not the typed one, else null. */
+function otherOwner(
   boat: RegisteredBoat,
   entry: Pick<EntryInput, 'name' | 'surname'>,
 ): string | null {
@@ -89,6 +107,17 @@ export function ownerConflict(
     sameText(boat.surname, entry.surname)
     ? null
     : owner;
+}
+
+const inAnyEvent = (boatId: number) =>
+  Boolean(db.prepare('SELECT 1 FROM Boat_Event WHERE boat_id = ?').get(boatId));
+
+/** The sailor she is registered to in an event, when not the typed one. */
+export function ownerConflict(
+  boat: RegisteredBoat,
+  entry: Pick<EntryInput, 'name' | 'surname'>,
+): string | null {
+  return inAnyEvent(boat.boat_id) ? otherOwner(boat, entry) : null;
 }
 
 /** The club with this name in this country, created when missing. */
@@ -186,13 +215,6 @@ export function refuseIndistinguishableEntry(
   }
 }
 
-const isEntered = (boatId: number, eventId: number) =>
-  Boolean(
-    db
-      .prepare('SELECT 1 FROM Boat_Event WHERE boat_id = ? AND event_id = ?')
-      .get(boatId, eventId),
-  );
-
 /**
  * Enter an existing boat in the event: a boatEntered decision (regatta-core
  * refuses an entry once the Final Series has started, parity R1). A boat
@@ -234,23 +256,43 @@ export function enterBoat(boatId: number, eventId: number): void {
 export function enterSailor(
   raw: EntryInput,
   eventId: number | null,
-  { useRegisteredSailor = false }: { useRegisteredSailor?: boolean } = {},
+  {
+    useRegisteredSailor = false,
+    keepOnFile = false,
+  }: {
+    useRegisteredSailor?: boolean;
+    /** Keep the sailor on file also for a boat no event has (a backup file). */
+    keepOnFile?: boolean;
+  } = {},
 ): EntryResult {
   const entry = cleanEntry(raw);
-  const boat = findBoat(entry.sailNumber, entry.country);
+  const boat = findBoat(entry, eventId);
 
   if (boat) {
-    const ownerName = ownerConflict(boat, entry);
-    if (ownerName && !useRegisteredSailor) {
+    const ownerName = otherOwner(boat, entry);
+    const free = !keepOnFile && !inAnyEvent(boat.boat_id);
+    if (ownerName && !free && !useRegisteredSailor) {
       return { status: 'ownerConflict', boatId: boat.boat_id, ownerName };
     }
     if (eventId != null && isEntered(boat.boat_id, eventId)) {
       return { status: 'alreadyEntered', boatId: boat.boat_id };
     }
     let sailorId = boat.sailor_id;
-    if (!ownerName && sailorId != null) {
-      // Her own boat: what was entered now (club, subgroup) is her record;
-      // what was left out stays as it was.
+    if (sailorId == null || (ownerName && free)) {
+      // Nobody's boat: she becomes the typed sailor's.
+      const clubId = resolveClub(entry.clubName, entry.country);
+      sailorId = resolveSailor(entry, clubId).sailorId;
+      db.prepare('UPDATE Boats SET sailor_id = ? WHERE boat_id = ?').run(
+        sailorId,
+        boat.boat_id,
+      );
+    }
+    // Entered first: what is changed on file next is then in this event's
+    // history, and goes back with it.
+    if (eventId != null) enterBoat(boat.boat_id, eventId);
+    if (!ownerName || free) {
+      // Her own boat: what was entered now (club, subgroup, model) is her
+      // record; what was left out stays as it was.
       if (entry.clubName) {
         db.prepare('UPDATE Sailors SET club_id = ? WHERE sailor_id = ?').run(
           resolveClub(entry.clubName, entry.country),
@@ -262,15 +304,13 @@ export function enterSailor(
           'UPDATE Sailors SET category_id = ? WHERE sailor_id = ?',
         ).run(entry.categoryId, sailorId);
       }
-    } else if (sailorId == null) {
-      const clubId = resolveClub(entry.clubName, entry.country);
-      sailorId = resolveSailor(entry, clubId).sailorId;
-      db.prepare('UPDATE Boats SET sailor_id = ? WHERE boat_id = ?').run(
-        sailorId,
-        boat.boat_id,
-      );
+      if (entry.model) {
+        db.prepare('UPDATE Boats SET model = ? WHERE boat_id = ?').run(
+          entry.model,
+          boat.boat_id,
+        );
+      }
     }
-    if (eventId != null) enterBoat(boat.boat_id, eventId);
     return {
       status: 'entered',
       boatId: boat.boat_id,

@@ -11,9 +11,9 @@ interface BackupFileSectionProps {
 
 /**
  * The event's backup file, in the history dialog: everything that takes the
- * event back is in one place (the change history above, a file here). One
- * row, so the history list keeps the dialog's height: the title, the two
- * buttons, and one line saying what they do.
+ * event back is in one place (the change history above, a file here). Shown
+ * when the dialog's "Backup file" button is pressed: the two buttons and one
+ * line saying what they do.
  */
 export default function BackupFileSection({
   eventId,
@@ -31,10 +31,7 @@ export default function BackupFileSection({
     .join(', ');
 
   return (
-    <section className="backup-file" aria-labelledby="backup-file-title">
-      <h4 id="backup-file-title">
-        <i className="fa fa-floppy-disk" aria-hidden="true" /> Backup file
-      </h4>
+    <section className="backup-file" aria-label="Backup file">
       <button
         type="button"
         className="btn-outline btn-sm"

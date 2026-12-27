@@ -151,7 +151,7 @@ beforeAll(() => {
 });
 afterAll(() => jest.restoreAllMocks());
 
-describe('deleteEvent', () => {
+describe('deleteEventForGood', () => {
   let db: any;
 
   beforeAll(() => {
@@ -169,6 +169,7 @@ describe('deleteEvent', () => {
 
   it('deletes an event that has a protest assignment snapshot', async () => {
     await handlerRegistry.deleteEvent({}, EVENT_ID);
+    await handlerRegistry.deleteEventForGood({}, EVENT_ID);
 
     expect(
       db
@@ -179,6 +180,7 @@ describe('deleteEvent', () => {
 
   it('leaves no row behind in any per-event table', async () => {
     await handlerRegistry.deleteEvent({}, EVENT_ID);
+    await handlerRegistry.deleteEventForGood({}, EVENT_ID);
 
     expect(remainingForEvent(db)).toEqual({
       Boat_Event: 0,
@@ -192,12 +194,14 @@ describe('deleteEvent', () => {
 
   it('leaves the database referentially intact', async () => {
     await handlerRegistry.deleteEvent({}, EVENT_ID);
+    await handlerRegistry.deleteEventForGood({}, EVENT_ID);
 
     expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
   });
 
   it('does not touch a second event or the boats themselves', async () => {
     await handlerRegistry.deleteEvent({}, EVENT_ID);
+    await handlerRegistry.deleteEventForGood({}, EVENT_ID);
 
     expect(db.prepare('SELECT COUNT(*) AS c FROM Events').get().c).toBe(1);
     expect(
@@ -208,6 +212,64 @@ describe('deleteEvent', () => {
     expect(db.prepare('SELECT COUNT(*) AS c FROM Scores').get().c).toBe(1);
     expect(countIn(db, 'Boats', false)).toBe(2);
     expect(countIn(db, 'Sailors', false)).toBe(2);
+  });
+});
+
+describe('deleteEvent', () => {
+  let db: any;
+  beforeEach(() => {
+    db = seed();
+  });
+  afterEach(() => {
+    db.close();
+  });
+  const listed = async () =>
+    (await handlerRegistry.readAllEvents({})).map((e: any) => e.event_name);
+
+  it('takes the event off the list and keeps every row; bringing it back changes nothing else', async () => {
+    const before = remainingForEvent(db);
+    const all = await listed();
+    const { event_name: name } = db
+      .prepare('SELECT event_name FROM Events WHERE event_id = ?')
+      .get(EVENT_ID);
+
+    await handlerRegistry.deleteEvent({}, EVENT_ID);
+    expect(await listed()).toEqual(all.filter((n: string) => n !== name));
+    expect(remainingForEvent(db)).toEqual(before);
+    expect(await handlerRegistry.readDeletedEvents({})).toEqual([
+      expect.objectContaining({ event_id: EVENT_ID, event_name: name }),
+    ]);
+
+    expect(await handlerRegistry.restoreDeletedEvent({}, EVENT_ID)).toEqual({
+      success: true,
+      eventName: name,
+    });
+    expect(await listed()).toEqual(all);
+    expect(remainingForEvent(db)).toEqual(before);
+    expect(await handlerRegistry.readDeletedEvents({})).toEqual([]);
+  });
+
+  it('comes back under another name when an event has taken its name since', async () => {
+    const { event_name: name } = db
+      .prepare('SELECT event_name FROM Events WHERE event_id = ?')
+      .get(EVENT_ID);
+    await handlerRegistry.deleteEvent({}, EVENT_ID);
+    db.prepare('UPDATE Events SET event_name = ? WHERE event_id = ?').run(
+      name.toUpperCase(),
+      OTHER_EVENT_ID,
+    );
+    const { eventName } = await handlerRegistry.restoreDeletedEvent(
+      {},
+      EVENT_ID,
+    );
+    expect(eventName).toBe(`${name} (restored)`);
+  });
+
+  it('an event on the list is never deleted for good in one step', async () => {
+    await expect(
+      handlerRegistry.deleteEventForGood({}, EVENT_ID),
+    ).rejects.toThrow(/not among the deleted events/);
+    expect(await handlerRegistry.readAllEvents({})).toHaveLength(2);
   });
 });
 

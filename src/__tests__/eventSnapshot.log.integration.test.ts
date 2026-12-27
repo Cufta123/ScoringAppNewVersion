@@ -629,6 +629,7 @@ describe('a backup file with the decision log (schemaVersion 3)', () => {
     expect((await call('readBackupFiles', eventId))[0].exists).toBe(false);
 
     await call('deleteEvent', eventId);
+    await call('deleteEventForGood', eventId);
     expect(await call('readBackupFiles', eventId)).toEqual([]);
   });
 

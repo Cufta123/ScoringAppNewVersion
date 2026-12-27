@@ -492,15 +492,28 @@ export function restoreEventSnapshot(
 const NOT_A_BACKUP =
   'This file is not an event backup made by this app, so nothing was imported.';
 
-/** "Kup", or "Kup (imported)", "Kup (imported 2)" when the name is taken. */
-function freeEventName(name: string): string {
+/**
+ * "Kup", or "Kup (imported)", "Kup (imported 2)" when an event on the list
+ * (a deleted one is not) has the name. `eventId`: the event being named.
+ */
+export function freeEventName(
+  name: string,
+  mark = 'imported',
+  eventId = 0,
+): string {
   const taken = (candidate: string) =>
     Boolean(
-      db.prepare('SELECT 1 FROM Events WHERE event_name = ?').get(candidate),
+      db
+        .prepare(
+          `SELECT 1 FROM Events
+           WHERE LOWER(TRIM(event_name)) = LOWER(?) AND deleted_at IS NULL
+             AND event_id <> ?`,
+        )
+        .get(candidate.trim(), eventId),
     );
   if (!taken(name)) return name;
   for (let n = 1; ; n += 1) {
-    const candidate = `${name} (imported${n === 1 ? '' : ` ${n}`})`;
+    const candidate = `${name} (${mark}${n === 1 ? '' : ` ${n}`})`;
     if (!taken(candidate)) return candidate;
   }
 }
@@ -623,7 +636,7 @@ export function importEventSnapshot(snapshot: EventSnapshotInput): {
         into,
         // The results belong to the boat: enter her even if she is now
         // registered to someone else on this computer.
-        { useRegisteredSailor: true },
+        { useRegisteredSailor: true, keepOnFile: true },
       );
       if (outcome.status === 'ownerConflict') throw new Error(NOT_A_BACKUP);
       return outcome.boatId;

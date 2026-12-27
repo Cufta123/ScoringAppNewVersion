@@ -271,6 +271,17 @@ export type HeatRaceScoresResult =
       unmatched: Array<string | number>;
     };
 
+/** An event in "Deleted events" (readDeletedEvents). */
+export interface DeletedEventRow {
+  event_id: number;
+  event_name: string;
+  event_location: string;
+  start_date: string;
+  end_date: string;
+  /** ISO time (UTC). */
+  deleted_at: string;
+}
+
 /** What the sailor edit form sends (updateSailor). */
 export interface SailorEdit {
   name: string;
@@ -282,6 +293,11 @@ export interface SailorEdit {
   sail_number: string | number;
   country: string;
   model: string;
+  /**
+   * The event the edit is made in: its entries can refuse it (two boats with
+   * the same letters and number); another event she is in cannot.
+   */
+  event_id?: number;
 }
 
 /** What the add form sends (enterSailorInEvent; main/functions/sailorEntry). */

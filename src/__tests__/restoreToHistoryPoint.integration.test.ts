@@ -541,7 +541,7 @@ describe('going back refuses, and changes nothing, when it cannot be exact', () 
     expect(await stateOf(eventId)).toEqual(before);
   });
 
-  it('a boat\u2019s corrected sail number is not taken back: the event keeps the boat as the app has her', async () => {
+  it('a boat\u2019s corrected sail number goes back with the event, on file and in its log', async () => {
     // eslint-disable-next-line global-require
     require('../main/ipcHandlers/SailorHandler');
     const eventId = await newEvent('Renamed', 3);
@@ -563,8 +563,7 @@ describe('going back refuses, and changes nothing, when it cannot be exact', () 
       boat,
     );
     const entered = latestActionOf(eventId)!;
-    // Her sail number was mistyped as 100: it is corrected to 7 (a change
-    // of the boat everywhere, which the event history does not list).
+    // Her sail number was mistyped as 100: it is corrected to 7.
     const category = db
       .prepare('SELECT category_name FROM Categories WHERE category_id = 1')
       .get().category_name;
@@ -581,36 +580,31 @@ describe('going back refuses, and changes nothing, when it cannot be exact', () 
     });
     await call('createInitialHeatsAtomic', eventId, 1);
 
-    // The heats are taken back; the boat stays CRO 7 in the app.
+    // Both are taken back: she is CRO 100 again.
     await call('restoreEventToHistoryPoint', eventId, entered);
     expect(
       db.prepare('SELECT sail_number FROM Boats WHERE boat_id = ?').get(boat)
         .sail_number,
-    ).toBe(7);
+    ).toBe(100);
     // The event's own record of her (which orders seeding and SHRS's ties)
-    // must be the same boat, not CRO 100 again.
+    // must be the same boat.
     // eslint-disable-next-line global-require
     const { currentEvent } = require('../main/functions/libraryWrite');
     const inLog = currentEvent(eventId).state.boats.find(
       (b: { id: string }) => b.id === String(boat),
     );
-    expect(inLog.sail).toBe('7');
-    // And another boat can now be entered as CRO 100.
-    const other = Number(
-      db
-        .prepare(
-          "INSERT INTO Boats (sail_number, country, model) VALUES (100, 'CRO', 'IOM')",
-        )
-        .run().lastInsertRowid,
-    );
-    await call('associateBoatWithEvent', other, eventId);
+    expect(inLog.sail).toBe('100');
+    // Undo going back: CRO 7, with the heats.
+    const before = db
+      .prepare(
+        'SELECT MAX(action_id) AS id FROM ChangeActions WHERE restores_to_action_id IS NULL',
+      )
+      .get().id;
+    await call('restoreEventToHistoryPoint', eventId, before);
     expect(
-      db
-        .prepare(
-          'SELECT COUNT(*) AS n FROM Boat_Event WHERE event_id = ? AND boat_id = ?',
-        )
-        .get(eventId, other).n,
-    ).toBe(1);
+      db.prepare('SELECT sail_number FROM Boats WHERE boat_id = ?').get(boat)
+        .sail_number,
+    ).toBe(7);
   });
 
   it('the newest entry, an entry of another event, an unknown entry', async () => {

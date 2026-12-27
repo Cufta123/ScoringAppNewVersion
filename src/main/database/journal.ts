@@ -11,6 +11,11 @@
  * The IPC layer then groups the rows written by one user action under a
  * ChangeActions row (src/main/functions/changeJournal.ts).
  *
+ * Sailors and boats are one record for every event (DETAILS below): a change
+ * of one is written into the history of each event the boat is, or ever was,
+ * entered in, so each can be taken back to any point with the names, clubs
+ * and sail numbers it had then.
+ *
  * The standings (Leaderboard, FinalLeaderboard) are not journalled: they are
  * rebuilt from the journalled tables.
  *
@@ -77,7 +82,9 @@ const JOURNALLED: JournalSpec[] = [
     eventId: 'X.event_id',
     // The export logo is a picture, not an event change: never in the history
     // (schema migration 7), whenever the triggers are installed again.
-    ignore: ['export_logo'],
+    // Nor is an event being in "Deleted events" (migration 15): going back
+    // to a point must not delete it or bring it back.
+    ignore: ['export_logo', 'deleted_at'],
   },
   {
     table: 'Boat_Event',
@@ -184,8 +191,77 @@ function triggersFor(db: SqlConnection, spec: JournalSpec): string[] {
   return triggers;
 }
 
+/**
+ * The boat a ChangeLog row of the entry list is about. Migration 15 has an
+ * index on exactly this expression.
+ */
+export const ENTRY_BOAT =
+  "CAST(json_extract(COALESCE(new_row, old_row), '$.boat_id') AS INTEGER)";
+
+/** The events the boats of `boats` (SQL giving boat ids) are or were in. */
+const eventsOfBoats = (boats: string): string =>
+  `(SELECT event_id FROM Boat_Event WHERE boat_id IN (${boats})
+    UNION
+    SELECT event_id FROM ChangeLog
+    WHERE table_name = 'Boat_Event' AND ${ENTRY_BOAT} IN (${boats}))`;
+
+/**
+ * The tables whose rows belong to no one event. Only updates are recorded:
+ * a new sailor or boat matters to an event once she is entered. `labels` go
+ * into the row's image beside its columns, to be read when the club or the
+ * sailor it points to has changed since.
+ */
+const DETAILS = [
+  {
+    table: 'Boats',
+    key: 'boat_id',
+    boats: 'NEW.boat_id',
+    sail: "OLD.country || ' ' || OLD.sail_number",
+    labels: (x: string) => ({
+      sailor: `(SELECT TRIM(COALESCE(name, '') || ' ' || COALESCE(surname, ''))
+                FROM Sailors WHERE sailor_id = ${x}.sailor_id)`,
+    }),
+  },
+  {
+    table: 'Sailors',
+    key: 'sailor_id',
+    boats: 'SELECT boat_id FROM Boats WHERE sailor_id = NEW.sailor_id',
+    sail: `(SELECT group_concat(country || ' ' || sail_number, ', ')
+            FROM Boats WHERE sailor_id = NEW.sailor_id)`,
+    labels: (x: string) => ({
+      club: `(SELECT club_name FROM Clubs WHERE club_id = ${x}.club_id)`,
+      category: `(SELECT category_name FROM Categories
+                  WHERE category_id = ${x}.category_id)`,
+    }),
+  },
+];
+
+function installDetailTriggers(db: SqlConnection): void {
+  DETAILS.forEach(({ table, key, boats, sail, labels }) => {
+    const name = triggerName(table, 'update');
+    db.exec(`DROP TRIGGER IF EXISTS ${name};`);
+    const columns = columnsOf(db, table);
+    const image = (x: string) =>
+      `json_object(${[
+        ...columns.map((c) => `'${c}', ${x}.${c}`),
+        ...Object.entries(labels(x)).map(
+          ([label, sql]) => `'${label}', ${sql}`,
+        ),
+      ].join(', ')})`;
+    db.exec(`CREATE TRIGGER ${name} AFTER UPDATE ON ${table}
+      WHEN ${columns.map((c) => `OLD.${c} IS NOT NEW.${c}`).join(' OR ')} BEGIN
+        INSERT INTO ChangeLog (event_id, table_name, op, row_key, old_row, new_row, context)
+        SELECT event_id, '${table}', 'update', NEW.${key},
+               ${image('OLD')}, ${image('NEW')}, json_object('sail', ${sail})
+        FROM ${eventsOfBoats(boats)}
+        WHERE event_id IS NOT NULL ORDER BY event_id;
+      END;`);
+  });
+}
+
 /** (Re)create the journal triggers from the tables' current columns. */
 export function installJournalTriggers(db: SqlConnection): void {
+  installDetailTriggers(db);
   JOURNALLED.forEach((spec) => {
     ['insert', 'update', 'delete'].forEach((op) =>
       db.exec(`DROP TRIGGER IF EXISTS ${triggerName(spec.table, op)};`),

@@ -279,24 +279,20 @@ test('a boat’s total explains itself, race by race, with the rule behind each 
 });
 
 test('the event history lists what was done, newest first, and filters by boat', async () => {
-  await window
-    .getByRole('button', { name: 'Open history and backups' })
-    .click();
-  const dialog = window.getByRole('dialog', { name: 'History and backups' });
+  await window.getByRole('button', { name: 'Undo / History' }).click();
+  const dialog = window.getByRole('dialog', { name: 'Undo and history' });
   await expect(dialog).toBeVisible();
 
   // The ZFP edit above is the newest action; the races were scored before it.
-  await expect(dialog.locator('.history-entry strong').first()).toHaveText(
-    'Results edited on the leaderboard',
+  await expect(dialog.locator('.history-row strong').first()).toHaveText(
+    /^Results corrected: Heat \w+$/,
   );
-  await expect(
-    dialog.getByText('Race scored', { exact: true }).first(),
-  ).toBeVisible();
+  await expect(dialog.getByText(/^Heat \w+ scored$/).first()).toBeVisible();
 
-  await dialog.getByLabel('Filter by sail, heat or result').fill('ZFP');
+  await dialog.getByLabel('Find a boat or heat').fill('ZFP');
   await expect(
     dialog.getByText(
-      /102, Heat \w+ race 1: 2 \(2 points\) → 2 ZFP \(3 points\)/,
+      /102, Heat \w+ race 1: place 2 \(2 points\) → place 2 ZFP \(3 points\)/,
     ),
   ).toBeVisible();
 
@@ -306,19 +302,14 @@ test('the event history lists what was done, newest first, and filters by boat',
 
 test('the ZFP edit can be undone from the history, and the leaderboard follows', async () => {
   await expect(totalCell(/Bob/)).toHaveText('9');
-  await window
-    .getByRole('button', { name: 'Open history and backups' })
-    .click();
-  const dialog = window.getByRole('dialog', { name: 'History and backups' });
-  await dialog
-    .getByRole('button', { name: /^Undo: Results edited on the leaderboard/ })
-    .click();
-  await expect(dialog.getByRole('status')).toContainText(
-    'Undone: Results edited on the leaderboard.',
-  );
-  await expect(
-    dialog.getByText('Undid “Results edited on the leaderboard”'),
-  ).toBeVisible();
+  await window.getByRole('button', { name: 'Undo / History' }).click();
+  const dialog = window.getByRole('dialog', { name: 'Undo and history' });
+  await dialog.getByRole('button', { name: 'Undo last change' }).click();
+  const question = dialog.getByRole('alertdialog');
+  await expect(question).toContainText('Undo “Results corrected: Heat');
+  await question.getByRole('button', { name: 'Yes, undo it' }).click();
+  await expect(dialog.getByRole('status')).toContainText('Done.');
+  await expect(dialog.getByText('Taken back')).toHaveCount(1);
   await dialog.getByRole('button', { name: 'Close' }).click();
 
   // Bob is back to 2, 2, 2, 2 without reopening the page.
@@ -332,27 +323,21 @@ test('the ZFP edit can be undone from the history, and the leaderboard follows',
 });
 
 test('going back to an earlier point takes the later races back, and can be undone', async () => {
-  await window
-    .getByRole('button', { name: 'Open history and backups' })
-    .click();
-  const dialog = window.getByRole('dialog', { name: 'History and backups' });
-  // Newest first: the undo, the ZFP edit, race 4, race 3, … Back to race 3.
+  await window.getByRole('button', { name: 'Undo / History' }).click();
+  const dialog = window.getByRole('dialog', { name: 'Undo and history' });
+  // Newest first: the ZFP edit (taken back), race 4 (the event is here now),
+  // race 3, …
   await dialog
-    .getByRole('button', { name: /^Go back to here: Race scored/ })
-    .nth(1)
+    .getByRole('button', { name: /^Go back to here: Heat .* scored/ })
+    .first()
     .click();
   const question = dialog.getByRole('alertdialog');
-  await expect(question).toContainText('1 × Race scored');
-  await expect(question).toContainText(
-    'A backup of the database is saved first',
-  );
-  await question.getByRole('button', { name: 'Go back', exact: true }).click();
-  await expect(dialog.getByRole('status')).toContainText(
-    'back to how it was after “Race scored”',
-  );
-  await expect(dialog.locator('.history-entry strong').first()).toContainText(
-    'Went back to after “Race scored”',
-  );
+  // Race 4 only: the point itself (race 3) stays.
+  await expect(question.getByRole('listitem')).toHaveText(/^Heat .* scored/);
+  await expect(question).toContainText('Nothing is lost');
+  await question.getByRole('button', { name: 'Yes, undo it' }).click();
+  await expect(dialog.getByRole('status')).toContainText('Done.');
+  await expect(dialog.getByText(/^You went back\./)).toBeVisible();
   await dialog.getByRole('button', { name: 'Close' }).click();
 
   // Three races, so no discard yet: Bob 2 + 2 + 2.
@@ -362,20 +347,18 @@ test('going back to an earlier point takes the later races back, and can be undo
   await expect(netCell(/Bob/)).toHaveText('6');
   await expect(totalCell(/Bob/)).toHaveText('6');
 
-  // Undo going back: race 4 returns.
-  await window
-    .getByRole('button', { name: 'Open history and backups' })
-    .click();
-  await dialog.getByRole('button', { name: /^Undo going back/ }).click();
+  // Everything back: race 4, and the ZFP edit undone before it.
+  await window.getByRole('button', { name: 'Undo / History' }).click();
+  await dialog.getByRole('button', { name: 'Bring everything back' }).click();
   await dialog
     .getByRole('alertdialog')
-    .getByRole('button', { name: 'Go back', exact: true })
+    .getByRole('button', { name: /^Yes, bring/ })
     .click();
-  await expect(dialog.getByRole('status')).toContainText('back to how it was');
+  await expect(dialog.getByRole('status')).toContainText('Done.');
   await dialog.getByRole('button', { name: 'Close' }).click();
   await expect(
     window.getByRole('row', { name: /Bob/ }).getByLabel(/^Race cell:/),
   ).toHaveCount(4);
-  await expect(totalCell(/Bob/)).toHaveText('8');
+  await expect(totalCell(/Bob/)).toHaveText('9');
   await expect(netCell(/Bob/)).toHaveText('6');
 });

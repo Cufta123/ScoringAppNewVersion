@@ -181,14 +181,11 @@ export function flushOutbox(
         reportId,
         endpoint,
         fetcher,
-      ).catch(
-        (error): SendOutcome => ({
-          status: 'retry',
-          reason: String((error as Error)?.message),
-        }),
-      );
-      if (outcome.status === 'sent') sent += 1;
-      if (outcome.status === 'retry') break;
+      ).catch(() => null);
+      // A report that cannot be read (a damaged file) is passed over: it must
+      // not keep the ones after it from being sent.
+      if (outcome?.status === 'sent') sent += 1;
+      if (outcome?.status === 'retry') break;
     }
     return sent;
   })().finally(() => {

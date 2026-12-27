@@ -28,6 +28,16 @@ export function normalizeEntryKey(value: unknown): string {
   return match ? `${match[1]} ${match[2]}` : text;
 }
 
+/**
+ * A sail number as it is stored: `Boats.sail_number` is a number column, so
+ * "07" is kept as 7. Compare and record it in this form, or CRO 07 is another
+ * boat than the CRO 7 she became when she was saved.
+ */
+export function storedSail(value: unknown): string {
+  const text = String(value ?? '').trim();
+  return /^\d{1,15}$/.test(text) ? String(Number(text)) : text;
+}
+
 const sailOf = (boat: KeyedBoat) => normalizeEntryKey(boat.sail_number);
 const nationalKey = (boat: KeyedBoat) =>
   normalizeEntryKey(`${String(boat.country ?? '').trim()} ${sailOf(boat)}`);
