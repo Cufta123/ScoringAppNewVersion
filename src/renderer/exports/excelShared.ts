@@ -2,7 +2,7 @@
  * What the three Excel workbooks have in common: the title block, the logo,
  * the header-row style, the page setup and the signature lines.
  */
-import type ExcelJS from 'exceljs';
+import ExcelJS from 'exceljs';
 import { formatDateTimeShort } from '../utils/formatDate';
 import { eventDetails, signatureLabels } from './documentCopy';
 import { stringsFor } from './i18n';
@@ -31,6 +31,24 @@ const STATUS_FILL: Record<DocumentStatus, { fill: string; font: string }> = {
 };
 
 /** "FF8A6800" for a "#8a6800" colour. */
+/** The one typeface of the sheets, in a size and colour. */
+export const calibri = (
+  size: number,
+  color: string,
+  style: Partial<ExcelJS.Font> = {},
+): Partial<ExcelJS.Font> => ({
+  name: 'Calibri',
+  size,
+  ...style,
+  color: { argb: color },
+});
+
+export const solidFill = (color: string): ExcelJS.FillPattern => ({
+  type: 'pattern',
+  pattern: 'solid',
+  fgColor: { argb: color },
+});
+
 export const argb = (hex: string): string =>
   `FF${hex.replace('#', '').toUpperCase()}`;
 
@@ -40,7 +58,7 @@ export const argb = (hex: string): string =>
  * either end, and ExcelJS writes one inside unescaped into the print setup (a
  * damaged workbook), so it becomes a typographic one.
  */
-export const sheetName = (value: string): string => {
+const sheetName = (value: string): string => {
   const name = value
     .replace(/[:\\/?*[\]]/g, ' ')
     .replace(/'/g, '’')
@@ -147,9 +165,7 @@ interface TitleBlock {
   title: string;
   statusLabel?: string;
   status: DocumentStatus | null;
-  /** Show the "as of" line. */
-  asOf: boolean;
-  /** Its wording; "Results as of" unless given. */
+  /** Wording of the "as of" line; "Results as of" unless given. */
   asOfLabel?: string;
   summary?: string;
 }
@@ -212,31 +228,20 @@ export const writeTitleBlock = (
     sheet.mergeCells(4, 1, 4, 2);
     const badge = sheet.getCell(4, 1);
     badge.value = block.statusLabel.toUpperCase();
-    badge.font = {
-      name: 'Calibri',
-      size: 10,
-      bold: true,
-      color: { argb: style.font },
-    };
-    badge.fill = {
-      type: 'pattern',
-      pattern: 'solid',
-      fgColor: { argb: style.fill },
-    };
+    badge.font = calibri(10, style.font, { bold: true });
+    badge.fill = solidFill(style.fill);
     badge.alignment = { horizontal: 'center', vertical: 'middle' };
     nextColumn = 3;
   }
-  if (block.asOf) {
-    sheet.mergeCells(4, nextColumn, 4, textLast);
-    const asOf = sheet.getCell(4, nextColumn);
-    asOf.value = `${block.asOfLabel ?? strings.resultsAsOf} ${formatDateTimeShort(context.generatedAt)}`;
-    asOf.font = { name: 'Calibri', size: 10, color: { argb: MUTED } };
-    asOf.alignment = {
-      vertical: 'middle',
-      horizontal: nextColumn === 1 ? 'left' : 'left',
-      indent: nextColumn === 1 ? 0 : 1,
-    };
-  }
+  sheet.mergeCells(4, nextColumn, 4, textLast);
+  const asOf = sheet.getCell(4, nextColumn);
+  asOf.value = `${block.asOfLabel ?? strings.resultsAsOf} ${formatDateTimeShort(context.generatedAt)}`;
+  asOf.font = calibri(10, MUTED);
+  asOf.alignment = {
+    vertical: 'middle',
+    horizontal: 'left',
+    indent: nextColumn === 1 ? 0 : 1,
+  };
 
   let row = 5;
   if (block.summary) {
@@ -275,13 +280,8 @@ export const styleHeaderRow = (
   row.height = 22;
   for (let column = 1; column <= columns; column += 1) {
     const cell = row.getCell(column);
-    cell.font = {
-      name: 'Calibri',
-      size: 10,
-      bold: true,
-      color: { argb: WHITE },
-    };
-    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fill } };
+    cell.font = calibri(10, WHITE, { bold: true });
+    cell.fill = solidFill(fill);
     cell.alignment = {
       horizontal: column <= leftColumns ? 'left' : 'center',
       vertical: 'middle',
@@ -326,11 +326,7 @@ export const styleBodyRow = (
   for (let column = 1; column <= columns; column += 1) {
     const cell = row.getCell(column);
     if (zebra) {
-      cell.fill = {
-        type: 'pattern',
-        pattern: 'solid',
-        fgColor: { argb: ZEBRA },
-      };
+      cell.fill = solidFill(ZEBRA);
     }
     cell.border = { bottom: { style: 'hair', color: { argb: RULE } } };
   }
@@ -345,7 +341,7 @@ interface PageSetup {
 }
 
 /** A4, fit to one page wide, header rows repeated, page numbers in the footer. */
-export const setupPage = (
+const setupPage = (
   sheet: ExcelJS.Worksheet,
   common: CommonDocumentOptions,
   context: DocumentContext,
@@ -391,7 +387,7 @@ export const setupPage = (
 };
 
 /** Freeze the title and header rows (and identity columns); hide gridlines. */
-export const freezePanes = (
+const freezePanes = (
   sheet: ExcelJS.Worksheet,
   columns: number,
   rows: number,
@@ -407,7 +403,7 @@ export const freezePanes = (
 };
 
 /** Signature lines under the table, as ruled cells with the label below. */
-export const writeSignatures = (
+const writeSignatures = (
   sheet: ExcelJS.Worksheet,
   common: CommonDocumentOptions,
   startRow: number,
@@ -435,7 +431,54 @@ export const writeSignatures = (
     sheet.mergeCells(lineRow + 1, from, lineRow + 1, to);
     const label = sheet.getCell(lineRow + 1, from);
     label.value = labels[index];
-    label.font = { name: 'Calibri', size: 9, color: { argb: MUTED } };
+    label.font = calibri(9, MUTED);
   });
   return lineRow + 2;
+};
+
+/** A workbook with one empty sheet, named after the document. */
+export const newWorkbook = (
+  title: string,
+  context: DocumentContext,
+): { workbook: ExcelJS.Workbook; sheet: ExcelJS.Worksheet } => {
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'IOM Regatta Manager';
+  workbook.created = context.generatedAt;
+  return { workbook, sheet: workbook.addWorksheet(sheetName(title)) };
+};
+
+/** A coloured row over the whole table: a fleet, a country or a heat. */
+export const writeBand = (
+  sheet: ExcelJS.Worksheet,
+  row: number,
+  columns: number,
+  text: string,
+  look: { fill: string; size: number; height: number },
+): ExcelJS.Cell => {
+  sheet.mergeCells(row, 1, row, columns);
+  const band = sheet.getCell(row, 1);
+  band.value = text;
+  band.font = calibri(look.size, WHITE, { bold: true });
+  band.fill = solidFill(look.fill);
+  band.alignment = { vertical: 'middle', indent: 1 };
+  sheet.getRow(row).height = look.height;
+  return band;
+};
+
+/**
+ * What comes after the table (the signatures, the frozen panes, the page
+ * setup), and the file. `lastRow` is the row after the table.
+ */
+export const finishWorkbook = async (
+  workbook: ExcelJS.Workbook,
+  common: CommonDocumentOptions,
+  context: DocumentContext,
+  page: PageSetup & { freeze: { columns: number; rows: number } },
+): Promise<Uint8Array> => {
+  const [sheet] = workbook.worksheets;
+  const lastRow = writeSignatures(sheet, common, page.lastRow, page.lastColumn);
+  freezePanes(sheet, page.freeze.columns, page.freeze.rows);
+  setupPage(sheet, common, context, { ...page, lastRow });
+  const buffer = await workbook.xlsx.writeBuffer();
+  return new Uint8Array(buffer as ArrayBuffer);
 };

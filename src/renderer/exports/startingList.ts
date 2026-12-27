@@ -2,7 +2,6 @@
  * The starting list (entry list) of an event: the model, and its HTML, Excel
  * and column definitions. Pure functions from plain rows and options.
  */
-import ExcelJS from 'exceljs';
 import escapeHtml from '../utils/escapeHtml';
 import { toSubgroupLabel } from '../../shared/subgroups';
 import {
@@ -20,14 +19,14 @@ import {
   INK,
   MUTED,
   NAVY,
-  freezePanes,
-  setupPage,
-  sheetName,
   styleBodyRow,
   styleHeaderRow,
-  writeSignatures,
   wrapLongTexts,
   writeTitleBlock,
+  calibri,
+  newWorkbook,
+  finishWorkbook,
+  writeBand,
 } from './excelShared';
 import { allocateWidths, columnNeed } from './columnWidths';
 import { countsFor, stringsFor } from './i18n';
@@ -386,10 +385,7 @@ export const buildStartingListWorkbook = async (
   const counts = countsFor(common.language);
   const title = startingListTitle(common);
   const columns = columnsOf(model, common);
-  const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'IOM Regatta Manager';
-  workbook.created = context.generatedAt;
-  const sheet = workbook.addWorksheet(sheetName(title));
+  const { workbook, sheet } = newWorkbook(title, context);
   const widths: Record<string, number> = {
     no: 6,
     country: 10,
@@ -408,7 +404,6 @@ export const buildStartingListWorkbook = async (
     title,
     status: common.status === 'final' ? 'official' : common.status,
     statusLabel: statusLabel(common, 'startingList'),
-    asOf: true,
     asOfLabel: strings.asOf,
     summary: totalLine(model, common),
   });
@@ -422,22 +417,13 @@ export const buildStartingListWorkbook = async (
   let rowNumber = firstRow + 1;
   model.sections.forEach((section) => {
     if (section.country !== null) {
-      sheet.mergeCells(rowNumber, 1, rowNumber, columns.length);
-      const band = sheet.getCell(rowNumber, 1);
-      band.value = `${section.country || '–'}  —  ${counts.entries(section.rows.length)}`;
-      band.font = {
-        name: 'Calibri',
-        size: 11,
-        bold: true,
-        color: { argb: 'FFFFFFFF' },
-      };
-      band.fill = {
-        type: 'pattern',
-        pattern: 'solid',
-        fgColor: { argb: GREEN },
-      };
-      band.alignment = { vertical: 'middle', indent: 1 };
-      sheet.getRow(rowNumber).height = 19;
+      writeBand(
+        sheet,
+        rowNumber,
+        columns.length,
+        `${section.country || '–'}  —  ${counts.entries(section.rows.length)}`,
+        { fill: GREEN, size: 11, height: 19 },
+      );
       rowNumber += 1;
     }
     section.rows.forEach((row, index) => {
@@ -453,14 +439,11 @@ export const buildStartingListWorkbook = async (
         )
           cell.value = Number(value);
         else cell.value = value;
-        cell.font = {
-          name: 'Calibri',
-          size: 10,
-          bold: column.key === 'sail' || column.key === 'sailor',
-          color: {
-            argb: column.key === 'club' || column.key === 'model' ? MUTED : INK,
-          },
-        };
+        cell.font = calibri(
+          10,
+          column.key === 'club' || column.key === 'model' ? MUTED : INK,
+          { bold: column.key === 'sail' || column.key === 'sailor' },
+        );
         cell.alignment = { vertical: 'middle', horizontal: 'left' };
       });
       excelRow.height = 17;
@@ -474,14 +457,11 @@ export const buildStartingListWorkbook = async (
     sheet.getCell(rowNumber, 1).value = strings.noEntries;
     rowNumber += 1;
   }
-  rowNumber = writeSignatures(sheet, common, rowNumber, columns.length);
-  freezePanes(sheet, 0, firstRow);
-  setupPage(sheet, common, context, {
+  return finishWorkbook(workbook, common, context, {
     orientation: orientationFor(orientationChoice),
     repeatRows: [firstRow, firstRow],
+    freeze: { columns: 0, rows: firstRow },
     lastRow: rowNumber,
     lastColumn: columns.length,
   });
-  const buffer = await workbook.xlsx.writeBuffer();
-  return new Uint8Array(buffer as ArrayBuffer);
 };

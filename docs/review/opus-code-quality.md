@@ -36,3 +36,16 @@ or more (most of them in the exports and their dialogs), and no unused CSS.
   every status, option and orientation) made before and after are identical
   byte for byte.
 - **Test:** `documentCopy.test.ts`, `exportDocuments.test.ts`.
+
+## Q3. The three Excel workbooks share their steps
+
+- Making the workbook, the coloured band over a fleet, a country or a heat,
+  and the end (signatures, frozen panes, page setup, file) are one function
+  each in `exports/excelShared.ts`: `newWorkbook`, `writeBand`,
+  `finishWorkbook`. A font is `calibri(10, INK)` and a fill `solidFill(NAVY)`
+  instead of five to eight lines each time.
+- The columns of a heat list were listed twice for Excel and once for the PDF;
+  `heatColumns` decides for both.
+- **Check:** the same 4332 documents as in Q2, identical byte for byte (for
+  Excel every file inside the .xlsx, apart from its "modified" time).
+- **Test:** `exportDocuments.test.ts`.

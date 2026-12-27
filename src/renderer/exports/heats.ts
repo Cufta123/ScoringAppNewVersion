@@ -6,7 +6,6 @@
  * columns, the heat, the round, the race to be sailed and a line for who
  * scored it and when.
  */
-import ExcelJS from 'exceljs';
 import escapeHtml from '../utils/escapeHtml';
 import { sailorFullName } from '../utils/sailorName';
 import { toSubgroupLabel } from '../../shared/subgroups';
@@ -28,14 +27,13 @@ import {
   MUTED,
   NAVY,
   RULE,
-  WHITE,
-  freezePanes,
-  setupPage,
-  sheetName,
   styleHeaderRow,
-  writeSignatures,
   wrapLongTexts,
   writeTitleBlock,
+  calibri,
+  newWorkbook,
+  finishWorkbook,
+  writeBand,
 } from './excelShared';
 import {
   allocateWidths,
@@ -95,16 +93,6 @@ export const DEFAULT_HEATS_OPTIONS: HeatsOptions = {
   scoringSheets: false,
   columns: { subgroup: false, boatModel: false },
 };
-
-/** The columns of a heat list, as its options have them. */
-const plainColumns = (options: HeatsOptions): string[] => [
-  'no',
-  'sail',
-  'sailor',
-  'country',
-  ...(options.columns?.subgroup ? ['subgroup'] : []),
-  ...(options.columns?.boatModel ? ['model'] : []),
-];
 
 /**
  * Sailors find themselves on the notice board by sail number, so it is
@@ -304,6 +292,20 @@ const heatSubtitle = (
 const pagePerHeat = (model: HeatsModel): boolean =>
   model.options.scoringSheets || model.options.onePerPage;
 
+/** The columns of the page: ruled ones to write in on a scoring sheet. */
+const heatColumns = ({ options }: HeatsModel): string[] => [
+  'no',
+  'sail',
+  'sailor',
+  'country',
+  ...(options.scoringSheets
+    ? ['place', 'notes']
+    : [
+        ...(options.columns?.subgroup ? ['subgroup'] : []),
+        ...(options.columns?.boatModel ? ['model'] : []),
+      ]),
+];
+
 const heatsFileBase = (model: HeatsModel, context: DocumentContext): string => {
   const event = safeFileName(context.event.name);
   const what = model.options.scoringSheets ? 'scoring_sheets' : 'heats';
@@ -362,9 +364,7 @@ export const buildHeatsDocument = (
   const widthMm = contentWidthMm(orientation);
   const sheets = model.options.scoringSheets;
   const perPage = pagePerHeat(model);
-  const columns = sheets
-    ? ['no', 'sail', 'sailor', 'country', 'place', 'notes']
-    : plainColumns(model.options);
+  const columns = heatColumns(model);
 
   const headers: Record<string, string> = {
     no: strings.entryNumber,
@@ -500,32 +500,18 @@ export const buildHeatsWorkbook = async (
   const title = heatsTitle(model, common);
   const sheets = model.options.scoringSheets;
   const perPage = pagePerHeat(model);
-  const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'IOM Regatta Manager';
-  workbook.created = context.generatedAt;
-  const sheet = workbook.addWorksheet(sheetName(title));
+  const { workbook, sheet } = newWorkbook(title, context);
 
-  const columns = sheets
-    ? [
-        { key: 'no', header: strings.entryNumber, width: 6 },
-        { key: 'sail', header: strings.sailNumber, width: 11 },
-        { key: 'sailor', header: strings.sailor, width: 32 },
-        { key: 'country', header: strings.country, width: 11 },
-        { key: 'place', header: strings.place, width: 14 },
-        { key: 'notes', header: strings.notes, width: 40 },
-      ]
-    : [
-        { key: 'no', header: strings.entryNumber, width: 6 },
-        { key: 'sail', header: strings.sailNumber, width: 11 },
-        { key: 'sailor', header: strings.sailor, width: 32 },
-        { key: 'country', header: strings.country, width: 11 },
-        ...(model.options.columns?.subgroup
-          ? [{ key: 'subgroup', header: strings.subgroup, width: 12 }]
-          : []),
-        ...(model.options.columns?.boatModel
-          ? [{ key: 'model', header: strings.boatModel, width: 18 }]
-          : []),
-      ];
+  const columns = [
+    { key: 'no', header: strings.entryNumber, width: 6 },
+    { key: 'sail', header: strings.sailNumber, width: 11 },
+    { key: 'sailor', header: strings.sailor, width: 32 },
+    { key: 'country', header: strings.country, width: 11 },
+    { key: 'subgroup', header: strings.subgroup, width: 12 },
+    { key: 'model', header: strings.boatModel, width: 18 },
+    { key: 'place', header: strings.place, width: 14 },
+    { key: 'notes', header: strings.notes, width: 40 },
+  ].filter((column) => heatColumns(model).includes(column.key));
   columns.forEach((column, index) => {
     sheet.getColumn(index + 1).width = column.width;
   });
@@ -534,24 +520,26 @@ export const buildHeatsWorkbook = async (
     columns: columns.length,
     title,
     status: null,
-    asOf: true,
     asOfLabel: strings.asOf,
   });
 
+  // Ruled boxes to write in on a scoring sheet, a hairline on a list.
+  const rule = {
+    style: sheets ? 'thin' : 'hair',
+    color: { argb: RULE },
+  } as const;
+  const border = sheets
+    ? { top: rule, bottom: rule, left: rule, right: rule }
+    : { bottom: rule };
   let rowNumber = firstRow;
   model.heats.forEach((heat, heatIndex) => {
-    sheet.mergeCells(rowNumber, 1, rowNumber, columns.length);
-    const band = sheet.getCell(rowNumber, 1);
-    band.value = `${heat.name}   —   ${heatSubtitle(heat, model, common.language)}`;
-    band.font = {
-      name: 'Calibri',
-      size: 12,
-      bold: true,
-      color: { argb: WHITE },
-    };
-    band.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: NAVY } };
-    band.alignment = { vertical: 'middle', indent: 1 };
-    sheet.getRow(rowNumber).height = 24;
+    writeBand(
+      sheet,
+      rowNumber,
+      columns.length,
+      `${heat.name}   —   ${heatSubtitle(heat, model, common.language)}`,
+      { fill: NAVY, size: 12, height: 24 },
+    );
     rowNumber += 1;
 
     const header = sheet.getRow(rowNumber);
@@ -577,24 +565,13 @@ export const buildHeatsWorkbook = async (
       columns.forEach((column, index) => {
         const cell = excelRow.getCell(index + 1);
         cell.value = values[column.key];
-        cell.font = {
-          name: 'Calibri',
-          size: 10,
-          bold: column.key === 'sail' || column.key === 'sailor',
-          color: {
-            argb:
-              column.key === 'subgroup' || column.key === 'model' ? MUTED : INK,
-          },
-        };
+        cell.font = calibri(
+          10,
+          column.key === 'subgroup' || column.key === 'model' ? MUTED : INK,
+          { bold: column.key === 'sail' || column.key === 'sailor' },
+        );
         cell.alignment = { vertical: 'middle', horizontal: 'left' };
-        cell.border = sheets
-          ? {
-              top: { style: 'thin', color: { argb: RULE } },
-              bottom: { style: 'thin', color: { argb: RULE } },
-              left: { style: 'thin', color: { argb: RULE } },
-              right: { style: 'thin', color: { argb: RULE } },
-            }
-          : { bottom: { style: 'hair', color: { argb: RULE } } };
+        cell.border = border;
       });
       excelRow.height = sheets ? 26 : 17;
       wrapLongTexts(sheet, excelRow, columns.length);
@@ -606,7 +583,7 @@ export const buildHeatsWorkbook = async (
       sheet.mergeCells(rowNumber, 1, rowNumber, columns.length);
       const scorer = sheet.getCell(rowNumber, 1);
       scorer.value = `${strings.scorer}: ____________________________     ${strings.time}: ______________`;
-      scorer.font = { name: 'Calibri', size: 10, color: { argb: MUTED } };
+      scorer.font = calibri(10, MUTED);
       rowNumber += 1;
     }
     // One empty row between heats; a page break after it when one per page.
@@ -622,15 +599,12 @@ export const buildHeatsWorkbook = async (
     rowNumber += 1;
   }
 
-  rowNumber = writeSignatures(sheet, common, rowNumber, columns.length);
-  freezePanes(sheet, 0, 0);
-  setupPage(sheet, common, context, {
+  return finishWorkbook(workbook, common, context, {
     orientation: orientationFor(orientationChoice),
     // Each heat has its own header rows; the title block is not repeated.
     repeatRows: null,
+    freeze: { columns: 0, rows: 0 },
     lastRow: rowNumber,
     lastColumn: columns.length,
   });
-  const buffer = await workbook.xlsx.writeBuffer();
-  return new Uint8Array(buffer as ArrayBuffer);
 };

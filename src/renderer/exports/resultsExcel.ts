@@ -8,7 +8,6 @@
  * the header rows repeated; the data stays one rectangular block per fleet for
  * anyone who wants to copy it out.
  */
-import ExcelJS from 'exceljs';
 import {
   DANGER,
   GREEN,
@@ -16,16 +15,16 @@ import {
   INK,
   MUTED,
   NAVY,
-  WHITE,
   argb,
-  freezePanes,
-  setupPage,
-  sheetName,
   styleBodyRow,
   styleHeaderRow,
-  writeSignatures,
   wrapLongTexts,
   writeTitleBlock,
+  calibri,
+  solidFill,
+  newWorkbook,
+  finishWorkbook,
+  writeBand,
 } from './excelShared';
 import { fleetLabel, stringsFor } from './i18n';
 import {
@@ -66,10 +65,7 @@ const buildResultsWorkbook = async (
 ): Promise<Uint8Array> => {
   const strings = stringsFor(common.language);
   const title = resultsTitle(model, common);
-  const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'IOM Regatta Manager';
-  workbook.created = context.generatedAt;
-  const sheet = workbook.addWorksheet(sheetName(title));
+  const { workbook, sheet } = newWorkbook(title, context);
 
   const columns = [
     { key: 'rank', header: strings.rank, width: 7, left: true },
@@ -116,7 +112,6 @@ const buildResultsWorkbook = async (
     title,
     status: common.status,
     statusLabel: statusLabel(common, 'results'),
-    asOf: true,
     summary: raceSummaryLine(model, common.language),
   });
 
@@ -151,41 +146,27 @@ const buildResultsWorkbook = async (
   wrapLongTexts(sheet, header, identityCount);
   const netIndex = columns.findIndex((column) => column.key === 'net');
   if (netIndex >= 0) {
-    header.getCell(netIndex + 1).fill = {
-      type: 'pattern',
-      pattern: 'solid',
-      fgColor: { argb: GREEN },
-    };
+    header.getCell(netIndex + 1).fill = solidFill(GREEN);
   }
 
   let rowNumber = headerRow + 1;
   model.sections.forEach((section) => {
     if (section.fleet) {
       const color = section.color ?? { border: '#6b7c93', thead: '#566575' };
-      sheet.mergeCells(rowNumber, 1, rowNumber, totalColumns);
-      const band = sheet.getCell(rowNumber, 1);
+      const label = fleetLabel(section.fleet, common.language);
       const meta = model.finalCount
         ? ''
         : fleetSummary(section.finalCount, common.language);
-      band.value = meta
-        ? `${fleetLabel(section.fleet, common.language)}  —  ${meta}`
-        : fleetLabel(section.fleet, common.language);
-      band.font = {
-        name: 'Calibri',
-        size: 11,
-        bold: true,
-        color: { argb: WHITE },
-      };
-      band.fill = {
-        type: 'pattern',
-        pattern: 'solid',
-        fgColor: { argb: argb(color.thead) },
-      };
-      band.alignment = { vertical: 'middle', indent: 1 };
+      const band = writeBand(
+        sheet,
+        rowNumber,
+        totalColumns,
+        meta ? `${label}  —  ${meta}` : label,
+        { fill: argb(color.thead), size: 11, height: 20 },
+      );
       band.border = {
         left: { style: 'thick', color: { argb: argb(color.border) } },
       };
-      sheet.getRow(rowNumber).height = 20;
       rowNumber += 1;
     }
     section.rows.forEach((row, index) => {
@@ -208,65 +189,32 @@ const buildResultsWorkbook = async (
       styleBodyRow(excelRow, totalColumns, index % 2 === 1);
       excelRow.eachCell({ includeEmpty: true }, (cell, column) => {
         const identity = column <= identityCount;
-        cell.font = { name: 'Calibri', size: 10, color: { argb: INK } };
+        cell.font = calibri(10, INK);
         cell.alignment = {
           vertical: 'middle',
           horizontal: identity && columns[column - 1]?.left ? 'left' : 'center',
         };
       });
-      excelRow.getCell(1).font = {
-        name: 'Calibri',
-        size: 10,
-        bold: true,
-        color: { argb: NAVY },
-      };
-      excelRow.getCell(2).font = {
-        name: 'Calibri',
-        size: 10,
-        bold: true,
-        color: { argb: INK },
-      };
+      excelRow.getCell(1).font = calibri(10, NAVY, { bold: true });
+      excelRow.getCell(2).font = calibri(10, INK, { bold: true });
       wrapLongTexts(sheet, excelRow, identityCount);
       if (model.showTotal) {
         excelRow.getCell(columns.findIndex((c) => c.key === 'total') + 1).font =
-          {
-            name: 'Calibri',
-            size: 10,
-            color: { argb: MUTED },
-          };
+          calibri(10, MUTED);
       }
       if (netIndex >= 0) {
         const net = excelRow.getCell(netIndex + 1);
-        net.font = {
-          name: 'Calibri',
-          size: 10,
-          bold: true,
-          color: { argb: NAVY },
-        };
-        net.fill = {
-          type: 'pattern',
-          pattern: 'solid',
-          fgColor: { argb: 'FFE9F4F0' },
-        };
+        net.font = calibri(10, NAVY, { bold: true });
+        net.fill = solidFill('FFE9F4F0');
       }
       row.cells.forEach((cell, raceIndex) => {
         const target = excelRow.getCell(identityCount + raceIndex + 1);
         if (cell.discarded) {
-          target.font = { name: 'Calibri', size: 10, color: { argb: GREY } };
+          target.font = calibri(10, GREY);
         } else if (cell.kind === 'penalty') {
-          target.font = {
-            name: 'Calibri',
-            size: 10,
-            bold: true,
-            color: { argb: DANGER },
-          };
+          target.font = calibri(10, DANGER, { bold: true });
         } else if (cell.kind === 'redress') {
-          target.font = {
-            name: 'Calibri',
-            size: 10,
-            bold: true,
-            color: { argb: GREEN },
-          };
+          target.font = calibri(10, GREEN, { bold: true });
         }
       });
       rowNumber += 1;
@@ -276,12 +224,7 @@ const buildResultsWorkbook = async (
   if (rowNumber === headerRow + 1) {
     sheet.mergeCells(rowNumber, 1, rowNumber, totalColumns);
     sheet.getCell(rowNumber, 1).value = strings.noResults;
-    sheet.getCell(rowNumber, 1).font = {
-      name: 'Calibri',
-      size: 10,
-      italic: true,
-      color: { argb: MUTED },
-    };
+    sheet.getCell(rowNumber, 1).font = calibri(10, MUTED, { italic: true });
     rowNumber += 1;
   }
 
@@ -290,43 +233,27 @@ const buildResultsWorkbook = async (
   if (legend.length > 0) {
     rowNumber += 1;
     sheet.getCell(rowNumber, 1).value = strings.legend.toUpperCase();
-    sheet.getCell(rowNumber, 1).font = {
-      name: 'Calibri',
-      size: 9,
-      bold: true,
-      color: { argb: INK },
-    };
+    sheet.getCell(rowNumber, 1).font = calibri(9, INK, { bold: true });
     rowNumber += 1;
     legend.forEach((item) => {
       sheet.getCell(rowNumber, 1).value = item.term;
-      sheet.getCell(rowNumber, 1).font = {
-        name: 'Calibri',
-        size: 9,
+      sheet.getCell(rowNumber, 1).font = calibri(9, LEGEND_COLOR[item.kind], {
         bold: true,
-        color: { argb: LEGEND_COLOR[item.kind] },
-      };
+      });
       sheet.mergeCells(rowNumber, 2, rowNumber, Math.max(3, totalColumns));
       sheet.getCell(rowNumber, 2).value = item.meaning;
-      sheet.getCell(rowNumber, 2).font = {
-        name: 'Calibri',
-        size: 9,
-        color: { argb: MUTED },
-      };
+      sheet.getCell(rowNumber, 2).font = calibri(9, MUTED);
       rowNumber += 1;
     });
   }
 
-  rowNumber = writeSignatures(sheet, common, rowNumber, totalColumns);
-  freezePanes(sheet, 2, headerRow);
-  setupPage(sheet, common, context, {
+  return finishWorkbook(workbook, common, context, {
     orientation: resolveResultsOrientation(orientationChoice, model),
     repeatRows: [firstRow, headerRow],
+    freeze: { columns: 2, rows: headerRow },
     lastRow: rowNumber,
     lastColumn: totalColumns,
   });
-
-  const buffer = await workbook.xlsx.writeBuffer();
-  return new Uint8Array(buffer as ArrayBuffer);
 };
 
 export default buildResultsWorkbook;
