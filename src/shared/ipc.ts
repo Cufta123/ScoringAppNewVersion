@@ -251,8 +251,11 @@ interface HeatRaceChannels {
   /** The backup files saved for the event, newest first (a few). */
   readBackupFiles(eventId: number): BackupFileEntry[];
   restoreEventSnapshotFromFile(eventId: number): SnapshotFileResult;
-  /** A backup file added as a new event (another computer, a deleted event). */
-  importEventSnapshotFromFile(): SnapshotImportResult;
+  /**
+   * A backup file added as a new event (another computer, a deleted event).
+   * `file`: the copy chosen after `askWhich`; otherwise the user picks one.
+   */
+  importEventSnapshotFromFile(file?: string): SnapshotImportResult;
 }
 
 /** Saving and printing the exported documents (main/ipcHandlers/ExportHandler). */

@@ -272,3 +272,14 @@ country` was taken. A list with "Ime, Prezime, Broj jedra", or with a title
   second kind with some of the boats already there: the same steps, and the same
   event at each of 27 000 points and after 11 000 undos.
 - **Test:** `eventSnapshot.log.integration.test.ts` ("with corrected details").
+
+## N20. Two copies of an event on one stick
+
+- **Found by reading:** when the regatta moves to a second computer with the
+  same stick, that one writes "Kup (2).json" beside the first one's "Kup.json"
+  (it must not write over it). Whoever opens the stick on a third computer, or
+  back on the first, picks the name without a number: the older copy.
+- **Now:** if the folder has a newer copy of the same event, the app says when
+  each was saved and asks which to open. The newer one is the green button.
+- **Test:** `eventSnapshot.log.integration.test.ts` ("beside another copy"),
+  `useEventImport.test.tsx`, `e2e/usb-copy.spec.ts` with two computers.

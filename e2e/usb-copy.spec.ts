@@ -110,3 +110,39 @@ test('a change just before closing is on the stick, and another computer opens i
     window.getByRole('dialog').getByRole('list').getByText('Event created'),
   ).toBeVisible();
 });
+
+test('the second computer writes beside the first one’s copy, and the newer is offered', async () => {
+  await window.getByRole('button', { name: 'Close' }).last().click();
+  await window.evaluate(async () => {
+    const { eventDB } = (window as any).electron.sqlite;
+    const [event] = await eventDB.readAllEvents();
+    await eventDB.updateEvent(
+      event.event_id,
+      event.event_name,
+      'Zadar',
+      event.start_date,
+      event.end_date,
+    );
+  });
+  await window.getByRole('button', { name: 'Go to home page' }).click();
+  await choose(stick);
+  await window.getByRole('button', { name: 'Copy to a USB stick…' }).click();
+  await window.getByRole('button', { name: 'Choose the USB stick…' }).click();
+  await expect
+    .poll(() => fs.existsSync(path.join(copies, `${name} (2).json`)))
+    .toBe(true);
+  await window.getByRole('button', { name: 'Close' }).click();
+
+  await choose(file);
+  await window.getByRole('button', { name: /Import\s+from backup/ }).click();
+  const question = window.getByRole('dialog', {
+    name: 'There is a newer copy of this event',
+  });
+  await expect(question).toContainText(`“${name} (2).json”, saved today at`);
+  await question.getByRole('button', { name: 'Open the newer copy' }).click();
+  await expect(
+    window.getByRole('button', {
+      name: new RegExp(`${name} \\(imported\\).*Zadar`),
+    }),
+  ).toBeVisible();
+});

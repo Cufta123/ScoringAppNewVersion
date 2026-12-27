@@ -328,20 +328,23 @@ export type SnapshotFileResult =
   | { canceled: true; success?: never; filePath?: never }
   | { canceled?: never; success: true; filePath: string };
 
-/** A backup file added as a new event (importEventSnapshotFromFile). */
+/** A backup file, and when it was saved. */
+export interface BackupCopy {
+  file: string;
+  fileName: string;
+  /** ISO time. */
+  savedAt: string;
+}
+
+/**
+ * A backup file added as a new event (importEventSnapshotFromFile); or,
+ * nothing yet: there is a newer copy beside it, to ask which one.
+ */
 export type SnapshotImportResult =
+  | { status: 'canceled' }
+  | { status: 'askWhich'; chosen: BackupCopy; newest: BackupCopy }
   | {
-      canceled: true;
-      success?: never;
-      filePath?: never;
-      eventId?: never;
-      eventName?: never;
-      withHistory?: never;
-    }
-  | {
-      canceled?: never;
-      success: true;
-      filePath: string;
+      status: 'imported';
       eventId: number;
       eventName: string;
       /** It can be taken back to any point here too. */

@@ -5,12 +5,9 @@ import EventList from '../../components/EventList';
 import DeletedEvents from '../../components/DeletedEvents';
 import Navbar from '../../components/Navbar';
 import UsbCopyRow from '../../components/UsbCopyRow';
-import { reportError, reportSuccess } from '../../utils/userFeedback';
-import useExclusiveAction from '../../hooks/useExclusiveAction';
+import useEventImport from '../../hooks/useEventImport';
 import './LandingPage.css';
-import { heatRaceDB } from '../../api/db';
 import { queries, useReportQueryError } from '../../api/queries';
-import { useWrite } from '../../api/writes';
 
 function LandingPage() {
   const eventsQuery = useQuery(queries.events());
@@ -26,31 +23,7 @@ function LandingPage() {
     refetch();
   }, [refetch]);
 
-  // A backup file as a new event: from another computer, or an event that
-  // was deleted for good after "Back up, then delete". It brings its own sailors and
-  // boats too, so everything is read again.
-  const importFromFile = useWrite(
-    () => heatRaceDB.importEventSnapshotFromFile(),
-    'everything',
-  );
-  const { busy: importing, runExclusive } = useExclusiveAction();
-  const importEvent = () =>
-    runExclusive(async () => {
-      try {
-        const result = await importFromFile();
-        if (result?.canceled) return;
-        reportSuccess(
-          'Event imported',
-          `"${result?.eventName}" was added from the backup file, with its sailors, heats and results. ${
-            result?.withHistory
-              ? 'Its history came too: Undo / History works as before.'
-              : 'The file has no history, so what was done before cannot be undone here.'
-          }`,
-        );
-      } catch (error) {
-        reportError('Could not import the event.', error);
-      }
-    });
+  const { importEvent, importing } = useEventImport();
 
   const isFirstRun =
     !loadFailed && Array.isArray(events) && events.length === 0;

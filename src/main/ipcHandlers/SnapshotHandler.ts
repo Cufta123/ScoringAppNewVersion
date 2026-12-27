@@ -8,20 +8,17 @@ import {
   importEventSnapshot,
   restoreEventSnapshot,
 } from '../functions/eventSnapshot';
+import newerCopy from '../functions/newerCopy';
 import writeWhole from '../functions/writeWhole';
 import type { EventSnapshotInput } from '../../shared/eventSnapshot';
 
-/** The backup file the user picks, parsed; null when they cancel. */
-const pickBackupFile = async (
-  title: string,
-): Promise<{ filePath: string; snapshot: EventSnapshotInput } | null> => {
-  const openResult = await dialog.showOpenDialog({
-    title,
-    properties: ['openFile'],
-    filters: [{ name: 'JSON files', extensions: ['json'] }],
-  });
-  if (openResult.canceled || openResult.filePaths.length === 0) return null;
-  const filePath = openResult.filePaths[0];
+interface PickedFile {
+  filePath: string;
+  snapshot: EventSnapshotInput;
+}
+
+/** A backup file, parsed. */
+const readBackupFile = (filePath: string): PickedFile => {
   // Outside the try: a stick that cannot be read says nothing about the file
   // (shared/errors/explainError has the words for it).
   const text = fs.readFileSync(filePath, 'utf-8');
@@ -33,6 +30,17 @@ const pickBackupFile = async (
       'This file is not a whole event backup made by this app, so nothing was changed. Choose another copy, if there is one.',
     );
   }
+};
+
+/** The backup file the user picks, parsed; null when they cancel. */
+const pickBackupFile = async (title: string): Promise<PickedFile | null> => {
+  const openResult = await dialog.showOpenDialog({
+    title,
+    properties: ['openFile'],
+    filters: [{ name: 'JSON files', extensions: ['json'] }],
+  });
+  if (openResult.canceled || openResult.filePaths.length === 0) return null;
+  return readBackupFile(openResult.filePaths[0]);
 };
 
 handle('exportEventSnapshotToFile', async (_event, event_id) => {
@@ -79,13 +87,24 @@ handle('restoreEventSnapshotFromFile', async (_event, event_id) => {
 
 /**
  * A backup file as a new event: from another computer, a problem report's
- * event-snapshot.json, or an event deleted after "Back up, then delete".
+ * event-snapshot.json, or an event deleted after "Back up, then delete". With
+ * a newer copy of the event in the same folder it first asks which to open.
  */
-handle('importEventSnapshotFromFile', async () => {
-  const picked = await pickBackupFile('Import an event from a backup file');
-  if (!picked) return { canceled: true };
-  const imported = importEventSnapshot(picked.snapshot);
-  return { success: true, filePath: picked.filePath, ...imported };
+let askedAbout: string[] = [];
+handle('importEventSnapshotFromFile', async (_event, file) => {
+  // Only a file the user was just asked about: the window names no others.
+  const asked = file !== undefined && askedAbout.includes(file);
+  askedAbout = [];
+  const picked = asked
+    ? readBackupFile(file)
+    : await pickBackupFile('Import an event from a backup file');
+  if (!picked) return { status: 'canceled' };
+  const copies = asked ? null : newerCopy(picked.filePath, picked.snapshot);
+  if (copies) {
+    askedAbout = [copies.chosen.file, copies.newest.file];
+    return { status: 'askWhich', ...copies };
+  }
+  return { status: 'imported', ...importEventSnapshot(picked.snapshot) };
 });
 
 /** The backup files saved for an event, newest first. */

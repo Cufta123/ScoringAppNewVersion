@@ -537,7 +537,10 @@ directory:
   are made only to boats and sailors the import added (one who was here before
   keeps what this computer has). Not in it: the logo and anything before the
   event's conversion. A missing, damaged or refused history never stops an import:
-  the event comes in with one action (`withHistory: false`). This is also how a problem report's
+  the event comes in with one action (`withHistory: false`). When the
+  picked file's folder has a newer copy of the event (`functions/newerCopy.ts`: a
+  stick used in two computers) nothing is imported yet: the call returns
+  `askWhich`, `useEventImport` asks, and calls again with the answer. This is also how a problem report's
   `event-snapshot.json` is opened, and how an event deleted after "Back up,
   then delete" comes back (the restore only works on an event that still
   exists). A new event-scoped table that is not a projection of the log

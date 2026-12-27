@@ -251,9 +251,12 @@ async function standings(eventId: number) {
   });
 }
 
+/** Each file alone: beside a newer copy the import asks which to open. */
+const ownDir = () => fs.mkdtempSync(path.join(dir, 'file-'));
+
 /** Save the event's backup file through the real handler; its contents. */
 async function saveBackup(eventId: number, name: string) {
-  const file = path.join(dir, name);
+  const file = path.join(ownDir(), name);
   (dialog.showSaveDialog as jest.Mock).mockResolvedValueOnce({
     canceled: false,
     filePath: file,
@@ -270,7 +273,7 @@ const pickFile = (file: string) =>
   });
 
 const writeFile = (name: string, contents: unknown) => {
-  const file = path.join(dir, name);
+  const file = path.join(ownDir(), name);
   fs.writeFileSync(file, JSON.stringify(contents));
   return file;
 };
@@ -413,7 +416,10 @@ describe('a backup file with the decision log (schemaVersion 3)', () => {
 
     pickFile(backup.file);
     const imported = await call('importEventSnapshotFromFile');
-    expect(imported).toMatchObject({ success: true, eventName: 'Kup Jadrana' });
+    expect(imported).toMatchObject({
+      status: 'imported',
+      eventName: 'Kup Jadrana',
+    });
     const newId = imported.eventId;
 
     expect(await standings(newId)).toEqual(atBackup);
@@ -914,6 +920,79 @@ describe('a backup file with the decision log (schemaVersion 3)', () => {
       ).toBe('Kup Jadrana');
     },
   );
+
+  describe('beside another copy of the event', () => {
+    const copies = (saved: Record<string, string>, name = 'Kup Jadrana') => {
+      const folder = ownDir();
+      return Object.entries(saved).map(([fileName, exportedAt]) => {
+        const file = path.join(folder, fileName);
+        const { tables } = backup.contents;
+        const event = { ...tables.Events[0], event_name: name };
+        fs.writeFileSync(
+          file,
+          JSON.stringify({
+            ...backup.contents,
+            exportedAt,
+            tables: { ...tables, Events: [event] },
+          }),
+        );
+        return file;
+      });
+    };
+    const SATURDAY = '2026-05-02T18:00:00.000Z';
+    const SUNDAY = '2026-05-03T14:00:00.000Z';
+    const eventNames = () =>
+      all('SELECT event_name FROM Events').map((row) => row.event_name);
+
+    it('asks which to open when that one is newer, and opens the answer', async () => {
+      const [first, second] = copies({
+        'Kup.json': SATURDAY,
+        'Kup (2).json': SUNDAY,
+      });
+      fs.writeFileSync(path.join(path.dirname(first), 'other.json'), '{"a":');
+      freshDb();
+      pickFile(first);
+      expect(await call('importEventSnapshotFromFile')).toEqual({
+        status: 'askWhich',
+        chosen: { file: first, fileName: 'Kup.json', savedAt: SATURDAY },
+        newest: { file: second, fileName: 'Kup (2).json', savedAt: SUNDAY },
+      });
+      expect(eventNames()).toEqual([]);
+
+      expect(await call('importEventSnapshotFromFile', second)).toMatchObject({
+        status: 'imported',
+        eventName: 'Kup Jadrana',
+      });
+      // Asked and answered: the same path once more is a new choice.
+      (dialog.showOpenDialog as jest.Mock).mockResolvedValueOnce({
+        canceled: true,
+        filePaths: [],
+      });
+      expect(await call('importEventSnapshotFromFile', second)).toEqual({
+        status: 'canceled',
+      });
+      expect(eventNames()).toEqual(['Kup Jadrana']);
+    });
+
+    it('does not ask about an older copy, or another event', async () => {
+      const [older, newer] = copies({
+        'Kup.json': SATURDAY,
+        'Kup (2).json': SUNDAY,
+      });
+      freshDb();
+      pickFile(newer);
+      expect(await call('importEventSnapshotFromFile')).toMatchObject({
+        status: 'imported',
+      });
+      const [another] = copies({ 'Zimski.json': SUNDAY }, 'Zimski kup');
+      fs.copyFileSync(another, path.join(path.dirname(older), 'Zimski.json'));
+      fs.rmSync(newer);
+      pickFile(older);
+      expect(await call('importEventSnapshotFromFile')).toMatchObject({
+        status: 'imported',
+      });
+    });
+  });
 
   it('refuses a file from a newer version of the app', async () => {
     pickFile(

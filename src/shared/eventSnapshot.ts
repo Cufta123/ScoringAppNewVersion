@@ -118,6 +118,7 @@ export interface EventSnapshotFile extends Omit<
  */
 export interface EventSnapshotInput {
   schemaVersion?: unknown;
+  exportedAt?: unknown;
   event_id?: unknown;
   log?: unknown;
   history?: unknown;
