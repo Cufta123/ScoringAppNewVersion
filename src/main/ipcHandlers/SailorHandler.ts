@@ -1,5 +1,5 @@
 import { db } from '../database/DBManager';
-import { recordBoatInEvents } from '../functions/entryDetails';
+import { boatsOfSailor, recordBoatInEvents } from '../functions/entryDetails';
 import { typedSail } from '../../shared/boatKeys';
 import { subgroupToCategoryName } from '../../shared/subgroups';
 import handle from './handle';
@@ -152,10 +152,13 @@ handle('updateSailor', async (event, sailorData) => {
 
     // Letters, sail number and name are part of every event she is entered
     // in (they order the seeding and SHRS's ties).
-    recordBoatInEvents(
-      Number(boat_id),
-      sailorData.event_id == null ? null : Number(sailorData.event_id),
-    );
+    const inEvent =
+      sailorData.event_id == null ? null : Number(sailorData.event_id);
+    recordBoatInEvents(Number(boat_id), inEvent);
+    // Her name is also on her other boats (last year's number, say).
+    boatsOfSailor(sailor_id)
+      .filter((id) => id !== Number(boat_id))
+      .forEach((id) => recordBoatInEvents(id, inEvent));
 
     return {
       sailorChanges: sailorResult.changes,

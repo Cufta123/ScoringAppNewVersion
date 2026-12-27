@@ -303,3 +303,14 @@ boats on one place by sail number only, without the national letters first
 - **Severity:** cosmetic. A stray space in the compare panel when three or
   more boats are tied.
 - **Where:** `ComparePanel.tsx`. **Test:** `ComparePanel.steps.test.tsx`.
+
+## B23. A corrected name was not recorded for the sailor's other boat
+
+- **Severity:** minor. The screens read the one sailor record and were right;
+  the log of the event with her other boat kept the old name.
+- **What happened:** a sailor with two boats on file (last year's number and
+  this year's) has one record. Correcting her name told the events of the
+  edited boat only. Undoing such a correction already told all her boats.
+- **Now:** both do. As before, another event never refuses the correction.
+- **Where:** `src/main/ipcHandlers/SailorHandler.ts` (`updateSailor`).
+- **Test:** `entryDetails.integration.test.ts`.

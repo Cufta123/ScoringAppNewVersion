@@ -379,3 +379,20 @@ it('a database of the version before: its entries are taken back from the upgrad
   expect(plan).toContain('idx_changelog_entry_boat');
   old.close();
 });
+
+it("a corrected name is on the sailor's other boats too", async () => {
+  const last = await newEvent('Last year');
+  await call('enterSailorInEvent', IVANA, last);
+  const now = await newEvent('This year');
+  await call('enterSailorInEvent', { ...IVANA, sailNumber: '6' }, now);
+  expect(db.prepare('SELECT COUNT(*) n FROM Sailors').get().n).toBe(1);
+
+  await edit(now, '6', { surname: 'Horvatić' });
+  const nameIn = (eventId: number) =>
+    // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
+    require('../main/functions/libraryWrite')
+      .currentEvent(eventId)
+      .state.boats.map((boat: any) => boat.name);
+  expect(nameIn(now)).toEqual(['Ivana Horvatić']);
+  expect(nameIn(last)).toEqual(['Ivana Horvatić']);
+});

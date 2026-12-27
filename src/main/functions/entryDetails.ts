@@ -134,7 +134,7 @@ function writeColumns(table: string, id: number, row: Row, only?: string[]) {
   ).run(...columns.map((c) => row[c]), id);
 }
 
-const boatsOfSailor = (sailorId: number) =>
+export const boatsOfSailor = (sailorId: number) =>
   (
     db
       .prepare('SELECT boat_id FROM Boats WHERE sailor_id = ?')
