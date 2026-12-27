@@ -20,7 +20,8 @@ jest.mock('electron', () => ({
   },
   dialog: { showErrorBox: (...args: unknown[]) => mockShowErrorBox(...args) },
 }));
-jest.mock('better-sqlite3', () => jest.fn(() => ({ pragma: jest.fn() })), {
+const mockPragma = jest.fn();
+jest.mock('better-sqlite3', () => jest.fn(() => ({ pragma: mockPragma })), {
   virtual: true,
 });
 jest.mock('../main/database/schema', () => ({
@@ -68,6 +69,11 @@ describe('failStartup advice', () => {
   });
   afterEach(() => {
     jest.restoreAllMocks();
+  });
+
+  it('waits for the disk at every commit: a power cut loses no result', () => {
+    startWithFailure(new Error('any'));
+    expect(mockPragma).toHaveBeenCalledWith('synchronous = FULL');
   });
 
   it('says a damaged file needs the latest backup', () => {

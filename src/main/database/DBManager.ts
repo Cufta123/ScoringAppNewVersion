@@ -64,6 +64,9 @@ fs.mkdirSync(dataDir, { recursive: true });
 
 export const db: Db = new Database(dbPath);
 db.pragma('journal_mode = WAL');
+// Wait for the disk at every commit. better-sqlite3 does not in WAL mode, and
+// a laptop whose battery dies would then lose the last races it had saved.
+db.pragma('synchronous = FULL');
 
 // What to tell the person when the app cannot start, by kind of failure. The
 // kinds come from the shared explainer (the same recognition as the messages
