@@ -32,14 +32,34 @@ export interface CsvRow {
 }
 
 /**
+ * Whether a quoted cell is still open at the end of a line. Quotes open a
+ * cell only at its start (JK 5" is just text), and "" inside one is a quote.
+ */
+const leavesCellOpen = (line: string, open: boolean): boolean => {
+  let rest = line;
+  if (open) {
+    const end = /^(?:[^"]|"")*"(?!")/.exec(line);
+    if (!end) return true;
+    rest = line.slice(end[0].length);
+  }
+  const unclosed = rest.replace(/(^|[,;\t|])"(?:[^"]|"")*"(?!")/g, '$1');
+  return /[,;\t|]"/.test(unclosed) || (!open && unclosed.startsWith('"'));
+};
+
+/**
  * The file line of each data row the parser gives. It leaves empty lines out,
- * so the n-th row is not on line n + 1 once the file has one.
+ * so the n-th row is not on line n + 1 once the file has one; and a cell with
+ * a line break in it (Alt+Enter in Excel, written in quotes) makes one row of
+ * two lines.
  */
 export function dataLines(csv: string): number[] {
-  return csv
-    .split(/\r\n|\n|\r/)
-    .flatMap((content, index) => (content === '' ? [] : [index + 1]))
-    .slice(1); // the header
+  const starts: number[] = [];
+  let open = false;
+  csv.split(/\r\n|\n|\r/).forEach((content, index) => {
+    if (!open && content !== '') starts.push(index + 1);
+    open = leavesCellOpen(content, open);
+  });
+  return starts.slice(1); // the header
 }
 
 /**

@@ -357,3 +357,12 @@ boats on one place by sail number only, without the national letters first
 - **Not changed:** doubles already on file are not merged.
 - **Where:** `src/main/functions/sailorEntry.ts`.
 - **Test:** `sailorEntry.integration.test.ts`.
+
+## B28. Import messages named the wrong line after a cell with a line break
+
+- **Severity:** minor. "Line 14 of the file" pointed at another sailor when a
+  cell above had a line break in it (Alt+Enter in Excel, often in a club name).
+- **Now:** the lines are counted as Excel and the parser see them.
+- **Where:** `src/renderer/utils/sailorCsv.ts` (`dataLines`).
+- **Test:** `SailorImport.test.tsx`; also compared once with the parser on
+  20,000 random files (not kept).

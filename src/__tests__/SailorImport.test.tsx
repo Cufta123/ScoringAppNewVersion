@@ -111,6 +111,15 @@ describe('SailorImport', () => {
     ).toBeInTheDocument();
   });
 
+  it('counts a cell with a line break in it as the lines it takes', async () => {
+    choose(
+      `${HEADER}Ana,A,7,CRO,"JK ""Val""\nSplit",M\nIva,B,8,Slovenia,JK,\n`,
+    );
+    expect(
+      await screen.findByText(/Line 4 of the file: "Slovenia"/),
+    ).toBeInTheDocument();
+  });
+
   it('names the rows it cannot enter, before importing', async () => {
     choose(
       `${HEADER}Ana,A,7,CRO,JK,M\nIva,Barić,8,,JK,\nEva,C,,SLO,JK,\nMia,D,9,SLO,JK,\n`,
