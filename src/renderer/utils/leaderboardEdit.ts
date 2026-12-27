@@ -21,6 +21,7 @@ import {
 } from 'regatta-core';
 import { parseRaceNum, stripExclusionParens } from './leaderboardUtils';
 import type { LeaderboardEntry } from '../types';
+import type { OrderSlot } from '../../shared/rows';
 
 /**
  * A result the user changed this session, kept so Save knows which races to
@@ -245,13 +246,6 @@ export function applyRaceEdit(
     maxBoats: edit.maxBoats,
   });
   return withRaceColumn(rows, group, raceIndex, ranked);
-}
-
-/** Where a boat stood in the finishing order of a race. */
-export interface OrderSlot {
-  place: number;
-  /** The boats she shared the place with (RRS A7). */
-  levelWith: number[];
 }
 
 /** The place a boat fills in the race's finishing order; null when none. */

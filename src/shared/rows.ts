@@ -152,6 +152,13 @@ export type LeaderboardBoatColumns = {
   country: string | null;
 };
 
+/** Where a boat stands in the finishing order of a race. */
+export interface OrderSlot {
+  place: number;
+  /** The boats (boat_id) she shares the place with (RRS A7). */
+  levelWith: number[];
+}
+
 /** Per race, in race order (empty when the boat has no race). */
 export type LeaderboardRaceColumns = {
   /** Place as stored (the points, for an RDG / DPI); null for none. */
@@ -161,6 +168,11 @@ export type LeaderboardRaceColumns = {
   race_statuses: string[];
   /** RRS A6.2: the place an RDG / DPI kept; null for none. */
   race_held_places: (number | null)[];
+  /**
+   * For a boat the committee disqualified (DSQ, DNE): where she stands in the
+   * finishing order if the decision is taken back; null for every other cell.
+   */
+  race_left_slots: (OrderSlot | null)[];
   /** True where the score is excluded (SHRS 5.4). */
   race_excluded: boolean[];
 };

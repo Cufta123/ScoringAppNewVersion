@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { cloneEntries } from '../utils/leaderboardUtils';
-import type { OrderSlot, UserRaceEdit } from '../utils/leaderboardEdit';
+import type { UserRaceEdit } from '../utils/leaderboardEdit';
+import type { OrderSlot } from '../../shared/rows';
 import type { LeaderboardEntry, RdgMetaEntry, Rdg2PickerState } from '../types';
 
 /** Which series an edit is of (one series until the Final Series starts). */

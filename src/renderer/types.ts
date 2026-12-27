@@ -25,6 +25,7 @@ import type {
   HeatType,
   InsertResult,
   LeaderboardEditPreview,
+  OrderSlot,
   PlacementGroup,
   RaceRow,
   SailorWithDetails,
@@ -83,6 +84,8 @@ export interface RawLeaderboardEntry {
   race_statuses?: string[] | null;
   /** RRS A6.2: the place each RDG / DPI cell kept (null for none). */
   race_held_places?: (number | string | null)[] | null;
+  /** Where a disqualified boat stands if the decision is taken back. */
+  race_left_slots?: (OrderSlot | null)[];
   /** True where the score is excluded (SHRS 5.4, decided by regatta-core). */
   race_excluded?: boolean[] | null;
   total_points_final?: number | null;
@@ -118,6 +121,8 @@ export interface LeaderboardEntry {
    * none. Absent on rows built without it (treated as none).
    */
   race_held_places?: string[];
+  /** Per race: see `race_left_slots` in shared/rows.ts. */
+  race_left_slots?: (OrderSlot | null)[];
   computed_total: number | null;
   total_points_event?: number | null;
   total_points_final?: number | null;

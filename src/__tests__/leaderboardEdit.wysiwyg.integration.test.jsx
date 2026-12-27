@@ -433,6 +433,42 @@ describe('a code chosen by mistake and changed again', () => {
     db.close();
   });
 
+  it.each(SEEDS)('a saved DSQ taken back, seed %i', async (seed) => {
+    const rand = prng(seed * 15551);
+    const eventId = await scoredEvent(rand, {
+      boats: 14,
+      heats: 2,
+      rounds: 1,
+    });
+    const editor = await openEditor(eventId);
+    const { result } = editor;
+    const save = async (boat, status) => {
+      act(() => {
+        result.current.handleRaceChange(boat, 0, null, status);
+      });
+      await settle();
+      await act(async () => {
+        await result.current.handleSave();
+      });
+      await waitFor(() => expect(result.current.editMode).toBe(false));
+      await act(async () => {
+        await result.current.toggleEditMode();
+      });
+    };
+    const finishers = result.current.editableLeaderboard.filter(
+      (row) => row.race_statuses[0] === 'FINISHED',
+    );
+    const row = finishers[Math.floor(rand() * finishers.length)];
+    const before = savedRace(row.race_ids[0]);
+    await save(row.boat_id, seed % 2 ? 'DSQ' : 'DNE');
+    expect(savedRace(row.race_ids[0])).not.toEqual(before);
+    await save(row.boat_id, 'FINISHED');
+    expect(reportError).not.toHaveBeenCalled();
+    expect(savedRace(row.race_ids[0])).toEqual(before);
+    editor.unmount();
+    db.close();
+  });
+
   it('puts her back between the same boats after another correction', async () => {
     const eventId = await scoredEvent(() => 0.5, {
       boats: 8,

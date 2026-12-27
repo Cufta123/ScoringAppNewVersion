@@ -260,7 +260,10 @@ export default function useLeaderboardEdit(
       if (!staysInOrder) leftOrderRef.current.set(cellKey, slot);
       return rows;
     }
-    const left = leftOrderRef.current.get(cellKey);
+    // Taken out in this edit, or by a disqualification saved before it.
+    const left =
+      leftOrderRef.current.get(cellKey) ??
+      rows.find((row) => row.boat_id === boatId)?.race_left_slots?.[raceIndex];
     if (!left || !staysInOrder) return rows;
     leftOrderRef.current.delete(cellKey);
     return putBackInOrder(rows, group, {

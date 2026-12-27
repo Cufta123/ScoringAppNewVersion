@@ -12,9 +12,11 @@
 import {
   currentCode,
   finalStandings,
+  findHeat,
   overallStandings,
   qualifyingStandings,
   replay,
+  scoreRace,
   type EventState,
   type RaceRef,
 } from 'regatta-core';
@@ -26,6 +28,7 @@ import type { PendingRace } from '../../shared/raceProgress';
 import type {
   FinalLeaderboardRow,
   LeaderboardRaceColumns,
+  OrderSlot,
   OverallLeaderboardRow,
   QualifyingLeaderboardRow,
 } from '../../shared/rows';
@@ -144,8 +147,36 @@ type Score = {
   excluded?: boolean;
 };
 
+/**
+ * Where a boat the committee disqualified (DSQ, DNE) stands in the finishing
+ * order if the decision is taken back: her place on the race office's sheet,
+ * with the committee's other decisions as they are. Null for a boat that is
+ * not disqualified, or that has a code of the race office too.
+ */
+function leftSlot(
+  state: EventState,
+  ref: RaceRef | null,
+  boat: string,
+): OrderSlot | null {
+  const race = ref && findHeat(state, ref.heat)?.races[ref.race - 1];
+  const decided = race?.protests[boat];
+  if (!race || !decided || !['DSQ', 'DNE'].includes(decided.kind)) return null;
+  const { [boat]: _takenBack, ...protests } = race.protests;
+  // Only the places are read: the size of the largest heat gives points.
+  const results = scoreRace({ ...race, protests }, race.lines.length);
+  const place = results.find((result) => result.boat === boat)?.place;
+  if (place == null) return null;
+  return {
+    place,
+    levelWith: results
+      .filter((result) => result.boat !== boat && result.place === place)
+      .map((result) => Number(result.boat)),
+  };
+}
+
 /** The per-race columns for a boat's scores, in race order. */
 function raceColumns(
+  state: EventState,
   boat: string,
   scores: Score[],
   raceIdOf: (ref: RaceRef) => number | undefined,
@@ -165,6 +196,7 @@ function raceColumns(
       // As stored; a code of an older rule book as it is today (DGM: DNE).
       status: currentCode(cell?.status ?? 'DNC'),
       held_place: cell?.held_place ?? null,
+      left_slot: leftSlot(state, score.ref, boat),
       points: score.points,
       excluded: score.excluded === true,
     };
@@ -175,6 +207,7 @@ function raceColumns(
     race_ids: columns.map((c) => c.race_id),
     race_statuses: columns.map((c) => c.status),
     race_held_places: columns.map((c) => c.held_place),
+    race_left_slots: columns.map((c) => c.left_slot),
     // True where the score is excluded (SHRS 5.4): the screens mark these
     // and never work the discards out themselves.
     race_excluded: columns.map((c) => c.excluded),
@@ -191,7 +224,7 @@ export function qualifyingRows(eventId: number): QualifyingLeaderboardRow[] {
     ...boat(standing.boat),
     total_points_event: standing.total,
     place: standing.place,
-    ...raceColumns(standing.boat, standing.scores, raceIdOf, cells),
+    ...raceColumns(state, standing.boat, standing.scores, raceIdOf, cells),
     // Races of the round still being sailed (each boat sailed them in her
     // own heat, so each has a race).
     pending_races: (pending[standing.boat] ?? []).map((score): PendingRace => {
@@ -230,7 +263,7 @@ export function finalRows(eventId: number): FinalLeaderboardRow[] {
       event_id: eventId,
       placement_group: fleet.fleet,
       qualifying_points: qualifying.get(standing.boat) ?? 0,
-      ...raceColumns(standing.boat, standing.scores, raceIdOf, cells),
+      ...raceColumns(state, standing.boat, standing.scores, raceIdOf, cells),
     })),
   );
 }

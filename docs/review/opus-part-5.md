@@ -569,3 +569,24 @@ true })`) waits behind an open dialog and is there when it closes.
   (`rowsBeforeStatus`).
 - **Test:** `leaderboardEdit.wysiwyg.integration.test.jsx`, "a code chosen by
   mistake and changed again"; `correction-sheet.test.ts`.
+
+## B42. A saved disqualification taken back put the boat last
+
+- **Severity:** serious: the boat and everyone who had finished behind her get
+  wrong points, and the next round's heats are drawn from the wrong order.
+- **Rule:** RRS 66 lets the protest committee change a decision. Without the
+  DSQ the race is what the finishing order gives (RRS A4); SHRS 3.1(5) draws
+  the heats from the order at the finish.
+- **What happened:** the event keeps the race office's finishing order beside
+  the committee's DSQ, but the leaderboard was not told of it. "Finish" chosen
+  for a boat disqualified in an earlier save put her on the last place, and
+  Save wrote that as a corrected finishing order. Redress taken back was
+  right already (it keeps the place she had).
+- **Now:** the leaderboard reads, for a DSQ or DNE of the committee, where the
+  boat stands without it, dead heats included, and "Finish" puts her there.
+  A DNF or another code of the race office has no place to go back to: she
+  comes in last and her place is typed, as before.
+- **Where:** `libraryStandings.ts` (`leftSlot`), `shared/rows.ts`
+  (`race_left_slots`), `useLeaderboardEdit.ts`.
+- **Test:** `leaderboardEdit.wysiwyg.integration.test.jsx`, "a saved DSQ taken
+  back".
