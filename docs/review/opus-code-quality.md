@@ -221,3 +221,14 @@ or more (most of them in the exports and their dialogs), and no unused CSS.
   the boat are read from the row; the tables no longer pass them beside it.
 - **Test:** `ScoreCell.editAtMax.test.jsx`: two new; the 1200 drawn tables are
   the same; the whole e2e set.
+
+## Q17. The conversion of old events: reading apart from deciding
+
+- `eventToLog` was the longest function (494 lines) because it also read the
+  tables. The reading is `storedEvent.ts`; what is left decides.
+- An event's settings became a decision in two places (the form, the
+  conversion), which had to agree for a converted event to keep its rules:
+  `settingsDecision.ts`. `discardProfile` was a second name of
+  `toDiscardProfile`.
+- **Check:** 1006 random regattas converted and moved: no difference.
+- **Test:** the round trip, differential, chaos and event suites (360).

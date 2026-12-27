@@ -39,22 +39,20 @@ import {
   replay,
   type BoatId,
   type Decision,
-  type DiscardProfile,
   type Heat,
   type ProtestOutcome,
   type RaceRef,
 } from 'regatta-core';
 import { db } from '../database/DBManager';
-import {
-  normalizeHeatOverflowPolicy,
-  normalizeQualifyingAssignmentMode,
-} from '../../shared/eventSettings';
-import { toDiscardProfile } from '../../shared/discardProfile';
 import { getHeatRoundFromName } from '../../shared/heatNames';
 import normalizeScoreStatus from './scoreStatus';
-import { enteredBoats } from './boatOnFile';
 import { boatLabel } from './labels';
 import settledPoints from './settledPoints';
+import readStoredEvent, {
+  coreBoatId,
+  type HeatRow,
+  type ScoreRow,
+} from './storedEvent';
 import {
   COMMITTEE_DSQ,
   REDRESS,
@@ -62,21 +60,6 @@ import {
   sheetFromRows,
   type SheetRow,
 } from './raceSheet';
-
-interface HeatRow {
-  heat_id: number;
-  heat_name: string;
-  heat_type: string;
-}
-interface ScoreRow {
-  race_id: number;
-  boat_id: number;
-  position: number;
-  points: number;
-  status: string;
-  held_place: number | null;
-  rdg_race_ids: string | null;
-}
 
 /** "Heat A1" -> "A1", "Final Gold" -> "Gold". */
 export const coreHeatId = (name: string) =>
@@ -86,17 +69,11 @@ export const coreHeatId = (name: string) =>
 export const appHeatName = ({ id, series }: Pick<Heat, 'id' | 'series'>) =>
   series === 'final' ? `Final ${id}` : `Heat ${id}`;
 
-const id = (boatId: number) => String(boatId);
-
 /** SHRS 5.5 precedence of a stored fleet; a name 4.1 does not give last. */
 const fleetPrecedence = (name: string) => {
   const index = fleetIndex(name);
   return index === -1 ? Number.MAX_SAFE_INTEGER : index;
 };
-
-/** A stored discard setting as the library's SHRS 5.4 profile. */
-export const discardProfile = (stored: unknown): DiscardProfile =>
-  toDiscardProfile(stored);
 
 interface EventLog {
   decisions: Decision[];
@@ -114,34 +91,10 @@ export function eventToLog(eventId: number): EventLog {
   const anomalies: string[] = [];
   const decisions: Decision[] = [];
 
-  const event = db
-    .prepare(
-      `SELECT shrs_qualifying_assignment_mode AS mode,
-              shrs_discard_profile_qualifying AS q,
-              shrs_discard_profile_final AS f,
-              shrs_heat_overflow_policy AS overflow
-       FROM Events WHERE event_id = ?`,
-    )
-    .get(eventId) as
-    | { mode: string; q: string; f: string; overflow: string }
-    | undefined;
-  if (!event) throw new Error(`There is no event ${eventId}.`);
-  decisions.push({
-    type: 'settingsChanged',
-    settings: {
-      qualifyingMode: normalizeQualifyingAssignmentMode(event.mode),
-      discards: {
-        qualifying: discardProfile(event.q),
-        final: discardProfile(event.f),
-      },
-      finalOverflow:
-        normalizeHeatOverflowPolicy(event.overflow) === 'auto-increase'
-          ? 'add-fleets'
-          : 'allow-oversize',
-    },
-  });
+  const { settings, entries, heats, listed, racesOf, scoresOf, frozenOf } =
+    readStoredEvent(eventId);
+  decisions.push(settings);
 
-  const entries = enteredBoats(eventId);
   const boatOf = new Map(entries.map((boat) => [boat.id, boat]));
   const entered = new Set<BoatId>();
   const enter = (boatId: BoatId) => {
@@ -155,22 +108,6 @@ export function eventToLog(eventId: number): EventLog {
     decisions.push({ type: 'boatEntered', boat });
   };
 
-  const heats = db
-    .prepare(
-      `SELECT heat_id, heat_name, heat_type FROM Heats WHERE event_id = ?
-       ORDER BY heat_id`,
-    )
-    .all(eventId) as HeatRow[];
-  const listed = new Map<number, BoatId[]>(
-    heats.map((heat) => [
-      heat.heat_id,
-      (
-        db
-          .prepare('SELECT boat_id FROM Heat_Boat WHERE heat_id = ?')
-          .all(heat.heat_id) as { boat_id: number }[]
-      ).map((row) => id(row.boat_id)),
-    ]),
-  );
   /** SHRS 5.2: the boats in the largest heat of the heat's series. */
   const largestOf = (of: HeatRow) =>
     heats
@@ -179,39 +116,6 @@ export function eventToLog(eventId: number): EventLog {
         (max, other) => Math.max(max, listed.get(other.heat_id)!.length),
         0,
       );
-  const racesOf = (heatId: number) =>
-    db
-      .prepare(
-        'SELECT race_id, race_number FROM Races WHERE heat_id = ? ORDER BY race_number',
-      )
-      .all(heatId) as { race_id: number; race_number: number }[];
-  const scoresOf = (raceId: number) =>
-    db
-      .prepare(
-        `SELECT race_id, boat_id, position, points, status, held_place, rdg_race_ids
-         FROM Scores WHERE race_id = ?`,
-      )
-      .all(raceId) as ScoreRow[];
-  const frozenOf = (raceId: number) =>
-    new Map(
-      (
-        db
-          .prepare(
-            // Older versions kept every race's heat order as rank-only
-            // rows (no frozen place, no frozen code): nothing was frozen
-            // there, and the race is read from its places.
-            `SELECT boat_id, frozen_position, frozen_status
-             FROM RaceAssignmentSnapshots
-             WHERE race_id = ?
-               AND (frozen_position IS NOT NULL OR frozen_status IS NOT NULL)`,
-          )
-          .all(raceId) as {
-          boat_id: number;
-          frozen_position: number | null;
-          frozen_status: string | null;
-        }[]
-      ).map((row) => [id(row.boat_id), row]),
-    );
 
   /**
    * A heat's boats and, for each, the first of its races she has a result
@@ -226,7 +130,7 @@ export function eventToLog(eventId: number): EventLog {
     );
     races.forEach((raceRow, n) =>
       scoresOf(raceRow.race_id).forEach((row) => {
-        const boatId = id(row.boat_id);
+        const boatId = coreBoatId(row.boat_id);
         const status = normalizeScoreStatus(row.status);
         if (!first.has(boatId)) {
           if (status === 'DNC' || REDRESS.has(status)) return; // no heat
@@ -335,7 +239,7 @@ export function eventToLog(eventId: number): EventLog {
     const scoreRows = new Map<BoatId, ScoreRow>();
     const sheetRows: SheetRow[] = [];
     rows.forEach((row) => {
-      const boatId = id(row.boat_id);
+      const boatId = coreBoatId(row.boat_id);
       const status = normalizeScoreStatus(row.status);
       if (!members.has(boatId)) {
         // A boat with no heat in this race: DNC, or redress for it (R12).
@@ -449,14 +353,6 @@ export function eventToLog(eventId: number): EventLog {
   };
 
   const qualifying = heats.filter((h) => h.heat_type === 'Qualifying');
-  const raceCount = (heatId: number) =>
-    Number(
-      (
-        db
-          .prepare('SELECT COUNT(*) AS n FROM Races WHERE heat_id = ?')
-          .get(heatId) as { n: number }
-      ).n,
-    );
   const finals = heats
     .filter((h) => h.heat_type === 'Final')
     .filter((h) => {
@@ -464,7 +360,7 @@ export function eventToLog(eventId: number): EventLog {
       // could start the Final Series with no boats in it).
       const empty =
         (listed.get(h.heat_id)?.length ?? 0) === 0 &&
-        raceCount(h.heat_id) === 0;
+        racesOf(h.heat_id).length === 0;
       if (empty) {
         anomalies.push(
           `The ${coreHeatId(h.heat_name)} fleet has no boats and no races; it is left out.`,
@@ -624,7 +520,7 @@ export function logDifferences(eventId: number, log: EventLog): LogDifferences {
         .prepare('SELECT boat_id FROM Heat_Boat WHERE heat_id = ?')
         .all(heat.heat_id) as { boat_id: number }[]
     )
-      .map((row) => id(row.boat_id))
+      .map((row) => coreBoatId(row.boat_id))
       .sort();
     const ours = mine ? [...mine.boats].sort() : null;
     if (JSON.stringify(ours) !== JSON.stringify(stored)) {
@@ -647,7 +543,7 @@ export function logDifferences(eventId: number, log: EventLog): LogDifferences {
       held_place: number | null;
     }[];
     const wrong = rows.filter((row) => {
-      const mine = settled.of(ref, id(row.boat_id));
+      const mine = settled.of(ref, coreBoatId(row.boat_id));
       // A no-heat DNC is counted by its round, not filed under a race.
       return mine !== undefined && Math.abs(mine - Number(row.points)) > 1e-9;
     });
@@ -666,7 +562,7 @@ export function logDifferences(eventId: number, log: EventLog): LogDifferences {
         boat: Number(row.boat_id),
         status: normalizeScoreStatus(row.status),
         before: Number(row.points),
-        after: settled.of(ref, id(row.boat_id))!,
+        after: settled.of(ref, coreBoatId(row.boat_id))!,
         stored,
       }),
     );

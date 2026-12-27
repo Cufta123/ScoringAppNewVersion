@@ -1,23 +1,17 @@
-import type { Decision } from 'regatta-core';
 import { db } from '../database/DBManager';
 import { deleteEventLog, markConversionSeen } from '../functions/decisionStore';
 import deleteEventRows from '../functions/deleteEventRows';
 import conversionReport from '../functions/conversionReport';
-import { normalizeDiscardConfigString } from '../../shared/discardProfile';
 import handle from './handle';
 import { deleteBackupFiles } from '../functions/backupFiles';
 import { readEventHistory } from '../functions/changeJournal';
 import revertHistoryAction from '../functions/revertHistoryAction';
 import restoreToHistoryPoint from '../functions/restoreToHistoryPoint';
 import retryWhenBusy from '../functions/retryWhenBusy';
+import settingsDecision from '../functions/settingsDecision';
 import isAcceptableLogo from '../functions/exportLogo';
 import { enterBoat } from '../functions/sailorEntry';
 import { applyToEvent } from '../functions/libraryWrite';
-import { discardProfile } from '../functions/eventLog';
-import {
-  normalizeHeatOverflowPolicy,
-  normalizeQualifyingAssignmentMode,
-} from '../../shared/eventSettings';
 import { freeEventName } from '../functions/eventSnapshot';
 import type {
   DeletedEventRow,
@@ -122,36 +116,6 @@ handle('saveEventExportLogo', async (event, raw_event_id, logo) => {
   }
   return { success: true };
 });
-
-/**
- * The event's scoring settings as a decision. regatta-core refuses a change
- * of a value the racing has fixed (the assignment method once qualifying
- * started, discards once their series raced, SHRS 5.4, the fleets setting
- * once the fleets are made); a value saved again unchanged is no change.
- */
-function settingsDecision(
-  assignment: unknown,
-  qualifyingDiscards: unknown,
-  finalDiscards: unknown,
-  overflow: unknown,
-): Decision {
-  return {
-    type: 'settingsChanged',
-    settings: {
-      qualifyingMode: normalizeQualifyingAssignmentMode(assignment),
-      discards: {
-        qualifying: discardProfile(
-          normalizeDiscardConfigString(qualifyingDiscards),
-        ),
-        final: discardProfile(normalizeDiscardConfigString(finalDiscards)),
-      },
-      finalOverflow:
-        normalizeHeatOverflowPolicy(overflow) === 'auto-increase'
-          ? 'add-fleets'
-          : 'allow-oversize',
-    },
-  };
-}
 
 handle(
   'insertEvent',
