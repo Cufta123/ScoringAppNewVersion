@@ -36,8 +36,12 @@ setErrorLogDir(path.join(path.dirname(dbPath), 'logs'), app.getVersion());
 setCallObserver({
   ...journalObserver,
   after: (mark: Parameters<typeof journalObserver.after>[0], channel) => {
-    journalObserver.after(mark, channel);
-    usbCopy().changed();
+    try {
+      journalObserver.after(mark, channel);
+    } finally {
+      // The change is stored even when its history entry is not yet.
+      usbCopy().changed();
+    }
   },
 });
 

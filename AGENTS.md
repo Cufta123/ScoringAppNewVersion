@@ -374,7 +374,9 @@ Important migration details:
   call that finishes meanwhile takes only its own. A write stored but not
   grouped when the app stopped becomes an action of its own at the next
   start (`changeJournal.settleUnfinishedCalls`, "Change saved just before
-  the app last stopped"), before anything else writes.
+  the app last stopped"), before anything else writes. A call whose action
+  could not be stored (the disk took the change and was then full) is grouped
+  before the next call or after it, in order (`groupFinishedCalls`).
   Reads: `readLeaderboard`, `readFinalLeaderboard`, `readOverallLeaderboard`
   (`libraryStandings`: the library's places, totals, race points and
   `race_excluded`, in the old row shapes with one array per race column; the

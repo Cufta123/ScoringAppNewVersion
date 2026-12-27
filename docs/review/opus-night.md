@@ -94,3 +94,19 @@ history), counted for entering a boat, building heats, scoring, a new round,
 undoing a round and starting the Final Series with 80 boats. Reading writes
 nothing. So a slow disk is waited for twice per action, not once per boat.
 Nothing to change.
+
+## N7. A race saved on a disk that is just full keeps its place in the history
+
+- **Tried for real:** the app on a small disk filled to the last byte. It says
+  "The disk is full. Free some space on this computer… This was not saved.",
+  the finish order stays on the screen, and after space is made the same
+  Submit saves it.
+- **Found:** each action is stored in two steps, the change and then its line
+  in the history. If the disk took the first and had no room for the second,
+  the race was saved but had no line: "Go back to here" refused it for good,
+  and after another action a restart did not repair it either.
+- **Now:** the missing line is written as soon as there is room, before the
+  next action and in the right order, so every point can be gone back to. The
+  USB copy is made in that case too (this last part has no test of its own).
+- **Test:** `changeJournal.integration.test.ts` (two races without a line, then
+  room again: both lines there, in order, and going back to the first works).

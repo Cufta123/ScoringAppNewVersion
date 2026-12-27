@@ -663,6 +663,50 @@ describe('the decisions of a call belong to that call', () => {
     ).toBe(0);
   });
 
+  it('races stored on a disk too full for their entries get them, in order, once there is room', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const eventId = await eventWithHeats('Full disk');
+    const start = (await history(eventId))[0].action_id as number;
+    const prepare = db.prepare.bind(db);
+    const full = jest.spyOn(db, 'prepare').mockImplementation(((
+      sql: string,
+    ) => {
+      if (sql.includes('INSERT INTO ChangeActions')) {
+        throw Object.assign(new Error('database or disk is full'), {
+          code: 'SQLITE_FULL',
+        });
+      }
+      return prepare(sql);
+    }) as any);
+    // Both are saved, and said to be: only their entries are missing.
+    await scoreHeat(db, eventId, 'Heat A1');
+    await scoreHeat(db, eventId, 'Heat B1');
+    await call('readLeaderboard', eventId);
+    expect(unmarked()).toBe(2);
+    full.mockRestore();
+
+    const [second, first, before] = await history(eventId);
+    expect(unmarked()).toBe(0);
+    expect(before.action_id).toBe(start);
+    expect(first.channel).toBe('submitHeatRaceScoresAtomic');
+    expect(second.channel).toBe('submitHeatRaceScoresAtomic');
+    expect(sentences(first).join('\n')).toContain('Heat A1 race 1');
+    expect(sentences(first).join('\n')).not.toContain('Heat B1');
+    expect(sentences(second).join('\n')).toContain('Heat B1 race 1');
+
+    // Going back to the first keeps it, and takes only the second away.
+    await call('restoreEventToHistoryPoint', eventId, first.action_id);
+    expect(
+      db
+        .prepare(
+          `SELECT h.heat_name FROM Races r JOIN Heats h ON h.heat_id = r.heat_id
+           WHERE h.event_id = ?`,
+        )
+        .all(eventId)
+        .map((row: any) => row.heat_name),
+    ).toEqual(['Heat A1']);
+  });
+
   it('going back past the settled entry takes its race back', async () => {
     const eventId = await eventWithHeats('Stopped, then back');
     const before = (await history(eventId))[0].action_id as number;

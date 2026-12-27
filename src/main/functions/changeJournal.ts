@@ -31,20 +31,21 @@ export function lastChangeId(): number {
  * Put every journal row written since `afterChangeId` that no action has
  * claimed yet under one new action named after the IPC channel, with the
  * decisions the call wrote or withdrew (`decisionMark`: the call's mark; by
- * default the call running now). Returns the action id, or null when the
- * call changed nothing.
+ * default the call running now). `upTo` leaves out what later calls wrote.
+ * Returns the action id, or null when the call changed nothing.
  */
 export function tagChanges(
   afterChangeId: number,
   channel: string,
   decisionMark = pendingMark(),
+  upTo = lastChangeId(),
 ) {
   return db.transaction(() => {
     const pending = db
       .prepare(
-        'SELECT COUNT(*) AS n FROM ChangeLog WHERE change_id > ? AND action_id IS NULL',
+        'SELECT COUNT(*) AS n FROM ChangeLog WHERE change_id > ? AND change_id <= ? AND action_id IS NULL',
       )
-      .get(afterChangeId) as { n: number };
+      .get(afterChangeId, upTo) as { n: number };
     // The decisions the call wrote or withdrew (decisionStore) belong to
     // the same action as its row changes.
     const decided = hasPendingDecisions(decisionMark);
@@ -54,8 +55,8 @@ export function tagChanges(
         .lastInsertRowid,
     );
     db.prepare(
-      'UPDATE ChangeLog SET action_id = ? WHERE change_id > ? AND action_id IS NULL',
-    ).run(actionId, afterChangeId);
+      'UPDATE ChangeLog SET action_id = ? WHERE change_id > ? AND change_id <= ? AND action_id IS NULL',
+    ).run(actionId, afterChangeId, upTo);
     if (decided) tagDecisions(actionId, decisionMark);
     return actionId;
   })();
@@ -102,21 +103,46 @@ interface CallMark {
 }
 
 /**
+ * Finished calls that are not grouped yet, oldest first. Usually none: a call
+ * stays here when the disk took its change but was full for its action.
+ */
+const ungrouped: (CallMark & { channel: string; upTo: number })[] = [];
+
+/**
+ * Group them in the order they were made, so the history has them in that
+ * order. One that fails stays, with those after it, for the next call; what is
+ * still here when the app stops is settled at the next start.
+ */
+function groupFinishedCalls(): void {
+  while (ungrouped.length > 0) {
+    const { changeId, channel, decisionMark, upTo } = ungrouped[0];
+    tagChanges(changeId, channel, decisionMark, upTo);
+    ungrouped.shift();
+  }
+}
+
+/**
  * Hooks for the IPC wrapper (handle.ts): note where the journal stood before a
  * call, run the call under its own mark for the decisions it writes, and
  * group what it wrote once it is done. A call whose handler waits on
  * something (a file dialog) only claims rows nobody else claimed and only
  * its own decisions, so an action that finishes in between keeps its own,
- * and cannot take this call's.
+ * and cannot take this call's. A call left ungrouped is tried again before
+ * the next one, which may be the undo of it.
  */
 export const journalObserver = {
-  before: (): CallMark => ({
-    changeId: lastChangeId(),
-    decisionMark: newCallMark(),
-  }),
+  before: (): CallMark => {
+    try {
+      groupFinishedCalls();
+    } catch {
+      // Logged when it first failed (handle.ts); tried again after this call.
+    }
+    return { changeId: lastChangeId(), decisionMark: newCallMark() };
+  },
   run: <T>(mark: CallMark, work: () => T): T => inCall(mark.decisionMark, work),
   after: (mark: CallMark, channel: string) => {
-    tagChanges(mark.changeId, channel, mark.decisionMark);
+    ungrouped.push({ ...mark, channel, upTo: lastChangeId() });
+    groupFinishedCalls();
   },
 };
 
