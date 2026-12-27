@@ -25,7 +25,9 @@ export type { EventState, Heat, Race } from './event/state';
  * 5" of older logs is Iron), and the boats in the largest (SHRS 5.2).
  */
 export { allHeats, findHeat, largestHeat } from './event/state';
-export { scoreRace, sheetPlaces } from './event/score';
+export { levelGroups, scoreRace, sheetPlaces } from './event/score';
+/** The RRS A8 list comparison (A8.1, A8.2), for showing it step by step. */
+export { bestFirst, firstDifference } from './rules/ranking';
 /**
  * Point arithmetic: RRS 44.3(c) / A9 tenths, SHRS 5.2 no-place points, A9
  * averages, and totals without floating-point noise.

@@ -20,6 +20,7 @@ import {
   PENALTY_CODES,
   REDRESS_CODES,
   holdsPlace,
+  levelGroups,
   toTenth,
   type BoatId,
   type NoPlaceCode,
@@ -321,17 +322,6 @@ export function sheetFromRows(
     })),
   ];
   return { lines, committee: committeeRows, notes, anomalies };
-}
-
-/** The boats of a sheet level with each other, group by group (RRS A7). */
-function levelGroups(lines: readonly RaceLine[]): RaceLine[][] {
-  const groups: RaceLine[][] = [];
-  lines.forEach((line) => {
-    if (line.code) return;
-    if (line.tied && groups.length > 0) groups[groups.length - 1].push(line);
-    else groups.push([line]);
-  });
-  return groups;
 }
 
 /**

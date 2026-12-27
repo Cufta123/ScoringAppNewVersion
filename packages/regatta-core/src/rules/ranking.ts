@@ -12,14 +12,19 @@ export interface TieScore {
   points: number;
 }
 
+/** Where two lists first differ, -1 when nowhere; a missing entry differs. */
+export function firstDifference(a: readonly number[], b: readonly number[]) {
+  for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
+    if ((a[i] ?? Infinity) !== (b[i] ?? Infinity)) return i;
+  }
+  return -1;
+}
+
 /** A8.1 / A8.2 list compare; a missing entry is the worst score. */
 export function compareLists(a: readonly number[], b: readonly number[]) {
-  for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
-    const left = a[i] ?? Infinity;
-    const right = b[i] ?? Infinity;
-    if (left !== right) return left < right ? -1 : 1;
-  }
-  return 0;
+  const at = firstDifference(a, b);
+  if (at < 0) return 0;
+  return (a[at] ?? Infinity) < (b[at] ?? Infinity) ? -1 : 1;
 }
 
 export const bestFirst = (scores: readonly number[]) =>

@@ -7,6 +7,7 @@
 import {
   bestFirst,
   compareLists,
+  firstDifference,
   lastRaceFirst,
   type TieScore,
 } from '../rules/ranking';
@@ -46,13 +47,6 @@ export function raceLabel(key: string): string {
   const base =
     race === '1' && /^[A-Z]\d+$/.test(heat) ? heat : `${heat} race ${race}`;
   return noHeat ? `${base} (no heat)` : base;
-}
-
-function firstDifference(a: readonly number[], b: readonly number[]) {
-  for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
-    if ((a[i] ?? Infinity) !== (b[i] ?? Infinity)) return i;
-  }
-  return -1;
 }
 
 /** Two lists compared as A8.1 / A8.2 compare them, with the reason. */

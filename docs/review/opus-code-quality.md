@@ -67,3 +67,13 @@ or more (most of them in the exports and their dialogs), and no unused CSS.
 - Saving the leaderboard sent "also update the final standings" along; the
   handler ignored it since the standings are worked out on every read. Gone
   from the call, its type and eighteen places in the tests.
+
+## Q6. One copy of the RRS A7 and A8 steps
+
+- "Boats level with each other" was grouped twice (regatta-core's scoring and
+  the app's corrected sheets), and "where do two score lists first differ" was
+  written three times (the ranking, its explanation, the compare panel). Both
+  are regatta-core's now (`levelGroups`, `firstDifference`), so the
+  explanation cannot compare lists in another way than the ranking does.
+- **Test:** `packages/regatta-core/test/lists.test.ts` and the comparison with
+  the old rules (`regattaCore.differential`).

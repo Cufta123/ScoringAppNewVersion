@@ -12,10 +12,12 @@
  * scored.
  */
 import {
+  bestFirst,
   currentCode,
   explainScore,
   explainTie,
   finalStandings,
+  firstDifference,
   overallStandings,
   qualifyingStandings,
   type EventState,
@@ -282,18 +284,10 @@ function sharedPairs(
     });
 }
 
-const bestFirst = (points: number[]) => [...points].sort((x, y) => x - y);
 const lastRaceFirst = (cols: Column[]) =>
   [...cols].sort((x, y) => y.score.order - x.score.order);
 const keptBest = (cols: Column[]) =>
   bestFirst(cols.filter((c) => !c.score.excluded).map((c) => c.score.points));
-
-function firstDifference(a: number[], b: number[]) {
-  for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
-    if ((a[i] ?? Infinity) !== (b[i] ?? Infinity)) return i;
-  }
-  return -1;
-}
 
 /**
  * The lists a library step compared, by its rule: the same lists the

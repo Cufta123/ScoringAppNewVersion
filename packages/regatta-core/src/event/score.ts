@@ -62,6 +62,17 @@ export function sheetPlaces(lines: readonly RaceLine[]): Map<BoatId, number> {
   return places;
 }
 
+/** The finishers in order, boats level with each other together (RRS A7). */
+export function levelGroups(lines: readonly RaceLine[]): RaceLine[][] {
+  const groups: RaceLine[][] = [];
+  lines.forEach((line) => {
+    if (line.code) return;
+    if (line.tied && groups.length > 0) groups[groups.length - 1].push(line);
+    else groups.push([line]);
+  });
+  return groups;
+}
+
 export function scoreRace(race: Race, largest: number): BoatResult[] {
   const dnf = noPlacePoints(largest);
   const decided = (boat: BoatId): ProtestOutcome | undefined =>
@@ -69,13 +80,9 @@ export function scoreRace(race: Race, largest: number): BoatResult[] {
 
   // Finishers in groups of boats level with each other (A7). Groups are made
   // from the sheet first, so a tie survives a disqualification beside it.
-  const groups: BoatId[][] = [];
-  race.lines.forEach((line) => {
-    if (line.code) return;
-    if (line.tied && groups.length > 0)
-      groups[groups.length - 1].push(line.boat);
-    else groups.push([line.boat]);
-  });
+  const groups = levelGroups(race.lines).map((group) =>
+    group.map((line) => line.boat),
+  );
 
   const results = new Map<BoatId, BoatResult>();
   let next = 1;
