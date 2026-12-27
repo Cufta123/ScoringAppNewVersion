@@ -86,3 +86,11 @@ killed app, not a pulled plug: for that see N1.
 - **Test:** `takenBackRaces.integration.test.ts` (brought back and submitted
   unchanged, it is the same race point for point), `finishDraft.ui.test.tsx`,
   `e2e/finish-draft.spec.ts`, `e2e/scoring.spec.ts`.
+
+## Checked: what the safer saving (N1) costs
+
+Every action writes to the disk at most twice (the change, then its line in the
+history), counted for entering a boat, building heats, scoring, a new round,
+undoing a round and starting the Final Series with 80 boats. Reading writes
+nothing. So a slow disk is waited for twice per action, not once per boat.
+Nothing to change.
