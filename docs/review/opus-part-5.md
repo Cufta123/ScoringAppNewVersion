@@ -501,3 +501,16 @@ true })`) waits behind an open dialog and is there when it closes.
 - **Where:** `shared/birthday.ts` (new), `sailorEntry.ts`, `sailorCsv.ts`.
 - **Test:** `birthday.test.ts`, `sailorEntry.integration.test.ts`,
   `SailorImport.test.tsx`.
+
+## B38. With three boats level, the remove button stood outside its row
+
+- **Severity:** minor; seen on small screens (1024 to about 1100 px wide).
+- **What happened:** the note "Level with 101 and 102:" was not allowed to
+  break, so it pushed the buttons of that row to the right: 56 px past the
+  edge at 1024 px. The more boats level, the further. The arrows and the ✕ of
+  that row were no longer under those of the other rows.
+- **Now:** the note breaks when it does not fit, and a long name does too. The
+  buttons keep their place in every row.
+- **Where:** `App.css` (`.finish-label`, `.finish-level-note`).
+- **Test:** `e2e/scoring.spec.ts`, "three boats level: every button stays
+  inside its row".

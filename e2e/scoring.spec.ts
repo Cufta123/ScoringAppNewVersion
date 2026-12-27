@@ -242,3 +242,29 @@ test('the message about the saved race is not in the way of undoing it', async (
     dialog.getByText(/Done\. The results were worked out again/),
   ).toBeVisible();
 });
+
+test('three boats level: every button stays inside its row', async () => {
+  // The smallest laptop screen, where the note beside the buttons is long.
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0].setContentSize(1024, 600);
+  });
+  await window.getByRole('button', { name: 'Close', exact: true }).click();
+  await enterFreshScoring();
+  await window.getByRole('row', { name: /101/ }).click();
+  await window.getByRole('row', { name: /102/ }).click();
+  await window.getByRole('row', { name: /103/ }).click();
+  await window.getByLabel('Sail 102 tied with the boat above').click();
+  await window.getByLabel('Sail 103 tied with the boat above').click();
+  await expect(window.getByText('Level with 101 and 102:')).toBeVisible();
+
+  const past = await window.locator('.finish-item').evaluateAll((rows) =>
+    rows.map((row) => {
+      const remove = row.querySelector('.finish-remove-btn')!;
+      return (
+        remove.getBoundingClientRect().right - row.getBoundingClientRect().right
+      );
+    }),
+  );
+  expect(past).toHaveLength(3);
+  expect(Math.max(...past)).toBeLessThanOrEqual(0);
+});
