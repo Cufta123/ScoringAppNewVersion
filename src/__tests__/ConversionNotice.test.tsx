@@ -1,6 +1,5 @@
 /** @jest-environment jsdom */
 import '@testing-library/jest-dom';
-import React from 'react';
 import { fireEvent, render, screen, waitFor } from './helpers/renderWithQuery';
 import ConversionNotice from '../renderer/components/leaderboard/ConversionNotice';
 import type { ConversionReport } from '../shared/conversionReport';

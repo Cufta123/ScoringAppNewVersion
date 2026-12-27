@@ -1,4 +1,3 @@
-import React from 'react';
 import type { DiscardSeries, EventSettings } from '../hooks/useEventSettings';
 import {
   getDiscardExamples,

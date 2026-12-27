@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { reportWarning } from '../../utils/userFeedback';
 import type { SailNumber } from '../../utils/finishOrder';
 

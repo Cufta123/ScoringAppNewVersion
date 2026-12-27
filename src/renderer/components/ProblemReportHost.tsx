@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import ProblemReportDialog from './ProblemReportDialog';
 import { problemReportDB } from '../api/db';
 import {

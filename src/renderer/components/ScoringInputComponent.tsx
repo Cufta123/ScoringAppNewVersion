@@ -1,4 +1,3 @@
-import React from 'react';
 import useScoringInput from '../hooks/useScoringInput';
 import type { ScoringHeat } from '../hooks/useScoringInput';
 import type { ScoredBoat } from '../utils/finishOrder';

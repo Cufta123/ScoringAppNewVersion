@@ -1,4 +1,3 @@
-import React from 'react';
 import useHeatSnapshots from '../../hooks/useHeatSnapshots';
 import useExclusiveAction from '../../hooks/useExclusiveAction';
 import { formatDateTime } from '../../utils/formatDate';

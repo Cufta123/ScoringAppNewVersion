@@ -1,5 +1,3 @@
-import React from 'react';
-
 interface HeatSetupBarProps {
   heatsCreated: boolean;
   numHeats: number;

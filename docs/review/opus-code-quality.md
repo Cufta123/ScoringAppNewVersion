@@ -177,3 +177,11 @@ or more (most of them in the exports and their dialogs), and no unused CSS.
   copy of its defaults. The heats dialog draws its two column boxes in a loop.
 - **Check:** the whole unit set (3308), the whole e2e set (54), 1006 random
   regattas moved between computers and converted: no difference.
+
+## Q14. The compiler refuses dead code
+
+- `noUnusedLocals` is on in the app, its build config and regatta-core: a
+  function, import or type nobody uses is now an error in `npm run typecheck`,
+  which runs before every commit. It was off because 44 files imported
+  `React` without using it; those imports are gone.
+- **Test:** the type check itself; whole unit set.

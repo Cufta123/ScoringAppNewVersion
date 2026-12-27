@@ -1,6 +1,5 @@
 /** @jest-environment jsdom */
 import '@testing-library/jest-dom';
-import React from 'react';
 import { fireEvent, render, screen } from './helpers/renderWithQuery';
 import ComparePanel from '../renderer/components/leaderboard/ComparePanel';
 import FinalFleetTable from '../renderer/components/leaderboard/FinalFleetTable';

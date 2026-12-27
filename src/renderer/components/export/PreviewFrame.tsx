@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Orientation } from '../../exports/types';
 
 /** A4 at 96 dpi, the width the document is laid out at in the preview. */

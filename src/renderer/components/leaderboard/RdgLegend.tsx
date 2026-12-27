@@ -1,4 +1,3 @@
-import React from 'react';
 import { RDG_TYPES } from '../../utils/leaderboardUtils';
 import type { LeaderboardEntry, RdgMeta } from '../../types';
 import { sailorFullName } from '../../utils/sailorName';

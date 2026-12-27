@@ -1,7 +1,6 @@
 /** @jest-environment jsdom */
 
 import '@testing-library/jest-dom';
-import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { render, screen } from './helpers/renderWithQuery';
 import ErrorBoundary from '../renderer/components/ErrorBoundary';

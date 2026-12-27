@@ -1,5 +1,3 @@
-import React from 'react';
-
 interface LeaderboardToolbarProps {
   finalSeriesStarted: boolean;
   editMode: boolean;

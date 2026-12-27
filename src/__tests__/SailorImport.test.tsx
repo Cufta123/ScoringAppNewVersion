@@ -1,7 +1,6 @@
 /** @jest-environment jsdom */
 import './helpers/jsdomGlobals';
 import '@testing-library/jest-dom';
-import React from 'react';
 import { TextDecoder as NodeTextDecoder } from 'util';
 import { fireEvent, render, screen, waitFor } from './helpers/renderWithQuery';
 import SailorImport from '../renderer/components/SailorImport';

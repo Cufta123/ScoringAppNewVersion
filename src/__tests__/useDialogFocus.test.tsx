@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import '@testing-library/jest-dom';
-import React, { useRef } from 'react';
+import { useRef } from 'react';
 import { fireEvent, render, screen } from './helpers/renderWithQuery';
 import useDialogFocus, {
   refocusIfLost,

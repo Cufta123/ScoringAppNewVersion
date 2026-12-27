@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { exactPoints } from 'regatta-core';
 import type { CompareInfo } from '../../types';
 import { sailorFullName } from '../../utils/sailorName';

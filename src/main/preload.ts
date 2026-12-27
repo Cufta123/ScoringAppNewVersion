@@ -92,7 +92,7 @@ type Listed<G extends IpcGroup> = (typeof SQLITE_CHANNELS)[G][number];
  * itself in a "does not satisfy the constraint 'never'" error here.
  */
 type ExactlyTheContract<Problem extends never> = Problem;
-type _ChannelListCheck = ExactlyTheContract<
+export type ChannelListCheck = ExactlyTheContract<
   {
     [G in IpcGroup]:
       | Exclude<keyof IpcContract[G], Listed<G>>

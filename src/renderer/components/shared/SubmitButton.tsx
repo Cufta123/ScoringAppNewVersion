@@ -1,5 +1,3 @@
-import React from 'react';
-
 interface SubmitButtonProps {
   /** While the form is being saved: the button is off and says `busyLabel`. */
   busy: boolean;

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import useExclusiveAction from '../hooks/useExclusiveAction';
 import useHeatList from '../hooks/useHeatList';
 import useHeatManagement from '../hooks/useHeatManagement';

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   FINISH_ENTRY_PENALTY_CODES,
   penaltyLabel,

@@ -1,6 +1,5 @@
 /** @jest-environment jsdom */
 import '@testing-library/jest-dom';
-import React from 'react';
 import { fireEvent, render, screen } from './helpers/renderWithQuery';
 import FormField from '../renderer/components/shared/FormField';
 import SubmitButton from '../renderer/components/shared/SubmitButton';

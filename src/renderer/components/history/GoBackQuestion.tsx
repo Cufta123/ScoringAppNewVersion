@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { formatDay, formatTimeOfDay } from '../../utils/formatDate';
 
 /** A point of the history in words. The start has no time. */

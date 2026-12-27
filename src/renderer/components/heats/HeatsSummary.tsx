@@ -1,4 +1,3 @@
-import React from 'react';
 import useEventStatus from '../../hooks/useEventStatus';
 
 interface HeatsSummaryProps {

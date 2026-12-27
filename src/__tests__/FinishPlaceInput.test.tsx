@@ -1,5 +1,4 @@
 /** @jest-environment jsdom */
-import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import FinishPlaceInput from '../renderer/components/scoring/FinishPlaceInput';
 import { reportWarning } from '../renderer/utils/userFeedback';
