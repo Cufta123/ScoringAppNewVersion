@@ -6,6 +6,7 @@ import Papa from 'papaparse';
 import IOC_NATIONS, { FORMER_LETTERS } from '../constants/iocNations';
 import readBirthday from '../../shared/birthday';
 import { normalizeEntryKey } from '../../shared/boatKeys';
+import { importColumns, isHeadingRow, REQUIRED_COLUMNS } from './sailorColumns';
 import {
   categoryNameToSubgroup,
   subgroupToCategoryName,
@@ -88,9 +89,6 @@ const suggestedCode = (given: string): string | null => {
   );
   return match ? match[0] : null;
 };
-
-/** The columns a sailor cannot be entered without, as the add form has them. */
-const REQUIRED_COLUMNS = ['name', 'surname', 'sail_number', 'country'] as const;
 
 const COLUMN_NAMES: Record<(typeof REQUIRED_COLUMNS)[number], string> = {
   name: 'first name',
@@ -187,14 +185,64 @@ type SailorsFile =
     }
   | { ok: false; problems: string[] };
 
+/** A list has its headings on top, under a title at the most. */
+const LINES_WITH_HEADINGS = 30;
+
+/**
+ * Where the list begins: the line with its headings. Above it can be a title,
+ * empty rows, or the "sep=;" Excel reads. Without such a line, the first with
+ * anything in it, to say what is missing.
+ */
+function findHeadings(lines: string[]): { index: number; cells: string[] } {
+  const top = lines.slice(0, LINES_WITH_HEADINGS).map((line, index) => ({
+    index,
+    cells: (Papa.parse<string[]>(line).data[0] ?? []).map(text),
+  }));
+  return (
+    top.find(({ cells }) => isHeadingRow(cells)) ??
+    top.find(
+      ({ cells }) => cells.some(Boolean) && !/^sep=/i.test(cells[0]),
+    ) ?? { index: 0, cells: [] }
+  );
+}
+
+/** What to do about a file without the columns a sailor needs. */
+function missingColumns(cells: string[], missing: string[]): string[] {
+  const names = missing.map(
+    (column) => COLUMN_NAMES[column as keyof typeof COLUMN_NAMES],
+  );
+  const found = cells.filter(Boolean).slice(0, 12);
+  return [
+    `The file has no column for: ${names.join(', ')}.`,
+    ...(found.length > 0
+      ? [`The headings found are: ${found.join(', ')}.`]
+      : []),
+    ...(missing.includes('surname') && !missing.includes('name')
+      ? ['The first name and the surname must be in two columns.']
+      : []),
+    'Write the headings in the first row as in the template, then choose the file again.',
+  ];
+}
+
 /** The sailors in a CSV file, or everything to correct in it first. */
-export function readSailors(csv: string): SailorsFile {
+export function readSailors(file: string): SailorsFile {
   const refuse = (...problems: string[]) => ({ ok: false as const, problems });
-  const lines = dataLines(csv);
+  const fileLines = file.split(/\r\n|\n|\r/);
+  if (!fileLines.some((line) => line.trim())) {
+    return refuse('There are no sailors in this file.');
+  }
+  const headings = findHeadings(fileLines);
+  const columns = importColumns(headings.cells);
+  const missing = REQUIRED_COLUMNS.filter((c) => !columns.includes(c));
+  if (missing.length > 0) {
+    return refuse(...missingColumns(headings.cells, missing));
+  }
+  const csv = fileLines.slice(headings.index).join('\n');
+  const lines = dataLines(csv).map((line) => line + headings.index);
   const { data, errors } = Papa.parse<Record<string, string>>(csv, {
     header: true,
     skipEmptyLines: true,
-    transformHeader: (h) => h.trim().toLowerCase(),
+    transformHeader: (heading, index) => columns[index] ?? heading,
   });
   if (errors.length > 0) {
     return refuse(
@@ -204,11 +252,6 @@ export function readSailors(csv: string): SailorsFile {
           : `The file could not be read: ${err.message}`,
       ),
     );
-  }
-  const columns = Object.keys(data[0] || {});
-  const missing = REQUIRED_COLUMNS.filter((c) => !columns.includes(c));
-  if (missing.length > 0) {
-    return refuse(`Missing columns: ${missing.join(', ')}`);
   }
   const filled = filledRows(data, lines);
   if (filled.length === 0) {

@@ -63,7 +63,7 @@ function HelpModal({ onClose }: HelpModalProps) {
             </li>
             <li>
               <strong>Open the event</strong> and add sailors &amp; boats — one
-              by one, or import a CSV file.
+              by one, or import an Excel or CSV file.
             </li>
             <li>
               <strong>Create heats</strong> on the <em>Scoring</em> page, then

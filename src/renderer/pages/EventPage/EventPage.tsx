@@ -42,7 +42,7 @@ interface BoatOption {
 const ADD_MODES = [
   { id: 'single', label: 'One sailor', icon: 'fa-user-plus' },
   { id: 'existing', label: 'Boats on file', icon: 'fa-ship' },
-  { id: 'bulk', label: 'CSV file', icon: 'fa-table' },
+  { id: 'bulk', label: 'Excel or CSV file', icon: 'fa-table' },
 ] as const;
 
 const NO_EVENT = -1;

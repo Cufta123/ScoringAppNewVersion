@@ -1,0 +1,102 @@
+/**
+ * The sailors list as an Excel workbook: reading one, and the template. It is
+ * read into the same text as a CSV file, one line per row, so both go through
+ * the same checks (sailorCsv.ts) and "line 5" is row 5 of the sheet.
+ */
+import type ExcelJS from 'exceljs';
+import Papa from 'papaparse';
+import { isHeadingRow } from './sailorColumns';
+
+/** ExcelJS is big: loaded when first needed, as for the exports. */
+const excel = async () => (await import('exceljs')).default;
+
+/** A cell as the officer sees it: a formula's result, a date as a day. */
+function cellText(value: ExcelJS.CellValue): string {
+  if (value == null) return '';
+  if (value instanceof Date) return value.toISOString().slice(0, 10);
+  if (typeof value !== 'object') return String(value);
+  if ('richText' in value) return value.richText.map((t) => t.text).join('');
+  if ('result' in value) return cellText(value.result as ExcelJS.CellValue);
+  if ('text' in value) return cellText(value.text as ExcelJS.CellValue);
+  return '';
+}
+
+/** Every row of a sheet from the first, the empty ones too. */
+function rowsOf(sheet: ExcelJS.Worksheet): string[][] {
+  const rows: string[][] = [];
+  sheet.eachRow((row, number) => {
+    while (rows.length < number - 1) rows.push([]);
+    const cells: string[] = [];
+    row.eachCell({ includeEmpty: true }, (cell, column) => {
+      // One line per row, whatever is in the cells.
+      cells[column - 1] = cellText(cell.value).replace(/\s+/g, ' ').trim();
+    });
+    rows.push(Array.from(cells, (cell) => cell ?? ''));
+  });
+  return rows;
+}
+
+const PROTECTED =
+  'This Excel file could not be read. If it has a password, or is an old .xls file, open it in Excel, choose File > Save As, pick “Excel Workbook (.xlsx)” with no password, and choose the new file here.';
+
+/** Whether the bytes are an old .xls (or a workbook with a password). */
+const isOldWorkbook = (bytes: Uint8Array): boolean =>
+  [0xd0, 0xcf, 0x11, 0xe0].every((byte, i) => bytes[i] === byte);
+
+/** Whether the bytes are an .xlsx, whatever the file is called. */
+export const isWorkbook = (bytes: Uint8Array): boolean =>
+  (bytes[0] === 0x50 && bytes[1] === 0x4b) || isOldWorkbook(bytes);
+
+/** The sheet with the sailors as CSV text; without one, the first in use. */
+export async function workbookToCsv(bytes: Uint8Array): Promise<string> {
+  if (isOldWorkbook(bytes)) throw new Error(PROTECTED);
+  const workbook = new (await excel()).Workbook();
+  try {
+    await workbook.xlsx.load(bytes.slice().buffer as ExcelJS.Buffer);
+  } catch {
+    throw new Error(PROTECTED);
+  }
+  const sheets = workbook.worksheets.map(rowsOf);
+  const rows =
+    sheets.find((sheet) => sheet.some(isHeadingRow)) ??
+    sheets.find((sheet) => sheet.length > 0) ??
+    [];
+  // As wide as the widest: a short row is not a damaged one here.
+  const width = Math.max(0, ...rows.map((row) => row.length));
+  return Papa.unparse(
+    rows.map((row) =>
+      row.some(Boolean)
+        ? Array.from({ length: width }, (_, i) => row[i] ?? '')
+        : [],
+    ),
+  );
+}
+
+const TEMPLATE = [
+  [
+    'First name',
+    'Surname',
+    'Country',
+    'Sail number',
+    'Club',
+    'Subgroup',
+    'Boat model',
+    'Birthday',
+  ],
+  ['John', 'Doe', 'CRO', 45, 'JK Zagreb', 'M', 'IOM', ''],
+  ['Jane', 'Smith', 'SLO', 67, 'JK Piran', 'U16', 'IOM', ''],
+];
+
+/** An empty list to fill in, with two examples to write over. */
+export async function sailorsTemplate(): Promise<ArrayBuffer> {
+  const workbook = new (await excel()).Workbook();
+  const sheet = workbook.addWorksheet('Sailors', {
+    views: [{ state: 'frozen', ySplit: 1 }],
+  });
+  sheet.addRows(TEMPLATE);
+  sheet.getRow(1).font = { bold: true };
+  sheet.columns.forEach((column) => {
+    column.width = 16;
+  });
+  return new Uint8Array(await workbook.xlsx.writeBuffer()).buffer;
+}

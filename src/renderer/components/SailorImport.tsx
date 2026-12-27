@@ -1,13 +1,15 @@
 import React, { useRef, useState } from 'react';
 import { sailorDB, type ImportSailorsResult } from '../api/db';
-import { describeError } from '../utils/userFeedback';
+import { describeError, reportError } from '../utils/userFeedback';
 import { useWrite } from '../api/writes';
 import { decodeCsv, readSailors } from '../utils/sailorCsv';
+import {
+  isWorkbook,
+  sailorsTemplate,
+  workbookToCsv,
+} from '../utils/sailorWorkbook';
 import ImportPreview, { type PendingImport } from './import/ImportPreview';
 import ImportResult from './import/ImportResult';
-
-const TEMPLATE_CSV =
-  'name,surname,birthday,sail_number,country,model,club_name,category_name\nJohn,Doe,,45,CRO,IOM,JK Zagreb,M\nJane,Smith,,67,SLO,IOM,JK Piran,U16';
 
 /** The file's bytes (FileReader: jsdom's File has no arrayBuffer). */
 const readBytes = (file: File): Promise<Uint8Array> =>
@@ -38,14 +40,20 @@ function SailorImport({ eventId }: SailorImportProps) {
   // wrong file (e.g. last year's roster) isn't committed with one click.
   const [pending, setPending] = useState<PendingImport | null>(null);
 
-  const downloadTemplate = () => {
-    const blob = new Blob([TEMPLATE_CSV], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'sailors_template.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+  const downloadTemplate = async () => {
+    try {
+      const blob = new Blob([await sailorsTemplate()], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'sailors_template.xlsx';
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      reportError('Could not make the template.', error);
+    }
   };
 
   const fail = (errors: string[]) =>
@@ -61,7 +69,8 @@ function SailorImport({ eventId }: SailorImportProps) {
 
     let csv: string;
     try {
-      csv = decodeCsv(await readBytes(file));
+      const bytes = await readBytes(file);
+      csv = isWorkbook(bytes) ? await workbookToCsv(bytes) : decodeCsv(bytes);
     } catch (error) {
       setBusy(false);
       fail([describeError(error, 'reading the sailors file')]);
@@ -127,8 +136,8 @@ function SailorImport({ eventId }: SailorImportProps) {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".csv"
-        aria-label="Choose sailors CSV file"
+        accept=".xlsx,.xls,.csv,.txt"
+        aria-label="Choose sailors file"
         style={{ display: 'none' }}
         onChange={handleFileChange}
       />
@@ -143,30 +152,22 @@ function SailorImport({ eventId }: SailorImportProps) {
             fileInputRef.current?.click();
           }}
           disabled={busy}
-          aria-label="Choose CSV file for sailor import"
         >
           <i className="fa fa-upload" aria-hidden="true" />
-          {busy ? ' Importing…' : ' Choose CSV File'}
+          {busy ? ' Importing…' : ' Choose Excel or CSV file'}
         </button>
 
         {/* Small inline template link */}
-        <button
-          type="button"
-          className="btn-ghost"
-          onClick={downloadTemplate}
-          aria-label="Download CSV template"
-        >
-          <i className="fa fa-download" aria-hidden="true" /> Download CSV
-          template
+        <button type="button" className="btn-ghost" onClick={downloadTemplate}>
+          <i className="fa fa-download" aria-hidden="true" /> Download template
         </button>
       </div>
 
-      {/* Column format hint */}
       <p className="muted-note">
-        Required: <code>name, surname, sail_number, country (IOC code)</code>.
-        Optional:{' '}
-        <code>birthday (YYYY-MM-DD), model, club_name, category_name</code> —
-        category accepts a subgroup code (M, GM, L, U25, U16) or a full name.
+        A list you already have is fine: the first row must name the columns.
+        Needed: <strong>First name, Surname, Country</strong> (CRO, SLO…) and{' '}
+        <strong>Sail number</strong>. If you have them: Club, Subgroup (M, GM,
+        L, U25, U16), Boat model, Birthday.
       </p>
 
       {/* Preview / confirm — commit only after the user reviews the file */}

@@ -2,6 +2,7 @@
 import './helpers/jsdomGlobals';
 import '@testing-library/jest-dom';
 import { TextDecoder as NodeTextDecoder } from 'util';
+import ExcelJS from 'exceljs';
 import { fireEvent, render, screen, waitFor } from './helpers/renderWithQuery';
 import SailorImport from '../renderer/components/SailorImport';
 import { sailorDB } from '../renderer/api/db';
@@ -16,7 +17,7 @@ jest.mock('../renderer/api/db', () => ({
 const HEADER = 'name,surname,sail_number,country,club_name,category_name\n';
 
 const choose = (content: string | Uint8Array | Blob) => {
-  const input = screen.getByLabelText('Choose sailors CSV file');
+  const input = screen.getByLabelText('Choose sailors file');
   fireEvent.change(input, {
     target: { files: [new File([content as never], 'prijave.csv')] },
   });
@@ -177,12 +178,147 @@ describe('SailorImport', () => {
     const click = jest
       .spyOn(HTMLAnchorElement.prototype, 'click')
       .mockImplementation(() => {});
-    fireEvent.click(screen.getByLabelText('Download CSV template'));
+    fireEvent.click(screen.getByRole('button', { name: /Download template/ }));
+    await waitFor(() => expect(click).toHaveBeenCalled());
     click.mockRestore();
     choose(template as Blob);
+    expect(await screen.findByText('Import 2 sailors')).toBeInTheDocument();
     await waitFor(() =>
       expect(sailorDB.previewSailorImport).toHaveBeenCalled(),
     );
+  });
+});
+
+describe('SailorImport: a list the club already has', () => {
+  const sentRows = () =>
+    (sailorDB.previewSailorImport as jest.Mock).mock.calls[0][0];
+  const workbook = async (...sheets: unknown[][][]) => {
+    const book = new ExcelJS.Workbook();
+    sheets.forEach((rows, i) => {
+      const sheet = book.addWorksheet(`List ${i + 1}`);
+      rows.forEach((row, n) => {
+        if (row.length > 0) sheet.getRow(n + 1).values = row as any;
+      });
+    });
+    return new Uint8Array(await book.xlsx.writeBuffer());
+  };
+
+  it('reads an Excel file with a title on top and Croatian headings', async () => {
+    choose(
+      await workbook(
+        [['Notes'], ['Bring the buoys']],
+        [
+          ['Prijave za Kup Kvarnera'],
+          [],
+          ['Rb.', 'Prezime', 'Ime', 'Država', 'Broj jedra', 'Klub', 'Rođendan'],
+          [
+            1,
+            'Lukšić',
+            'Ana',
+            'CRO',
+            45,
+            { richText: [{ text: 'JK ' }, { text: 'Split' }] },
+            new Date(Date.UTC(1980, 4, 1)),
+          ],
+          [],
+          [2, 'Đurić', 'Iva', { formula: '"SL"&"O"', result: 'SLO' }, '8'],
+        ],
+      ),
+    );
+    expect(await screen.findByText('Import 2 sailors')).toBeInTheDocument();
+    expect(sentRows()).toEqual([
+      expect.objectContaining({
+        name: 'Ana',
+        surname: 'Lukšić',
+        country: 'CRO',
+        sail_number: '45',
+        club_name: 'JK Split',
+      }),
+      expect.objectContaining({
+        name: 'Iva',
+        surname: 'Đurić',
+        country: 'SLO',
+        sail_number: '8',
+      }),
+    ]);
+  });
+
+  it('names the row of the sheet', async () => {
+    choose(
+      await workbook([
+        ['Entries'],
+        [],
+        ['First name', 'Surname', 'Nat.', 'Sail No.'],
+        ['Ana', 'A', 'CRO', 7],
+        [],
+        ['Iva', 'B', 'Slovenia', 8],
+      ]),
+    );
+    expect(
+      await screen.findByText(/Line 6 of the file: "Slovenia"/),
+    ).toBeInTheDocument();
+  });
+
+  it('reads a birthday Excel keeps as a date', async () => {
+    choose(
+      await workbook([
+        ['First name', 'Surname', 'Country', 'Sail number', 'Date of birth'],
+        ['Ana', 'A', 'CRO', 7, new Date(Date.UTC(1980, 4, 1))],
+      ]),
+    );
+    await screen.findByText('Import 1 sailor');
+    expect(sentRows()[0].birthday).toBe('1980-05-01');
+  });
+
+  it('reads a CSV with a title, "sep=" and other headings', async () => {
+    choose(
+      'sep=;\nEntries;;;\n\nName;Last name;Nation;Sail #\nAna;A;CRO;7\nIva;B;Slovenia;8\n',
+    );
+    expect(
+      await screen.findByText(/Line 6 of the file: "Slovenia"/),
+    ).toBeInTheDocument();
+  });
+
+  it('takes "First name" before a "Name" with the whole name in it', async () => {
+    choose(
+      'Name,First name,Surname,Country,Sail number\nAna Anić,Ana,Anić,CRO,7\n',
+    );
+    await screen.findByText('Import 1 sailor');
+    expect(sentRows()[0]).toMatchObject({ name: 'Ana', surname: 'Anić' });
+  });
+
+  it('says which columns are missing, and what the file has', async () => {
+    choose(
+      await workbook([
+        ['Name', 'Country', 'Sail'],
+        ['Ana Anić', 'CRO', 7],
+      ]),
+    );
+    expect(
+      await screen.findByText('The file has no column for: surname.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('The headings found are: Name, Country, Sail.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/must be in two columns/)).toBeInTheDocument();
+    expect(sailorDB.previewSailorImport).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['an old .xls', new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 1, 2, 3])],
+    ['a damaged workbook', new Uint8Array([0x50, 0x4b, 3, 4, 1, 2, 3])],
+  ])('%s: says how to save it so it can be read', async (_name, bytes) => {
+    choose(bytes);
+    expect(
+      await screen.findByText(/choose File > Save As, pick “Excel Workbook/),
+    ).toBeInTheDocument();
+  });
+
+  it('an empty workbook has no sailors', async () => {
+    choose(await workbook([]));
+    expect(
+      await screen.findByText('There are no sailors in this file.'),
+    ).toBeInTheDocument();
   });
 });
 

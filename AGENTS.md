@@ -481,6 +481,11 @@ directory:
   first (`previewSailorImport` lists the rows whose boat is someone else's;
   `importSailors(rows, { ownerConflicts: 'skip' | 'use-registered' })`), and a
   row without club or subgroup leaves a known sailor's as they were.
+  The file is Excel or CSV: a workbook (`renderer/utils/sailorWorkbook.ts`)
+  becomes CSV text, row for line, and both go through `sailorCsv.ts`. The
+  headings may be a club's own, English or Croatian, under a title
+  (`sailorColumns.ts`: add a heading there); a full name in one column is
+  refused, never split.
 - `eventSnapshot.ts` — the backup file: export, restore into the same
   event, import as a new event (format and type: `shared/eventSnapshot.ts`).
   **An event's data is its decision log plus its Events row** (name, place,

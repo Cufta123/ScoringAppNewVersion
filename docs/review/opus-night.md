@@ -141,3 +141,17 @@ Nothing to change.
 - Help, "Fixing a mistake", now says how to enter two boats that finished level
   (words only, no test of its own).
 - **Test:** `saveBackupFile.integration.test.ts`, `explainError.test.ts`.
+
+## N10. A club's own Excel list can be imported
+
+- **Found:** only a CSV with the exact headings `name, surname, sail_number,
+country` was taken. A list with "Ime, Prezime, Broj jedra", or with a title
+  on top, got "Missing columns: …", and an Excel file could not be chosen at
+  all. The CSV template opened in a Croatian Excel all in one column.
+- **Now:** Excel (.xlsx) or CSV; usual English and Croatian headings; a title
+  and empty rows above are fine; dates and formulas are read. The template is
+  an Excel file. A missing column is named in words, with the headings the
+  file has. An old .xls says how to save it so it can be read. A full name in
+  one column is refused, not guessed apart.
+- No new package: ExcelJS is already there for the exports.
+- **Test:** `SailorImport.test.tsx` (real workbooks), `e2e/import-sailors.spec.ts`.

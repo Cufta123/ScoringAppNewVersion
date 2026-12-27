@@ -167,7 +167,8 @@ function SailorList({
           <i className="fa fa-circle-info" aria-hidden="true" />
           <p>
             No sailors registered yet. Use <strong>Add Sailors</strong> above to
-            add them one by one, or import a whole list from a CSV file.
+            add them one by one, or import a whole list from an Excel or CSV
+            file.
           </p>
         </div>
       )}

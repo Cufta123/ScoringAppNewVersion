@@ -454,7 +454,7 @@ test('tour', async () => {
   await snapExtra('entries-before-racing-full', true);
   await window.getByRole('button', { name: 'Boats on file' }).click();
   await snapExtra('entries-tab-boats-on-file');
-  await window.getByRole('button', { name: 'CSV file' }).click();
+  await window.getByRole('button', { name: 'Excel or CSV file' }).click();
   await snapExtra('entries-tab-csv');
 
   // No heats yet, then creating them.
