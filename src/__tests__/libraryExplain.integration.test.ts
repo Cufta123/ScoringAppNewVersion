@@ -129,11 +129,13 @@ async function checkEvent(eventId: number, context: string) {
       ]);
       const raceIdsA = ids(a.race_ids);
       const raceIdsB = ids(b.race_ids);
-      res.sharedRacePairs.forEach((pair: any) => {
+      // The panel labels these Q; the other list is the final series', F.
+      res.sharedQualRacePairs.forEach((pair: any) => {
         expect(raceIdsA.has(String(pair.raceId))).toBe(true);
         expect(raceIdsB.has(String(pair.raceId))).toBe(true);
+        cover('qualifying race shared');
       });
-      expect(res.sharedQualRacePairs).toEqual([]);
+      expect(res.sharedRacePairs).toEqual([]);
       if (res.steps.some((s: any) => s.comparison?.raceId !== undefined)) {
         expect(res.raceGrid.some((cell: any) => cell.isBreaker)).toBe(true);
       }

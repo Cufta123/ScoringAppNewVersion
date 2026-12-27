@@ -120,3 +120,13 @@ or more (most of them in the exports and their dialogs), and no unused CSS.
   sailor and problem-report forms already did.
 - **Test:** `ConfirmDialogHost.test.jsx` (the press inside that ends beside),
   `useDialogFocus.test.tsx`, `EventHistoryDialog.test.jsx`; the whole e2e set.
+
+## B62. Comparing two boats during the qualifying called its races "F1"
+
+- **Severity:** low; a wrong label, no score. Found while tidying the panel.
+- **What happened:** the races two compared boats sailed in the same heat are
+  listed under the comparison. Before the final series they came in the list
+  meant for final races, so the panel wrote "F1: 3 vs 5" for race Q1.
+- **Now:** qualifying races always come as qualifying races.
+- **Where:** `main/functions/libraryExplain.ts` (`explainTieBreak`).
+- **Test:** `libraryExplain.integration.test.ts` (failed on the old code).

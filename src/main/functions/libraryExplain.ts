@@ -490,9 +490,10 @@ export function explainTieBreak(
   let totals: [number | undefined, number | undefined];
   let colsA: Column[];
   let colsB: Column[];
-  let sharedRacePairs: TieBreakRacePair[];
-  let sharedQualRacePairs: TieBreakRacePair[];
-  const qualPairs = sharedPairs(
+  // The panel shows these as the F badges and highlights them in the fleet's
+  // F columns; the qualifying ones are its Q badges and columns.
+  let sharedRacePairs: TieBreakRacePair[] = [];
+  const sharedQualRacePairs = sharedPairs(
     a.qualifyingColumns,
     b.qualifyingColumns,
     raceIdOf,
@@ -505,16 +506,11 @@ export function explainTieBreak(
     ];
     colsA = [...a.qualifyingColumns, ...a.finalColumns];
     colsB = [...b.qualifyingColumns, ...b.finalColumns];
-    // The panel shows these as the F badges and highlights them in the
-    // fleet's F columns; the qualifying ones go in sharedQualRacePairs.
     sharedRacePairs = sharedPairs(a.finalColumns, b.finalColumns, raceIdOf);
-    sharedQualRacePairs = qualPairs;
   } else {
     totals = [a.qualifying?.total, b.qualifying?.total];
     colsA = a.qualifyingColumns;
     colsB = b.qualifyingColumns;
-    sharedRacePairs = qualPairs;
-    sharedQualRacePairs = [];
   }
 
   const [totalA, totalB] = totals;
@@ -552,7 +548,7 @@ export function explainTieBreak(
     // tie-break is why one is ahead (the same order, from the same places).
     const qualifying = explainTie(state, boatA, boatB, 'qualifying');
     if (qualifying.ahead === tie.ahead) {
-      const inner = splitRoute(qualifying, qualPairs.length);
+      const inner = splitRoute(qualifying, sharedQualRacePairs.length);
       route = {
         rule: route.rule,
         note: inner.route ? `${route.note} ${inner.route.note}` : route.note,
