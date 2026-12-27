@@ -175,3 +175,18 @@ without the fix.
   shown as a change. Dates are written dd.mm.yyyy.
 - **Where:** `src/shared/history/describe.ts`.
 - **Test:** `historyDescribe.test.ts`.
+
+## B13. Codes given by mistake and cleared left two boats swapped
+
+- **Severity:** major (a wrong finishing order that nobody typed).
+- **Rule:** RRS A4 / SHRS 5.2: a boat scores the place she finished in.
+- **What happened:** order 1 2 3 4 5; DNF picked by mistake for 3 and then for
+  4, and both cleared, 3 first: the order came back as 1 2 **4 3** 5. The screen
+  remembered each boat's row number at the moment she got the code, and by then
+  the first one had already left the list. Removing or moving another boat in
+  between also put her back in the wrong place, or last.
+- **Now:** the entry remembers the order the boats crossed the line, with the
+  boats that have a code still in their slot. A cleared boat goes back between
+  the same boats.
+- **Where:** `src/renderer/utils/finishEntry.ts` (`line`, replaces `stoodAt`).
+- **Test:** `finishEntry.test.ts`.

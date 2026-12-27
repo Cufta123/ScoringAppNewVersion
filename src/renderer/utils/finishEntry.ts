@@ -33,10 +33,12 @@ export interface FinishEntryState {
    */
   autoAdded: Set<string>;
   /**
-   * Where a finisher stood (her index) when a code took her place away. A
-   * code picked by mistake and cleared puts her back there, not last.
+   * The boats (normalised) in the order they crossed the line, those that lost
+   * their place to a code still in their slot. A code picked by mistake and
+   * cleared puts her back between the same boats, whatever was entered,
+   * removed or moved in between. Kept by `withLine`.
    */
-  stoodAt?: Record<string, number>;
+  line?: string[];
 }
 
 export const emptyFinishEntry = (): FinishEntryState => ({
@@ -49,6 +51,49 @@ export const emptyFinishEntry = (): FinishEntryState => ({
 /** An entered-but-unsubmitted result exists (a place or a penalty counts). */
 export const hasFinishEntry = (state: FinishEntryState): boolean =>
   state.boatNumbers.length > 0 || Object.keys(state.penalties).length > 0;
+
+/** The finishers of an entry: the boats no code has taken the place from. */
+const placed = (
+  boatNumbers: SailNumber[],
+  penalties: Record<string, string>,
+): string[] =>
+  boatNumbers
+    .filter((boat) => !penalties[boat] || holdsPlace(penalties[boat]))
+    .map(normalizeBoatNumber);
+
+/**
+ * `line` for the finishers as they are now: a boat with a code stays behind
+ * the finisher she crossed behind.
+ */
+function lineFor(line: string[], finishers: string[], kept: string[]) {
+  const current = new Set(finishers);
+  const inEntry = new Set(kept);
+  const behind = new Map<string | null, string[]>();
+  let ahead: string | null = null;
+  line.forEach((boat) => {
+    if (current.has(boat)) ahead = boat;
+    else if (inEntry.has(boat)) {
+      behind.set(ahead, [...(behind.get(ahead) ?? []), boat]);
+    }
+  });
+  return [null, ...finishers].flatMap((boat) => [
+    ...(boat === null ? [] : [boat]),
+    ...(behind.get(boat) ?? []),
+  ]);
+}
+
+/** The state with its `line` brought up to date; every edit ends here. */
+const withLine = (
+  state: FinishEntryState,
+  before: FinishEntryState,
+): FinishEntryState => ({
+  ...state,
+  line: lineFor(
+    before.line ?? placed(before.boatNumbers, before.penalties),
+    placed(state.boatNumbers, state.penalties),
+    state.boatNumbers.map(normalizeBoatNumber),
+  ),
+});
 
 const without = (set: Set<string>, value: string): Set<string> => {
   if (!set.has(value)) return set;
@@ -81,14 +126,17 @@ export function addFinishers(
   const autoAdded = new Set(state.autoAdded);
   validNew.forEach((n) => autoAdded.delete(normalizeBoatNumber(n)));
 
-  return {
-    ...state,
-    boatNumbers: getOrderedBoatNumbers(
-      [...state.boatNumbers, ...validNew],
-      state.penalties,
-    ),
-    autoAdded,
-  };
+  return withLine(
+    {
+      ...state,
+      boatNumbers: getOrderedBoatNumbers(
+        [...state.boatNumbers, ...validNew],
+        state.penalties,
+      ),
+      autoAdded,
+    },
+    state,
+  );
 }
 
 export function removeFinisher(
@@ -103,12 +151,15 @@ export function removeFinisher(
   delete penalties[removed];
 
   const boatNumbers = getOrderedBoatNumbers(remaining, penalties);
-  return {
-    boatNumbers,
-    penalties,
-    ties: pruneTies(boatNumbers, penalties, state.ties),
-    autoAdded: without(state.autoAdded, normalizeBoatNumber(removed)),
-  };
+  return withLine(
+    {
+      boatNumbers,
+      penalties,
+      ties: pruneTies(boatNumbers, penalties, state.ties),
+      autoAdded: without(state.autoAdded, normalizeBoatNumber(removed)),
+    },
+    state,
+  );
 }
 
 /** Move a boat within the order; unchanged when the move is not possible. */
@@ -125,7 +176,10 @@ export function moveFinisher(
     toIndex,
   );
   if (!next) return state;
-  return { ...state, boatNumbers: next.boats, ties: next.ties };
+  return withLine(
+    { ...state, boatNumbers: next.boats, ties: next.ties },
+    state,
+  );
 }
 
 /**
@@ -145,26 +199,22 @@ export function setBoatPenalty(
   );
 
   const autoAdded = new Set(state.autoAdded);
-  const stoodAt = { ...state.stoodAt };
   let { boatNumbers } = state;
   const lostPlace = (code: string | undefined) =>
     Boolean(code) && !holdsPlace(code as string);
   const hadLost = lostPlace(state.penalties[boatNumber]);
-  if (wasInList && !hadLost && lostPlace(penalty)) {
-    stoodAt[norm] = boatNumbers.findIndex(
-      (b) => normalizeBoatNumber(b) === norm,
-    );
-  } else if (hadLost && !lostPlace(penalty)) {
-    const index = stoodAt[norm];
-    delete stoodAt[norm];
-    if (index !== undefined) {
-      const others = boatNumbers.filter((b) => normalizeBoatNumber(b) !== norm);
-      boatNumbers = [
-        ...others.slice(0, index),
-        boatNumber,
-        ...others.slice(index),
-      ];
-    }
+  const { line } = state;
+  if (hadLost && !lostPlace(penalty) && line?.includes(norm)) {
+    // Back in front of the first finisher who crossed after her.
+    const after = new Set(line.slice(line.indexOf(norm) + 1));
+    const finishers = new Set(placed(boatNumbers, state.penalties));
+    const others = boatNumbers.filter((b) => normalizeBoatNumber(b) !== norm);
+    const next = others.findIndex((b) => {
+      const key = normalizeBoatNumber(b);
+      return finishers.has(key) && after.has(key);
+    });
+    const at = next === -1 ? finishers.size : next;
+    boatNumbers = [...others.slice(0, at), boatNumber, ...others.slice(at)];
   }
   if (penalty) {
     if (!wasInList) {
@@ -182,13 +232,15 @@ export function setBoatPenalty(
   if (!penalty) delete penalties[boatNumber];
 
   const ordered = getOrderedBoatNumbers(boatNumbers, penalties);
-  return {
-    boatNumbers: ordered,
-    penalties,
-    ties: pruneTies(ordered, penalties, state.ties),
-    autoAdded,
-    stoodAt,
-  };
+  return withLine(
+    {
+      boatNumbers: ordered,
+      penalties,
+      ties: pruneTies(ordered, penalties, state.ties),
+      autoAdded,
+    },
+    state,
+  );
 }
 
 /**

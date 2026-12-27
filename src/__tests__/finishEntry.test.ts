@@ -248,6 +248,47 @@ describe('a penalty picked by mistake', () => {
     expect(state.boatNumbers).toEqual(['1', '2', '3', '4']);
   });
 
+  const five = ['1', '2', '3', '4', '5'];
+  const order = (...codes: [string, string][]) =>
+    codes.reduce(
+      (state, [boat, code]) => setBoatPenalty(state, boat, code),
+      addFinishers(emptyFinishEntry(), five, five),
+    );
+
+  it.each([
+    ['in the order they were given', ['3', '4']],
+    ['the other way round', ['4', '3']],
+  ])('two neighbours, cleared %s: both where they were', (_name, cleared) => {
+    let state = order(['3', 'DNF'], ['4', 'DNF']);
+    expect(state.boatNumbers).toEqual(['1', '2', '5', '3', '4']);
+    cleared.forEach((boat) => {
+      state = setBoatPenalty(state, boat, '');
+    });
+    expect(state.boatNumbers).toEqual(five);
+  });
+
+  it('a boat ahead of her removed meanwhile: she is still between the same two', () => {
+    const state = removeFinisher(order(['3', 'DNF']), 0);
+    expect(setBoatPenalty(state, '3', '').boatNumbers).toEqual([
+      '2',
+      '3',
+      '4',
+      '5',
+    ]);
+  });
+
+  it('the finishers moved meanwhile: she stays behind the one she followed', () => {
+    // 1 2 4 5 (3 DNF) -> 2 4 5 1
+    const state = moveFinisher(order(['3', 'DNF']), 0, 3);
+    expect(setBoatPenalty(state, '3', '').boatNumbers).toEqual([
+      '2',
+      '3',
+      '4',
+      '5',
+      '1',
+    ]);
+  });
+
   it('changed to one that keeps the place, too', () => {
     let state = setBoatPenalty(entryOf('1', '2', '3'), '1', 'DNF');
     state = setBoatPenalty(state, '1', 'ZFP');
