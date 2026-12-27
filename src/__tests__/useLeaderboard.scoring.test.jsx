@@ -743,22 +743,18 @@ describe('useLeaderboard scoring/edit flow', () => {
     // The touched race is sent whole, exactly as the edit screen shows it.
     expect(
       window.electron.sqlite.heatRaceDB.saveLeaderboardRaceResultsAtomic,
-    ).toHaveBeenCalledWith(
-      1,
-      [
-        {
-          raceId: '101',
-          // The whole race as shown: b2 disqualified (3 boats + 1 = 4 when no
-          // heat size is known yet), b3 moved up (RRS A6.1).
-          cells: [
-            { boatId: 'b1', position: 1, status: 'FINISHED', edited: false },
-            { boatId: 'b2', position: 4, status: 'DSQ', edited: true },
-            { boatId: 'b3', position: 2, status: 'FINISHED', edited: false },
-          ],
-        },
-      ],
-      false,
-    );
+    ).toHaveBeenCalledWith(1, [
+      {
+        raceId: '101',
+        // The whole race as shown: b2 disqualified (3 boats + 1 = 4 when no
+        // heat size is known yet), b3 moved up (RRS A6.1).
+        cells: [
+          { boatId: 'b1', position: 1, status: 'FINISHED', edited: false },
+          { boatId: 'b2', position: 4, status: 'DSQ', edited: true },
+          { boatId: 'b3', position: 2, status: 'FINISHED', edited: false },
+        ],
+      },
+    ]);
   });
 
   // The draft re-ranks each edited race (regatta-core); totals and discards

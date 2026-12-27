@@ -326,21 +326,16 @@ async function runEvent(seed: number) {
         maxBoats,
       },
     );
-    await call(
-      'saveLeaderboardRaceResultsAtomic',
-      eventId,
-      [
-        {
-          raceId: String(race.race_id),
-          cells: cells.map((cell, i) => ({
-            boatId: rows[i].boat_id,
-            position: cell.position,
-            status: cell.status,
-          })),
-        },
-      ],
-      race.heat_type === 'Final',
-    );
+    await call('saveLeaderboardRaceResultsAtomic', eventId, [
+      {
+        raceId: String(race.race_id),
+        cells: cells.map((cell, i) => ({
+          boatId: rows[i].boat_id,
+          position: cell.position,
+          status: cell.status,
+        })),
+      },
+    ]);
     cover('correction');
   };
 

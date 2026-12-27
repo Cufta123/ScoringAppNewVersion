@@ -187,7 +187,6 @@ describe('a stale or mistyped screen always gets a plain answer', () => {
             cells: [{ boatId, position: 1, status: 'FINISHED' }],
           },
         ],
-        false,
       ],
     ],
     [
@@ -200,7 +199,6 @@ describe('a stale or mistyped screen always gets a plain answer', () => {
             cells: [{ boatId: GONE, position: 1, status: 'FINISHED' }],
           },
         ],
-        false,
       ],
     ],
     [
@@ -208,7 +206,6 @@ describe('a stale or mistyped screen always gets a plain answer', () => {
       () => [
         eventId,
         [{ raceId, cells: [{ boatId, position: 9, status: 'FINISHED' }] }],
-        false,
       ],
     ],
     [
@@ -216,7 +213,6 @@ describe('a stale or mistyped screen always gets a plain answer', () => {
       () => [
         eventId,
         [{ raceId, cells: [{ boatId, position: 1, status: 'FOO' }] }],
-        false,
       ],
     ],
     // An edit that carries no cells (an old caller) is refused, not ignored.

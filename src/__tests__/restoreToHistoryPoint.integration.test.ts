@@ -773,30 +773,25 @@ describe('going back refuses, and changes nothing, when it cannot be exact', () 
       .prepare('SELECT boat_id FROM Scores WHERE race_id = ? AND position = 1')
       .get(raceId).boat_id;
     const save = (status: string) =>
-      call(
-        'saveLeaderboardRaceResultsAtomic',
-        eventId,
-        [
-          {
-            raceId: String(raceId),
-            cells: db
-              .prepare(
-                'SELECT boat_id, position, status FROM Scores WHERE race_id = ?',
-              )
-              .all(raceId)
-              .map((row: any) => ({
-                boatId: row.boat_id,
-                position: row.position,
-                status: row.boat_id === winner ? status : row.status,
-                edited: row.boat_id === winner,
-                ...(row.boat_id === winner && status === 'RDG1'
-                  ? { heldPlace: 1 }
-                  : {}),
-              })),
-          },
-        ],
-        false,
-      );
+      call('saveLeaderboardRaceResultsAtomic', eventId, [
+        {
+          raceId: String(raceId),
+          cells: db
+            .prepare(
+              'SELECT boat_id, position, status FROM Scores WHERE race_id = ?',
+            )
+            .all(raceId)
+            .map((row: any) => ({
+              boatId: row.boat_id,
+              position: row.position,
+              status: row.boat_id === winner ? status : row.status,
+              edited: row.boat_id === winner,
+              ...(row.boat_id === winner && status === 'RDG1'
+                ? { heldPlace: 1 }
+                : {}),
+            })),
+        },
+      ]);
     const cell = () =>
       db
         .prepare(

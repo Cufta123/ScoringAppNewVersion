@@ -211,30 +211,25 @@ describe('the fifth final fleet', () => {
       const [winner, second] = rows.filter(
         (row) => row.placement_group === 'Iron',
       );
-      await call(
-        'saveLeaderboardRaceResultsAtomic',
-        eventId,
-        [
-          {
-            raceId: String(firstRace),
-            cells: [
-              {
-                boatId: winner.boat_id,
-                position: 1,
-                status: 'DNF',
-                edited: true,
-              },
-              {
-                boatId: second.boat_id,
-                position: 1,
-                status: 'FINISHED',
-                edited: false,
-              },
-            ],
-          },
-        ],
-        true,
-      );
+      await call('saveLeaderboardRaceResultsAtomic', eventId, [
+        {
+          raceId: String(firstRace),
+          cells: [
+            {
+              boatId: winner.boat_id,
+              position: 1,
+              status: 'DNF',
+              edited: true,
+            },
+            {
+              boatId: second.boat_id,
+              position: 1,
+              status: 'FINISHED',
+              edited: false,
+            },
+          ],
+        },
+      ]);
       const after: FinalLeaderboardRow[] = await call(
         'readFinalLeaderboard',
         eventId,
@@ -260,25 +255,20 @@ describe('a result stored as DGM', () => {
         .boat_id,
     );
     // The protest committee's decision, saved from the leaderboard…
-    await call(
-      'saveLeaderboardRaceResultsAtomic',
-      eventId,
-      [
-        {
-          raceId: String(raceId),
-          cells: db
-            .prepare('SELECT boat_id, position FROM Scores WHERE race_id = ?')
-            .all(raceId)
-            .map((row: { boat_id: number; position: number }) => ({
-              boatId: row.boat_id,
-              position: row.position,
-              status: row.boat_id === boatId ? 'DNE' : 'FINISHED',
-              edited: row.boat_id === boatId,
-            })),
-        },
-      ],
-      false,
-    );
+    await call('saveLeaderboardRaceResultsAtomic', eventId, [
+      {
+        raceId: String(raceId),
+        cells: db
+          .prepare('SELECT boat_id, position FROM Scores WHERE race_id = ?')
+          .all(raceId)
+          .map((row: { boat_id: number; position: number }) => ({
+            boatId: row.boat_id,
+            position: row.position,
+            status: row.boat_id === boatId ? 'DNE' : 'FINISHED',
+            edited: row.boat_id === boatId,
+          })),
+      },
+    ]);
     // …as an earlier version stored it: DGM in the tables and in the log.
     db.prepare(
       "UPDATE Scores SET status = 'DGM' WHERE race_id = ? AND boat_id = ?",
@@ -307,36 +297,31 @@ describe('a result stored as DGM', () => {
   });
 
   it('a later save of the race stores DNE', async () => {
-    await call(
-      'saveLeaderboardRaceResultsAtomic',
-      eventId,
-      [
-        {
-          raceId: String(raceId),
-          cells: db
-            .prepare(
-              'SELECT boat_id, position, status FROM Scores WHERE race_id = ?',
-            )
-            .all(raceId)
-            .map(
-              (row: { boat_id: number; position: number; status: string }) => ({
-                boatId: row.boat_id,
-                position: row.position,
-                // The screen shows her DNE; another boat gets a penalty.
-                status:
-                  // eslint-disable-next-line no-nested-ternary
-                  row.boat_id === boatId
-                    ? 'DNE'
-                    : row.position === 1
-                      ? 'ZFP'
-                      : 'FINISHED',
-                edited: row.position === 1,
-              }),
-            ),
-        },
-      ],
-      false,
-    );
+    await call('saveLeaderboardRaceResultsAtomic', eventId, [
+      {
+        raceId: String(raceId),
+        cells: db
+          .prepare(
+            'SELECT boat_id, position, status FROM Scores WHERE race_id = ?',
+          )
+          .all(raceId)
+          .map(
+            (row: { boat_id: number; position: number; status: string }) => ({
+              boatId: row.boat_id,
+              position: row.position,
+              // The screen shows her DNE; another boat gets a penalty.
+              status:
+                // eslint-disable-next-line no-nested-ternary
+                row.boat_id === boatId
+                  ? 'DNE'
+                  : row.position === 1
+                    ? 'ZFP'
+                    : 'FINISHED',
+              edited: row.position === 1,
+            }),
+          ),
+      },
+    ]);
     const stored = db
       .prepare('SELECT status FROM Scores WHERE race_id = ? AND boat_id = ?')
       .get(raceId, boatId);
@@ -348,31 +333,26 @@ describe('a result stored as DGM', () => {
       db.prepare('SELECT boat_id FROM Boats WHERE sail_number = 12').get()
         .boat_id,
     );
-    await call(
-      'saveLeaderboardRaceResultsAtomic',
-      eventId,
-      [
-        {
-          raceId: String(raceId),
-          cells: db
-            .prepare('SELECT boat_id, position FROM Scores WHERE race_id = ?')
-            .all(raceId)
-            .map((row: { boat_id: number; position: number }) => ({
-              boatId: row.boat_id,
-              position: row.position,
-              // eslint-disable-next-line no-nested-ternary
-              status:
-                row.boat_id === other
-                  ? 'DGM'
-                  : row.boat_id === boatId
-                    ? 'DNE'
-                    : 'FINISHED',
-              edited: row.boat_id === other,
-            })),
-        },
-      ],
-      false,
-    );
+    await call('saveLeaderboardRaceResultsAtomic', eventId, [
+      {
+        raceId: String(raceId),
+        cells: db
+          .prepare('SELECT boat_id, position FROM Scores WHERE race_id = ?')
+          .all(raceId)
+          .map((row: { boat_id: number; position: number }) => ({
+            boatId: row.boat_id,
+            position: row.position,
+            // eslint-disable-next-line no-nested-ternary
+            status:
+              row.boat_id === other
+                ? 'DGM'
+                : row.boat_id === boatId
+                  ? 'DNE'
+                  : 'FINISHED',
+            edited: row.boat_id === other,
+          })),
+      },
+    ]);
     const stored = db
       .prepare('SELECT status FROM Scores WHERE race_id = ? AND boat_id = ?')
       .get(raceId, other);

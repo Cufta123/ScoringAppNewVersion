@@ -203,14 +203,10 @@ interface HeatRaceChannels {
     boatId: number,
   ): { success: true };
   readLeaderboard(eventId: number): QualifyingLeaderboardRow[];
-  /**
-   * Each touched race, whole. `updateFinalLeaderboard` is ignored (the
-   * standings are worked out on every read).
-   */
+  /** Each touched race, whole. */
   saveLeaderboardRaceResultsAtomic(
     eventId: number,
     operations: SaveRaceOperation[],
-    updateFinalLeaderboard?: boolean,
   ): { success: true; updatedCount: number };
   /**
    * The rows Save would give for these races (saved, read back, rolled

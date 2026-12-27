@@ -267,22 +267,17 @@ async function perform(step: Step): Promise<void> {
           ),
         },
       );
-      await call(
-        'saveLeaderboardRaceResultsAtomic',
-        eventId,
-        [
-          {
-            raceId: String(race.race_id),
-            cells: cells.map((cell, i) => ({
-              boatId: rows[i].boat_id,
-              position: cell.position,
-              status: cell.status,
-              edited: i === index,
-            })),
-          },
-        ],
-        final,
-      );
+      await call('saveLeaderboardRaceResultsAtomic', eventId, [
+        {
+          raceId: String(race.race_id),
+          cells: cells.map((cell, i) => ({
+            boatId: rows[i].boat_id,
+            position: cell.position,
+            status: cell.status,
+            edited: i === index,
+          })),
+        },
+      ]);
       return;
     }
     default:

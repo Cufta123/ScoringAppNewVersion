@@ -432,12 +432,9 @@ async function runEvent(seed: number): Promise<string[]> {
     await both(
       label,
       () =>
-        call(
-          'saveLeaderboardRaceResultsAtomic',
-          eventId,
-          [{ raceId: String(race.race_id), cells }],
-          race.heat_type === 'Final',
-        ),
+        call('saveLeaderboardRaceResultsAtomic', eventId, [
+          { raceId: String(race.race_id), cells },
+        ]),
       { type: 'raceCorrected', race: ref, lines },
     );
     return label;
@@ -534,28 +531,23 @@ async function runEvent(seed: number): Promise<string[]> {
     await both(
       label,
       () =>
-        call(
-          'saveLeaderboardRaceResultsAtomic',
-          eventId,
-          [
-            {
-              raceId: String(race.race_id),
-              cells: cells.map((cell, i) => ({
-                boatId: rows[i].boat_id,
-                position: cell.position,
-                status: cell.status,
-                edited: i === index,
-                ...(/^(RDG|DPI)/.test(cell.status)
-                  ? { heldPlace: cell.heldPlace ?? null }
-                  : {}),
-                ...(i === index && kind === 'RDG2'
-                  ? { rdgRaceIds: chosen.map((c) => c.race_id) }
-                  : {}),
-              })),
-            },
-          ],
-          race.heat_type === 'Final',
-        ),
+        call('saveLeaderboardRaceResultsAtomic', eventId, [
+          {
+            raceId: String(race.race_id),
+            cells: cells.map((cell, i) => ({
+              boatId: rows[i].boat_id,
+              position: cell.position,
+              status: cell.status,
+              edited: i === index,
+              ...(/^(RDG|DPI)/.test(cell.status)
+                ? { heldPlace: cell.heldPlace ?? null }
+                : {}),
+              ...(i === index && kind === 'RDG2'
+                ? { rdgRaceIds: chosen.map((c) => c.race_id) }
+                : {}),
+            })),
+          },
+        ]),
       {
         type: 'protestDecided',
         race: ref,

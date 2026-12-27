@@ -210,13 +210,7 @@ handle('undoLastScoredRaceForHeat', async (event, raw_heat_id) => {
 
 handle(
   'saveLeaderboardRaceResultsAtomic',
-  async (
-    _event,
-    raw_event_id: number | string,
-    operations,
-    // The final standings are worked out on every read now.
-    _updateFinalLeaderboard = false,
-  ) => {
+  async (_event, raw_event_id: number | string, operations) => {
     const event_id = Number(raw_event_id);
     const safeOperations = Array.isArray(operations) ? operations : [];
     // The leaderboard edit screen sends each touched race whole, as shown

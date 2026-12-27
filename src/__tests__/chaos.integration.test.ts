@@ -364,21 +364,16 @@ describe('chaos: random race-office sessions keep the data whole', () => {
           maxBoats,
         },
       );
-      await call(
-        'saveLeaderboardRaceResultsAtomic',
-        eventId,
-        [
-          {
-            raceId: String(race.race_id),
-            cells: cells.map((cell, i) => ({
-              boatId: rows[i].boat_id,
-              position: cell.position,
-              status: cell.status,
-            })),
-          },
-        ],
-        race.heat_type === 'Final',
-      );
+      await call('saveLeaderboardRaceResultsAtomic', eventId, [
+        {
+          raceId: String(race.race_id),
+          cells: cells.map((cell, i) => ({
+            boatId: rows[i].boat_id,
+            position: cell.position,
+            status: cell.status,
+          })),
+        },
+      ]);
     };
 
     const ACTIONS: Array<[string, number, () => Promise<unknown>]> = [

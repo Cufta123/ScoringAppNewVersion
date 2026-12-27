@@ -61,3 +61,9 @@ or more (most of them in the exports and their dialogs), and no unused CSS.
   passed through five files, always said yes. Removed.
 - **Test:** `ExportDialogs.test.jsx` (24 tests, unchanged but for `open`) and
   the export run in the real app (`e2e/export-layout.spec.ts`).
+
+## Q5. The save call lost an argument nobody read
+
+- Saving the leaderboard sent "also update the final standings" along; the
+  handler ignored it since the standings are worked out on every read. Gone
+  from the call, its type and eighteen places in the tests.

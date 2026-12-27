@@ -449,12 +449,9 @@ describe('saveLeaderboardRaceResultsAtomic (real SQLite, FKs on)', () => {
         ).total_points_final;
       expect(await total()).toBe(1);
 
-      await handlerRegistry.saveLeaderboardRaceResultsAtomic(
-        {},
-        EVENT_ID,
-        [operationFor(db, finalRace, first, 2, 'FINISHED')],
-        true,
-      );
+      await handlerRegistry.saveLeaderboardRaceResultsAtomic({}, EVENT_ID, [
+        operationFor(db, finalRace, first, 2, 'FINISHED'),
+      ]);
 
       expect(await total()).toBe(2);
     });

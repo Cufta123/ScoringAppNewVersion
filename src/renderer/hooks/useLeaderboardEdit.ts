@@ -468,7 +468,7 @@ export default function useLeaderboardEdit(
       try {
         // Resolves once the standings are read again (a read that fails is
         // reported by the standings themselves; the save has persisted).
-        await saveResults(eventId, updateOperations, editsFinal);
+        await saveResults(eventId, updateOperations);
 
         // The save has persisted, so the queued edits are done with
         // whatever the read after it gave: a retry must never re-send stale
