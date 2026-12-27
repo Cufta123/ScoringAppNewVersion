@@ -213,7 +213,8 @@ runs on better-sqlite3 and node:sqlite).
 Backups (`backup.ts`) go to `<db folder>/backups`: on start-up, every 5 min
 while data changes, and on quit, via `VACUUM INTO`. The newest 24 `auto-*`
 copies are kept plus the last one of each earlier day; `pre-migration-*` are
-never pruned. Help → Open Backups Folder opens the folder. To go back to one
+never pruned. Which copy is newer is told by the number at the end of its name
+(`byAge`), never by its time: an old laptop's clock can go back to 2009. Help → Open Backups Folder opens the folder. To go back to one
 by hand: quit, copy a backup over `scoring_app.db`.
 
 `openDatabase.ts` opens the data file at the start. When its pages are damaged

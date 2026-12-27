@@ -138,4 +138,31 @@ describe('automatic backups', () => {
       'pre-migration-v0-to-v2-2026-01-01T00-00-00-000Z.db',
     ]);
   });
+
+  it('keeps the copies made last, whatever the clock says', () => {
+    db.exec("INSERT INTO Events VALUES (1, 'Kup')");
+    const dir = backup.backupDirFor(dbPath);
+    const made: string[] = [];
+    const makeCopies = (moment: string, count: number) => {
+      jest.useFakeTimers({ now: new Date(moment) });
+      for (let i = 0; i < count; i += 1) {
+        jest.advanceTimersByTime(60_000);
+        made.push(path.basename(backup.writeBackup(db, dir, 'auto')));
+      }
+      jest.useRealTimers();
+    };
+    makeCopies('2026-10-27T09:00:00Z', 4);
+    // The clock battery is dead: after a power cut it is 2009 again, twice.
+    makeCopies('2009-01-01T00:00:00Z', 2);
+    makeCopies('2009-01-01T00:00:00Z', 2);
+
+    backup.pruneAutoBackups(dir, 3);
+
+    // The last three, and of those before them the last of each day.
+    expect(backupFiles().sort(backup.byAge)).toEqual([
+      made[3],
+      made[4],
+      ...made.slice(-3),
+    ]);
+  });
 });

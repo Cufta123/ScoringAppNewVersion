@@ -165,3 +165,30 @@ it('leaves a file alone that is only busy', () => {
   ).toThrow('database is locked');
   expect(beside()).toEqual([]);
 });
+
+it('opens the last copy made, also when the clock went back to 2009', () => {
+  // Three copies of an earlier version, without a number.
+  makeFile(3);
+  const db = open(dbPath);
+  jest.useFakeTimers({ now: new Date('2009-01-01T00:03:00Z') });
+  try {
+    writeBackup(db as never, backupDirFor(dbPath), 'auto');
+    db.exec("INSERT INTO Events VALUES (100, 'last race', '')");
+    writeBackup(db as never, backupDirFor(dbPath), 'before-going-back');
+  } finally {
+    jest.useRealTimers();
+  }
+  db.close();
+  damage(dbPath);
+
+  const opened = openDatabase(dbPath, open);
+  expect(names(opened.db)).toEqual([
+    'Kup 1',
+    'Kup 2',
+    'Kup 3',
+    'after the copy',
+    'last race',
+  ]);
+  expect(opened.recovered?.copyFrom).toMatch(/^2009-01-01T00:03/);
+  opened.db.close();
+});

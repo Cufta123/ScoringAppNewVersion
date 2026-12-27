@@ -11,7 +11,7 @@
 import fs from 'fs';
 import path from 'path';
 import { classifyDatabaseFailure } from '../../shared/errors/explainError';
-import { backupDirFor, hasUserData } from './backup';
+import { backupDirFor, byAge, hasUserData } from './backup';
 import type { SqlConnection } from './connection';
 
 interface Closable extends SqlConnection {
@@ -24,7 +24,7 @@ interface Opened<D> {
   recovered: { why: 'damaged' | 'missing'; copyFrom: string } | null;
 }
 
-/** "auto-2026-10-27T14-05-09-123Z.db" -> "2026-10-27T14:05:09.123Z" */
+/** "auto-2026-10-27T14-05-09-123Z-n000123.db" -> "2026-10-27T14:05:09.123Z" */
 const madeAt = (name: string): string | null => {
   const found = /(\d{4}-\d\d-\d\d)T(\d\d)-(\d\d)-(\d\d)-(\d{3})Z.*\.db$/.exec(
     name,
@@ -39,11 +39,11 @@ const copiesIn = (dir: string): { file: string; copyFrom: string }[] => {
   if (!fs.existsSync(dir)) return [];
   return fs
     .readdirSync(dir)
+    .sort((a, b) => byAge(b, a))
     .flatMap((name) => {
       const copyFrom = madeAt(name);
       return copyFrom ? [{ file: path.join(dir, name), copyFrom }] : [];
-    })
-    .sort((a, b) => b.copyFrom.localeCompare(a.copyFrom));
+    });
 };
 
 /**

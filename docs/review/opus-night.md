@@ -223,3 +223,14 @@ country` was taken. A list with "Ime, Prezime, Broj jedra", or with a title
 - **Now:** only the rows Excel shows are imported. The question before the
   import says how many hidden rows are left out and how to get them in.
 - **Test:** `SailorImport.test.tsx`; looked at in the app.
+
+## N16. The newest safety copy, also with a wrong clock
+
+- **Found by reading:** the copies were ordered by the time in their names. An
+  old laptop with a dead clock battery is back in 2009 after a power cut. If
+  that power cut also damaged the data file, the app opened a copy from weeks
+  ago although it had one from that day.
+- **Now:** every copy has the next number in its name, and the numbers say which
+  is newer, for opening one and for deleting old ones. Copies from before have
+  no number and are older than all that do.
+- **Test:** `openDatabase.test.ts`, `backup.test.ts` with the clock set back.

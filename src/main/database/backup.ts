@@ -11,6 +11,10 @@
  *                       changing, and on quit. The newest MAX_AUTO_BACKUPS
  *                       are kept, plus the last one of each earlier day.
  *
+ * Each copy has the next number, "auto-<time>-n000123.db", and the numbers say
+ * which is newer: a laptop with a dead clock battery is back in 2009 after a
+ * power cut, just when the newest copy may be needed.
+ *
  * Copies are made with `VACUUM INTO`, which writes a consistent, compacted
  * snapshot of the live database (WAL included) without closing it. To restore
  * one, quit the app and copy the backup over `scoring_app.db`.
@@ -26,6 +30,18 @@ const MAX_AUTO_BACKUPS = 24;
 const timestamp = (date: Date = new Date()): string =>
   // 2026-10-27T14-05-09-123Z — sortable, and legal in Windows file names.
   date.toISOString().replace(/[:.]/g, '-');
+
+/** The copy's number; a copy from before they had one is older than all. */
+const numberOf = (name: string): number =>
+  Number(/-n(\d+)\.db$/.exec(name)?.[1] ?? 0);
+
+/** The time in a copy's name, sortable, without what kind of copy it is. */
+const timeOf = (name: string): string =>
+  /\d{4}-\d\d-\d\dT.*$/.exec(name)?.[0] ?? '';
+
+/** Orders the names of safety copies of any kind, the oldest first. */
+export const byAge = (a: string, b: string): number =>
+  numberOf(a) - numberOf(b) || timeOf(a).localeCompare(timeOf(b));
 
 const sqlString = (value: string): string =>
   `'${String(value).replace(/'/g, "''")}'`;
@@ -76,14 +92,12 @@ export function writeBackup(
   kind: string,
 ): string {
   fs.mkdirSync(dir, { recursive: true });
-  let target = path.join(dir, `${kind}-${timestamp()}.db`);
-  // Two backups in the same millisecond would collide; VACUUM INTO refuses to
-  // overwrite an existing file.
-  let suffix = 1;
-  while (fs.existsSync(target)) {
-    target = path.join(dir, `${kind}-${timestamp()}-${suffix}.db`);
-    suffix += 1;
-  }
+  const next =
+    fs.readdirSync(dir).reduce((n, name) => Math.max(n, numberOf(name)), 0) + 1;
+  const target = path.join(
+    dir,
+    `${kind}-${timestamp()}-n${String(next).padStart(6, '0')}.db`,
+  );
   // Written under another name and renamed when complete: a copy cut short
   // (full disk, power cut) must neither pass for a backup nor stay behind and
   // take the last free space, which the results themselves need.
@@ -112,11 +126,11 @@ export function pruneAutoBackups(
   const autos = fs
     .readdirSync(dir)
     .filter((name) => name.startsWith('auto-') && name.endsWith('.db'))
-    .sort(); // ISO timestamps sort chronologically
+    .sort(byAge);
   const older = autos.slice(0, Math.max(0, autos.length - keepRecent));
   const lastOfDay = new Map<string, string>();
   older.forEach((name) => {
-    // auto-2026-10-27T14-05-09-123Z.db -> 2026-10-27
+    // auto-2026-10-27T14-05-09-123Z-n000123.db -> 2026-10-27
     lastOfDay.set(name.slice('auto-'.length, 'auto-'.length + 10), name);
   });
   const dailyKeepers = new Set(lastOfDay.values());
