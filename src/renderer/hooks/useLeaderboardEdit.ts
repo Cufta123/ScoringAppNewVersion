@@ -18,6 +18,7 @@ import {
   orderSlotOf,
   putBackInOrder,
   resolveEditedCell,
+  type UserRaceEdit,
 } from '../utils/leaderboardEdit';
 import { buildRaceOperations } from '../utils/leaderboardSave';
 import { buildStandings } from '../utils/leaderboardStandings';
@@ -274,6 +275,43 @@ export default function useLeaderboardEdit(
     });
   };
 
+  /**
+   * One edited cell: remembered as typed for the save, applied to the race on
+   * screen, and sent for the library's preview. What it does to the race (RRS
+   * A6.1, the move of a new place, A6.2, A7) is regatta-core's (applyRaceEdit).
+   */
+  const applyEdit = (
+    rows: LeaderboardEntry[],
+    edit: {
+      boatId: number;
+      raceIndex: number;
+      status: string;
+      cell: { position: number; points: number };
+      rdgSelection?: UserRaceEdit['rdgSelection'];
+    },
+  ) => {
+    const { boatId, raceIndex, status, rdgSelection } = edit;
+    const group = findRaceGroup(rows, boatId, raceIndex);
+    const cell = clampFinishingPlace(edit.cell, status, group.length || 1);
+    userEditsRef.current.set(`${boatId}-${raceIndex}`, {
+      boatId,
+      raceIndex,
+      rawPosition: cell.position,
+      status,
+      ...(rdgSelection ? { rdgSelection } : {}),
+    });
+    const updated = applyRaceEdit(rows, group, {
+      boatId,
+      raceIndex,
+      position: cell.position,
+      points: cell.points,
+      status,
+      maxBoats: largestHeatFor(maxHeatSize, rows.length),
+    });
+    setEditableLeaderboard(updated);
+    previewWithLibrary(updated);
+  };
+
   const handleRaceChange = (
     boatId: number,
     raceIndex: number,
@@ -313,7 +351,6 @@ export default function useLeaderboardEdit(
     // RDG2 is applied from the race picker (confirmRdg2), not typed.
     if (newStatus === 'RDG2') return;
 
-    const maxBoats = largestHeatFor(maxHeatSize, cloned.length);
     const resolved = resolveEditedCell(
       targetEntry,
       raceIndex,
@@ -328,29 +365,7 @@ export default function useLeaderboardEdit(
       }));
     }
 
-    // What the correction does to the race (RRS A6.1, the move of a new
-    // place, A6.2, A7) is regatta-core's (see applyRaceEdit).
-    const group = findRaceGroup(cloned, boatId, raceIndex);
-    const cell = clampFinishingPlace(resolved, newStatus, group.length || 1);
-
-    // Remember the raw user edit for the save payload.
-    userEditsRef.current.set(`${boatId}-${raceIndex}`, {
-      boatId,
-      raceIndex,
-      rawPosition: cell.position,
-      status: newStatus,
-    });
-
-    const updated = applyRaceEdit(cloned, group, {
-      boatId,
-      raceIndex,
-      position: cell.position,
-      points: cell.points,
-      status: newStatus,
-      maxBoats,
-    });
-    setEditableLeaderboard(updated);
-    previewWithLibrary(updated);
+    applyEdit(cloned, { boatId, raceIndex, status: newStatus, cell: resolved });
   };
 
   const confirmRdg2 = () => {
@@ -383,28 +398,6 @@ export default function useLeaderboardEdit(
       setRdg2Picker(null);
       return;
     }
-    userEditsRef.current.set(`${boatId}-${raceIndex}`, {
-      boatId,
-      raceIndex,
-      rawPosition: resolved.position,
-      status: 'RDG2',
-      rdgSelection: { seriesIndices },
-    });
-
-    // RRS A6.2: redress moves no other boat; she keeps her place.
-    const updated = applyRaceEdit(
-      cloned,
-      findRaceGroup(cloned, boatId, raceIndex),
-      {
-        boatId,
-        raceIndex,
-        position: resolved.position,
-        points: resolved.points,
-        status: 'RDG2',
-        maxBoats: largestHeatFor(maxHeatSize, cloned.length),
-      },
-    );
-
     // The selected races are always in the edited cell's own series (SHRS 5.6),
     // so one prefix covers them all.
     const currentSeriesPrefix = editsFinal ? 'F' : 'Q';
@@ -415,9 +408,15 @@ export default function useLeaderboardEdit(
       ...prev,
       [`${boatId}-${raceIndex}`]: { type: 'RDG2', selectedRaceLabels },
     }));
-    setEditableLeaderboard(updated);
     setRdg2Picker(null);
-    previewWithLibrary(updated);
+    // RRS A6.2: redress moves no other boat; she keeps her place.
+    applyEdit(cloned, {
+      boatId,
+      raceIndex,
+      status: 'RDG2',
+      cell: resolved,
+      rdgSelection: { seriesIndices },
+    });
   };
 
   const handleSave = async () => {

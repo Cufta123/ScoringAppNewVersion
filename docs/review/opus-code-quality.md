@@ -278,3 +278,11 @@ or more (most of them in the exports and their dialogs), and no unused CSS.
 - **Test:** `eventFields.test.jsx` (13), written on the old code: both forms
   save the same way and refuse the same things; leaving an unsaved edit asks.
 - **Check:** the whole unit set (3328), 15 e2e tests.
+
+## Q22. One last step for every edited cell
+
+- A typed place or code and an applied RDG2 each remembered the edit, ranked
+  the race again, showed it and asked for the preview, in their own copy.
+  `applyEdit` does it for both, so the two cannot come apart. The file is not
+  shorter; there is one path instead of two.
+- **Check:** 514 leaderboard tests, 14 e2e tests of the editing.
