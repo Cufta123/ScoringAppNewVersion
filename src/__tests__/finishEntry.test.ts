@@ -142,6 +142,52 @@ describe('moveFinisher and toggleTie', () => {
   });
 });
 
+describe('a boat leaves the middle of a dead heat (RRS A7)', () => {
+  // 1, 2 and 3 crossed together, 4 behind them.
+  const level = () =>
+    toggleTie(toggleTie(entryOf('1', '2', '3', '4'), '2', 1), '3', 2);
+  const places = (state: ReturnType<typeof level>) =>
+    buildPlaceNumbers(state.boatNumbers, state.ties);
+
+  it('a disqualified boat leaves the others level', () => {
+    expect(places(setBoatPenalty(level(), '2', 'DSQ'))).toMatchObject({
+      1: 1,
+      3: 1,
+      4: 3,
+    });
+  });
+
+  it('two disqualified boats too', () => {
+    let state = toggleTie(level(), '4', 3);
+    state = setBoatPenalty(state, '2', 'DSQ');
+    state = setBoatPenalty(state, '3', 'DSQ');
+    expect(places(state)).toMatchObject({ 1: 1, 4: 1 });
+  });
+
+  it('a boat taken off the list leaves the others level', () => {
+    expect(places(removeFinisher(level(), 1))).toEqual({ 1: 1, 3: 1, 4: 3 });
+  });
+
+  it('a boat moved behind them leaves the others level', () => {
+    const state = moveFinisher(level(), 1, 3);
+    expect(state.boatNumbers).toEqual(['1', '3', '4', '2']);
+    expect(places(state)).toEqual({ 1: 1, 3: 1, 4: 3, 2: 4 });
+  });
+
+  it('a move that changes nothing keeps the block', () => {
+    // The last finisher moved down: the boat with a code stays behind her.
+    let state = setBoatPenalty(level(), '4', 'DNF');
+    state = moveFinisher(state, 2, 3);
+    expect(places(state)).toMatchObject({ 1: 1, 2: 1, 3: 1 });
+  });
+
+  it('boats that were not level do not become level', () => {
+    let state = toggleTie(entryOf('1', '2', '3'), '2', 1);
+    state = setBoatPenalty(state, '2', 'DSQ');
+    expect(places(state)).toMatchObject({ 1: 1, 3: 2 });
+  });
+});
+
 describe('progress and validation', () => {
   it('counts boats with a place or a penalty', () => {
     const state = setBoatPenalty(entryOf('1'), '3', 'DNS');

@@ -59,43 +59,49 @@ export const buildPlaceNumbers = (
 };
 
 /**
- * Drop tie markers that are no longer valid: boats removed from the finish
- * order, or boats that now carry a displacing penalty (they are no longer
- * "tied at the finishing line" — SHRS 5.3 sends them to the end).
+ * The tie markers that still hold in the order as it is now. A marker is
+ * dropped when one of its boats was removed, carries a displacing penalty (she
+ * is no longer "tied at the finishing line", SHRS 5.3 sends her to the end) or
+ * when another boat now stands between the two.
+ *
+ * Boats level with a boat that left the block stay level with each other
+ * (RRS A7: they crossed together): of 10 = 20 = 30, a DSQ for 20 leaves
+ * 10 = 30. `moved` is a boat the officer took elsewhere in the order.
  */
 export const pruneTies = (
   boats: SailNumber[],
   penaltiesByBoat: Record<string, string>,
   tiesSet: Set<string>,
+  moved?: SailNumber,
 ): Set<string> => {
-  const remaining = new Set(boats.map(normalizeBoatNumber));
-  // Position of each boat in the (ordered) list. Tie keys are directional
-  // adjacency pairs (`lower::upper`), so a tie is only valid while `upper`
-  // sits directly above `lower` in the finish order.
-  const indexOf = new Map<string, number>();
-  boats.forEach((boat, index) => {
-    indexOf.set(normalizeBoatNumber(boat), index);
-  });
-  const pruned = new Set<string>();
+  const upperOf = new Map<string, string>();
   tiesSet.forEach((key) => {
     const [lower, upper] = key.split('::');
-    if (!remaining.has(lower) || !remaining.has(upper)) return;
-    const lowerPenalty = penaltiesByBoat[lower];
-    const upperPenalty = penaltiesByBoat[upper];
-    if (
-      (lowerPenalty && !holdsPlace(lowerPenalty)) ||
-      (upperPenalty && !holdsPlace(upperPenalty))
+    upperOf.set(lower, upper);
+  });
+  const placed = new Set(
+    boats.map(normalizeBoatNumber).filter((boat) => {
+      const penalty = penaltiesByBoat[boat];
+      return !penalty || holdsPlace(penalty);
+    }),
+  );
+  const movedBoat = moved === undefined ? null : normalizeBoatNumber(moved);
+  const pruned = new Set<string>();
+  boats.forEach((boat, index) => {
+    if (index === 0) return;
+    const lower = normalizeBoatNumber(boat);
+    const above = normalizeBoatNumber(boats[index - 1]);
+    if (!placed.has(lower) || !placed.has(above)) return;
+    // Up the block she was level with, past the boats that have left it.
+    let upper = upperOf.get(lower);
+    while (
+      upper !== undefined &&
+      upper !== above &&
+      (!placed.has(upper) || upper === movedBoat)
     ) {
-      return;
+      upper = upperOf.get(upper);
     }
-    // A reorder can separate a tied pair; once they are no longer directly
-    // adjacent the tie must be dropped, otherwise it silently re-activates if
-    // adjacency is restored later.
-    const lowerIndex = indexOf.get(lower);
-    const upperIndex = indexOf.get(upper);
-    if (lowerIndex === undefined || upperIndex === undefined) return;
-    if (lowerIndex !== upperIndex + 1) return;
-    pruned.add(key);
+    if (upper === above) pruned.add(tieKey(lower, above));
   });
   return pruned;
 };
@@ -136,7 +142,7 @@ export const reorderBoats = (
   const ordered = getOrderedBoatNumbers(moved, penaltiesByBoat);
   // A reorder can break an RRS A7 tie's adjacency, so prune stale ties (as
   // remove/penalty already do) before recomputing places.
-  const ties = pruneTies(ordered, penaltiesByBoat, tiesSet);
+  const ties = pruneTies(ordered, penaltiesByBoat, tiesSet, boat);
   return { boats: ordered, ties, places: buildPlaceNumbers(ordered, ties) };
 };
 

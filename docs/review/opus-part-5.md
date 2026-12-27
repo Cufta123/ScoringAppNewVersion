@@ -514,3 +514,19 @@ true })`) waits behind an open dialog and is there when it closes.
 - **Where:** `App.css` (`.finish-label`, `.finish-level-note`).
 - **Test:** `e2e/scoring.spec.ts`, "three boats level: every button stays
   inside its row".
+
+## B39. A DSQ in the middle of a dead heat separated the boats that were still level
+
+- **Severity:** serious: wrong points in the race, though rare (three or more
+  boats level at the line).
+- **Rule:** RRS A7: boats tied at the finishing line share the points of the
+  places they tied for. RRS A6.1: a disqualified boat's place goes to the boats
+  behind her. Neither unties the others.
+- **What happened:** a dead heat is kept as marks between neighbours. With 1,
+  2 and 3 level on place 1, a DSQ for 2 took away both of her marks, and 3
+  was scored second: 1 and 2 points instead of 1.5 each. The same happened
+  when 2 was taken off the list or moved elsewhere in the order.
+- **Now:** the boats that were level with the one that left stay level with
+  each other.
+- **Where:** `finishOrder.ts` (`pruneTies`, `reorderBoats`).
+- **Test:** `finishEntry.test.ts`, "a boat leaves the middle of a dead heat".
