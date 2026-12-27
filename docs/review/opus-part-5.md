@@ -1,0 +1,20 @@
+# Review part 5: the running bug hunt
+
+Started on 2026-12-27 by Claude Opus 5.6, on branch `fix/bug-hunt-dec-2026`.
+The rule books are the source of truth: SHRS 2026-1 (the PDF) and RRS
+2025-2028. One bug, one commit; the newest entry is last. Each entry says what
+went wrong for the race officer, why it was wrong, and which test fails
+without the fix.
+
+## B1. A boat that came back after a WTH was put in the lowest fleet
+
+- **Severity:** major (wrong fleet), rare.
+- **Rule:** SHRS 4.2, "boats withdrawn from the event at the time of division
+  will be placed in the lowest heat".
+- **What happened:** one WTH in any qualifying race was enough. A boat that
+  withdrew in race 2, came back in race 3 and won still went to the bottom of
+  the split.
+- **Now:** she is withdrawn from her WTH until she is on the water again. DNC
+  or redress after the WTH does not bring her back.
+- **Where:** `regatta-core/src/standings/qualifying.ts` (`hasWithdrawn`).
+- **Test:** `test/ported/final-fleet-plan.test.ts`.

@@ -66,6 +66,32 @@ describe('SHRS 4.2: withdrawn boats', () => {
     ]);
   });
 
+  // SHRS 4.2: "boats withdrawn from the event at the time of division".
+  const cameBack = (second: string) =>
+    stateOf([
+      ...boats(4),
+      { type: 'heatsCreated', heatCount: 2 },
+      sheet('A1', 1, 'b1:WTH', 'b4'),
+      sheet('B1', 1, 'b2', 'b3'),
+      { type: 'roundCreated' }, // A2 = b4, b3; B2 = b1, b2
+      sheet('A2', 1, 'b4', 'b3'),
+      sheet('B2', 1, second, 'b2'),
+      { type: 'finalSeriesStarted' },
+    ]).fleets!.map((f) => f.boats);
+
+  it('SHRS 4.2: a boat that sails again after a WTH has not withdrawn at the time of division', () => {
+    // b4 2, b2 3, b3 4, b1 3 + 1 = 4: b3 and b1 never met; b1's best score
+    // is 1, b3's 2 (5.7(ii)(4), A8.1): b1 is third.
+    expect(cameBack('b1')).toEqual([
+      ['b4', 'b2'],
+      ['b1', 'b3'],
+    ]);
+  });
+
+  it('SHRS 4.2: DNC after a WTH leaves her withdrawn', () => {
+    expect(cameBack('b1:DNC')[1]).toEqual(['b3', 'b1']);
+  });
+
   it('SHRS 4.1 / 4.2: when every boat has withdrawn they still get fleets', () => {
     // A1 = b1, b4, b5; B1 = b2, b3.
     const state = stateOf([

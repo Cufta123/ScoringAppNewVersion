@@ -6,7 +6,7 @@
  * counted race (RRS A5.1); a boat that had no heat for it is DNC. Races of a
  * round still being sailed are shown apart and count for nothing yet.
  */
-import type { BoatId } from '../types';
+import { REDRESS_CODES, type BoatId } from '../types';
 import { discardCount } from '../rules/discards';
 import { rule43Applies, splitTotal } from '../rules/fleets';
 import { noPlacePoints } from '../rules/points';
@@ -240,9 +240,24 @@ export function qualifyingTieBreak(state: EventState) {
 }
 
 /**
+ * SHRS 4.2: "withdrawn from the event at the time of division". WTH is "DNC -
+ * withdrawn from series" (5.3), so a boat is withdrawn from her WTH on, until
+ * she is on the water again: a later place, or a code only a boat that came
+ * to the start can get. A later DNC, or redress for a race she was not in,
+ * does not bring her back.
+ */
+function hasWithdrawn(scores: readonly Score[]): boolean {
+  const away = new Set(['DNC', 'DPI', ...REDRESS_CODES] as string[]);
+  return scores.reduce((out, { code, place }) => {
+    if (code === 'WTH') return true;
+    return out && place === undefined && away.has(code ?? '');
+  }, false);
+}
+
+/**
  * The order boats are split into final fleets (SHRS 4.2, 4.3): qualifying
  * ranking, re-ordered by the 4.3 total when 6 or 7 races are completed.
- * Boats that withdrew (WTH) are returned in `withdrawn`.
+ * Boats withdrawn at the time of division are returned in `withdrawn`.
  */
 export function finalSplitRanking(state: EventState, rule43: boolean) {
   const { completedRaces, standings } = qualifyingStandings(state);
@@ -259,9 +274,7 @@ export function finalSplitRanking(state: EventState, rule43: boolean) {
     .sort((a, b) => a.splitTotal - b.splitTotal)
     .map((entry) => entry.boat);
   const withdrawn = new Set(
-    standings
-      .filter((s) => s.scores.some((score) => score.code === 'WTH'))
-      .map((s) => s.boat),
+    standings.filter((s) => hasWithdrawn(s.scores)).map((s) => s.boat),
   );
   return { ranked, withdrawn };
 }
