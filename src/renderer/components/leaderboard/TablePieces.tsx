@@ -25,6 +25,8 @@ export interface LeaderboardTableProps {
   onRaceChange: RaceChangeHandler;
   confirmRdg2: () => void;
   getFlagCode: (iocCode: string) => string;
+  /** The results the edit has changed, as `${boatId}-${raceIndex}`. */
+  changedCells?: ReadonlySet<string>;
   /** Whether a boat's row is shown ("Find a boat"); all by default. */
   isShown?: (entry: LeaderboardEntry) => boolean;
   /** Opens the score explanation; omitted while editing or comparing. */

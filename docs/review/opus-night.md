@@ -487,3 +487,14 @@ Nothing was changed here.
 6 runs of 80 seconds (about 3,500 clicks), each with its own browser folder: no
 error of the app, no broken page. The only differences after a reload were the
 emptied "Find a boat" and the first tab of "Add Sailors", both as meant.
+
+## N33. An edit of the results says what it has changed
+
+- **Found by walking through a protest:** DSQ picked in the third race. The boats
+  behind moved up, but on screen a changed result looked like any other, and a
+  slip in another column (a menu opened by mistake) could be saved unseen. After
+  Save: "Your leaderboard changes have been saved."
+- **Now:** changed results have an orange frame, and the green bar says "Q3: CRO
+  25 from 3 to DSQ. 9 other results change with it." The message after Save says
+  the same, and where to take it back. A result put back is not in the list.
+- **Test:** `editChanges.test.ts`, `e2e/find-boat.spec.ts` (the edit part).

@@ -368,6 +368,10 @@ td.lb-col-sail {
   display: block;
   margin-top: var(--space-1);
 }
+/* What the edit has changed so far, one line for each race. */
+.edit-mode-changes {
+  font-weight: 700;
+}
 .edit-mode-banner-error {
   margin-top: var(--space-1);
   font-weight: 700;
@@ -382,6 +386,13 @@ td.lb-col-sail {
 .lb-table.is-editing td.lb-race {
   padding: var(--space-1);
   background-color: var(--surface);
+}
+.lb-table.is-editing td.lb-race.is-changed {
+  background-color: var(--amber-light);
+}
+.lb-table.is-editing td.is-changed .race-cell-input:not(.is-invalid),
+.lb-table.is-editing td.is-changed .race-cell-status {
+  border-color: var(--amber);
 }
 .lb-table.is-editing td.lb-race.is-shared {
   background-color: var(--shared-light);

@@ -44,6 +44,8 @@ interface CellLook {
 interface EditCellProps extends RaceOfBoat, CellLook {
   /** Number of boats in this race/fleet — caps the finishing place input. */
   maxPosition?: number;
+  /** Not as saved: the edit changed it, here or in another boat's result. */
+  isChanged?: boolean;
   onRaceChange: RaceChangeHandler;
   rdg2Picker?: Rdg2PickerState | null;
   setRdg2Picker: Dispatch<SetStateAction<Rdg2PickerState | null>>;
@@ -55,8 +57,12 @@ interface EditCellProps extends RaceOfBoat, CellLook {
 const statusOf = ({ entry, raceIndex }: RaceOfBoat): string =>
   entry.race_statuses?.[raceIndex] || 'FINISHED';
 
-const cellClass = ({ isShared = false, cellClassName = '' }: CellLook) =>
-  `lb-race${isShared ? ' is-shared' : ''}${
+const cellClass = ({
+  isShared = false,
+  isChanged = false,
+  cellClassName = '',
+}: CellLook & { isChanged?: boolean }) =>
+  `lb-race${isShared ? ' is-shared' : ''}${isChanged ? ' is-changed' : ''}${
     cellClassName ? ` ${cellClassName}` : ''
   }`;
 
@@ -170,6 +176,7 @@ function EditCell({
   entry,
   raceIndex,
   isShared = false,
+  isChanged = false,
   maxPosition = 0,
   cellClassName = '',
   onRaceChange,
@@ -252,7 +259,7 @@ function EditCell({
   return (
     <td
       aria-label={isShared ? 'Shared race editable cell' : 'Editable race cell'}
-      className={cellClass({ isShared, cellClassName })}
+      className={cellClass({ isShared, isChanged, cellClassName })}
     >
       {/* The place box and the code menu side by side (they were stacked,
           which made every row 91px high). */}
@@ -361,6 +368,7 @@ export default function ScoreCell({
   entry,
   raceIndex,
   isShared = false,
+  isChanged = false,
   maxPosition = 0,
   cellClassName = '',
   onRaceChange,
@@ -374,6 +382,7 @@ export default function ScoreCell({
       entry={entry}
       raceIndex={raceIndex}
       isShared={isShared}
+      isChanged={isChanged}
       maxPosition={maxPosition}
       cellClassName={cellClassName}
       onRaceChange={onRaceChange}

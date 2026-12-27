@@ -97,6 +97,8 @@ export default function useLeaderboard(eventId: number) {
     rdgMeta: session.rdgMeta,
     rdg2Picker: session.rdg2Picker,
     hasUnsavedChanges: edit.hasUnsavedChanges,
+    /** What the edit has changed so far. */
+    changes: edit.changes,
     invalidCells: session.invalidCells,
     // Derived
     hasEventData,

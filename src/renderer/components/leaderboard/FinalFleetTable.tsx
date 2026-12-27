@@ -64,6 +64,7 @@ function FinalFleetTable({
   onRaceChange,
   confirmRdg2,
   getFlagCode,
+  changedCells = undefined,
   isShown = everyBoat,
   onExplain = undefined,
 }: FinalFleetTableProps) {
@@ -243,6 +244,9 @@ function FinalFleetTable({
                           key={`f-cell-${entry.boat_id}-${raceIndex}`}
                           raceIndex={raceIndex}
                           entry={entry}
+                          isChanged={changedCells?.has(
+                            `${entry.boat_id}-${raceIndex}`,
+                          )}
                           editMode={editMode}
                           isShared={
                             isSelected && isSharedRace(sharedIds, fRaceId)

@@ -59,6 +59,7 @@ function LeaderboardContent({
     rdgMeta,
     rdg2Picker,
     hasUnsavedChanges,
+    changes,
     hasEventData,
     hasFinalData,
     groupedLeaderboard,
@@ -274,6 +275,14 @@ function LeaderboardContent({
                 what is saved. <strong>Cancel Editing</strong> throws the edits
                 away.
               </details>
+              {/* Always one line at least, so the first change does not move
+                  the table under the pointer. */}
+              <ul className="edit-mode-changes">
+                {changes.lines.length === 0 && <li>Nothing is changed yet.</li>}
+                {changes.lines.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
               {editingQualifying && (
                 <div>
                   These are the <strong>qualifying</strong> races. A change here
@@ -308,6 +317,7 @@ function LeaderboardContent({
             selectedBoatIds={selectedBoatIds}
             compareInfo={compareInfo}
             rdg2Picker={rdg2Picker}
+            changedCells={changes.cells}
             setRdg2Picker={setRdg2Picker}
             onCompareRowClick={handleCompareRowClick}
             onRaceChange={handleRaceChange}
@@ -358,6 +368,7 @@ function LeaderboardContent({
                   eventLeaderboard={eventLeaderboard}
                   compareInfo={compareInfo}
                   rdg2Picker={rdg2Picker}
+                  changedCells={changes.cells}
                   setRdg2Picker={setRdg2Picker}
                   onCompareRowClick={handleCompareRowClick}
                   onRaceChange={handleRaceChange}

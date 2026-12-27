@@ -49,6 +49,7 @@ function QualifyingTable({
   onRaceChange,
   confirmRdg2,
   getFlagCode,
+  changedCells = undefined,
   isShown = everyBoat,
   onExplain = undefined,
 }: QualifyingTableProps) {
@@ -175,6 +176,9 @@ function QualifyingTable({
                           key={`ev-${entry.boat_id}-${raceId ?? `i${ri}`}`}
                           raceIndex={ri}
                           entry={entry}
+                          isChanged={changedCells?.has(
+                            `${entry.boat_id}-${ri}`,
+                          )}
                           editMode={editMode}
                           isShared={
                             isSelected && isSharedRace(sharedIds, raceId)

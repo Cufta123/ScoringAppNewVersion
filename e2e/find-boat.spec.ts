@@ -88,6 +88,14 @@ test('a boat is found in the entries and in the results', async () => {
   await window.getByRole('button', { name: 'Edit Results' }).click();
   await expect(box).toBeHidden();
   await expect(rows).toHaveCount(24);
+  await expect(window.getByText('Nothing is changed yet.')).toBeVisible();
+  const saric = rowOf('Šarić').getByLabel('Race 1 status');
+  await saric.selectOption('DSQ');
+  await expect(
+    window.getByText(/^Q1: CRO 37 from \d+ to DSQ\. \d+ other results change/),
+  ).toBeVisible();
+  await saric.selectOption('FINISHED');
+  await expect(window.getByText('Nothing is changed yet.')).toBeVisible();
   await window.getByRole('button', { name: 'Cancel Editing' }).click();
 
   // In the final fleets: hers only.

@@ -24,6 +24,7 @@ import {
   type UserRaceEdit,
 } from '../utils/leaderboardEdit';
 import { buildRaceOperations } from '../utils/leaderboardSave';
+import { editChanges, NO_CHANGES } from '../utils/editChanges';
 import { buildStandings } from '../utils/leaderboardStandings';
 import type {
   EditSeries,
@@ -31,6 +32,9 @@ import type {
 } from './useLeaderboardEditSession';
 import { cloneEntries } from '../utils/leaderboardUtils';
 import type { LeaderboardEntry } from '../types';
+
+/** The races the message after a save names. */
+const MOST_TOLD = 3;
 
 interface EditInputs {
   eventId: number;
@@ -119,6 +123,20 @@ export default function useLeaderboardEdit(
     if (!Array.isArray(savedRows) || savedRows.length === 0) return false;
     return JSON.stringify(editableLeaderboard) !== JSON.stringify(savedRows);
   }, [editMode, invalidCells, editableLeaderboard, savedRows]);
+
+  // What the edit has changed so far: shown before Save, told after it.
+  const changes = useMemo(
+    () =>
+      editMode
+        ? editChanges(
+            savedRows,
+            editableLeaderboard,
+            (cell) => userEditsRef.current.has(cell),
+            editsFinal ? 'F' : 'Q',
+          )
+        : NO_CHANGES,
+    [editMode, savedRows, editableLeaderboard, userEditsRef, editsFinal],
+  );
 
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -523,9 +541,14 @@ export default function useLeaderboardEdit(
         // mode shows the saved standings.
         clearEdits();
         setEditMode(false);
+        const more = changes.lines.length - MOST_TOLD;
         reportSuccess(
           'Leaderboard saved',
-          'Your leaderboard changes have been saved.',
+          [
+            ...changes.lines.slice(0, MOST_TOLD),
+            ...(more > 0 ? [`And ${more} more, see the history.`] : []),
+            'To take it back, open Undo / History.',
+          ].join('\n'),
         );
       } finally {
         setSaving(false);
@@ -544,6 +567,7 @@ export default function useLeaderboardEdit(
   return {
     saving,
     hasUnsavedChanges,
+    changes,
     toggleEditMode,
     handleRaceChange,
     confirmRdg2,

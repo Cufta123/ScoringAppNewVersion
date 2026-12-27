@@ -100,6 +100,7 @@ const LeaderboardPage =
   require('../renderer/pages/LeaderboardPage/LeaderboardPage').default;
 
 const baseLeaderboardHook = {
+  changes: { cells: new Set(), lines: [] },
   eventLeaderboard: [],
   loading: false,
   finalSeriesStarted: false,
