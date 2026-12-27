@@ -181,6 +181,66 @@ describe('a boat leaves the middle of a dead heat (RRS A7)', () => {
     expect(places(state)).toMatchObject({ 1: 1, 2: 1, 3: 1 });
   });
 
+  it.each(['1', '2', '3'])(
+    'a code given to %s by mistake and cleared changes nothing',
+    (boat) => {
+      const back = setBoatPenalty(
+        setBoatPenalty(level(), boat, 'DSQ'),
+        boat,
+        '',
+      );
+      expect(back.boatNumbers).toEqual(level().boatNumbers);
+      expect(back.ties).toEqual(level().ties);
+    },
+  );
+
+  it.each([
+    ['1', '2'],
+    ['2', '1'],
+  ])('two codes cleared, %s first, change nothing either', (first, second) => {
+    let state = setBoatPenalty(level(), '1', 'DSQ');
+    state = setBoatPenalty(state, '2', 'DNF');
+    state = setBoatPenalty(state, first, '');
+    state = setBoatPenalty(state, second, '');
+    expect(state.boatNumbers).toEqual(level().boatNumbers);
+    expect(state.ties).toEqual(level().ties);
+  });
+
+  it('codes given and cleared in any order change nothing', () => {
+    let x = 5;
+    const rand = () => {
+      x = (x * 1103515245 + 12345) % 2147483648;
+      return x / 2147483648;
+    };
+    for (let round = 0; round < 500; round += 1) {
+      let state = entryOf('1', '2', '3', '4');
+      ['2', '3', '4'].forEach((boat, i) => {
+        if (rand() < 0.6) state = toggleTie(state, boat, i + 1);
+      });
+      const before = state;
+      const coded = new Set<string>();
+      for (let step = 0; step < 6; step += 1) {
+        const boat = HEAT[Math.floor(rand() * 4)];
+        const code = coded.has(boat) && rand() < 0.6 ? '' : 'DSQ';
+        state = setBoatPenalty(state, boat, code);
+        if (code) coded.add(boat);
+        else coded.delete(boat);
+      }
+      coded.forEach((boat) => {
+        state = setBoatPenalty(state, boat, '');
+      });
+      expect(state.boatNumbers).toEqual(before.boatNumbers);
+      expect(state.ties).toEqual(before.ties);
+    }
+  });
+
+  it('a cleared code does not join boats parted in the meantime', () => {
+    let state = setBoatPenalty(level(), '2', 'DSQ');
+    state = toggleTie(state, '3', 1);
+    state = setBoatPenalty(state, '2', '');
+    expect(places(state)).toEqual({ 1: 1, 2: 2, 3: 3, 4: 4 });
+  });
+
   it('boats that were not level do not become level', () => {
     let state = toggleTie(entryOf('1', '2', '3'), '2', 1);
     state = setBoatPenalty(state, '2', 'DSQ');

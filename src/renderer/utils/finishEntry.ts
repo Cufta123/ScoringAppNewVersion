@@ -39,6 +39,11 @@ export interface FinishEntryState {
    * removed or moved in between. Kept by `withLine`.
    */
   line?: string[];
+  /**
+   * For a boat that lost her place to a code: the boats (normalised) she was
+   * level with at the line. Clearing the code makes her level with them again.
+   */
+  levelWith?: Record<string, string[]>;
 }
 
 export const emptyFinishEntry = (): FinishEntryState => ({
@@ -95,6 +100,50 @@ const withLine = (
   ),
 });
 
+/** The boats of `boat`'s dead heat, herself left out (none when not tied). */
+const blockOf = (state: FinishEntryState, boat: string): string[] => {
+  const boats = state.boatNumbers.map(normalizeBoatNumber);
+  const at = boats.indexOf(boat);
+  const tied = (index: number) =>
+    index > 0 &&
+    index < boats.length &&
+    state.ties.has(tieKey(boats[index], boats[index - 1]));
+  let first = at;
+  let last = at;
+  while (tied(first)) first -= 1;
+  while (tied(last + 1)) last += 1;
+  if (at === -1) return [];
+  // The boats that crossed level with her and lost their place before her.
+  const gone = Object.entries(state.levelWith ?? {})
+    .filter(([, others]) => others.includes(boat))
+    .map(([other]) => other);
+  return [
+    ...boats.slice(first, last + 1).filter((other) => other !== boat),
+    ...gone,
+  ];
+};
+
+/**
+ * The ties once `boat` is back among the finishers, `order`: level
+ * again with the neighbours she crossed level with. When the officer has
+ * parted those two in the meantime, she is left level with neither.
+ */
+const rejoined = (
+  state: FinishEntryState,
+  order: string[],
+  boat: string,
+): Set<string> => {
+  const block = state.levelWith?.[boat] ?? [];
+  const at = order.indexOf(boat);
+  const above = block.find((other) => other === order[at - 1]);
+  const below = block.find((other) => other === order[at + 1]);
+  const ties = new Set(state.ties);
+  if (above && below && !ties.has(tieKey(below, above))) return ties;
+  if (above) ties.add(tieKey(boat, above));
+  if (below) ties.add(tieKey(below, boat));
+  return ties;
+};
+
 const without = (set: Set<string>, value: string): Set<string> => {
   if (!set.has(value)) return set;
   const next = new Set(set);
@@ -149,6 +198,8 @@ export function removeFinisher(
 
   const penalties = { ...state.penalties };
   delete penalties[removed];
+  const levelWith = { ...state.levelWith };
+  delete levelWith[normalizeBoatNumber(removed)];
 
   const boatNumbers = getOrderedBoatNumbers(remaining, penalties);
   return withLine(
@@ -157,6 +208,7 @@ export function removeFinisher(
       penalties,
       ties: pruneTies(boatNumbers, penalties, state.ties),
       autoAdded: without(state.autoAdded, normalizeBoatNumber(removed)),
+      levelWith,
     },
     state,
   );
@@ -204,6 +256,8 @@ export function setBoatPenalty(
     Boolean(code) && !holdsPlace(code as string);
   const hadLost = lostPlace(state.penalties[boatNumber]);
   const { line } = state;
+  const levelWith = { ...state.levelWith };
+  if (!hadLost && lostPlace(penalty)) levelWith[norm] = blockOf(state, norm);
   if (hadLost && !lostPlace(penalty) && line?.includes(norm)) {
     // Back in front of the first finisher who crossed after her.
     const after = new Set(line.slice(line.indexOf(norm) + 1));
@@ -232,12 +286,18 @@ export function setBoatPenalty(
   if (!penalty) delete penalties[boatNumber];
 
   const ordered = getOrderedBoatNumbers(boatNumbers, penalties);
+  const isBack = hadLost && !lostPlace(penalty);
+  const ties = isBack
+    ? rejoined(state, placed(ordered, penalties), norm)
+    : state.ties;
+  if (isBack) delete levelWith[norm];
   return withLine(
     {
       boatNumbers: ordered,
       penalties,
-      ties: pruneTies(ordered, penalties, state.ties),
+      ties: pruneTies(ordered, penalties, ties),
       autoAdded,
+      levelWith,
     },
     state,
   );

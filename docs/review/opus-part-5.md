@@ -530,3 +530,16 @@ true })`) waits behind an open dialog and is there when it closes.
   each other.
 - **Where:** `finishOrder.ts` (`pruneTies`, `reorderBoats`).
 - **Test:** `finishEntry.test.ts`, "a boat leaves the middle of a dead heat".
+
+## B40. A code picked by mistake and cleared took the boat out of her dead heat
+
+- **Severity:** moderate: half a point or more per boat, and easy to miss.
+- **What happened:** a code picked for the wrong boat and cleared again puts
+  her back in the place where she crossed (that was so already), but no
+  longer level with the boats she had tied with: 1 = 2 became 1, 2.
+- **Now:** she is level with them again, whichever codes were given and
+  cleared and in whatever order. Only if the officer has untied the boats on
+  both sides of her in the meantime is she left level with neither.
+- **Where:** `finishEntry.ts` (`levelWith`, `blockOf`, `rejoined`).
+- **Test:** `finishEntry.test.ts`: single codes, two codes, and 500 random
+  sequences of codes given and cleared.
