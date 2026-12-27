@@ -342,3 +342,18 @@ boats on one place by sail number only, without the national letters first
   calls it, instead of "category".
 - **Where:** `SailorList.tsx`. **Test:** the source scan in
   `explainError.test.ts` now knows this wording too.
+
+## B27. "LUKŠIĆ" and "Lukšić" were two sailors, "JK ŽAL" and "JK Žal" two clubs
+
+- **Severity:** minor for the results (the boat decides those), a nuisance on
+  file: a sailor entered a second time with a new sail number got a second
+  record, and correcting one did not correct the other.
+- **What happened:** names were compared by SQLite, whose NOCASE knows only
+  a-z; clubs had to be written exactly alike. The question "this boat is
+  someone else's" already compared properly.
+- **Now:** all three compare the same way. A club written exactly as typed
+  goes before one that differs in capitals. Correcting a club's capitals in
+  the edit form works as before.
+- **Not changed:** doubles already on file are not merged.
+- **Where:** `src/main/functions/sailorEntry.ts`.
+- **Test:** `sailorEntry.integration.test.ts`.

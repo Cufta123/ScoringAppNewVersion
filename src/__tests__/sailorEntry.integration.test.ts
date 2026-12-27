@@ -131,6 +131,28 @@ describe('enterSailorInEvent', () => {
     expect(count('Boats')).toBe(2);
   });
 
+  it('capitals do not make another sailor or club, č ć š đ ž included', async () => {
+    const eventId = await createEvent('Kup');
+    const ana = { name: 'Ana', surname: 'Lukšić', clubName: 'JK Žal' };
+    await call('enterSailorInEvent', entry(ana), eventId);
+    await call(
+      'enterSailorInEvent',
+      entry({
+        name: 'ANA',
+        surname: 'LUKŠIĆ',
+        clubName: 'JK ŽAL',
+        sailNumber: '99',
+      }),
+      eventId,
+    );
+    expect(all('SELECT name, surname FROM Sailors')).toEqual([
+      { name: 'Ana', surname: 'Lukšić' },
+    ]);
+    expect(all('SELECT club_name FROM Clubs')).toEqual([
+      { club_name: 'JK Žal' },
+    ]);
+  });
+
   it("writes nothing for someone else's boat until told to use her sailor", async () => {
     const first = await createEvent('First');
     await call('enterSailorInEvent', entry(), first);

@@ -55,8 +55,12 @@ export function cleanEntry(raw: EntryInput): EntryInput {
   };
 }
 
-const sameText = (a: unknown, b: unknown) =>
-  text(a).toLocaleLowerCase() === text(b).toLocaleLowerCase();
+/**
+ * The same words, however the capitals are. Compared here, not in SQL:
+ * SQLite's NOCASE knows only a-z, so "LUKŠIĆ" and "Lukšić" were two people.
+ */
+const plain = (value: unknown) => text(value).normalize('NFC').toLowerCase();
+const sameText = (a: unknown, b: unknown) => plain(a) === plain(b);
 
 export interface RegisteredBoat {
   boat_id: number;
@@ -120,12 +124,20 @@ export function ownerConflict(
   return inAnyEvent(boat.boat_id) ? otherOwner(boat, entry) : null;
 }
 
-/** The club with this name in this country, created when missing. */
+/**
+ * The club with this name in this country, created when missing. "JK SPLIT"
+ * in a CSV is the "JK Split" on file; written exactly alike goes first.
+ */
 export function resolveClub(rawName: string, country: string): number {
   const clubName = text(rawName) || NO_CLUB;
-  const existing = db
-    .prepare('SELECT club_id FROM Clubs WHERE club_name = ? AND country = ?')
-    .get(clubName, country) as { club_id: number } | undefined;
+  const clubs = db
+    .prepare(
+      'SELECT club_id, club_name FROM Clubs WHERE country = ? ORDER BY club_id',
+    )
+    .all(country) as { club_id: number; club_name: string }[];
+  const existing =
+    clubs.find((club) => club.club_name === clubName) ??
+    clubs.find((club) => sameText(club.club_name, clubName));
   if (existing) return existing.club_id;
   return Number(
     db
@@ -143,18 +155,24 @@ export function resolveSailor(
   entry: EntryInput,
   clubId: number,
 ): { sailorId: number; created: boolean } {
-  const candidates = db
-    .prepare(
-      `SELECT sailor_id, birthday, category_id FROM Sailors
-       WHERE name = ? COLLATE NOCASE AND surname = ? COLLATE NOCASE
-         AND club_id = ?
-       ORDER BY sailor_id`,
-    )
-    .all(entry.name, entry.surname, clubId) as {
-    sailor_id: number;
-    birthday: string | null;
-    category_id: number | null;
-  }[];
+  const candidates = (
+    db
+      .prepare(
+        `SELECT sailor_id, name, surname, birthday, category_id FROM Sailors
+         WHERE club_id = ? ORDER BY sailor_id`,
+      )
+      .all(clubId) as {
+      sailor_id: number;
+      name: string;
+      surname: string;
+      birthday: string | null;
+      category_id: number | null;
+    }[]
+  ).filter(
+    (sailor) =>
+      sameText(sailor.name, entry.name) &&
+      sameText(sailor.surname, entry.surname),
+  );
   const birthday = text(entry.birthday);
   const match = candidates.find(
     (sailor) =>
