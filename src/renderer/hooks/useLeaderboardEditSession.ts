@@ -3,6 +3,9 @@ import { cloneEntries } from '../utils/leaderboardUtils';
 import type { UserRaceEdit } from '../utils/leaderboardEdit';
 import type { LeaderboardEntry, RdgMetaEntry, Rdg2PickerState } from '../types';
 
+/** Which series an edit is of (one series until the Final Series starts). */
+export type EditSeries = 'qualifying' | 'final';
+
 /**
  * The state of one leaderboard edit session: whether editing is on, the draft
  * rows, the cells the user touched, the RDG metadata and picker. It holds state
@@ -19,6 +22,10 @@ export default function useLeaderboardEditSession() {
     editModeRef.current = on;
     setEditModeState(on);
   }, []);
+  // The series being edited. Once the Final Series has started the
+  // qualifying results can still need a correction (a protest heard after the
+  // last qualifying race): they are edited on their own, in their own table.
+  const [editSeries, setEditSeries] = useState<EditSeries>('final');
   const [editableLeaderboard, setEditableLeaderboard] = useState<
     LeaderboardEntry[]
   >([]);
@@ -72,6 +79,8 @@ export default function useLeaderboardEditSession() {
     editMode,
     editModeRef,
     setEditMode,
+    editSeries,
+    setEditSeries,
     editableLeaderboard,
     setEditableLeaderboard,
     userEditsRef,

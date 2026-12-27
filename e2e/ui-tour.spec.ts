@@ -823,7 +823,7 @@ test('tour', async () => {
   await saveExport('PDF', 'sample-results-hr.pdf');
   await closeExportDialog();
 
-  await window.getByRole('button', { name: 'Edit Results' }).click();
+  await window.getByRole('button', { name: 'Edit Final' }).click();
   await snap('final-leaderboard-edit');
   if (EXTRA_ROUNDS > 0) {
     await scrollTables(true);

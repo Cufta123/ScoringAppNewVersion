@@ -1158,7 +1158,9 @@ For most feature/fix requests, do this in order:
   below shows its count; it no longer collapses.
 - **Leaderboard toolbar** (`leaderboard/LeaderboardToolbar`, classes in
   LeaderboardPage.css, no inline styles): viewing has Edit Results, Compare,
-  Export… (secondary); editing has only Cancel Editing and the green Save
+  Export… (secondary); once the Final Series has started, Edit Final and Edit
+  Qualifying instead of Edit Results (a qualifying race can still be corrected;
+  the fleets stay, SHRS 4.1); editing has only Cancel Editing and the green Save
   Changes (Compare and Export read saved results, so they are hidden).
 - **One visual system** (App.css, top; Nov 2026, `docs/review/fable-ui.md`).
   New UI uses it; do not add a one-off size, colour or component look.

@@ -571,6 +571,112 @@ describe('final series edits: Save writes exactly what the screen shows', () => 
   });
 });
 
+describe('qualifying results corrected after the Final Series has started', () => {
+  const SEEDS = Array.from(
+    { length: Number(process.env.EDIT_SEEDS || 15) },
+    (_, i) => i + 1,
+  );
+  const fleetsOf = (eventId) =>
+    db
+      .prepare(
+        "SELECT h.heat_name, hb.boat_id FROM Heat_Boat hb JOIN Heats h ON h.heat_id = hb.heat_id WHERE h.event_id = ? AND h.heat_type = 'Final' ORDER BY 1, 2",
+      )
+      .all(eventId)
+      .map((row) => `${row.heat_name}:${row.boat_id}`);
+
+  it.each(SEEDS)('random corrections, seed %i', async (seed) => {
+    const rand = prng(seed * 6007);
+    const eventId = await scoredEvent(rand, {
+      boats: 8 + Math.floor(rand() * 16),
+      heats: 2 + Math.floor(rand() * 2),
+      rounds: 1 + Math.floor(rand() * 3),
+    });
+    await call('startFinalSeriesAtomic', eventId, false, false);
+    // Half of the events have sailed a final race, half have not yet.
+    if (seed % 2 === 0) {
+      const heats = db
+        .prepare(
+          "SELECT heat_id, heat_name FROM Heats WHERE event_id = ? AND heat_type = 'Final'",
+        )
+        .all(eventId);
+      for (const heat of heats) {
+        const heatSails = db
+          .prepare(
+            'SELECT b.sail_number FROM Heat_Boat hb JOIN Boats b ON b.boat_id = hb.boat_id WHERE hb.heat_id = ?',
+          )
+          .all(heat.heat_id)
+          .map((row) => Number(row.sail_number));
+        const outcome = randomOutcome(rand, heat.heat_name, heatSails);
+        // eslint-disable-next-line no-await-in-loop
+        await call('submitHeatRaceScoresAtomic', {
+          heat_id: heat.heat_id,
+          placeNumbers: payloadFor(outcome, heatSails),
+        });
+      }
+    }
+    const fleetsBefore = fleetsOf(eventId);
+
+    const { result, unmount } = renderHook(() => useLeaderboard(eventId));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await waitFor(() => expect(result.current.finalSeriesStarted).toBe(true));
+    await act(async () => {
+      await result.current.toggleEditMode('qualifying');
+    });
+    expect(result.current.editingQualifying).toBe(true);
+    // The qualifying races, not the final ones.
+    expect(result.current.editableLeaderboard.map((row) => row.races)).toEqual(
+      result.current.eventLeaderboard.map((row) => row.races),
+    );
+    expect(result.current.hasUnsavedChanges).toBe(false);
+
+    const touched = new Set();
+    const edits = 1 + Math.floor(rand() * 4);
+    for (let k = 0; k < edits; k += 1) {
+      const edit = randomEdit(rand, result.current.editableLeaderboard);
+      touched.add(edit.raceId);
+      act(() => {
+        result.current.handleRaceChange(
+          edit.entry.boat_id,
+          edit.raceIndex,
+          edit.value,
+          edit.status,
+        );
+      });
+      // eslint-disable-next-line no-await-in-loop
+      await settle();
+    }
+    const shown = [...touched].map((raceId) => ({
+      raceId,
+      boats: shownRace(result.current.editableLeaderboard, raceId),
+    }));
+    const draft = result.current.editableLeaderboard.map(shownRow);
+    await act(async () => {
+      await result.current.handleSave();
+    });
+    expect(reportError).not.toHaveBeenCalled();
+    expect(reportWarning).not.toHaveBeenCalled();
+    await waitFor(() => expect(result.current.editMode).toBe(false));
+    expectDraftSaved(seed, draft, result.current.eventLeaderboard);
+    shown.forEach(({ raceId, boats }) => {
+      expect({ seed, raceId, race: savedRace(raceId) }).toEqual({
+        seed,
+        raceId,
+        race: boats,
+      });
+    });
+    // SHRS 4.1: the fleets are made once.
+    expect(fleetsOf(eventId)).toEqual(fleetsBefore);
+
+    // The next plain edit is of the final races again.
+    await act(async () => {
+      await result.current.toggleEditMode();
+    });
+    expect(result.current.editingQualifying).toBe(false);
+    unmount();
+    db.close();
+  });
+});
+
 describe('SHRS 3.1.5: the edit screen tells the main process which cells were typed', () => {
   it.each([1, 2, 3, 4, 5])(
     'a typed DSQ of the winner does not change the next round, seed %i',

@@ -39,3 +39,25 @@ without the fix.
   the apostrophe becomes a typographic one.
 - **Where:** `src/renderer/exports/excelShared.ts` (`sheetName`).
 - **Test:** `exportDocuments.test.ts` (opens the workbook again).
+
+## B4. A qualifying result could not be corrected once the Final Series had started
+
+- **Severity:** major (a wrong overall result with no way to put it right).
+- **Rule:** SHRS 5.4, the overall score includes the qualifying races; RRS 63
+  and A6, a protest or redress decision changes the race it is about, whenever
+  it is decided. SHRS 4.1 fixes only the fleets.
+- **What happened:** a protest about the last qualifying race is often heard
+  after the split. The leaderboard's Edit Results then edited only the final
+  races (and nothing before the first of them), while Undo refused the change
+  with "Correct the result on the leaderboard instead". regatta-core and the
+  main process always allowed the correction; the screen had no way to it.
+- **Now:** once the Final Series has started the toolbar has Edit Final and
+  Edit Qualifying. Edit Qualifying shows the qualifying table alone and says
+  that no boat moves to another fleet.
+- **Where:** `useLeaderboardEdit.ts`, `useLeaderboardEditSession.ts`,
+  `useLeaderboard.ts`, `LeaderboardToolbar.tsx`, `LeaderboardPage.tsx`; the
+  help text.
+- **Test:** `leaderboardEdit.wysiwyg.integration.test.jsx` (random corrections
+  after the split: what is shown is what is saved, the fleets stay),
+  `LeaderboardToolbar.test.jsx`, `LeaderboardPage.test.jsx`, and the real app in
+  `e2e/full-event-rules.spec.ts`.

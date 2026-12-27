@@ -18,7 +18,10 @@ import {
 } from '../utils/leaderboardEdit';
 import { buildRaceOperations } from '../utils/leaderboardSave';
 import { buildStandings } from '../utils/leaderboardStandings';
-import type { LeaderboardEditSession } from './useLeaderboardEditSession';
+import type {
+  EditSeries,
+  LeaderboardEditSession,
+} from './useLeaderboardEditSession';
 import { cloneEntries } from '../utils/leaderboardUtils';
 import type { LeaderboardEntry } from '../types';
 
@@ -28,8 +31,8 @@ interface EditInputs {
   /** The saved rows being shown (final fleets, or qualifying before that). */
   leaderboard: LeaderboardEntry[];
   eventLeaderboard: LeaderboardEntry[];
-  /** Largest heat of the series being edited (SHRS 5.2). */
-  maxHeatSize: number;
+  /** Largest heat of each series (SHRS 5.2). */
+  maxHeatSizes: { qualifying: number; final: number };
   resetCompare: () => void;
 }
 
@@ -52,7 +55,7 @@ export default function useLeaderboardEdit(
     finalSeriesStarted,
     leaderboard,
     eventLeaderboard,
-    maxHeatSize,
+    maxHeatSizes,
     resetCompare,
   }: EditInputs,
 ) {
@@ -60,6 +63,8 @@ export default function useLeaderboardEdit(
     editMode,
     editModeRef,
     setEditMode,
+    editSeries,
+    setEditSeries,
     editableLeaderboard,
     setEditableLeaderboard,
     userEditsRef,
@@ -93,7 +98,11 @@ export default function useLeaderboardEdit(
     rows: LeaderboardEntry[];
   } | null>(null);
 
-  const savedRows = finalSeriesStarted ? leaderboard : eventLeaderboard;
+  // The series edited: the qualifying one until the Final Series starts, then
+  // the one the user chose (`toggleEditMode`).
+  const editsFinal = finalSeriesStarted && editSeries === 'final';
+  const savedRows = editsFinal ? leaderboard : eventLeaderboard;
+  const maxHeatSize = editsFinal ? maxHeatSizes.final : maxHeatSizes.qualifying;
 
   const hasUnsavedChanges = useMemo(() => {
     if (!editMode) return false;
@@ -179,7 +188,7 @@ export default function useLeaderboardEdit(
           eventResults: preview.eventResults,
           finalResults: preview.finalResults,
           overallResults: preview.overallResults,
-          finalSeriesStarted,
+          finalSeriesStarted: editsFinal,
         });
         const byBoat = new Map(shown.map((row) => [row.boat_id, row]));
         setEditableLeaderboard((current) =>
@@ -190,7 +199,7 @@ export default function useLeaderboardEdit(
     });
   };
 
-  const toggleEditMode = async () => {
+  const toggleEditMode = async (series: EditSeries = 'final') => {
     if (editMode && hasUnsavedChanges) {
       const shouldDiscard = await confirmAction(
         'You have unsaved leaderboard changes. Cancel editing and discard them?',
@@ -203,7 +212,16 @@ export default function useLeaderboardEdit(
     // Late preview answers are for the edit being left (or not started).
     resetPreview();
     typingBaseRef.current = null;
-    session.showRows(savedRows);
+    if (!editMode) {
+      const rows =
+        series === 'final' && finalSeriesStarted
+          ? leaderboard
+          : eventLeaderboard;
+      setEditSeries(series);
+      session.showRows(rows);
+      // Another series' rows are not a change of the results.
+      lastSavedRowsRef.current = rows;
+    }
     // Leaving a stale edit: the saved standings (read again already) show.
     if (editMode) editIsStaleRef.current = false;
     clearEdits();
@@ -341,9 +359,8 @@ export default function useLeaderboardEdit(
     );
 
     // The selected races are always in the edited cell's own series (SHRS 5.6),
-    // so one prefix covers them all: F… once the final series started, Q… while
-    // the event is still qualifying-only.
-    const currentSeriesPrefix = finalSeriesStarted ? 'F' : 'Q';
+    // so one prefix covers them all.
+    const currentSeriesPrefix = editsFinal ? 'F' : 'Q';
     const selectedRaceLabels = [...seriesIndices]
       .sort((a, b) => a - b)
       .map((i) => `${currentSeriesPrefix}${i + 1}`);
@@ -404,7 +421,7 @@ export default function useLeaderboardEdit(
       try {
         // Resolves once the standings are read again (a read that fails is
         // reported by the standings themselves; the save has persisted).
-        await saveResults(eventId, updateOperations, finalSeriesStarted);
+        await saveResults(eventId, updateOperations, editsFinal);
 
         // The save has persisted, so the queued edits are done with
         // whatever the read after it gave: a retry must never re-send stale

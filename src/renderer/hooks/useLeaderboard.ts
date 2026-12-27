@@ -36,9 +36,7 @@ export default function useLeaderboard(eventId: number) {
     finalSeriesStarted,
     leaderboard,
     eventLeaderboard,
-    maxHeatSize: finalSeriesStarted
-      ? maxHeatSizes.final
-      : maxHeatSizes.qualifying,
+    maxHeatSizes,
     resetCompare: compare.resetCompare,
   });
 
@@ -88,6 +86,9 @@ export default function useLeaderboard(eventId: number) {
     loading,
     finalSeriesStarted,
     editMode,
+    // Editing the qualifying results once the Final Series has started.
+    editingQualifying:
+      editMode && finalSeriesStarted && session.editSeries === 'qualifying',
     saving: edit.saving,
     editableLeaderboard,
     overallLeaderboard,

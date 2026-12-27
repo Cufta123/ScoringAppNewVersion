@@ -96,6 +96,8 @@ function HelpModal({ open, onClose }: HelpModalProps) {
                 <strong>A wrong result:</strong> on the leaderboard press{' '}
                 <em>Edit Results</em>, type the right place or pick the code,
                 then <em>Save Changes</em>. What you see is what is saved.
+                During the final series press <em>Edit Final</em> or{' '}
+                <em>Edit Qualifying</em>.
               </li>
               <li>
                 <strong>A race entered wrongly:</strong> on the <em>Scoring</em>{' '}

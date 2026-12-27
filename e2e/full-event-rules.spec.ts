@@ -209,4 +209,33 @@ test('advanced settings drive scoring and a 7-race series reaches the final seri
   await expect(
     window.locator('.heat-column', { hasText: 'Bronze' }),
   ).toHaveCount(0);
+
+  // ── A protest about a qualifying race, decided after the split ────────────
+  await dismissToasts(window);
+  await window
+    .getByRole('navigation', { name: 'Event sections' })
+    .getByRole('button', { name: 'Leaderboard' })
+    .click();
+  await expect(
+    window.getByRole('button', { name: 'Edit Final', exact: true }),
+  ).toBeDisabled();
+  await window.getByRole('button', { name: 'Edit Qualifying' }).click();
+  await expect(window.locator('.edit-mode-banner')).toContainText(
+    'no boat moves to another fleet',
+  );
+  await window
+    .locator('.leaderboard tbody tr')
+    .first()
+    .getByLabel('Race 1 status')
+    .selectOption('DSQ');
+  if (process.env.E2E_SHOT) {
+    await window.screenshot({ path: process.env.E2E_SHOT });
+  }
+  await window.getByRole('button', { name: 'Save Changes' }).click();
+  await expect(
+    window.getByRole('button', { name: 'Edit Qualifying' }),
+  ).toBeVisible();
+  await expect(
+    window.locator('.leaderboard tbody').getByText('DSQ').first(),
+  ).toBeVisible();
 });

@@ -45,6 +45,7 @@ function LeaderboardContent({
     loading,
     finalSeriesStarted,
     editMode,
+    editingQualifying,
     saving,
     editableLeaderboard,
     compareMode,
@@ -176,7 +177,8 @@ function LeaderboardContent({
           saving={saving}
           compareMode={compareMode}
           editDisabled={finalSeriesStarted && !hasFinalData}
-          onToggleEdit={toggleEditMode}
+          onToggleEdit={() => toggleEditMode()}
+          onEditQualifying={() => toggleEditMode('qualifying')}
           onSave={handleSave}
           onToggleCompare={() => {
             setCompareMode((m) => !m);
@@ -237,6 +239,13 @@ function LeaderboardContent({
                 changes no other boat. What you see is what is saved.{' '}
                 <strong>Cancel Editing</strong> throws the edits away.
               </details>
+              {editingQualifying && (
+                <div>
+                  These are the <strong>qualifying</strong> races. A change here
+                  changes the overall points; no boat moves to another fleet
+                  (SHRS 4.1).
+                </div>
+              )}
               {invalidCount > 0 && (
                 <div className="edit-mode-banner-error">
                   {invalidCount === 1
@@ -248,7 +257,7 @@ function LeaderboardContent({
           </div>
         )}
 
-        {hasEventData && !finalSeriesStarted && (
+        {hasEventData && (!finalSeriesStarted || editingQualifying) && (
           <QualifyingTable
             leaderboard={editMode ? editableLeaderboard : eventLeaderboard}
             editMode={editMode}
@@ -265,7 +274,7 @@ function LeaderboardContent({
           />
         )}
 
-        {finalSeriesStarted && (
+        {finalSeriesStarted && !editingQualifying && (
           <>
             <SectionDivider label="Final Series" />
 
@@ -323,7 +332,8 @@ function LeaderboardContent({
           the RDG2 "selected races" labels aren't available (that detail is
           edit-only state), so it degrades to the general description. */}
         {(() => {
-          const showingFinalData = finalSeriesStarted && hasFinalData;
+          const showingFinalData =
+            finalSeriesStarted && hasFinalData && !editingQualifying;
           let legendSource = eventLeaderboard;
           if (editMode) {
             legendSource = editableLeaderboard;

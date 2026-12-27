@@ -221,6 +221,37 @@ describe('LeaderboardPage', () => {
     expect(mockLeftPage).not.toHaveBeenCalled();
   });
 
+  it('editing the qualifying results shows their table, not the fleets', () => {
+    const finals = {
+      ...baseLeaderboardHook,
+      finalSeriesStarted: true,
+      hasFinalData: true,
+      groupedLeaderboard: { Gold: [] },
+      sortedGroups: ['Gold'],
+    };
+    const page = {
+      pathname: '/event/Spring Cup/leaderboard',
+      state: { event },
+    };
+    useLeaderboard.mockReturnValue(finals);
+    const { unmount } = renderLeaderboardPage(page);
+    expect(screen.getByText('Final Fleet Table Mock')).toBeInTheDocument();
+    expect(screen.queryByText('Qualifying Table Mock')).toBeNull();
+    unmount();
+
+    useLeaderboard.mockReturnValue({
+      ...finals,
+      editMode: true,
+      editingQualifying: true,
+    });
+    renderLeaderboardPage(page);
+    expect(screen.getByText('Qualifying Table Mock')).toBeInTheDocument();
+    expect(screen.queryByText('Final Fleet Table Mock')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'no boat moves to another fleet',
+    );
+  });
+
   it('exports the SAVED results, never the edit draft', () => {
     const saved = [{ boat_id: 1, races: ['3'], name: 'Saved' }];
     const savedQualifying = [{ boat_id: 1, races: ['4'], name: 'Saved Q' }];

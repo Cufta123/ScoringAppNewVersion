@@ -10,6 +10,8 @@ interface LeaderboardToolbarProps {
    * races yet (there would be nothing editable on screen). */
   editDisabled?: boolean;
   onToggleEdit: () => void;
+  /** Starts an edit of the qualifying results (Final Series started). */
+  onEditQualifying: () => void;
   onSave: () => void;
   onToggleCompare: () => void;
   /** Opens the export dialog. */
@@ -17,8 +19,8 @@ interface LeaderboardToolbarProps {
 }
 
 /**
- * The leaderboard's section title and actions. Viewing: Edit Results,
- * Compare and Export…, all secondary. Editing: only Cancel Editing and the
+ * The leaderboard's section title and actions. Viewing: Edit Results (Edit
+ * Final and Edit Qualifying once the Final Series has started), Compare and Export…, all secondary. Editing: only Cancel Editing and the
  * green Save Changes (Compare and Export read the saved results, so they
  * are hidden until the edit is saved or cancelled, not shown greyed out).
  */
@@ -29,6 +31,7 @@ function LeaderboardToolbar({
   compareMode,
   editDisabled = false,
   onToggleEdit,
+  onEditQualifying,
   onSave,
   onToggleCompare,
   onExport,
@@ -72,13 +75,24 @@ function LeaderboardToolbar({
               disabled={editDisabled}
               title={
                 editDisabled
-                  ? 'Results become editable after the first final race is scored.'
+                  ? 'Final results can be edited after the first final race is scored.'
                   : undefined
               }
             >
               <i className="fa fa-pen-to-square" aria-hidden="true" />
-              Edit Results
+              {finalSeriesStarted ? 'Edit Final' : 'Edit Results'}
             </button>
+            {finalSeriesStarted && (
+              <button
+                type="button"
+                className="btn-outline"
+                onClick={onEditQualifying}
+                title="Correct a qualifying race, for example after a protest. The fleets stay as they are."
+              >
+                <i className="fa fa-pen-to-square" aria-hidden="true" />
+                Edit Qualifying
+              </button>
+            )}
             <button
               type="button"
               className="btn-outline"
