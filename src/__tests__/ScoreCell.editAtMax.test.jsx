@@ -3,6 +3,7 @@
 import '@testing-library/jest-dom';
 import { render, screen, fireEvent } from './helpers/renderWithQuery';
 import ScoreCell from '../renderer/components/leaderboard/ScoreCell';
+import { LEVEL, NOT_LEVEL } from '../renderer/utils/leaderboardEdit';
 import { EditValidityProvider } from '../renderer/components/leaderboard/editValidity';
 
 // Regression: a finishing-place cell that already shows the heat's maximum place
@@ -231,5 +232,44 @@ describe('ScoreCell, from editing back to reading', () => {
     expect(labels.filter((label) => label.startsWith('DSQ'))).toEqual([
       expect.stringMatching(/^DSQ .+/),
     ]);
+  });
+});
+
+describe('ScoreCell: a dead heat in the code menu', () => {
+  const NAME = 'Level with the boat ahead (dead heat)';
+  const withPoints = (points, raceStatus = 'FINISHED') =>
+    renderCell({
+      race: '2',
+      raceStatus,
+      entry: {
+        boat_id: 1,
+        boat_number: 205,
+        races: ['2'],
+        race_points: [points],
+        race_statuses: [raceStatus],
+      },
+    });
+  const pick = (value) =>
+    fireEvent.change(screen.getByLabelText('Race 1 status'), {
+      target: { value },
+    });
+
+  it('is offered for a finish, not for a boat with a code', () => {
+    const { onRaceChange } = withPoints('2');
+    expect(screen.getByRole('option', { name: NAME })).toBeInTheDocument();
+    pick(LEVEL);
+    expect(onRaceChange).toHaveBeenCalledWith(1, 0, null, LEVEL);
+  });
+
+  it('is not offered beside a code', () => {
+    withPoints('8', 'DNF');
+    expect(screen.queryByRole('option', { name: NAME })).toBeNull();
+  });
+
+  it('shows a level boat, and Finish parts her from the others', () => {
+    const { onRaceChange } = withPoints('2.5');
+    expect(screen.getByLabelText('Race 1 status')).toHaveDisplayValue('Level');
+    pick('FINISHED');
+    expect(onRaceChange).toHaveBeenCalledWith(1, 0, null, NOT_LEVEL);
   });
 });

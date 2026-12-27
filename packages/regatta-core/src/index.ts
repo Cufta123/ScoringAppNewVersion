@@ -68,6 +68,7 @@ export {
   applyRaceColumnEdit,
   holdsPlace,
   keepsProvidedPoints,
+  levelWithBoatAhead,
   returnToOrder,
   scoreRaceColumn,
   slotOf,

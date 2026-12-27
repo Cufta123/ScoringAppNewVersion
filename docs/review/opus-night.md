@@ -42,3 +42,16 @@ commit, with its test; the newest entry is last.
 - The question when closing the window over unsaved work says so too.
 - **Test:** `finishDrafts.test.ts`, `finishDraft.ui.test.tsx`,
   `e2e/finish-draft.spec.ts` (the app is killed with SIGKILL).
+
+## N4. A dead heat can be entered when correcting results
+
+- **Found:** "Tie with above" is only on the scoring screen. When two boats
+  turned out to be level later (a missed tie, a jury decision), the only way
+  was to undo every race back to that one: typing the same place moves the
+  other boat down.
+- **Now:** the code menu in Edit Results has "Level with the boat ahead (dead
+  heat)". Both boats share the points (RRS A7) and both show "Level"; "Finish"
+  parts them again. The rule is regatta-core's (`levelWithBoatAhead`).
+- **Test:** `correction.test.ts`, `leaderboardEdit.wysiwyg` (random edits now
+  make ties too; run once with 120 seeds, 1261 tests), `ScoreCell`,
+  `e2e/leaderboard-edit.spec.ts`.

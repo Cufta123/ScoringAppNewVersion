@@ -8,6 +8,7 @@ import {
   applyRaceColumnEdit,
   holdsPlace,
   keepsProvidedPoints,
+  levelWithBoatAhead,
   scoreRaceColumn,
   slotOf,
   type RaceCell,
@@ -523,5 +524,42 @@ describe('a two-digit place typed digit by digit', () => {
     expect(shown(back)[4]).toEqual([4, 4, 'FINISHED']);
     // Her own place applied to the race as sailed changes nothing.
     expect(shown(correct(sailed, 3, 3, 'FINISHED'))).toEqual(shown(sailed));
+  });
+});
+
+describe('level with the boat ahead (RRS A7)', () => {
+  const level = (cells: RaceCell[], boat: number) =>
+    levelWithBoatAhead(cells, { index: boat - 1, maxBoats: cells.length });
+  const places = (cells: RaceCell[] | null) => cells?.map((c) => c.position);
+
+  it('shares the points of both places and moves no other boat', () => {
+    expect(shown(level(race([1, 2, 3, 4, 'DNF']), 3)!)).toEqual({
+      1: [1, 1, 'FINISHED'],
+      2: [2, 2.5, 'FINISHED'],
+      3: [2, 2.5, 'FINISHED'],
+      4: [4, 4, 'FINISHED'],
+      5: [6, 6, 'DNF'],
+    });
+  });
+
+  it('joins a dead heat, and leaves the one she was in', () => {
+    expect(places(level(race([1, 1, 3, 4]), 3))).toEqual([1, 1, 1, 4]);
+    expect(places(level(race([1, 2, 2, 4]), 3))).toEqual([1, 3, 1, 4]);
+    expect(places(level(race([1, 2, 2, 2, 5]), 4))).toEqual([1, 3, 3, 1, 5]);
+  });
+
+  it('keeps her penalty, and counts the place of a boat with redress', () => {
+    const zfp = level(race([1, 2, [3, 'ZFP'], 4, 5]), 3)!;
+    expect(zfp[2]).toMatchObject({ position: 2, status: 'ZFP', points: 3.7 });
+    const redress = correct(race([1, 2, 3]), 2, 1.5, 'RDG3');
+    const cells = level(redress, 3)!;
+    expect(cells[1]).toMatchObject({ points: 1.5, heldPlace: 2 });
+    expect(cells[2]).toMatchObject({ position: 2, points: 2.5 });
+  });
+
+  it('is not for the first boat, or one with no place', () => {
+    expect(level(race([1, 2, 'DNF']), 1)).toBeNull();
+    expect(level(race([1, 1, 3]), 2)).toBeNull();
+    expect(level(race([1, 2, 'DNF']), 3)).toBeNull();
   });
 });

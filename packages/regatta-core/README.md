@@ -38,7 +38,7 @@ it):
 
 | What                         | Exports                                                                                                                                                                                                          |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A result corrected in place  | `applyRaceColumnEdit`, `returnToOrder`, `scoreRaceColumn`, `holdsPlace`, `keepsProvidedPoints`, `slotOf`                                                                                                         |
+| A result corrected in place  | `applyRaceColumnEdit`, `levelWithBoatAhead`, `returnToOrder`, `scoreRaceColumn`, `holdsPlace`, `keepsProvidedPoints`, `slotOf`                                                                                   |
 | Points                       | `noPlacePoints`, `penaltyPoints`, `toTenth`, `redressAverage`, `sumPoints`, `exactPoints`                                                                                                                        |
 | Codes, in order              | `NO_PLACE_CODES`, `PENALTY_CODES`, `COMMITTEE_CODES`, `REDRESS_CODES`, `RESULT_CODES`; printed as RRS A10 names them: `scoringAbbreviation` (T1 is SCP, RDG1-3 are RDG); older codes: `currentCode` (DGM is DNE) |
 | Discards (SHRS 5.4)          | `discardCount`, `excludedScores`, `NOT_EXCLUDABLE`                                                                                                                                                               |

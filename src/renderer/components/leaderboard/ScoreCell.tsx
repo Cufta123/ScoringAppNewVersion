@@ -16,6 +16,7 @@ import {
   stripExclusionParens,
 } from '../../utils/leaderboardUtils';
 import { penaltyLabel, workingCode } from '../../constants/penaltyLabels';
+import { LEVEL, NOT_LEVEL } from '../../utils/leaderboardEdit';
 import Rdg2Picker from './Rdg2Picker';
 import { useReportInvalidCell } from './editValidity';
 import {
@@ -148,6 +149,13 @@ const StatusOptions = memo(function StatusOptions({
   return (
     <>
       <option value="FINISHED">Finish</option>
+      {/* A dead heat is of two finishes: a boat with a code has none to
+          share, and one with a penalty is made level first. */}
+      {(chosen === 'FINISHED' || chosen === LEVEL) && (
+        <option value={LEVEL}>
+          {chosen === LEVEL ? 'Level' : 'Level with the boat ahead (dead heat)'}
+        </option>
+      )}
       {RESULT_CODES.filter((code) => !RDG_TYPES.includes(code)).map(option)}
       <optgroup label="RDG – Redress">{RDG_TYPES.map(option)}</optgroup>
     </>
@@ -227,7 +235,17 @@ function EditCell({
     if (isInputLocked) setDraft(null);
   }, [isInputLocked]);
 
-  const selectedStatus = raceStatus === 'RAF' ? 'RET' : raceStatus;
+  let selectedStatus = raceStatus === 'RAF' ? 'RET' : raceStatus;
+  const isLevel =
+    raceStatus === 'FINISHED' &&
+    getSharedPlacePoints(entry, raceIndex, raceStatus) != null;
+  if (isLevel) selectedStatus = LEVEL;
+  let statusTitle = penaltyLabel(selectedStatus);
+  if (isLevel) {
+    statusTitle = `${SHARED_PLACE_NOTE} Pick Finish to put her behind the other boat.`;
+  } else if (selectedStatus === 'FINISHED') {
+    statusTitle = 'Finished: pick a code here if the boat has one';
+  }
   let statusTone = '';
   if (isRdgCell) statusTone = ' is-redress';
   else if (isPenalty) statusTone = ' is-code';
@@ -296,15 +314,18 @@ function EditCell({
               // picker. Otherwise the picker stays open and clicking Apply
               // (confirmRdg2) would silently revert the user back to RDG2.
               if (isPickerOpen) setRdg2Picker(null);
-              onRaceChange(boatId, raceIndex, null, e.target.value);
+              const parted = isLevel && e.target.value === 'FINISHED';
+              if (parted || e.target.value === LEVEL) setDraft(null);
+              onRaceChange(
+                boatId,
+                raceIndex,
+                null,
+                parted ? NOT_LEVEL : e.target.value,
+              );
             }
           }}
           aria-label={`Race ${raceIndex + 1} status`}
-          title={
-            selectedStatus === 'FINISHED'
-              ? 'Finished: pick a code here if the boat has one'
-              : penaltyLabel(selectedStatus)
-          }
+          title={statusTitle}
           className={`race-cell-status${statusTone}`}
         >
           <StatusOptions chosen={selectedStatus} />

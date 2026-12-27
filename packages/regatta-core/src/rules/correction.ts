@@ -212,6 +212,31 @@ export function returnToOrder(
 }
 
 /**
+ * The race with a boat level with the boat (or the dead heat) that finished
+ * just ahead of her: a tie the race office missed, or one a decision finds.
+ * They share the points of the places they fill (RRS A7); a boat she was
+ * level with until now is right behind them, and no other boat's place
+ * changes. Null when she has no place in the order, or no boat is ahead.
+ */
+export function levelWithBoatAhead(
+  cells: readonly RaceCell[],
+  { index, maxBoats }: { index: number; maxBoats: number },
+): RaceCell[] | null {
+  const slots = cells.map(slotOf);
+  const own = slots[index];
+  if (own == null) return null;
+  const inFront = slots.filter(
+    (slot): slot is number => slot != null && slot < own,
+  );
+  if (inFront.length === 0) return null;
+  const next = cells.map((cell, i) => {
+    if (i === index) return withSlot(cell, Math.max(...inFront));
+    return slots[i] === own ? withSlot(cell, own + 1) : { ...cell };
+  });
+  return scoreRaceColumn(next, maxBoats);
+}
+
+/**
  * The race after one boat's result is corrected, every cell re-ranked and
  * scored (see the top of this file for what a correction does).
  */

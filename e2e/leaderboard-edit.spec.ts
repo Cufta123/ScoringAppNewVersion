@@ -188,6 +188,37 @@ test('a penalty edit updates the live total and Cancel discards it', async () =>
   await expect(netCell(/Cara/)).toHaveText('9');
 });
 
+test('two boats that finished together share the points, and can be parted', async () => {
+  await openLeaderboard();
+  await window.getByRole('button', { name: 'Edit Results' }).click();
+  const menu = window
+    .getByRole('row', { name: /Cara/ })
+    .getByLabel('Race 1 status');
+
+  // 2nd and 3rd level: 2.5 points each (RRS A7), Dan stays 4th.
+  await menu.selectOption({ label: 'Level with the boat ahead (dead heat)' });
+  await expect(netCell(/Cara/)).toHaveText('8.5');
+  await expect(netCell(/Bob/)).toHaveText('6.5');
+  await expect(netCell(/Dan/)).toHaveText('12');
+  // Both show it.
+  await expect(menu.locator('option:checked')).toHaveText('Level');
+  await expect(
+    window
+      .getByRole('row', { name: /Bob/ })
+      .getByLabel('Race 1 status')
+      .locator('option:checked'),
+  ).toHaveText('Level');
+
+  // Parted again: as it was, so there is nothing to discard.
+  await menu.selectOption({ label: 'Finish' });
+  await expect(netCell(/Cara/)).toHaveText('9');
+  await expect(netCell(/Bob/)).toHaveText('6');
+  await window.getByRole('button', { name: 'Cancel Editing' }).click();
+  await expect(
+    window.getByRole('button', { name: 'Edit Results' }),
+  ).toBeVisible();
+});
+
 test('numeric and penalty edits persist through Save and recompute', async () => {
   await openLeaderboard();
   await window.getByRole('button', { name: 'Edit Results' }).click();

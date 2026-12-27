@@ -234,9 +234,11 @@ function LeaderboardContent({
                 <summary>How editing works</summary>
                 Type a new place to move the boat there: the other boats in that
                 race move up or down to make room. Pick a code such as DNF or
-                DSQ beside it: the boats behind move up one place. Redress (RDG)
-                changes no other boat. What you see is what is saved.{' '}
-                <strong>Cancel Editing</strong> throws the edits away.
+                DSQ beside it: the boats behind move up one place. Two boats
+                that finished together: pick “Level with the boat ahead” for the
+                second one. Redress (RDG) changes no other boat. What you see is
+                what is saved. <strong>Cancel Editing</strong> throws the edits
+                away.
               </details>
               {editingQualifying && (
                 <div>

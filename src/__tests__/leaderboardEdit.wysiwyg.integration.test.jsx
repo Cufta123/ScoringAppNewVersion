@@ -13,7 +13,7 @@
  * corrected finish had been entered on the scoring screen in the first place.
  */
 import '@testing-library/jest-dom';
-import { NO_PLACE_CODES, PENALTY_CODES } from 'regatta-core';
+import { NO_PLACE_CODES, PENALTY_CODES, holdsPlace } from 'regatta-core';
 import { act, renderHook, waitFor } from './helpers/renderWithQuery';
 import { call, openDb } from './helpers/mainProcess';
 import useLeaderboard from '../renderer/hooks/useLeaderboard';
@@ -21,7 +21,12 @@ import {
   DEFAULT_RESULTS_OPTIONS,
   buildResultsModel,
 } from '../renderer/exports/resultsModel';
-import { reportError, reportWarning } from '../renderer/utils/userFeedback';
+import { LEVEL, NOT_LEVEL } from '../renderer/utils/leaderboardEdit';
+import {
+  reportError,
+  reportInfo,
+  reportWarning,
+} from '../renderer/utils/userFeedback';
 import { realEvent } from './fixtures/realEvent';
 import {
   oraclePoints,
@@ -204,6 +209,10 @@ function randomEdit(rand, rows) {
   ).length;
   const status = entry.race_statuses[raceIndex] || 'FINISHED';
   const r = rand();
+  if (status === 'FINISHED' && r > 0.9) {
+    const value = null;
+    return { entry, raceIndex, raceId, value, status: LEVEL };
+  }
   if (r < 0.5) {
     return {
       entry,
@@ -346,6 +355,86 @@ describe('the draft is the leaderboard Save gives (the library previews every ed
     await waitFor(() => expect(result.current.editMode).toBe(false));
 
     expectDraftSaved(seed, draft, result.current.leaderboard);
+    unmount();
+    db.close();
+  });
+});
+
+describe('a dead heat made in the edit', () => {
+  const SEEDS = Array.from({ length: 12 }, (_, i) => i + 1);
+
+  it.each(SEEDS)('is the race scored with that tie, seed %i', async (seed) => {
+    const rand = prng(seed * 3571);
+    const eventId = await scoredEvent(rand, {
+      boats: 10,
+      heats: 1,
+      rounds: 1,
+    });
+    const { result, unmount } = await openEditor(eventId);
+    const rowsNow = () => result.current.editableLeaderboard;
+    // Every boat with a place, the last plain finisher, and the one ahead
+    // of her (who may have a ZFP).
+    const placed = rowsNow()
+      .filter((row) => holdsPlace(row.race_statuses[0]))
+      .sort((a, b) => parseFloat(a.races[0]) - parseFloat(b.races[0]));
+    const last = placed
+      .filter((row) => row.race_statuses[0] === 'FINISHED')
+      .at(-1);
+    const ahead = placed
+      .filter((row) => parseFloat(row.races[0]) < parseFloat(last.races[0]))
+      .at(-1);
+    const raceId = last.race_ids[0];
+    const before = shownRace(rowsNow(), raceId);
+    act(() => {
+      result.current.handleRaceChange(last.boat_id, 0, null, LEVEL);
+    });
+    const shown = shownRace(rowsNow(), raceId);
+    const place = shown[ahead.boat_id].position;
+    expect(shown[last.boat_id].position).toBe(place);
+    const level = Object.values(shown).filter(
+      (cell) => cell.position === place && holdsPlace(cell.status),
+    ).length;
+    expect(shown[last.boat_id].points).toBe(tenth(place + (level - 1) / 2));
+    await act(async () => {
+      await result.current.handleSave();
+    });
+    expect(savedRace(raceId)).toEqual(shown);
+
+    // Parted again: she is right behind them, as she was.
+    await waitFor(() => expect(result.current.editMode).toBe(false));
+    await act(async () => {
+      await result.current.toggleEditMode();
+    });
+    act(() => {
+      result.current.handleRaceChange(last.boat_id, 0, null, NOT_LEVEL);
+    });
+    const wasAlone =
+      Object.values(before).filter(
+        (cell) => cell.position === before[last.boat_id].position,
+      ).length === 1;
+    if (wasAlone) expect(shownRace(rowsNow(), raceId)).toEqual(before);
+    unmount();
+    db.close();
+  });
+
+  it('is refused with a reason for the first boat', async () => {
+    const eventId = await scoredEvent(prng(5), {
+      boats: 6,
+      heats: 1,
+      rounds: 1,
+    });
+    const { result, unmount } = await openEditor(eventId);
+    const first = result.current.editableLeaderboard.find(
+      (row) => parseFloat(row.races[0]) === 1,
+    );
+    act(() => {
+      result.current.handleRaceChange(first.boat_id, 0, null, LEVEL);
+    });
+    expect(reportInfo).toHaveBeenCalledWith(
+      expect.stringContaining('No boat finished ahead'),
+      'She is first',
+    );
+    expect(result.current.hasUnsavedChanges).toBe(false);
     unmount();
     db.close();
   });

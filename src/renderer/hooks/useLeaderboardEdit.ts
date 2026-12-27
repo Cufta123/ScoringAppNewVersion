@@ -14,7 +14,10 @@ import {
   applyRaceEdit,
   clampFinishingPlace,
   findRaceGroup,
+  LEVEL,
+  NOT_LEVEL,
   largestHeatFor,
+  makeLevel,
   orderSlotOf,
   putBackInOrder,
   resolveEditedCell,
@@ -312,12 +315,57 @@ export default function useLeaderboardEdit(
     previewWithLibrary(updated);
   };
 
+  /** A dead heat made or parted from the code menu (RRS A7). */
+  const changeLevel = (boatId: number, raceIndex: number, level: boolean) => {
+    typingBaseRef.current = null;
+    const rows = cloneEntries(editableLeaderboard);
+    const group = findRaceGroup(rows, boatId, raceIndex);
+    if (!level) {
+      const slot = orderSlotOf(rows, group, boatId, raceIndex);
+      if (!slot) return;
+      const place = slot.place + slot.levelWith.length;
+      applyEdit(rows, {
+        boatId,
+        raceIndex,
+        status: 'FINISHED',
+        cell: { position: place, points: place },
+      });
+      return;
+    }
+    const updated = makeLevel(rows, group, {
+      boatId,
+      raceIndex,
+      maxBoats: largestHeatFor(maxHeatSize, rows.length),
+    });
+    const place =
+      updated && orderSlotOf(updated, group, boatId, raceIndex)?.place;
+    if (!updated || place == null) {
+      reportInfo(
+        'No boat finished ahead of her in this race. Choose it for the boat behind her instead.',
+        'She is first',
+      );
+      return;
+    }
+    userEditsRef.current.set(`${boatId}-${raceIndex}`, {
+      boatId,
+      raceIndex,
+      rawPosition: place,
+      status: 'FINISHED',
+    });
+    setEditableLeaderboard(updated);
+    previewWithLibrary(updated);
+  };
+
   const handleRaceChange = (
     boatId: number,
     raceIndex: number,
     newRaceValue: string | number | null,
     newStatus = 'FINISHED',
   ) => {
+    if (newStatus === LEVEL || newStatus === NOT_LEVEL) {
+      changeLevel(boatId, raceIndex, newStatus === LEVEL);
+      return;
+    }
     // A typed value: the race as it was before the typing in this cell
     // began (see typingBaseRef). A status chosen: the race as it is now.
     const cellKey = `${boatId}-${raceIndex}`;

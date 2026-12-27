@@ -15,6 +15,7 @@ import {
   applyRaceColumnEdit,
   holdsPlace,
   keepsProvidedPoints,
+  levelWithBoatAhead,
   returnToOrder,
   slotOf,
   type RaceCell,
@@ -22,6 +23,13 @@ import {
 import { parseRaceNum, stripExclusionParens } from './leaderboardUtils';
 import type { LeaderboardEntry } from '../types';
 import type { OrderSlot } from '../../shared/rows';
+
+/**
+ * Two choices of the code menu that are not codes: a dead heat with the boat
+ * ahead (RRS A7), and a level boat put behind the ones she is level with.
+ */
+export const LEVEL = 'LEVEL';
+export const NOT_LEVEL = 'NOT_LEVEL';
 
 /**
  * A result the user changed this session, kept so Save knows which races to
@@ -286,4 +294,24 @@ export function putBackInOrder(
     maxBoats,
   });
   return withRaceColumn(rows, group, raceIndex, cells);
+}
+
+/**
+ * The rows with a boat level with the one ahead of her in the race
+ * (regatta-core's `levelWithBoatAhead`); null when no boat is ahead.
+ */
+export function makeLevel(
+  rows: LeaderboardEntry[],
+  group: number[],
+  {
+    boatId,
+    raceIndex,
+    maxBoats,
+  }: { boatId: number; raceIndex: number; maxBoats: number },
+): LeaderboardEntry[] | null {
+  const cells = levelWithBoatAhead(raceColumn(rows, group, raceIndex), {
+    index: group.findIndex((idx) => rows[idx].boat_id === boatId),
+    maxBoats,
+  });
+  return cells && withRaceColumn(rows, group, raceIndex, cells);
 }
