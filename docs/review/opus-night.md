@@ -447,3 +447,26 @@ stage: no error, no message from the console, no broken page.
   all…" with DNF, DNS and DNC. It asks first and names the boats, so a forgotten
   finisher is seen; each can still be changed before submitting.
 - **Test:** `restOfHeat.ui.test.tsx`; looked at in the app, also at 800 pixels.
+
+## N31. The latest event is first on the home page
+
+- **Found by walking through the second day:** the events were listed in the
+  order they were made, so this week's regatta was under those of past years,
+  and one just created or imported could be below the edge of the window.
+- **Now:** by date, the latest first; of the same day the newest first.
+- **Test:** `eventOrder.integration.test.ts`.
+
+## Open question for the owner: a boat forgotten until after the first race
+
+Nothing was changed here.
+
+- **The case:** race 1 is scored, and then it turns out that a boat is not in the
+  entries (she came late, or was missing in the Excel file). The Entries page
+  then says "Entries are closed: a race has been scored." The only way to add her
+  is to go back to before race 1 and enter the races again.
+- **What is ready:** regatta-core and the heats page can already take such a
+  boat: DNC for the races she missed (RRS A5.1), and "Add to heat" for a heat
+  that has not raced.
+- **Why it is your decision:** with one boat more, DNC and the like may cost more
+  points in races already published. A clear question before adding her would
+  have to say so.

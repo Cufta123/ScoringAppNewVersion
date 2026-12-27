@@ -72,11 +72,13 @@ const SERIES_STARTED_COLUMNS = `
     WHERE h.event_id = Events.event_id AND h.heat_type = 'Final'
   ) AS final_series_started`;
 
+/** The latest first: this week's regatta is not under those of past years. */
 handle('readAllEvents', async () => {
   const events = (await db
     .prepare(
       `SELECT ${EVENT_COLUMNS}, ${SERIES_STARTED_COLUMNS} FROM Events
-       WHERE deleted_at IS NULL`,
+       WHERE deleted_at IS NULL
+       ORDER BY start_date DESC, event_id DESC`,
     )
     .all()) as EventRow[];
   return events;

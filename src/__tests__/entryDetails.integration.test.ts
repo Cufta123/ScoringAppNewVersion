@@ -267,14 +267,17 @@ it('going back to a name another event has taken since does not give two events 
     '2026-05-01',
     '2026-05-03',
   );
-  await newEvent('Kup');
+  const other = await newEvent('Kup');
   await call('restoreEventToHistoryPoint', event, created.action_id);
-  const names = (await call('readAllEvents')).map((e: any) => e.event_name);
-  expect(names).toEqual(['Kup (restored)', 'Kup']);
+  const nameOf = async (id: number) =>
+    (await call('readAllEvents')).find((e: any) => e.event_id === id)
+      .event_name;
+  expect(await nameOf(event)).toBe('Kup (restored)');
+  expect(await nameOf(other)).toBe('Kup');
   // And on to the later name again.
   const renamed = (await history(event))[1];
   await call('restoreEventToHistoryPoint', event, renamed.action_id);
-  expect((await call('readAllEvents'))[0].event_name).toBe('Kup 1');
+  expect(await nameOf(event)).toBe('Kup 1');
 });
 
 it('a deleted event comes back with its whole history, and can still go back', async () => {
