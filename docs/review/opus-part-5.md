@@ -74,3 +74,18 @@ without the fix.
   both kinds of backup file.
 - **Where:** `src/main/functions/eventSnapshot.ts` (`restoreEventSnapshot`).
 - **Test:** `eventSnapshot.log.integration.test.ts`.
+
+## B6. A boat dragged down the finish order landed one place too low
+
+- **Severity:** major (a wrong finishing place that looks right on the way).
+- **What happened:** while a boat is dragged, a line shows where she will go.
+  Dragging up was right; dragging down put her one row below the line, because
+  the rows move up once she is lifted out. Dropped where she already stood, she
+  changed places with the boat behind. Dropped below the last row, nothing
+  happened.
+- **Now:** she goes where the line is. The upper half of a row is the gap above
+  it, the lower half the gap below, and the space under the list is the last
+  place.
+- **Where:** `src/renderer/components/scoring/FinishOrderList.tsx`.
+- **Test:** `ScoringInputComponent.test.jsx`; with a real mouse in the real app
+  in `e2e/scoring.spec.ts`.

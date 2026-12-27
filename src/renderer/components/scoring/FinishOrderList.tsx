@@ -89,15 +89,33 @@ export default function FinishOrderList({
       // and overwrites dropIndex with boatNumbers.length, so every drop lands at
       // the end and the per-item indicator never shows.
       e.stopPropagation();
-      setDropIndex(index);
+      // The upper half of a row is the gap above it, the lower half the gap
+      // below: the line shows which.
+      const { top, height } = e.currentTarget.getBoundingClientRect();
+      const below = height > 0 && e.clientY > top + height / 2;
+      setDropIndex(below ? index + 1 : index);
     };
 
-  const handleDrop = () => {
+  // Handled once, on the list: a drop on a row, on the line between two rows
+  // or below the last one goes where the line is.
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
     if (draggingIndex !== null && dropIndex !== null) {
-      onMove(draggingIndex, dropIndex);
+      // The line is a gap between rows; once the boat is lifted out from
+      // above it, the rows under her move up one.
+      onMove(
+        draggingIndex,
+        dropIndex > draggingIndex ? dropIndex - 1 : dropIndex,
+      );
     }
     setDraggingIndex(null);
     setDropIndex(null);
+  };
+
+  /** The pointer is on the line itself: the line stays. */
+  const keepLine = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
   };
 
   const handleDragEnd = () => {
@@ -113,6 +131,7 @@ export default function FinishOrderList({
         // Allow dropping at the very end of the list (after the last item).
         setDropIndex(boatNumbers.length);
       }}
+      onDrop={handleDrop}
     >
       {boatNumbers.map((number, index) => {
         const boat = boatByKey.get(String(number));
@@ -129,7 +148,9 @@ export default function FinishOrderList({
           ties.has(tieKey(boatNumbers[index + 1], number));
         return (
           <React.Fragment key={number}>
-            {dropIndex === index && <div className="drop-indicator" />}
+            {dropIndex === index && (
+              <div className="drop-indicator" onDragOver={keepLine} />
+            )}
             <li
               data-invalid={invalid}
               className={`finish-item${invalid ? ' is-invalid' : ''}${
@@ -139,7 +160,6 @@ export default function FinishOrderList({
               onDragStart={() => setDraggingIndex(index)}
               onDragOver={handleDragOver(index)}
               onDragEnd={handleDragEnd}
-              onDrop={handleDrop}
             >
               {penalty ? (
                 <span className="finish-place">
@@ -231,7 +251,9 @@ export default function FinishOrderList({
           </React.Fragment>
         );
       })}
-      {dropIndex === boatNumbers.length && <div className="drop-indicator" />}
+      {dropIndex === boatNumbers.length && (
+        <div className="drop-indicator" onDragOver={keepLine} />
+      )}
     </ul>
   );
 }

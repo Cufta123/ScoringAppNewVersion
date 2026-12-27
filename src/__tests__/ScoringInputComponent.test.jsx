@@ -2,7 +2,13 @@
 
 import '@testing-library/jest-dom';
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from './helpers/renderWithQuery';
+import {
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from './helpers/renderWithQuery';
 import ScoringInputComponent from '../renderer/components/ScoringInputComponent';
 import { reportError, reportWarning } from '../renderer/utils/userFeedback';
 
@@ -403,6 +409,68 @@ describe('ScoringInputComponent', () => {
         { boatNumber: '101', place: 1, status: 'FINISHED' },
         { boatNumber: '103', place: 2, status: 'FINISHED' },
         { boatNumber: '102', place: 3, status: 'FINISHED' },
+      ]);
+    });
+
+    it.each([
+      // From the first place: the line is drawn above 103, so between the
+      // two others, and that is where she goes.
+      ['the line between two rows', (ul, items) => [items[2], items[2]], '213'],
+      ['the free space below the list', (ul) => [ul, ul], '231'],
+      ['her own place', (ul, items) => [items[1], items[1]], '123'],
+    ])('drags a boat down onto %s', async (_where, target, order) => {
+      const onSubmit = jest.fn();
+      readBoatsByHeat.mockResolvedValueOnce(threeBoats);
+      const { container } = render(
+        <ScoringInputComponent
+          heat={makeHeat(33, 'Heat A1', threeBoats)}
+          onSubmit={onSubmit}
+        />,
+      );
+      await waitFor(() => expect(readBoatsByHeat).toHaveBeenCalled());
+      fireEvent.click(screen.getByText('Ana Test'));
+      fireEvent.click(screen.getByText('Ivo Test'));
+      fireEvent.click(screen.getByText('Mia Test'));
+
+      const items = container.querySelectorAll('.finish-item');
+      const [over, on] = target(container.querySelector('.finish-list'), items);
+      fireEvent.dragStart(items[0]);
+      fireEvent.dragOver(over);
+      expect(container.querySelectorAll('.drop-indicator')).toHaveLength(1);
+      fireEvent.drop(on);
+      expect(container.querySelectorAll('.drop-indicator')).toHaveLength(0);
+      fireEvent.click(screen.getByRole('button', { name: 'Submit Scores' }));
+
+      expect(
+        onSubmit.mock.calls[0][0].map((b) => b.boatNumber.slice(-1)).join(''),
+      ).toBe(order);
+    });
+
+    it('the lower half of a row is the place after her', async () => {
+      const onSubmit = jest.fn();
+      readBoatsByHeat.mockResolvedValueOnce(threeBoats);
+      const { container } = render(
+        <ScoringInputComponent
+          heat={makeHeat(34, 'Heat A1', threeBoats)}
+          onSubmit={onSubmit}
+        />,
+      );
+      await waitFor(() => expect(readBoatsByHeat).toHaveBeenCalled());
+      fireEvent.click(screen.getByText('Ana Test'));
+      fireEvent.click(screen.getByText('Ivo Test'));
+      fireEvent.click(screen.getByText('Mia Test'));
+      const items = container.querySelectorAll('.finish-item');
+      items[2].getBoundingClientRect = () => ({ top: 100, height: 40 });
+      fireEvent.dragStart(items[0]);
+      const over = createEvent.dragOver(items[2]);
+      Object.defineProperty(over, 'clientY', { value: 135 });
+      fireEvent(items[2], over);
+      fireEvent.drop(items[2]);
+      fireEvent.click(screen.getByRole('button', { name: 'Submit Scores' }));
+      expect(onSubmit.mock.calls[0][0].map((b) => b.boatNumber)).toEqual([
+        '102',
+        '103',
+        '101',
       ]);
     });
   });

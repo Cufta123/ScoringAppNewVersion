@@ -124,6 +124,38 @@ test('finish order can be reordered with the up/down controls', async () => {
   );
 });
 
+test('a dragged boat lands where the line is', async () => {
+  await enterFreshScoring();
+  for (const sail of [/101/, /102/, /103/]) {
+    // eslint-disable-next-line no-await-in-loop
+    await window.getByRole('row', { name: sail }).click();
+  }
+  const rows = window.locator('.finish-list li');
+  const order = async () =>
+    (await rows.locator('.finish-sail').allTextContents()).map((text) =>
+      text.replace('Sail #', ''),
+    );
+
+  // Down, to the upper half of the last row: between the other two.
+  const grip = { sourcePosition: { x: 80, y: 8 } };
+  await rows
+    .nth(0)
+    .dragTo(rows.nth(2), { ...grip, targetPosition: { x: 80, y: 6 } });
+  expect(await order()).toEqual(['102', '101', '103']);
+
+  // Down, to its lower half: last.
+  await rows
+    .nth(0)
+    .dragTo(rows.nth(2), { ...grip, targetPosition: { x: 80, y: 40 } });
+  expect(await order()).toEqual(['101', '103', '102']);
+
+  // Up, to the upper half of the first row: first.
+  await rows
+    .nth(2)
+    .dragTo(rows.nth(0), { ...grip, targetPosition: { x: 80, y: 6 } });
+  expect(await order()).toEqual(['102', '101', '103']);
+});
+
 test('a boat can be removed from the finish order', async () => {
   await enterFreshScoring();
 
