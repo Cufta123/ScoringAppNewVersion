@@ -746,3 +746,14 @@ true })`) waits behind an open dialog and is there when it closes.
 - **Where:** `components/export/CommonOptionsFields.tsx`, `OptionFields.tsx`.
 - **Test:** `ExportDialogs.test.jsx`, "the title and the signature labels can
   be added to and typed anew".
+
+## B55. Export heats: a title typed for one round was printed for the next
+
+- **Severity:** medium; a list of round 4 headed "Round 3, corrected".
+- **What happened:** a typed title is remembered, also when it names a round.
+- **Now:** a typed title that names the round it was typed for is used for
+  that round only; other rounds have the standard title. A title without a
+  round in it stays for all of them.
+- **Where:** `components/export/HeatsExportDialog.tsx` (`titleRound`).
+- **Test:** `ExportDialogs.test.jsx`, "a typed title with the round in it is
+  not used for the next round".

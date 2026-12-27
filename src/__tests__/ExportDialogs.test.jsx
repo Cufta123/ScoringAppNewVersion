@@ -623,6 +623,38 @@ describe('export dialogs', () => {
       await waitForPreview('Heat A3');
     });
 
+    it('a typed title with the round in it is not used for the next round', async () => {
+      const dialog = (list) => (
+        <HeatsExportDialog
+          open
+          onClose={jest.fn()}
+          event={event}
+          heats={list}
+        />
+      );
+      const next = { ...heats[1], heat_id: 3, heat_name: 'Heat A3' };
+      const { rerender } = render(dialog(heats));
+      const title = screen.getByLabelText('Title');
+      fireEvent.change(title, {
+        target: { value: 'Heat Lists – Round 2, corrected' },
+      });
+      expect(title).toHaveValue('Heat Lists – Round 2, corrected');
+      rerender(dialog([...heats, next]));
+      expect(title).toHaveValue('Heat Lists – Round 3');
+      await waitForPreview('Heat Lists – Round 3');
+      // It is still there for the round it was typed for.
+      fireEvent.change(screen.getByLabelText('Round'), {
+        target: { value: '2' },
+      });
+      expect(title).toHaveValue('Heat Lists – Round 2, corrected');
+      // A title without a round in it stays for every round.
+      fireEvent.change(title, { target: { value: 'Popis grupa' } });
+      fireEvent.change(screen.getByLabelText('Round'), {
+        target: { value: '3' },
+      });
+      expect(title).toHaveValue('Popis grupa');
+    });
+
     it('scoring sheets switch on blank Place/Notes columns and one heat per page', async () => {
       render(
         <HeatsExportDialog

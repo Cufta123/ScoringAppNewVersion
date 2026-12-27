@@ -34,11 +34,27 @@ const FORMATS: ExportFormat[] = ['pdf', 'xlsx', 'html'];
 interface Settings {
   common: CommonSettings;
   doc: HeatsOptions;
+  /** The round shown when the title was typed. */
+  titleRound: string;
 }
+
+/** Whether a title has the name of a round in it, in either language. */
+const namesRound = (title: string, key: string): boolean => {
+  const round = key === 'final' ? null : Number(key);
+  return (['en', 'hr'] as const).some((language) => {
+    const at = title.indexOf(roundLabel({ round }, language));
+    // "Round 1" is not in "Round 12".
+    return (
+      at >= 0 &&
+      !/\d/.test(title.charAt(at + roundLabel({ round }, language).length))
+    );
+  });
+};
 
 const DEFAULT_SETTINGS: Settings = {
   common: DEFAULT_COMMON_SETTINGS,
   doc: DEFAULT_HEATS_OPTIONS,
+  titleRound: '',
 };
 
 interface HeatsExportDialogProps {
@@ -65,7 +81,6 @@ export default function HeatsExportDialog({
     'heats',
     DEFAULT_SETTINGS,
   );
-  const { common } = settings;
   const logo = useEventLogo(eventId, open);
 
   const rounds = useMemo(() => listHeatRounds(heats), [heats]);
@@ -79,6 +94,17 @@ export default function HeatsExportDialog({
     rounds.some((round) => round.key === chosen.round)
       ? chosen.round
       : latest;
+  // A typed title that names the round it was typed for ("Heat Lists – Round 3,
+  // corrected") is not the title of another round.
+  const { titleRound } = settings;
+  const staleTitle =
+    titleRound !== '' &&
+    titleRound !== roundKey &&
+    namesRound(settings.common.title, titleRound);
+  const common = useMemo<CommonSettings>(
+    () => (staleTitle ? { ...settings.common, title: '' } : settings.common),
+    [settings.common, staleTitle],
+  );
   // Scoring sheets are always one heat per page.
   const doc = useMemo<HeatsOptions>(
     () => ({
@@ -169,10 +195,17 @@ export default function HeatsExportDialog({
       <CommonOptionsFields
         settings={common}
         onChange={(update) =>
-          setSettings((current) => ({
-            ...current,
-            common: update(current.common),
-          }))
+          setSettings((current) => {
+            const next = update(current.common);
+            return {
+              ...current,
+              common: next,
+              titleRound:
+                next.title === current.common.title
+                  ? current.titleRound
+                  : roundKey,
+            };
+          })
         }
         defaultTitle={defaultTitle}
         statuses={null}
