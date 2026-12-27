@@ -86,3 +86,31 @@ describe('EventList: Cancel on the inline event edit', () => {
     );
   });
 });
+
+describe('EventList: Delete on another event while one is being edited', () => {
+  it('keeps what was typed', async () => {
+    jest.clearAllMocks();
+    confirmAction.mockResolvedValue(false);
+    render(
+      <MemoryRouter>
+        <EventList
+          events={[event, { ...event, event_id: 2, event_name: 'Autumn Cup' }]}
+        />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getAllByLabelText('Edit event')[0]);
+    fireEvent.change(screen.getByLabelText(/Event Name/), {
+      target: { value: 'Spring Cup 2' },
+    });
+    // Only the other row has the button while this one is a form.
+    fireEvent.click(screen.getByLabelText('Delete event'));
+    await waitFor(() =>
+      expect(confirmAction).toHaveBeenCalledWith(
+        expect.stringContaining('Delete "Autumn Cup"?'),
+        'Delete event',
+        expect.anything(),
+      ),
+    );
+    expect(screen.getByLabelText(/Event Name/)).toHaveValue('Spring Cup 2');
+  });
+});

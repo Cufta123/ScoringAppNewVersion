@@ -314,3 +314,12 @@ boats on one place by sail number only, without the national letters first
 - **Now:** both do. As before, another event never refuses the correction.
 - **Where:** `src/main/ipcHandlers/SailorHandler.ts` (`updateSailor`).
 - **Test:** `entryDetails.integration.test.ts`.
+
+## B24. "Delete" on one event threw away what was typed in another
+
+- **Severity:** minor (typed changes lost without a question).
+- **What happened:** with one event open for editing, pressing the bin of
+  another closed the form at once, before the question, and also when the
+  answer was "Keep event". Cancel and "Edit" on another row both ask first.
+- **Now:** deleting an event leaves the open form alone.
+- **Where:** `EventList.tsx`. **Test:** `EventList.cancelEdit.test.jsx`.

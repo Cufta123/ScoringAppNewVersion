@@ -376,10 +376,7 @@ export default function EventList({ events }: EventListProps) {
                 type="button"
                 aria-label="Delete event"
                 title="Delete event"
-                onClick={(e) => {
-                  setEditingId(null);
-                  handleDeleteEvent(e, event);
-                }}
+                onClick={(e) => handleDeleteEvent(e, event)}
                 className="icon-action-btn btn-icon-danger"
               >
                 <i className="fa fa-trash" aria-hidden="true" />
