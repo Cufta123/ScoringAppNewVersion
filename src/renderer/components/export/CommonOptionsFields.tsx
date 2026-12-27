@@ -59,7 +59,8 @@ export default function CommonOptionsFields({
 }: CommonOptionsFieldsProps) {
   const fileInput = useRef<HTMLInputElement>(null);
 
-  // Typing the default label back means "follow the language again".
+  // Typing the default label back means "follow the language again". Compared
+  // as typed: a space after it is the start of another word.
   const setSignature = (side: 'left' | 'right', value: string) =>
     onChange((current) => {
       const standard = defaultSignatureLabels(current.language)[
@@ -69,7 +70,7 @@ export default function CommonOptionsFields({
         ...current,
         signatures: {
           ...current.signatures,
-          [side]: value.trim() === standard ? '' : value,
+          [side]: value === standard ? '' : value,
         },
       };
     });
@@ -86,11 +87,12 @@ export default function CommonOptionsFields({
         <TextField
           label="Title"
           value={settings.title || defaultTitle}
-          // Typing the default back means "follow the language again".
+          // Typing the default back means "follow the language again" (as
+          // typed: a space after it is the start of another word).
           onChange={(value) =>
             onChange((c) => ({
               ...c,
-              title: value.trim() === defaultTitle ? '' : value,
+              title: value === defaultTitle ? '' : value,
             }))
           }
         />

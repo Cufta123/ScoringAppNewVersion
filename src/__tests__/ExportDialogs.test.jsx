@@ -190,6 +190,24 @@ describe('export dialogs', () => {
       await waitForPreview('badge-official');
     });
 
+    it('the title and the signature labels can be added to and typed anew', async () => {
+      render(<ResultsExportDialog {...resultsProps} />);
+      fireEvent.click(screen.getByLabelText('Include signature lines'));
+      ['Title', 'Left line'].forEach((label) => {
+        const field = screen.getByLabelText(label);
+        const standard = field.value;
+        // A space first, or " corrected" is joined to the word before it.
+        fireEvent.change(field, { target: { value: `${standard} ` } });
+        expect(field).toHaveValue(`${standard} `);
+        // Emptied, it stays empty to type in; left empty, the standard is back.
+        fireEvent.change(field, { target: { value: '' } });
+        expect(field).toHaveValue('');
+        fireEvent.blur(field);
+        expect(field).toHaveValue(standard);
+      });
+      await waitForPreview('class="results');
+    });
+
     it('offers series and fleets once the final series has started', async () => {
       const props = {
         ...resultsProps,

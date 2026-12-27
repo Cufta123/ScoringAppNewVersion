@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import React, { useId, useState } from 'react';
 
 /** A titled group of options in the dialog's left pane. */
 export function OptionSection({
@@ -74,6 +74,11 @@ export function SelectField<T extends string>({
   );
 }
 
+/**
+ * A line of text. When its value falls back to a standard text once it is
+ * empty, the field still stays empty until it is left, so that another text
+ * can be typed in its place.
+ */
 export function TextField({
   label,
   value,
@@ -88,16 +93,21 @@ export function TextField({
   disabled?: boolean;
 }) {
   const id = useId();
+  const [emptied, setEmptied] = useState(false);
   return (
     <div className="export-field">
       <label htmlFor={id}>{label}</label>
       <input
         id={id}
         type="text"
-        value={value}
+        value={emptied ? '' : value}
         maxLength={maxLength}
         disabled={disabled}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(event) => {
+          setEmptied(event.target.value === '');
+          onChange(event.target.value);
+        }}
+        onBlur={() => setEmptied(false)}
       />
     </div>
   );

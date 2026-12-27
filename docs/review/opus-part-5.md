@@ -733,3 +733,16 @@ true })`) waits behind an open dialog and is there when it closes.
 - **Where:** `components/export/HeatsExportDialog.tsx`.
 - **Test:** `ExportDialogs.test.jsx`, "goes back to the latest round once a new
   round is made".
+
+## B54. Export: the title could not be added to or typed anew
+
+- **Severity:** medium; a corrected list is usually named by adding a word.
+- **What happened:** typing " corrected" after the standard title gave
+  "Starting Listcorrected": the space was taken for the standard title and
+  dropped. Clearing the field letter by letter brought the whole standard title
+  back with the last one. The two signature labels did the same.
+- **Now:** the space stays, and an emptied field stays empty until it is left;
+  left empty, it shows the standard text again.
+- **Where:** `components/export/CommonOptionsFields.tsx`, `OptionFields.tsx`.
+- **Test:** `ExportDialogs.test.jsx`, "the title and the signature labels can
+  be added to and typed anew".
