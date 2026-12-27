@@ -116,7 +116,7 @@ export default function useRoundActions({ event }: Options) {
     }
 
     const confirmed = await confirmAction(
-      `Undo the last scored race in "${heat.heat_name}"?\n\nThis will permanently delete that race's scores.`,
+      `Undo the last scored race in "${heat.heat_name}"?\n\nThis deletes that race's scores. You can bring them back in Undo / History.`,
       'Undo Last Race',
       { confirmLabel: 'Undo race', confirmClassName: 'btn-danger' },
     );
@@ -141,7 +141,7 @@ export default function useRoundActions({ event }: Options) {
       return;
     }
     const confirmed = await confirmAction(
-      'Undo latest heat redistribution?\n\nThis will delete the latest qualifying heats and all their boat assignments. This cannot be undone.',
+      'Undo latest heat redistribution?\n\nThis deletes the latest qualifying heats and all their boat assignments. You can bring them back in Undo / History.',
       'Undo round',
       { confirmLabel: 'Undo redistribution', confirmClassName: 'btn-danger' },
     );

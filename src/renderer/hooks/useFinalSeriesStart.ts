@@ -29,7 +29,7 @@ interface Options {
 
 /**
  * Starting the Final Series: the chain of questions (empty latest round,
- * recovery backup, SHRS Rule 4.3), the "cannot be undone" confirmation, and the
+ * recovery backup, SHRS Rule 4.3), the confirmation with the fleets, and the
  * atomic start itself. Whether it may start is regatta-core's (the event
  * status); this only turns its verdict into prompts.
  *

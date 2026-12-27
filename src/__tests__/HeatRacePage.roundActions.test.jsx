@@ -244,6 +244,23 @@ describe('HeatRacePage round-level actions', () => {
     await waitFor(() => expect(undoRace).toBeEnabled());
   });
 
+  it.each([['Undo round'], ['Undo Race 1']])(
+    '%s: says it can be brought back, never that it is for good',
+    async (label) => {
+      renderPage();
+      fireEvent.click(await findButton(label));
+      // eslint-disable-next-line global-require
+      const { confirmAction } = require('../renderer/utils/userFeedback');
+      await waitFor(() => expect(confirmAction).toHaveBeenCalled());
+      const [question] = confirmAction.mock.calls[0];
+      expect(question).toContain('bring them back in Undo / History');
+      expect(question).not.toMatch(/cannot be undone|permanent/i);
+      await act(async () => {
+        gate.resolve({ raceNumber: 1, heatName: 'Heat A1' });
+      });
+    },
+  );
+
   it('explains instead of undoing when the status refuses it', async () => {
     const reason =
       "The next round (Heat A2) was already built from this round's results, so this race cannot be undone on its own. Undo that round first, then the race.";

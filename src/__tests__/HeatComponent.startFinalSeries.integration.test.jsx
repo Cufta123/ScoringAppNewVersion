@@ -143,6 +143,13 @@ describe('HeatComponent start final series integration (UI + IPC chain)', () => 
       ).toBeInTheDocument();
     });
 
+    // Undo / History takes it back, so the question must not say it is final.
+    const question = screen.getByRole('dialog', {
+      name: /start final series\?/i,
+    });
+    expect(question).toHaveTextContent('take it back in Undo / History');
+    expect(question).not.toHaveTextContent('cannot be undone');
+
     fireEvent.click(
       screen.getByRole('button', { name: /yes, start final series/i }),
     );

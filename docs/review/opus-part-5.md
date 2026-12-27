@@ -135,3 +135,16 @@ without the fix.
 - **Where:** `src/main/database/backup.ts` (`writeBackup`), so also the copies
   before a migration and before going back in the history.
 - **Test:** `backup.test.ts`.
+
+## B10. "This cannot be undone" on steps that can be undone
+
+- **Severity:** minor for the results, major for the person: someone who has
+  just made a wrong step is told there is no way back.
+- **What happened:** Start Final Series and Undo round said "cannot be undone",
+  and undoing a race said the scores are deleted "permanently". All three are in
+  Undo / History and can be taken back or brought back.
+- **Now:** each question says where to take it back. Only "Delete for good" of a
+  deleted event still says it cannot be undone, because there it is true.
+- **Where:** `HeatComponent.tsx`, `useRoundActions.ts`.
+- **Test:** `HeatRacePage.roundActions.test.jsx`,
+  `HeatComponent.startFinalSeries.integration.test.jsx`.

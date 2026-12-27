@@ -126,7 +126,8 @@ function HeatComponent({
         This will create <strong>{finalSeries.pendingFinalHeats}</strong> final
         fleet
         {finalSeries.pendingFinalHeats > 1 ? 's' : ''} based on current
-        standings. This action <strong>cannot be undone</strong>.
+        standings. If it was too early, you can take it back in{' '}
+        <strong>Undo / History</strong>.
         {finalSeries.pendingRule43 !== null && (
           <>
             <br />
