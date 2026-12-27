@@ -2,6 +2,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import type { LeaderboardEntry, Rdg2PickerState } from '../../types';
 import Dialog from '../shared/Dialog';
+import plural from '../../../shared/plural';
 
 interface Rdg2PickerProps {
   entry: LeaderboardEntry;
@@ -90,7 +91,7 @@ function Rdg2Picker({
         <span className="dialog-hint">
           {totalSelected === 0
             ? 'Tick at least one race.'
-            : `${totalSelected} ${totalSelected === 1 ? 'race' : 'races'} ticked.`}
+            : `${plural(totalSelected, 'race')} ticked.`}
         </span>
         <button type="button" className="btn-outline" onClick={close}>
           Cancel

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import plural from '../../../shared/plural';
 import { eventDB } from '../../api/db';
 import { queries } from '../../api/queries';
 import { useWrite } from '../../api/writes';
@@ -11,9 +12,6 @@ const utc = (at: string) =>
   /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(at)
     ? `${at.replace(' ', 'T')}Z`
     : at;
-
-const plural = (n: number, one: string, many: string) =>
-  `${n} ${n === 1 ? one : many}`;
 
 /**
  * Shown on the leaderboard of an event made before the app scored with
@@ -58,7 +56,7 @@ export default function ConversionNotice({ eventId }: { eventId: number }) {
           ? `${plural(changed, 'result is', 'results are')} now scored by the rules differently from what was stored before. `
           : 'Every stored result scores the same. '}
         {report.notes.length + report.heats.length > 0
-          ? `${plural(report.notes.length + report.heats.length, 'thing', 'things')} in the old records could not be kept exactly.`
+          ? `${plural(report.notes.length + report.heats.length, 'thing')} in the old records could not be kept exactly.`
           : ''}
         <div className="notice-actions">
           <button

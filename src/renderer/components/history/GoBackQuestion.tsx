@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { formatDay, formatTimeOfDay } from '../../utils/formatDate';
+import plural from '../../../shared/plural';
 
 /** A point of the history in words. The start has no time. */
 export interface PointName {
@@ -22,8 +23,6 @@ interface GoBackQuestionProps {
 }
 
 const when = (at: string) => `${formatDay(at)}, ${formatTimeOfDay(at)}`;
-
-const count = (n: number) => (n === 1 ? '1 change' : `${n} changes`);
 
 function Changes({ items }: { items: Listed[] }) {
   return (
@@ -58,7 +57,8 @@ export default function GoBackQuestion({
   const onlyForward = takenBack.length === 0 && broughtBack.length > 0;
   const nothing = takenBack.length === 0 && broughtBack.length === 0;
   let title = 'Go back to this point?';
-  if (onlyForward) title = `Bring back ${count(broughtBack.length)}?`;
+  if (onlyForward)
+    title = `Bring back ${plural(broughtBack.length, 'change')}?`;
   if (takenBack.length === 1 && broughtBack.length === 0) {
     title = `Undo “${takenBack[0].title}”?`;
   }
@@ -96,7 +96,7 @@ export default function GoBackQuestion({
           <div className="history-group history-group--gone">
             <h5>
               <i className="fa fa-xmark" aria-hidden="true" />{' '}
-              {count(takenBack.length)} will be taken back
+              {plural(takenBack.length, 'change')} will be taken back
             </h5>
             <Changes items={takenBack} />
           </div>
@@ -105,7 +105,7 @@ export default function GoBackQuestion({
           <div className="history-group history-group--back">
             <h5>
               <i className="fa fa-check" aria-hidden="true" />{' '}
-              {count(broughtBack.length)} will count again
+              {plural(broughtBack.length, 'change')} will count again
             </h5>
             <Changes items={broughtBack} />
           </div>

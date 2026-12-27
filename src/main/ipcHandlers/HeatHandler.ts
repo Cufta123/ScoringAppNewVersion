@@ -16,6 +16,7 @@ import {
   findIndistinguishableBoats,
 } from '../../shared/boatKeys';
 import type { HeatBoatRow, HeatRow, RaceRow } from '../../shared/rows';
+import plural from '../../shared/plural';
 
 handle('readAllHeats', async (event, event_id) => {
   const heats = db
@@ -97,7 +98,7 @@ function checkInitialHeats(event_id: number, num_heats: unknown) {
 
   if (Math.ceil(boats.length / numHeats) > MAX_HEAT_SIZE) {
     throw new Error(
-      `${boats.length} boats in ${numHeats} ${numHeats === 1 ? 'heat' : 'heats'} would exceed ` +
+      `${boats.length} boats in ${plural(numHeats, 'heat')} would exceed ` +
         `${MAX_HEAT_SIZE} boats per heat (SHRS). ` +
         `Use at least ${fewestHeats(boats.length)} heats.`,
     );

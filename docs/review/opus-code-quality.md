@@ -185,3 +185,17 @@ or more (most of them in the exports and their dialogs), and no unused CSS.
   which runs before every commit. It was off because 44 files imported
   `React` without using it; those imports are gone.
 - **Test:** the type check itself; whole unit set.
+
+## Q15. The CSV import, and "1 boat, 3 boats"
+
+- `SailorImport.tsx` (418 lines, the most tangled component but one) read the
+  file, judged its rows and drew three screens. Reading and judging is
+  `readSailors` in `utils/sailorCsv.ts`; the question before and the summary
+  after are `import/ImportPreview` and `import/ImportResult`. The screen
+  itself is 187 lines.
+- The summary no longer ends in a stray "•", and "all boats were already
+  registered" is not said when others were left out.
+- A number with its noun was put together anew in 20 places: `shared/plural`.
+- **Check:** 4332 exported documents and 1200 drawn tables are the same.
+- **Test:** `SailorImport.test.tsx`: five new, on what follows an import (it
+  had none).

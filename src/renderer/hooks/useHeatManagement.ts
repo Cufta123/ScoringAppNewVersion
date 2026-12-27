@@ -23,6 +23,7 @@ import {
 } from '../utils/heatView';
 import type { HeatWithBoats } from '../utils/heatView';
 import type { HeatBoatRow } from '../types';
+import plural from '../../shared/plural';
 
 interface Options {
   eventId: number;
@@ -98,7 +99,7 @@ export default function useHeatManagement({
   const moreHeatsThanNeeded =
     entryCount !== null && entryCount > 0 && numHeats > minimumHeats;
   const extraHeatsNote = moreHeatsThanNeeded
-    ? `${entryCount} boats fit in ${minimumHeats} heat${minimumHeats === 1 ? '' : 's'} of at most 20. SHRS 2.1: the number of heats shall be as few as possible.`
+    ? `${entryCount} boats fit in ${plural(minimumHeats, 'heat')} of at most 20. SHRS 2.1: the number of heats shall be as few as possible.`
     : null;
 
   const createHeats = useCallback(async () => {

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { exactPoints } from 'regatta-core';
 import type { CompareInfo } from '../../types';
 import { sailorFullName } from '../../utils/sailorName';
+import plural from '../../../shared/plural';
 
 function getStepStatusClass(resolved: boolean | undefined): string {
   if (resolved === true) return 'compare-step-resolved';
@@ -185,11 +186,8 @@ function ComparePanel({
             <p>
               <strong>Status: NOT TIED.</strong>{' '}
               <strong>{totalA < totalB ? boatAName : boatBName}</strong> leads
-              by{' '}
-              <strong>
-                {lead} pt{lead !== 1 ? 's' : ''}
-              </strong>
-              . No tie and no tie-break required.
+              by <strong>{plural(lead, 'pt')}</strong>. No tie and no tie-break
+              required.
             </p>
           </div>
         )}
@@ -198,9 +196,8 @@ function ComparePanel({
           <div className="notice notice--danger notice--compact compare-status">
             <div>
               <strong>
-                {otherTiedCount} other{' '}
-                {otherTiedCount !== 1 ? 'boats are' : 'boat is'} also tied at{' '}
-                {totalA} pts.
+                {plural(otherTiedCount, 'other boat is', 'other boats are')}{' '}
+                also tied at {totalA} pts.
               </strong>{' '}
               Pairwise detail is shown below, while final ordering for this tie
               group is resolved winner-first and then recalculated for remaining

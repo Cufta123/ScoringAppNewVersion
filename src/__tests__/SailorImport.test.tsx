@@ -185,3 +185,89 @@ describe('SailorImport', () => {
     );
   });
 });
+
+describe('SailorImport: after the import', () => {
+  const summary = {
+    created: 0,
+    associated: 0,
+    alreadyInEvent: 0,
+    invalid: 0,
+    ownerConflicts: 0,
+    errors: [],
+    imported: 0,
+    skipped: 0,
+  };
+  const importing = async (answer: object) => {
+    (sailorDB.importSailors as jest.Mock).mockResolvedValueOnce(answer);
+    choose(`${HEADER}Ana,A,7,CRO,JK,M\n`);
+    fireEvent.click(await screen.findByText('Import 1 sailor'));
+    const result = await screen.findByRole('status');
+    expect(screen.queryByText('Import 1 sailor')).not.toBeInTheDocument();
+    return result.textContent?.replace(/\s+/g, ' ').trim();
+  };
+
+  it('counts what was done with the rows', async () => {
+    const text = await importing({
+      ...summary,
+      created: 3,
+      associated: 1,
+      alreadyInEvent: 2,
+      invalid: 1,
+      ownerConflicts: 2,
+      errors: ['Line 9: no surname.'],
+    });
+    expect(text).toBe(
+      'Line 9: no surname. 3 new boats created • 1 existing boat added to event • 2 already in event • 1 invalid row skipped • 2 left out (boat registered to another sailor)',
+    );
+  });
+
+  it('says so when every boat was entered before', async () => {
+    expect(await importing({ ...summary, alreadyInEvent: 4 })).toBe(
+      '4 already in event — all boats were already registered',
+    );
+    // Not when others were left out.
+    expect(
+      await importing({ ...summary, alreadyInEvent: 4, ownerConflicts: 1 }),
+    ).toBe(
+      '4 already in event • 1 left out (boat registered to another sailor)',
+    );
+  });
+
+  it('says so when nothing came in', async () => {
+    expect(await importing(summary)).toBe('No rows were imported.');
+  });
+
+  it('shows only the reason when the import failed', async () => {
+    expect(
+      await importing({
+        imported: 0,
+        skipped: 0,
+        errors: ['The disk is full.'],
+      }),
+    ).toBe('The disk is full.');
+  });
+
+  it('asks about boats of other sailors: leave out, or enter under them', async () => {
+    (sailorDB.previewSailorImport as jest.Mock).mockResolvedValueOnce({
+      conflicts: [
+        { line: 3, sail: 'SLO 8', fileName: 'Iva B', ownerName: 'Eva C' },
+      ],
+    });
+    (sailorDB.importSailors as jest.Mock).mockResolvedValueOnce(summary);
+    choose(`${HEADER}Ana,A,7,CRO,JK,M\nIva,B,8,SLO,JK,\n`);
+    expect(
+      await screen.findByText('Import 1 sailor, leave those out'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        '1 sail number is already registered to another sailor.',
+      ),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByText(/^Import all, use the registered/));
+    await waitFor(() =>
+      expect(sailorDB.importSailors).toHaveBeenCalledWith(expect.any(Array), {
+        ownerConflicts: 'use-registered',
+      }),
+    );
+  });
+});

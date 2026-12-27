@@ -1,11 +1,9 @@
+import plural from '../../../shared/plural';
 import useEventStatus from '../../hooks/useEventStatus';
 
 interface HeatsSummaryProps {
   eventId: number;
 }
-
-const plural = (count: number, one: string, many: string) =>
-  `${count} ${count === 1 ? one : many}`;
 
 /**
  * Where the racing stands, in one line, for the entries page: worded from
@@ -31,10 +29,10 @@ export default function HeatsSummary({ eventId }: HeatsSummaryProps) {
     const { heats } = status;
     if (status.series === 'final') {
       const races = Math.max(0, ...heats.map((heat) => heat.races));
-      text = `Final Series · ${plural(heats.length, 'fleet', 'fleets')} · ${plural(races, 'race', 'races')} sailed`;
+      text = `Final Series · ${plural(heats.length, 'fleet')} · ${plural(races, 'race')} sailed`;
     } else {
       const scored = heats.filter((heat) => heat.races > 0).length;
-      text = `Qualifying round ${status.round} · ${plural(heats.length, 'heat', 'heats')} · ${scored} of ${heats.length} scored`;
+      text = `Qualifying round ${status.round} · ${plural(heats.length, 'heat')} · ${scored} of ${heats.length} scored`;
     }
   }
 

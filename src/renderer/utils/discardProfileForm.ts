@@ -16,6 +16,7 @@ import {
 } from '../../shared/discardProfile';
 import type { DiscardConfig } from '../../shared/discardProfile';
 import type { EventRow } from '../types';
+import plural from '../../shared/plural';
 
 interface DiscardModeAndConfig {
   mode: string;
@@ -194,7 +195,7 @@ export const getDiscardExamples = (
         kind: 'thresholds',
         at: thresholds,
       });
-      return `${raceCount} races = ${count} discard${count === 1 ? '' : 's'}`;
+      return `${raceCount} races = ${plural(count, 'discard')}`;
     })
     .join(' | ');
 };

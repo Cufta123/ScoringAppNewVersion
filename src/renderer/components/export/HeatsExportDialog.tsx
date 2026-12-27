@@ -25,6 +25,7 @@ import {
   type HeatsOptions,
 } from '../../exports/heats';
 import type { ExportFormat } from '../../exports/exportActions';
+import plural from '../../../shared/plural';
 
 const FORMATS: ExportFormat[] = ['pdf', 'xlsx', 'html'];
 
@@ -170,9 +171,7 @@ export default function HeatsExportDialog({
             value={roundKey}
             options={rounds.map((round) => ({
               value: round.key,
-              label: `${roundLabel(round, 'en')} (${round.heatCount} ${
-                round.heatCount === 1 ? 'heat' : 'heats'
-              })`,
+              label: `${roundLabel(round, 'en')} (${plural(round.heatCount, 'heat')})`,
             }))}
             onChange={(round) => setChosen({ round, latest })}
           />

@@ -8,6 +8,7 @@
  */
 
 import type { FinalSeriesEligibility as SharedFinalSeriesEligibility } from '../../shared/finalSeriesEligibility';
+import plural from '../../shared/plural';
 
 /**
  * The verdict as the renderer reads it. The fields are the main process's
@@ -38,10 +39,7 @@ export function finalSeriesBlockedMessage(
       return 'No qualifying races have been completed yet. Final-fleet assignment is based on the Qualifying Series ranking (SHRS 4.2), so complete at least one qualifying race before starting the Final Series.';
     default: {
       const breakdown = (eligibility.raceCountBreakdown || [])
-        .map(
-          (heat) =>
-            `${heat.name}: ${heat.count === 1 ? '1 race' : `${heat.count} races`}`,
-        )
+        .map((heat) => `${heat.name}: ${plural(heat.count, 'race')}`)
         .join('\n');
       return `Cannot start the Final Series — not all heats have the same number of races:\n\n${breakdown}\n\nFinish the current round first.`;
     }

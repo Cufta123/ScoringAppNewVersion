@@ -44,6 +44,7 @@ import type {
   TieBreakRoute,
   TieBreakStep,
 } from '../../shared/scoring/tieBreakTypes';
+import plural from '../../shared/plural';
 
 type RaceIdOf = (ref: RaceRef) => number | undefined;
 
@@ -423,7 +424,7 @@ function splitRoute(
     return {
       route: {
         rule: 'SHRS 5.7(ii)',
-        note: `Several heats, and they sailed ${sharedCount} race${sharedCount === 1 ? '' : 's'} in the same heat: they are compared on those races, excluded scores included.`,
+        note: `Several heats, and they sailed ${plural(sharedCount, 'race')} in the same heat: they are compared on those races, excluded scores included.`,
       },
       steps: tie.steps,
     };

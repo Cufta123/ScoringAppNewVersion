@@ -5,6 +5,7 @@
  */
 import { scoringAbbreviation } from 'regatta-core';
 import { toDiscardProfile } from '../discardProfile';
+import plural from '../plural';
 
 export type JournalRow = Record<string, unknown>;
 
@@ -94,8 +95,6 @@ export function actionLabel(channel: string | null): string {
 
 const SCORED_PENALTIES = ['ZFP', 'SCP', 'T1'];
 
-const plural = (n: unknown) => (Number(n) === 1 ? 'point' : 'points');
-
 /** "place 4", "place 4 ZFP" or "DNF", then the points: "DNF (9 points)". */
 function resultOf(row: JournalRow): string {
   const status = String(row.status ?? 'FINISHED');
@@ -106,7 +105,7 @@ function resultOf(row: JournalRow): string {
   if (status === 'FINISHED') result = `place ${position}`;
   else if (SCORED_PENALTIES.includes(status))
     result = `place ${position} ${code}`;
-  return `${result} (${points} ${plural(points)})`;
+  return `${result} (${plural(Number(points), 'point')})`;
 }
 
 const raceLabel = (context: Record<string, unknown>) => {
@@ -390,7 +389,7 @@ export function actionTitle(
     case 'recreateInitialHeatsAtomic': {
       const count = heatNames('insert').length;
       if (count === 0) return label;
-      return `${label}: ${count === 1 ? '1 heat' : `${count} heats`}`;
+      return `${label}: ${plural(count, 'heat')}`;
     }
     case 'transferBoatBetweenHeats': {
       const [moved] = of('Heat_Boat', 'insert');
@@ -412,7 +411,7 @@ export function actionTitle(
     case 'importSailors': {
       const count = of('Boat_Event', 'insert').length;
       if (count === 0) return label;
-      return `${count === 1 ? '1 boat' : `${count} boats`} imported from a file`;
+      return `${plural(count, 'boat')} imported from a file`;
     }
     case 'removeBoatFromEvent': {
       const names = sails('Boat_Event', 'delete');

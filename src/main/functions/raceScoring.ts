@@ -18,6 +18,7 @@ import { getHeatRoundFromName } from '../../shared/heatNames';
 import normalizeScoreStatus from './scoreStatus';
 import { sanitizePositiveFinite, sanitizePositiveInteger } from './validation';
 import { boatLabel, raceLabel } from './labels';
+import plural from '../../shared/plural';
 
 /**
  * SHRS 5.2: the boats in the event's largest heat (of one heat type, when
@@ -316,9 +317,6 @@ function storedCell(row: {
   };
 }
 
-const boatsSailed = (count: number) =>
-  count === 1 ? '1 boat' : `${count} boats`;
-
 /**
  * The finishing place an RDG / DPI cell keeps (RRS A6.2): as sent by the
  * edit screen, or, from an older client, the place she held before.
@@ -340,7 +338,7 @@ function keptPlace(
   );
   if (place > boats) {
     throw new Error(
-      `${context}: place ${place} is not possible, only ${boatsSailed(boats)} sailed this race.`,
+      `${context}: place ${place} is not possible, only ${plural(boats, 'boat')} sailed this race.`,
     );
   }
   return { heldPlace: place };
@@ -417,7 +415,7 @@ export function checkedRaceColumn(
       );
       if (place > raceRows.length) {
         throw new Error(
-          `${context}: place ${place} is not possible, only ${boatsSailed(raceRows.length)} sailed this race.`,
+          `${context}: place ${place} is not possible, only ${plural(raceRows.length, 'boat')} sailed this race.`,
         );
       }
       cells[i] = { position: place, points: place, status };

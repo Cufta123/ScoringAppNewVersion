@@ -7,6 +7,7 @@
  */
 import { PENALTY_DESCRIPTIONS } from '../constants/penaltyLabels';
 import type { DocumentStatus, ExportLanguage } from './types';
+import plural from '../../shared/plural';
 
 export const EXPORT_LANGUAGES: ReadonlyArray<{
   value: ExportLanguage;
@@ -250,12 +251,11 @@ const croatianPlural = (count: number): 'one' | 'few' | 'other' => {
 };
 
 const englishCounts: Counts = {
-  racesSailed: (n) => `${n} ${n === 1 ? 'race' : 'races'} sailed`,
-  discards: (n) =>
-    n === 0 ? 'no discards' : `${n} ${n === 1 ? 'discard' : 'discards'}`,
-  entries: (n) => `${n} ${n === 1 ? 'entry' : 'entries'}`,
-  boats: (n) => `${n} ${n === 1 ? 'boat' : 'boats'}`,
-  nations: (n) => `${n} ${n === 1 ? 'nation' : 'nations'}`,
+  racesSailed: (n) => `${plural(n, 'race')} sailed`,
+  discards: (n) => (n === 0 ? 'no discards' : plural(n, 'discard')),
+  entries: (n) => plural(n, 'entry', 'entries'),
+  boats: (n) => plural(n, 'boat'),
+  nations: (n) => plural(n, 'nation'),
 };
 
 const croatianCounts: Counts = {

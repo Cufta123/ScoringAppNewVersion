@@ -2,6 +2,7 @@
  * Reading the sailors CSV: the text of the file, and what is wrong with its
  * rows before anything is imported.
  */
+import Papa from 'papaparse';
 import IOC_NATIONS, { FORMER_LETTERS } from '../constants/iocNations';
 import readBirthday from '../../shared/birthday';
 import { normalizeEntryKey } from '../../shared/boatKeys';
@@ -53,7 +54,7 @@ const leavesCellOpen = (line: string, open: boolean): boolean => {
  * a line break in it (Alt+Enter in Excel, written in quotes) makes one row of
  * two lines.
  */
-export function dataLines(csv: string): number[] {
+function dataLines(csv: string): number[] {
   const starts: number[] = [];
   let open = false;
   csv.split(/\r\n|\n|\r/).forEach((content, index) => {
@@ -67,10 +68,7 @@ export function dataLines(csv: string): number[] {
  * The rows with anything in them. Excel saves the empty rows under a table
  * (and formatted ones between) as ",,,,": those are no sailors.
  */
-export function filledRows(
-  rows: Record<string, string>[],
-  lines: number[],
-): CsvRow[] {
+function filledRows(rows: Record<string, string>[], lines: number[]): CsvRow[] {
   return rows.flatMap((row, index) =>
     Object.values(row).some((value) => text(value) !== '')
       ? [{ line: lines[index] ?? index + 2, row }]
@@ -92,12 +90,7 @@ const suggestedCode = (given: string): string | null => {
 };
 
 /** The columns a sailor cannot be entered without, as the add form has them. */
-export const REQUIRED_COLUMNS = [
-  'name',
-  'surname',
-  'sail_number',
-  'country',
-] as const;
+const REQUIRED_COLUMNS = ['name', 'surname', 'sail_number', 'country'] as const;
 
 const COLUMN_NAMES: Record<(typeof REQUIRED_COLUMNS)[number], string> = {
   name: 'first name',
@@ -107,7 +100,7 @@ const COLUMN_NAMES: Record<(typeof REQUIRED_COLUMNS)[number], string> = {
 };
 
 /** What a row lacks to be entered, in words; empty when she can be. */
-export const missingInRow = (row: Record<string, unknown>): string[] =>
+const missingInRow = (row: Record<string, unknown>): string[] =>
   REQUIRED_COLUMNS.filter((column) => !text(row[column])).map(
     (column) => COLUMN_NAMES[column],
   );
@@ -165,7 +158,7 @@ export function csvRowProblems(rows: CsvRow[]): string[] {
  * number mistyped): only the first would be entered, and the other sailor
  * would be missing. The same sailor twice is only entered once.
  */
-export function repeatedBoats(rows: CsvRow[]): string[] {
+function repeatedBoats(rows: CsvRow[]): string[] {
   const seen = new Map<string, { line: number; who: string }>();
   return rows.flatMap(({ row, line }) => {
     if (missingInRow(row).length > 0) return [];
@@ -182,4 +175,60 @@ export function repeatedBoats(rows: CsvRow[]): string[] {
           `Line ${line} of the file: ${boat} is ${who}, but on line ${first.line} she is ${first.who}. Correct one of the two.`,
         ];
   });
+}
+
+type SailorsFile =
+  | {
+      ok: true;
+      /** The rows that can be entered. */
+      sailors: CsvRow[];
+      /** The rows that cannot, one line each with what they lack. */
+      incomplete: string[];
+    }
+  | { ok: false; problems: string[] };
+
+/** The sailors in a CSV file, or everything to correct in it first. */
+export function readSailors(csv: string): SailorsFile {
+  const refuse = (...problems: string[]) => ({ ok: false as const, problems });
+  const lines = dataLines(csv);
+  const { data, errors } = Papa.parse<Record<string, string>>(csv, {
+    header: true,
+    skipEmptyLines: true,
+    transformHeader: (h) => h.trim().toLowerCase(),
+  });
+  if (errors.length > 0) {
+    return refuse(
+      ...errors.map((err) =>
+        typeof err.row === 'number'
+          ? `Line ${lines[err.row] ?? err.row + 2} of the file: ${err.message}`
+          : `The file could not be read: ${err.message}`,
+      ),
+    );
+  }
+  const columns = Object.keys(data[0] || {});
+  const missing = REQUIRED_COLUMNS.filter((c) => !columns.includes(c));
+  if (missing.length > 0) {
+    return refuse(`Missing columns: ${missing.join(', ')}`);
+  }
+  const filled = filledRows(data, lines);
+  if (filled.length === 0) {
+    return refuse('There are no sailors in this file.');
+  }
+  const problems = [...csvRowProblems(filled), ...repeatedBoats(filled)];
+  if (problems.length > 0) return refuse(...problems);
+
+  const sailors = filled.filter(({ row }) => missingInRow(row).length === 0);
+  const incomplete = filled.flatMap(({ row, line }) => {
+    const lacks = missingInRow(row);
+    if (lacks.length === 0) return [];
+    const who = [row.name, row.surname, row.country, row.sail_number]
+      .map(text)
+      .filter(Boolean)
+      .join(' ');
+    return [`Line ${line}: ${who || 'no name'} — no ${lacks.join(', ')}`];
+  });
+  if (sailors.length === 0) {
+    return refuse('No row of this file can be entered.', ...incomplete);
+  }
+  return { ok: true, sailors, incomplete };
 }
