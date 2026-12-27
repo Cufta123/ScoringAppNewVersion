@@ -25,9 +25,14 @@ export interface LeaderboardTableProps {
   onRaceChange: RaceChangeHandler;
   confirmRdg2: () => void;
   getFlagCode: (iocCode: string) => string;
+  /** Whether a boat's row is shown ("Find a boat"); all by default. */
+  isShown?: (entry: LeaderboardEntry) => boolean;
   /** Opens the score explanation; omitted while editing or comparing. */
   onExplain?: (entry: LeaderboardEntry) => void;
 }
+
+/** `isShown` when no boat is looked for. */
+export const everyBoat = (): boolean => true;
 
 /** A total that opens "how was this calculated?" when `onExplain` is given. */
 export function ExplainableScore({

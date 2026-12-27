@@ -1,0 +1,122 @@
+import { test, expect } from '@playwright/test';
+import { launchApp, closeApp, uniqueName } from './helpers';
+
+/** A skipper asks "where am I?": one row out of many, before and after the split. */
+test('a boat is found in the entries and in the results', async () => {
+  const name = uniqueName('Find');
+  const { app, window } = await launchApp();
+  await window.evaluate(async (eventName) => {
+    const { eventDB, sailorDB, heatRaceDB } = (window as any).electron.sqlite;
+    const added = await eventDB.insertEvent(
+      eventName,
+      'Rijeka',
+      '2026-06-01',
+      '2026-06-06',
+      'progressive',
+      'standard',
+      'standard',
+      'auto-increase',
+    );
+    const id = Number(added.lastInsertRowid);
+    const enter = async (i: number): Promise<void> => {
+      if (i === 24) return;
+      await sailorDB.enterSailorInEvent(
+        {
+          name: i === 6 ? 'Ivan' : 'Ana',
+          surname: i === 6 ? 'Šarić' : `Horvat${i}`,
+          birthday: '',
+          clubName: 'JK Split',
+          country: 'CRO',
+          sailNumber: String(31 + i),
+          model: 'IOM',
+          categoryId: 4,
+        },
+        id,
+      );
+      await enter(i + 1);
+    };
+    await enter(0);
+    const score = async (heats: any[]): Promise<void> => {
+      const [heat, ...rest] = heats;
+      if (!heat) return;
+      const boats = await heatRaceDB.readBoatsByHeat(heat.heat_id);
+      await heatRaceDB.submitHeatRaceScoresAtomic({
+        event_id: id,
+        heat_id: heat.heat_id,
+        isFinalSeries: heat.heat_type === 'Final',
+        placeNumbers: boats.map((boat: any, i: number) => ({
+          boatNumber: boat.sail_number,
+          boat_id: boat.boat_id,
+          place: i + 1,
+          status: 'FINISHED',
+        })),
+      });
+      await score(rest);
+    };
+    await heatRaceDB.createInitialHeatsAtomic(id, 2);
+    await score(await heatRaceDB.readAllHeats(id));
+  }, name);
+  await window.reload();
+  await window.getByRole('button', { name: new RegExp(name) }).click();
+  const box = window.getByLabel('Find a boat');
+  const rows = window.locator('tbody tr');
+
+  await box.fill('saric');
+  await expect(rows).toHaveCount(1);
+  await window.getByRole('button', { name: 'Leaderboard' }).click();
+  await expect(rows).toHaveCount(24);
+  const rowOf = (text: string) => rows.filter({ hasText: text });
+  const standing = await rowOf('Šarić').innerText();
+  await box.fill('37');
+  await expect(rows).toHaveCount(1);
+  expect(await rows.innerText()).toBe(standing);
+  await box.fill('99');
+  await expect(
+    window.getByText('All 24 are still in the results.'),
+  ).toBeVisible();
+
+  // Two boats to compare: the one picked stays while the other is looked for.
+  await window.getByRole('button', { name: 'Compare' }).click();
+  await box.fill('37');
+  await rows.click();
+  await box.fill('horvat3');
+  await rowOf('Horvat3').first().click();
+  await expect(rowOf('Šarić')).toHaveCount(1);
+  await window.getByRole('button', { name: 'Exit Compare' }).click();
+
+  // Every boat is in sight while editing.
+  await window.getByRole('button', { name: 'Edit Results' }).click();
+  await expect(box).toBeHidden();
+  await expect(rows).toHaveCount(24);
+  await window.getByRole('button', { name: 'Cancel Editing' }).click();
+
+  // In the final fleets: hers only.
+  await window.evaluate(async (eventName) => {
+    const { eventDB, heatRaceDB } = (window as any).electron.sqlite;
+    const event = (await eventDB.readAllEvents()).find(
+      (row: any) => row.event_name === eventName,
+    );
+    await heatRaceDB.startFinalSeriesAtomic(event.event_id);
+    const heats = await heatRaceDB.readAllHeats(event.event_id);
+    const gold = heats.find((heat: any) => /Gold/.test(heat.heat_name));
+    const boats = await heatRaceDB.readBoatsByHeat(gold.heat_id);
+    await heatRaceDB.submitHeatRaceScoresAtomic({
+      event_id: event.event_id,
+      heat_id: gold.heat_id,
+      isFinalSeries: true,
+      placeNumbers: boats.map((boat: any, i: number) => ({
+        boatNumber: boat.sail_number,
+        boat_id: boat.boat_id,
+        place: i + 1,
+        status: 'FINISHED',
+      })),
+    });
+  }, name);
+  await window.reload();
+  const fleets = window.getByRole('heading', { name: /^(Gold|Silver) Fleet$/ });
+  await expect(fleets).toHaveCount(2);
+  await box.fill('saric');
+  await expect(rows).toHaveCount(1);
+  await expect(fleets).toHaveCount(1);
+  await closeApp(app);
+});

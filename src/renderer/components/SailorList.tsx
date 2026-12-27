@@ -5,6 +5,7 @@ import { getFlagCode } from '../utils/leaderboardUtils';
 import { toSubgroupLabel } from '../../shared/subgroups';
 import { confirmAction, reportSuccess } from '../utils/userFeedback';
 import { queries, useReportQueryError } from '../api/queries';
+import { FIND_FROM, FindBoatField, NoBoatFound } from './shared/FindBoat';
 import LoadingState from './shared/LoadingState';
 import SailorEditDialog from './SailorEditDialog';
 import isLookedFor from '../utils/findBoat';
@@ -16,9 +17,6 @@ const collator = new Intl.Collator(undefined, {
   numeric: true,
   sensitivity: 'base',
 });
-
-/** From so many boats on, looking down the list is slower than typing. */
-const FIND_FROM = 10;
 
 type SortDirection = 'asc' | 'desc';
 
@@ -168,18 +166,7 @@ function SailorList({
           )}
         </h2>
         <div className="list-header-actions">
-          {canFind && (
-            <label className="find-field" htmlFor="find-boat">
-              Find a boat
-              <input
-                id="find-boat"
-                type="search"
-                value={typed}
-                onChange={(event) => setTyped(event.target.value)}
-                placeholder="Sail number, name or club"
-              />
-            </label>
-          )}
+          {canFind && <FindBoatField value={typed} onChange={setTyped} />}
           {headerActions}
         </div>
       </div>
@@ -197,24 +184,11 @@ function SailorList({
         </div>
       )}
       {sailors.length > 0 && shownSailors.length === 0 && (
-        <div className="notice" role="status">
-          <i className="fa fa-circle-info" aria-hidden="true" />
-          <div>
-            <p>
-              No boat here matches “{typed.trim()}”. All {sailors.length} are
-              still entered.
-            </p>
-            <div className="notice-actions">
-              <button
-                type="button"
-                className="btn-outline btn-sm"
-                onClick={() => setTyped('')}
-              >
-                Show all boats
-              </button>
-            </div>
-          </div>
-        </div>
+        <NoBoatFound
+          typed={typed}
+          others={`All ${sailors.length} are still entered.`}
+          onShowAll={() => setTyped('')}
+        />
       )}
       {shownSailors.length > 0 && (
         <table className="data-table">

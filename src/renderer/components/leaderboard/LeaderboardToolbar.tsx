@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 interface LeaderboardToolbarProps {
   finalSeriesStarted: boolean;
   editMode: boolean;
@@ -14,6 +16,8 @@ interface LeaderboardToolbarProps {
   onToggleCompare: () => void;
   /** Opens the export dialog. */
   onExport: () => void;
+  /** "Find a boat", in a long table that is not being edited. */
+  find?: ReactNode;
 }
 
 /**
@@ -33,6 +37,7 @@ function LeaderboardToolbar({
   onSave,
   onToggleCompare,
   onExport,
+  find = null,
 }: LeaderboardToolbarProps) {
   return (
     <div className="leaderboard-toolbar">
@@ -66,6 +71,7 @@ function LeaderboardToolbar({
           </>
         ) : (
           <>
+            {find}
             <button
               type="button"
               className="btn-outline"

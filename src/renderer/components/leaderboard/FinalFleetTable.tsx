@@ -18,6 +18,7 @@ import {
   isSharedRace,
   leaderboardRowStyle,
   type LeaderboardTableProps,
+  everyBoat,
 } from './TablePieces';
 import {
   FLEET_COLORS,
@@ -63,6 +64,7 @@ function FinalFleetTable({
   onRaceChange,
   confirmRdg2,
   getFlagCode,
+  isShown = everyBoat,
   onExplain = undefined,
 }: FinalFleetTableProps) {
   const [showTotals, setShowTotals] = useState(false);
@@ -170,6 +172,7 @@ function FinalFleetTable({
 
             <tbody>
               {entries.map((entry, index) => {
+                if (!isShown(entry)) return null;
                 const qualifyingEntry = eventLeaderboard.find(
                   (e) => e.boat_id === entry.boat_id,
                 );

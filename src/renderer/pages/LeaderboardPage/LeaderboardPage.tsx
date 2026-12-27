@@ -15,6 +15,12 @@ import ConversionNotice from '../../components/leaderboard/ConversionNotice';
 import ResultsExportDialog from '../../components/export/ResultsExportDialog';
 import EventHeader from '../../components/shared/EventHeader';
 import EmptyState from '../../components/shared/EmptyState';
+import {
+  FIND_FROM,
+  FindBoatField,
+  NoBoatFound,
+} from '../../components/shared/FindBoat';
+import isLookedFor from '../../utils/findBoat';
 import LoadingState from '../../components/shared/LoadingState';
 import { confirmAction } from '../../utils/userFeedback';
 import './LeaderboardPage.css';
@@ -72,6 +78,14 @@ function LeaderboardContent({
   } = useLeaderboard(eventId);
   const invalidCount = Object.keys(invalidCells).length;
   const [exportOpen, setExportOpen] = useState(false);
+  // "Find a boat". Never while editing: a place given to one boat moves the
+  // others, which must be in sight.
+  const [typed, setTyped] = useState('');
+  const canFind = !editMode && eventLeaderboard.length >= FIND_FROM;
+  const isShown = (entry: LeaderboardEntry) =>
+    !canFind ||
+    selectedBoatIds.includes(entry.boat_id) ||
+    isLookedFor({ ...entry, sail_number: entry.boat_number }, typed);
   const [liveMessage, setLiveMessage] = useState('Leaderboard loaded.');
   const [explainTarget, setExplainTarget] = useState<ExplainTarget | null>(
     null,
@@ -91,6 +105,11 @@ function LeaderboardContent({
               ? (entry.overall_rank ?? null)
               : (entry.place ?? null),
           });
+
+  // A fleet without the boat looked for is not drawn as an empty table.
+  const shownGroups = sortedGroups.filter(
+    (group) => !canFind || groupedLeaderboard[group].some(isShown),
+  );
 
   useEffect(() => {
     if (onUnsavedChange) {
@@ -177,8 +196,23 @@ function LeaderboardContent({
           saving={saving}
           compareMode={compareMode}
           editDisabled={finalSeriesStarted && !hasFinalData}
-          onToggleEdit={() => toggleEditMode()}
-          onEditQualifying={() => toggleEditMode('qualifying')}
+          onToggleEdit={() => {
+            setTyped('');
+            toggleEditMode();
+          }}
+          onEditQualifying={() => {
+            setTyped('');
+            toggleEditMode('qualifying');
+          }}
+          find={
+            canFind && (
+              <FindBoatField
+                value={typed}
+                onChange={setTyped}
+                placeholder="Sail number or name"
+              />
+            )
+          }
           onSave={handleSave}
           onToggleCompare={() => {
             setCompareMode((m) => !m);
@@ -258,6 +292,14 @@ function LeaderboardContent({
           </div>
         )}
 
+        {canFind && !eventLeaderboard.some(isShown) && (
+          <NoBoatFound
+            typed={typed}
+            others={`All ${eventLeaderboard.length} are still in the results.`}
+            onShowAll={() => setTyped('')}
+          />
+        )}
+
         {hasEventData && (!finalSeriesStarted || editingQualifying) && (
           <QualifyingTable
             leaderboard={editMode ? editableLeaderboard : eventLeaderboard}
@@ -272,6 +314,7 @@ function LeaderboardContent({
             confirmRdg2={confirmRdg2}
             getFlagCode={getFlagCode}
             onExplain={onExplain}
+            isShown={isShown}
           />
         )}
 
@@ -300,10 +343,11 @@ function LeaderboardContent({
                   confirmRdg2={confirmRdg2}
                   getFlagCode={getFlagCode}
                   onExplain={onExplain}
+                  isShown={isShown}
                 />
               </>
             ) : (
-              sortedGroups.map((group) => (
+              shownGroups.map((group) => (
                 <FinalFleetTable
                   key={group}
                   group={group}
@@ -320,6 +364,7 @@ function LeaderboardContent({
                   confirmRdg2={confirmRdg2}
                   getFlagCode={getFlagCode}
                   onExplain={onExplain}
+                  isShown={isShown}
                 />
               ))
             )}

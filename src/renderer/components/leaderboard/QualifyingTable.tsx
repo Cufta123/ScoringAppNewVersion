@@ -16,6 +16,7 @@ import {
   isSharedRace,
   leaderboardRowStyle,
   type LeaderboardTableProps,
+  everyBoat,
 } from './TablePieces';
 import {
   grossPointValues,
@@ -48,6 +49,7 @@ function QualifyingTable({
   onRaceChange,
   confirmRdg2,
   getFlagCode,
+  isShown = everyBoat,
   onExplain = undefined,
 }: QualifyingTableProps) {
   if (!leaderboard.length) return null;
@@ -127,6 +129,7 @@ function QualifyingTable({
             </thead>
             <tbody>
               {leaderboard.map((entry, index) => {
+                if (!isShown(entry)) return null;
                 const isSelected = selectedBoatIds.includes(entry.boat_id);
                 const grossTotal = sumPoints(grossPointValues(entry));
                 const overallNet =

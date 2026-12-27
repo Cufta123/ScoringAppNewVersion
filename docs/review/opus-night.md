@@ -470,3 +470,14 @@ Nothing was changed here.
 - **Why it is your decision:** with one boat more, DNC and the like may cost more
   points in races already published. A clear question before adding her would
   have to say so.
+
+## N32. "Where am I?": finding a boat in the results
+
+- **Found the same way:** a skipper comes to the table and asks about his place
+  and points. In a fleet of 80 his row had to be looked for by eye, over several
+  fleets after the split.
+- **Now:** the same "Find a boat" as on the Entries page. Only the rows found are
+  shown, with their real rank; a click on Net explains the points as before.
+  While comparing, a boat already picked stays. While editing, the field is not
+  there and every boat is in sight, because a new place moves the others.
+- **Test:** `e2e/find-boat.spec.ts` (entries, results, compare, edit, fleets).

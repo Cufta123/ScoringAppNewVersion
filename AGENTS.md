@@ -1089,6 +1089,9 @@ For most feature/fix requests, do this in order:
   repeating the actions, from there or in an empty database, gives the same
   step by step (`CHAOS_SEEDS`, `CHAOS_FROM`). Never make a result depend on a
   row id, the time or chance. Not in the history: the export logo.
+- "Find a boat" (`components/shared/FindBoat.tsx`, `utils/findBoat.ts`) narrows
+  a long entry list or results table on screen, from ten boats on. It must never
+  narrow an export, an edit or anything saved.
 - Events are independent (the league idea is dropped): never refuse something
   in one event because of another.
 - Point totals go through regatta-core's `sumPoints` / `exactPoints`. A
