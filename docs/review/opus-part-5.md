@@ -18,3 +18,13 @@ without the fix.
   or redress after the WTH does not bring her back.
 - **Where:** `regatta-core/src/standings/qualifying.ts` (`hasWithdrawn`).
 - **Test:** `test/ported/final-fleet-plan.test.ts`.
+
+## B2. Excel: an event name that starts with a year lost it in the page footer
+
+- **Severity:** minor (a wrong name on every printed page).
+- **What happened:** "2026 Europeans" printed as "Europeans" at the bottom of
+  every page of the Excel exports. Excel's footer code for the font size is
+  `&8`; followed by the name it became `&82026`, a font size of 82026.
+- **Checked:** the workbook printed to PDF with LibreOffice, before and after.
+- **Where:** `src/renderer/exports/excelShared.ts` (`footerText`).
+- **Test:** `exportDocuments.test.ts`.

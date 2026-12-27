@@ -40,8 +40,13 @@ export const sheetName = (value: string): string =>
     .trim()
     .slice(0, 31) || 'Sheet';
 
-/** Excel's header/footer codes treat "&" specially. */
-const footerText = (value: string): string => value.replace(/&/g, '&&');
+/**
+ * Text after a "&8" (font size) code of a header or footer: "&" is doubled,
+ * and a text that starts with a digit is set apart by a space, or its number
+ * is read as part of the size ("&82026 Europeans" prints "Europeans").
+ */
+const footerText = (value: string): string =>
+  value.replace(/&/g, '&&').replace(/^(?=\d)/, ' ');
 
 interface TitleBlock {
   /** Number of columns the table below uses. */

@@ -862,6 +862,18 @@ describe('results Excel workbook', () => {
   const png =
     'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
+  it('keeps an event name that starts with a number whole in the page footer', async () => {
+    const bytes = await buildResultsWorkbook(
+      model(finalInput()),
+      common(),
+      context({ event: { ...context().event, name: '2026 Europeans' } }),
+      'auto',
+    );
+    const footer = (await read(bytes)).worksheets[0].headerFooter.oddFooter;
+    // "&82026" is a font size of 82026: the year was not printed.
+    expect(footer).toContain('&L&8 2026 Europeans&C');
+  });
+
   it('has the title block, a styled header, fleet bands and numeric results', async () => {
     const bytes = await buildResultsWorkbook(
       model(finalInput()),
