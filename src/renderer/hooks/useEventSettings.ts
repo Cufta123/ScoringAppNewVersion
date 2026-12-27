@@ -130,7 +130,8 @@ export const reportInvalidSettings = (invalid: {
       : 'Invalid final thresholds',
   );
 
-interface LoadedEventSettings {
+/** The settings as shown, to compare two moments of a form. */
+interface ShownEventSettings {
   advanced: boolean;
   assignment: string;
   overflow: string;
@@ -153,12 +154,13 @@ export interface EventSettings {
   overflowLocked: boolean;
   qualifying: DiscardSeries;
   final: DiscardSeries;
+  current: ShownEventSettings;
   /**
    * Load the settings stored on an event, for the inline edit form. Returns
    * the loaded values: React state updates are async, so a caller recording a
    * baseline cannot read them back off this object straight afterwards.
    */
-  loadFrom: (event: EventRow) => LoadedEventSettings;
+  loadFrom: (event: EventRow) => ShownEventSettings;
   /** Return to create-form defaults. */
   reset: () => void;
   /**
@@ -179,7 +181,7 @@ export default function useEventSettings(): EventSettings {
   const qualifying = useDiscardSeries();
   const final = useDiscardSeries();
 
-  const loadFrom = (event: EventRow): LoadedEventSettings => {
+  const loadFrom = (event: EventRow): ShownEventSettings => {
     const assignment = event.shrs_qualifying_assignment_mode || 'progressive';
     const overflow = event.shrs_heat_overflow_policy || 'auto-increase';
     const qualifyingProfile = parseDiscardModeAndConfig(
@@ -269,6 +271,15 @@ export default function useEventSettings(): EventSettings {
     overflowLocked,
     qualifying,
     final,
+    current: {
+      advanced: advancedEnabled,
+      assignment: assignmentMode,
+      overflow: heatOverflowPolicy,
+      qMode: qualifying.mode,
+      qInput: qualifying.input,
+      fMode: final.mode,
+      fInput: final.input,
+    },
     loadFrom,
     reset,
     validate,

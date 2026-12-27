@@ -1,22 +1,19 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   confirmAction,
   reportError,
-  reportInfo,
   reportSuccess,
 } from '../utils/userFeedback';
 import { eventDB } from '../api/db';
 import queryKeys from '../api/queryKeys';
 import { useWrite } from '../api/writes';
 import type { EventRow } from '../types';
-import useEventSettings, {
-  reportInvalidSettings,
-} from '../hooks/useEventSettings';
+import useEventFields from '../hooks/useEventFields';
 import { formatEventDateRange } from '../utils/formatDate';
-import eventPath, { EVENT_NAME_NEEDED, isEventName } from '../utils/eventPath';
-import AdvancedEventSettings from './AdvancedEventSettings';
+import eventPath from '../utils/eventPath';
+import EventFields from './EventFields';
 import SubmitButton from './shared/SubmitButton';
 import confirmDiscard from '../utils/confirmDiscard';
 import {
@@ -30,16 +27,8 @@ interface EventListProps {
 
 export default function EventList({ events }: EventListProps) {
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [editName, setEditName] = useState('');
-  const [editLocation, setEditLocation] = useState('');
-  const [editStartDate, setEditStartDate] = useState('');
-  const [editEndDate, setEditEndDate] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
-  const settings = useEventSettings();
-  // Snapshot of the values an edit session started with, so we can tell whether
-  // the user has actually changed anything before silently discarding an
-  // in-progress edit when they jump to another row.
-  const editBaselineRef = useRef<Record<string, unknown> | null>(null);
+  const edited = useEventFields();
 
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -55,28 +44,6 @@ export default function EventList({ events }: EventListProps) {
     return result;
   }, 'events');
 
-  const currentEditSnapshot = (): Record<string, unknown> => ({
-    name: editName,
-    location: editLocation,
-    start: editStartDate,
-    end: editEndDate,
-    advanced: settings.advancedEnabled,
-    assignment: settings.assignmentMode,
-    qMode: settings.qualifying.mode,
-    qInput: settings.qualifying.input,
-    fMode: settings.final.mode,
-    fInput: settings.final.input,
-    overflow: settings.heatOverflowPolicy,
-  });
-
-  const hasUnsavedEdits = (): boolean => {
-    if (editingId == null || editBaselineRef.current == null) return false;
-    return (
-      JSON.stringify(currentEditSnapshot()) !==
-      JSON.stringify(editBaselineRef.current)
-    );
-  };
-
   const handleEventClick = (event: EventRow) => {
     navigate(eventPath(event.event_name), { state: { event } });
   };
@@ -86,11 +53,7 @@ export default function EventList({ events }: EventListProps) {
 
     // Jumping straight from one row's unsaved edit into another would discard
     // the first with no warning — confirm before throwing that work away.
-    if (
-      editingId != null &&
-      editingId !== event.event_id &&
-      hasUnsavedEdits()
-    ) {
+    if (editingId != null && editingId !== event.event_id && edited.changed()) {
       const proceed = await confirmDiscard(
         'You have unsaved changes to another event. Discard them and edit this one instead?',
       );
@@ -98,39 +61,18 @@ export default function EventList({ events }: EventListProps) {
     }
 
     setEditingId(event.event_id);
-    setEditName(event.event_name);
-    setEditLocation(event.event_location);
-    setEditStartDate(event.start_date);
-    setEditEndDate(event.end_date);
-    // loadFrom returns what it loaded: state updates are async, so the values
-    // cannot be read back off `settings` here.
-    const loaded = settings.loadFrom(event);
-
-    editBaselineRef.current = {
-      name: event.event_name,
-      location: event.event_location,
-      start: event.start_date,
-      end: event.end_date,
-      advanced: loaded.advanced,
-      assignment: loaded.assignment,
-      qMode: loaded.qMode,
-      qInput: loaded.qInput,
-      fMode: loaded.fMode,
-      fInput: loaded.fInput,
-      overflow: loaded.overflow,
-    };
+    edited.load(event);
   };
 
   const cancelEdit = async () => {
     // Cancel throws away what was typed: ask, but only if something changed.
-    if (hasUnsavedEdits()) {
+    if (edited.changed()) {
       const discard = await confirmDiscard(
         'You changed this event and have not saved. Discard the changes?',
       );
       if (!discard) return;
     }
     setEditingId(null);
-    settings.setAdvancedEnabled(false);
   };
 
   const handleEditSubmit = async (e: React.FormEvent) => {
@@ -140,54 +82,14 @@ export default function EventList({ events }: EventListProps) {
     // Prevent a second save while the update round-trip is still in flight.
     if (savingEdit) return;
 
-    if (!isEventName(editName)) {
-      reportInfo(EVENT_NAME_NEEDED, 'Check the event name');
-      return;
-    }
-    if (editStartDate && editEndDate && editEndDate < editStartDate) {
-      reportInfo(
-        'The end date is before the start date. Please pick an end date that is the same day or later.',
-        'Check the event dates',
-      );
-      return;
-    }
-
-    // Event routes are keyed by name, so a rename must not collide with another
-    // existing event (the event being edited is excluded by event_id).
-    const renameCollides = events.some(
-      (existing) =>
-        existing.event_id !== editingId &&
-        (existing.event_name || '').trim().toLowerCase() ===
-          editName.trim().toLowerCase(),
-    );
-    if (renameCollides) {
-      reportInfo(
-        'Another event already uses this name. Please choose a different name.',
-        'Event name already in use',
-      );
-      return;
-    }
-
-    const invalid = settings.validate();
-    if (invalid) {
-      reportInvalidSettings(invalid);
-      return;
-    }
+    const others = events.filter(({ event_id }) => event_id !== editingId);
+    const taken = 'Another event already uses this name.';
+    if (!edited.checkTexts() || !edited.checkAgainst(others, taken)) return;
 
     setSavingEdit(true);
     try {
-      // Store trimmed values so the saved name matches the rename-collision
-      // check above (and never keys the route with trailing whitespace).
-      await updateEvent(
-        editingId,
-        editName.trim(),
-        editLocation.trim(),
-        editStartDate,
-        editEndDate,
-        ...settings.toEventFields(),
-      );
+      await updateEvent(editingId, ...edited.toSave());
       setEditingId(null);
-      settings.setAdvancedEnabled(false);
     } catch (error) {
       reportError('Could not update the event.', error);
     } finally {
@@ -228,76 +130,7 @@ export default function EventList({ events }: EventListProps) {
           {editingId === event.event_id ? (
             /* ── Inline edit form ─── */
             <form onSubmit={handleEditSubmit} className="inline-edit-form">
-              <div className="form-grid-2">
-                <div>
-                  <label htmlFor={`editName-${event.event_id}`}>
-                    Event Name
-                    <input
-                      id={`editName-${event.event_id}`}
-                      type="text"
-                      value={editName}
-                      onChange={(e) => setEditName(e.target.value)}
-                      required
-                    />
-                  </label>
-                </div>
-                <div>
-                  <label htmlFor={`editLoc-${event.event_id}`}>
-                    Location
-                    <input
-                      id={`editLoc-${event.event_id}`}
-                      type="text"
-                      value={editLocation}
-                      onChange={(e) => setEditLocation(e.target.value)}
-                      required
-                    />
-                  </label>
-                </div>
-                <div>
-                  <label htmlFor={`editStart-${event.event_id}`}>
-                    Start Date
-                    <input
-                      id={`editStart-${event.event_id}`}
-                      type="date"
-                      value={editStartDate}
-                      onChange={(e) => setEditStartDate(e.target.value)}
-                      required
-                    />
-                  </label>
-                </div>
-                <div>
-                  <label htmlFor={`editEnd-${event.event_id}`}>
-                    End Date
-                    <input
-                      id={`editEnd-${event.event_id}`}
-                      type="date"
-                      value={editEndDate}
-                      min={editStartDate || undefined}
-                      onChange={(e) => setEditEndDate(e.target.value)}
-                      required
-                    />
-                  </label>
-                </div>
-              </div>
-              <label
-                htmlFor={`editAdvanced-${event.event_id}`}
-                className="checkbox-row"
-              >
-                <input
-                  id={`editAdvanced-${event.event_id}`}
-                  type="checkbox"
-                  checked={settings.advancedEnabled}
-                  onChange={(e) =>
-                    settings.setAdvancedEnabled(e.target.checked)
-                  }
-                />
-                Advanced SHRS options
-              </label>
-
-              <AdvancedEventSettings
-                idPrefix={`edit-${event.event_id}`}
-                settings={settings}
-              />
+              <EventFields idPrefix={`edit-${event.event_id}`} event={edited} />
 
               <div className="flex gap-2">
                 <SubmitButton busy={savingEdit} icon="fa-check">

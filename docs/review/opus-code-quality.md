@@ -263,3 +263,18 @@ or more (most of them in the exports and their dialogs), and no unused CSS.
 - **Measured, nothing to do:** opening the heats page (12 ms), picking a boat,
   choosing a code and moving a boat while scoring (8 to 10 ms) with 80 boats
   and a processor slowed 6 times.
+
+## Q21. An event is typed in one place
+
+- Creating and editing an event each had the same four fields, the same
+  checks of the name, the dates and the discards, and the same trimming.
+  `useEventFields` holds and checks them, `EventFields` draws them;
+  `EventList` and `EventForm` are half as long.
+- Whether an edit changed anything was a list of eleven values written twice;
+  the settings now give the values they show (`settings.current`).
+- Seen by the user: a field emptied while editing shows the same grey example
+  as when creating. Nothing else; the two messages for a name in use stay
+  (joined by mistake at first, caught by the e2e test).
+- **Test:** `eventFields.test.jsx` (13), written on the old code: both forms
+  save the same way and refuse the same things; leaving an unsaved edit asks.
+- **Check:** the whole unit set (3328), 15 e2e tests.
