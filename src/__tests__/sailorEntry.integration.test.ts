@@ -232,6 +232,28 @@ describe('importSailors and its preview', () => {
     expect(all("SELECT name FROM Sailors WHERE name = 'Ana'")).toEqual([]);
   });
 
+  it('previews what the import then does, with two boats of one number', async () => {
+    const other = await createEvent('Other');
+    await call('enterSailorInEvent', entry(), other);
+    const eventId = await createEvent('Kup');
+    const ana = await call(
+      'enterSailorInEvent',
+      entry({ name: 'Ana', surname: 'Test', sailNumber: '14' }),
+      eventId,
+    );
+    // Now CRO 12 too, as an edit can leave it: Ana's in this event.
+    db.prepare("UPDATE Boats SET sail_number = '12' WHERE boat_id = ?").run(
+      ana.boatId,
+    );
+    const rows = [{ ...row('Ivan', '12'), surname: 'Horvat', eventId }];
+
+    const preview = await call('previewSailorImport', rows);
+    expect(preview.conflicts).toMatchObject([{ ownerName: 'Ana Test' }]);
+    expect(await call('importSailors', rows)).toMatchObject({
+      ownerConflicts: 1,
+    });
+  });
+
   it('enters them under the registered sailor when asked to', async () => {
     const first = await createEvent('First');
     await call('enterSailorInEvent', entry(), first);

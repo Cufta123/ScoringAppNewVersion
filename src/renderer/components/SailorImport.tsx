@@ -1,7 +1,10 @@
 import React, { useRef, useState } from 'react';
 import Papa from 'papaparse';
 import { sailorDB, type ImportSailorsResult } from '../api/db';
-import type { ImportOwnerConflict } from '../../shared/importSailors';
+import type {
+  ImportOwnerConflict,
+  ImportSailorRow,
+} from '../../shared/importSailors';
 import { describeError } from '../utils/userFeedback';
 import { useWrite } from '../api/writes';
 import {
@@ -45,7 +48,7 @@ function SailorImport({ eventId }: SailorImportProps) {
   // Parsed-but-not-yet-imported rows, held for a preview/confirm step so a
   // wrong file (e.g. last year's roster) isn't committed with one click.
   const [pending, setPending] = useState<{
-    rows: Record<string, string>[];
+    rows: ImportSailorRow[];
     fileName: string;
     /** Rows whose boat is registered to someone else (asked about). */
     conflicts: ImportOwnerConflict[];
@@ -144,7 +147,9 @@ function SailorImport({ eventId }: SailorImportProps) {
           fail(['No row of this file can be entered.', ...incomplete]);
           return;
         }
-        const rows = complete.map(({ row }) => row);
+        // With the event, as the import sends them: which of two boats with one
+        // number is meant depends on who is entered in it.
+        const rows = complete.map(({ row }) => ({ ...row, eventId }));
         const stage = (conflicts: ImportOwnerConflict[]) =>
           setPending({
             rows,
@@ -170,10 +175,7 @@ function SailorImport({ eventId }: SailorImportProps) {
     if (!pending) return;
     setBusy(true);
     try {
-      const res = await importSailors(
-        pending.rows.map((r) => ({ ...r, eventId })),
-        { ownerConflicts },
-      );
+      const res = await importSailors(pending.rows, { ownerConflicts });
       setResult(res);
     } catch (error) {
       setResult({

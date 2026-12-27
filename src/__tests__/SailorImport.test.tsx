@@ -80,6 +80,14 @@ describe('SailorImport', () => {
     ]);
   });
 
+  it('previews the rows with the event they are imported into', async () => {
+    choose(`${HEADER}Ana,A,7,CRO,JK,M\n`);
+    expect(await screen.findByText('Import 1 sailor')).toBeInTheDocument();
+    expect(sailorDB.previewSailorImport).toHaveBeenCalledWith([
+      expect.objectContaining({ name: 'Ana', eventId: 1 }),
+    ]);
+  });
+
   it('says so when there are only empty rows', async () => {
     choose(`${HEADER},,,,,\n,,,,,\n`);
     expect(

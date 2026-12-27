@@ -274,3 +274,16 @@ boats on one place by sail number only, without the national letters first
   of the menu has the app's name.
 - **Now:** both take the app's own name.
 - **Where:** `src/main/menu.ts`. **Test:** `menu.test.ts`.
+
+## B20. The import preview did not know which event it was for
+
+- **Severity:** minor (needs two boats on file with one sail number, which a
+  corrected number can leave).
+- **What happened:** the preview was sent the rows without the event. With two
+  boats CRO 12 it looked at the one of the sailor in the file and warned of
+  nothing; the import then looked at the one entered in this event, and left
+  the sailor out as "registered to another sailor" without having asked.
+- **Now:** the preview gets the same rows as the import.
+- **Where:** `src/renderer/components/SailorImport.tsx`.
+- **Test:** `SailorImport.test.tsx`; `sailorEntry.integration.test.ts` holds
+  that preview and import agree in that case.
