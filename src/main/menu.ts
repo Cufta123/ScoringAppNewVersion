@@ -110,14 +110,14 @@ export default class MenuBuilder {
       label: app.name,
       submenu: [
         {
-          label: 'About ElectronReact',
+          label: `About ${app.name}`,
           selector: 'orderFrontStandardAboutPanel:',
         },
         { type: 'separator' },
         { label: 'Services', submenu: [] },
         { type: 'separator' },
         {
-          label: 'Hide ElectronReact',
+          label: `Hide ${app.name}`,
           accelerator: 'Command+H',
           selector: 'hide:',
         },

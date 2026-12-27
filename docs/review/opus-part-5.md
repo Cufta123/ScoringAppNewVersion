@@ -266,3 +266,11 @@ boats on one place by sail number only, without the national letters first
 - **Where:** `src/renderer/constants/iocNations.ts`, `leaderboardUtils.ts`
   (`getFlagCode`), `sailorCsv.ts` (`suggestedCode`).
 - **Test:** `iocNations.test.ts` (the whole table, copied from the rulebook).
+
+## B19. The Mac menu said "About ElectronReact" and "Hide ElectronReact"
+
+- **Severity:** minor (only on a Mac).
+- **What happened:** two labels were left from the template project; the rest
+  of the menu has the app's name.
+- **Now:** both take the app's own name.
+- **Where:** `src/main/menu.ts`. **Test:** `menu.test.ts`.
