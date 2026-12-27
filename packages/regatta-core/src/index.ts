@@ -66,6 +66,7 @@ export {
   applyRaceColumnEdit,
   holdsPlace,
   keepsProvidedPoints,
+  returnToOrder,
   scoreRaceColumn,
   slotOf,
 } from './rules/correction';

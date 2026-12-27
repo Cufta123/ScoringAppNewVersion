@@ -543,3 +543,29 @@ true })`) waits behind an open dialog and is there when it closes.
 - **Where:** `finishEntry.ts` (`levelWith`, `blockOf`, `rejoined`).
 - **Test:** `finishEntry.test.ts`: single codes, two codes, and 500 random
   sequences of codes given and cleared.
+
+## B41. Leaderboard: a wrong code changed again left the boat last, and the others moved up
+
+- **Severity:** serious: wrong scores for several boats, with nothing on the
+  screen to say so.
+- **Rule:** RRS A6.1 moves boats up only for a boat that is out of the
+  finishing order; A6.2: redress changes no other boat's score.
+- **What happened:** in Edit Results a code such as DSQ takes the boat out of
+  the order and the boats behind her move up at once. The place she had was
+  forgotten in the same moment. So with a code picked for the wrong boat:
+  - "Finish" picked again put her last (the 10 of "DSQ 10" was read as her
+    place), and everyone who had been behind her kept the place gained;
+  - RDG1-3 or DPI picked instead kept the others moved up, as if she had
+    never finished;
+  - ZFP, SCP or T1 gave her the last place plus the penalty.
+    On Windows, going through the closed list with the arrow keys picks each
+    code on the way, so there it needed no mistake at all.
+- **Now:** the place and the boats she was level with are remembered until the
+  edit ends. A second choice first puts her back there, so the result is the
+  one the last choice alone gives, also after corrections to other boats in
+  between.
+- **Where:** `regatta-core` `returnToOrder`; `leaderboardEdit.ts`
+  (`orderSlotOf`, `putBackInOrder`), `useLeaderboardEdit.ts`
+  (`rowsBeforeStatus`).
+- **Test:** `leaderboardEdit.wysiwyg.integration.test.jsx`, "a code chosen by
+  mistake and changed again"; `correction-sheet.test.ts`.

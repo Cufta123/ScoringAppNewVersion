@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { cloneEntries } from '../utils/leaderboardUtils';
-import type { UserRaceEdit } from '../utils/leaderboardEdit';
+import type { OrderSlot, UserRaceEdit } from '../utils/leaderboardEdit';
 import type { LeaderboardEntry, RdgMetaEntry, Rdg2PickerState } from '../types';
 
 /** Which series an edit is of (one series until the Final Series starts). */
@@ -34,6 +34,10 @@ export default function useLeaderboardEditSession() {
   // `rdgSelection` keeps the RDG2 race choice so the average can be refreshed
   // when later edits change the boat's points in the selected races.
   const userEditsRef = useRef<Map<string, UserRaceEdit>>(new Map());
+  // Where a boat stood in the race before a code chosen this session took her
+  // out of the finishing order, by the same key. Changing the code again puts
+  // her back there first.
+  const leftOrderRef = useRef<Map<string, OrderSlot>>(new Map());
   // rdgMeta stores per-cell info: { type, selectedRaceLabels? }
   // key is `${boatId}-${raceIndex}`
   const [rdgMeta, setRdgMeta] = useState<Record<string, RdgMetaEntry>>({});
@@ -66,6 +70,7 @@ export default function useLeaderboardEditSession() {
   /** Forget every queued edit, RDG note and open picker (editing stays as is). */
   const clearEdits = useCallback(() => {
     userEditsRef.current.clear();
+    leftOrderRef.current.clear();
     setRdgMeta({});
     setRdg2Picker(null);
   }, []);
@@ -84,6 +89,7 @@ export default function useLeaderboardEditSession() {
     editableLeaderboard,
     setEditableLeaderboard,
     userEditsRef,
+    leftOrderRef,
     rdgMeta,
     setRdgMeta,
     rdg2Picker,

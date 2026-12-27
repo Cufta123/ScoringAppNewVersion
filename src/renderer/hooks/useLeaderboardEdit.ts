@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useMutation } from '@tanstack/react-query';
+import { holdsPlace, keepsProvidedPoints } from 'regatta-core';
 import { heatRaceDB } from '../api/db';
 import { useWrite } from '../api/writes';
 import {
@@ -14,6 +15,8 @@ import {
   clampFinishingPlace,
   findRaceGroup,
   largestHeatFor,
+  orderSlotOf,
+  putBackInOrder,
   resolveEditedCell,
 } from '../utils/leaderboardEdit';
 import { buildRaceOperations } from '../utils/leaderboardSave';
@@ -68,6 +71,7 @@ export default function useLeaderboardEdit(
     editableLeaderboard,
     setEditableLeaderboard,
     userEditsRef,
+    leftOrderRef,
     setRdgMeta,
     rdg2Picker,
     setRdg2Picker,
@@ -233,6 +237,40 @@ export default function useLeaderboardEdit(
     setEditMode(!editMode);
   };
 
+  /**
+   * The rows a new status is applied to. A code with no finishing place takes
+   * a boat out of the order and the boats behind move up (RRS A6.1); where she
+   * stood is remembered. When the code turns out to be the wrong one and is
+   * changed to a finish, a penalty that keeps the place, or redress, she is
+   * first put back there: the result is then the one the last choice alone
+   * would have given.
+   */
+  const rowsBeforeStatus = (
+    rows: LeaderboardEntry[],
+    boatId: number,
+    raceIndex: number,
+    newStatus: string,
+  ) => {
+    const cellKey = `${boatId}-${raceIndex}`;
+    const group = findRaceGroup(rows, boatId, raceIndex);
+    const staysInOrder =
+      holdsPlace(newStatus) || keepsProvidedPoints(newStatus);
+    const slot = orderSlotOf(rows, group, boatId, raceIndex);
+    if (slot) {
+      if (!staysInOrder) leftOrderRef.current.set(cellKey, slot);
+      return rows;
+    }
+    const left = leftOrderRef.current.get(cellKey);
+    if (!left || !staysInOrder) return rows;
+    leftOrderRef.current.delete(cellKey);
+    return putBackInOrder(rows, group, {
+      boatId,
+      raceIndex,
+      slot: left,
+      maxBoats: largestHeatFor(maxHeatSize, rows.length),
+    });
+  };
+
   const handleRaceChange = (
     boatId: number,
     raceIndex: number,
@@ -249,6 +287,9 @@ export default function useLeaderboardEdit(
       base = typingBaseRef.current.rows;
     } else {
       typingBaseRef.current = { key: cellKey, rows: editableLeaderboard };
+    }
+    if (newStatus !== 'RDG2') {
+      base = rowsBeforeStatus(base, boatId, raceIndex, newStatus);
     }
     const cloned = cloneEntries(base);
     const targetEntry = cloned.find((e) => e.boat_id === boatId);
@@ -313,7 +354,9 @@ export default function useLeaderboardEdit(
     if (!rdg2Picker) return;
     const { boatId, raceIndex, selectedIndices } = rdg2Picker;
     typingBaseRef.current = null;
-    const cloned = cloneEntries(editableLeaderboard);
+    const cloned = cloneEntries(
+      rowsBeforeStatus(editableLeaderboard, boatId, raceIndex, 'RDG2'),
+    );
     const entry = cloned.find((e) => e.boat_id === boatId);
     if (!entry) {
       setRdg2Picker(null);

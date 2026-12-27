@@ -378,6 +378,92 @@ describe('the draft is the leaderboard Save gives (the library previews every ed
   });
 });
 
+describe('a code chosen by mistake and changed again', () => {
+  const SEEDS = Array.from({ length: 12 }, (_, i) => i + 1);
+
+  it.each(SEEDS)('is as if it was never chosen, seed %i', async (seed) => {
+    const rand = prng(seed * 48611);
+    const eventId = await scoredEvent(rand, {
+      boats: 14 + Math.floor(rand() * 8),
+      heats: 2,
+      rounds: 2,
+    });
+    const { result, unmount } = await openEditor(eventId);
+    const change = (cell, value, status) =>
+      act(() => {
+        result.current.handleRaceChange(
+          cell.entry.boat_id,
+          cell.raceIndex,
+          value,
+          status,
+        );
+      });
+    for (let k = 0; k < 8; k += 1) {
+      const rows = result.current.editableLeaderboard;
+      const entry = rows[Math.floor(rand() * rows.length)];
+      const raceIndex = Math.floor(rand() * 2);
+      const cell = { entry, raceIndex };
+      const raceId = entry.race_ids[raceIndex];
+      const status = entry.race_statuses[raceIndex] || 'FINISHED';
+      if (!NO_PLACE_CODES.includes(status)) {
+        const before = shownRace(rows, raceId);
+        // Two wrong codes, then the one she had: nothing has changed.
+        change(cell, null, CODES[Math.floor(rand() * CODES.length)]);
+        change(cell, null, CODES[Math.floor(rand() * CODES.length)]);
+        change(cell, null, status);
+        expect(shownRace(result.current.editableLeaderboard, raceId)).toEqual(
+          before,
+        );
+        // A wrong code, then redress: the same as redress at once (A6.2).
+        change(cell, null, 'RDG3');
+        const atOnce = shownRace(result.current.editableLeaderboard, raceId);
+        change(cell, null, status);
+        change(cell, null, 'DSQ');
+        change(cell, null, 'RDG3');
+        expect(shownRace(result.current.editableLeaderboard, raceId)).toEqual(
+          atOnce,
+        );
+        change(cell, null, status);
+      }
+      // Another correction, so the next boat meets ties and gaps.
+      const edit = randomEdit(rand, result.current.editableLeaderboard);
+      change(edit, edit.value, edit.status);
+    }
+    unmount();
+    db.close();
+  });
+
+  it('puts her back between the same boats after another correction', async () => {
+    const eventId = await scoredEvent(() => 0.5, {
+      boats: 8,
+      heats: 1,
+      rounds: 1,
+    });
+    const { result, unmount } = await openEditor(eventId);
+    const byPlace = (rows) =>
+      [...rows]
+        .sort((x, y) => parseFloat(x.races[0]) - parseFloat(y.races[0]))
+        .map((row) => row.boat_id);
+    const order = byPlace(result.current.editableLeaderboard);
+    const choose = (boat, status) =>
+      act(() => {
+        result.current.handleRaceChange(boat, 0, null, status);
+      });
+    choose(order[2], 'DSQ'); // meant for the boat in 7th
+    choose(order[6], 'DSQ');
+    choose(order[2], 'FINISHED');
+    const race = shownRace(
+      result.current.editableLeaderboard,
+      result.current.editableLeaderboard[0].race_ids[0],
+    );
+    expect(order.map((boat) => race[boat].position)).toEqual([
+      1, 2, 3, 4, 5, 6, 9, 7,
+    ]);
+    unmount();
+    db.close();
+  });
+});
+
 describe('a single correction scores the race as if it had been entered so', () => {
   const SEEDS = Array.from(
     { length: Number(process.env.EDIT_SEEDS || 30) },

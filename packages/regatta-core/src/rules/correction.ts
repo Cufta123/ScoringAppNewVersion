@@ -181,6 +181,37 @@ function fitPlacesInRace(cells: RaceCell[]): RaceCell[] {
 }
 
 /**
+ * The race with a boat back where she was before a code took her out of the
+ * finishing order: the opposite of that step of `applyRaceColumnEdit`. For a
+ * code chosen by mistake and changed again. `place` is the place she had, and
+ * `levelWith` the cells of the boats she shared it with (RRS A7): she joins
+ * them again if they are still level with each other, wherever they now are.
+ * She comes back as a finisher.
+ */
+export function returnToOrder(
+  cells: readonly RaceCell[],
+  {
+    index,
+    place,
+    levelWith,
+    maxBoats,
+  }: { index: number; place: number; levelWith: number[]; maxBoats: number },
+): RaceCell[] {
+  const theirs = new Set(levelWith.map((i) => slotOf(cells[i])));
+  const [shared] = [...theirs];
+  const level = theirs.size === 1 && shared != null;
+  const back = level ? shared : place;
+  const next = cells.map((cell, i) => {
+    const slot = slotOf(cell);
+    if (i === index || slot == null) return { ...cell };
+    const isBehind = level ? slot > back : slot >= back;
+    return isBehind ? withSlot(cell, slot + 1) : { ...cell };
+  });
+  next[index] = { position: back, points: back, status: FINISHED };
+  return scoreRaceColumn(fitPlacesInRace(next), maxBoats);
+}
+
+/**
  * The race after one boat's result is corrected, every cell re-ranked and
  * scored (see the top of this file for what a correction does).
  */

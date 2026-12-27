@@ -9,6 +9,7 @@
 import {
   applyRaceColumnEdit,
   holdsPlace,
+  returnToOrder,
   scoreRace,
   scoreRaceColumn,
   slotOf,
@@ -156,4 +157,45 @@ it('24,000 random corrections: always a sheet, scored as that sheet', () => {
       ).toBeNull();
     }
   }
+});
+
+test('a boat taken out of the order by a code and put back: the race as it was', () => {
+  const race = (places: number[]): RaceCell[] =>
+    scoreRaceColumn(
+      places.map((position) => ({
+        position,
+        points: position,
+        status: 'FINISHED',
+      })),
+      places.length,
+    );
+  // Dead heats at the front, in the middle and at the end.
+  [
+    [1, 2, 3, 4, 5],
+    [1, 1, 1, 4, 5],
+    [1, 2, 2, 4, 4],
+    [1, 1, 3, 3, 3],
+  ].forEach((places) => {
+    const before = race(places);
+    before.forEach((cell, index) => {
+      const out = applyRaceColumnEdit(before, {
+        index,
+        previousPosition: cell.position,
+        previousStatus: 'FINISHED',
+        newPosition: 6,
+        newPoints: 6,
+        newStatus: 'DSQ',
+        maxBoats: 5,
+      });
+      const back = returnToOrder(out, {
+        index,
+        place: cell.position,
+        levelWith: places.flatMap((place, i) =>
+          i !== index && place === cell.position ? [i] : [],
+        ),
+        maxBoats: 5,
+      });
+      expect(back).toEqual(before);
+    });
+  });
 });

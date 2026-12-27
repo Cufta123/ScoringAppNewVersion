@@ -15,6 +15,8 @@ import {
   applyRaceColumnEdit,
   holdsPlace,
   keepsProvidedPoints,
+  returnToOrder,
+  slotOf,
   type RaceCell,
 } from 'regatta-core';
 import { parseRaceNum, stripExclusionParens } from './leaderboardUtils';
@@ -150,36 +152,17 @@ export function findRaceGroup(
 const keepMark = (shown: string, value: number) =>
   String(shown).startsWith('(') ? `(${value})` : String(value);
 
-/**
- * Apply one edited cell to the rows: the race column re-ranked by
- * regatta-core (`applyRaceColumnEdit`: RRS A6.1 promotion, the move of a new
- * place, A6.2 kept places, A7 shared points, 44.3(c), SHRS 5.2). Only that
- * column changes; boats in other races are never touched, and totals stay
- * until the library's preview replaces the rows.
- */
-export function applyRaceEdit(
+/** One race of the rows as regatta-core's column of cells. */
+const raceColumn = (
   rows: LeaderboardEntry[],
   group: number[],
-  edit: {
-    boatId: number;
-    raceIndex: number;
-    position: number;
-    points: number;
-    status: string;
-    /** Boats in the largest heat of the series (SHRS 5.2). */
-    maxBoats: number;
-  },
-): LeaderboardEntry[] {
-  const { boatId, raceIndex } = edit;
-  const target = rows.find((e) => e.boat_id === boatId);
-  if (!target) return rows;
-
-  const column: RaceCell[] = group.map((idx) => {
+  raceIndex: number,
+): RaceCell[] =>
+  group.map((idx) => {
     const entry = rows[idx];
-    const position = parseRaceNum(entry.races[raceIndex]);
     const held = Number(entry.race_held_places?.[raceIndex] || NaN);
     return {
-      position,
+      position: parseRaceNum(entry.races[raceIndex]),
       points: currentPoints(entry, raceIndex),
       status: entry.race_statuses?.[raceIndex] || 'FINISHED',
       // RRS A6.2: the finishing place a redressed / DPI boat kept.
@@ -187,21 +170,18 @@ export function applyRaceEdit(
     };
   });
 
-  const ranked = applyRaceColumnEdit(column, {
-    index: group.indexOf(rows.findIndex((entry) => entry.boat_id === boatId)),
-    previousPosition: parseRaceNum(target.races[raceIndex]),
-    previousStatus: target.race_statuses?.[raceIndex] || 'FINISHED',
-    newPosition: edit.position,
-    newPoints: edit.points,
-    newStatus: edit.status,
-    maxBoats: edit.maxBoats,
-  });
-
-  const rankedByIdx = new Map<number, RaceCell>();
-  group.forEach((idx, i) => rankedByIdx.set(idx, ranked[i]));
+/** The rows with one race's column replaced by `cells`. */
+function withRaceColumn(
+  rows: LeaderboardEntry[],
+  group: number[],
+  raceIndex: number,
+  cells: RaceCell[],
+): LeaderboardEntry[] {
+  const cellByIdx = new Map<number, RaceCell>();
+  group.forEach((idx, i) => cellByIdx.set(idx, cells[i]));
 
   return rows.map((entry, idx) => {
-    const cell = rankedByIdx.get(idx);
+    const cell = cellByIdx.get(idx);
     if (!cell) return entry;
     const races = [...entry.races];
     races[raceIndex] = keepMark(entry.races[raceIndex], cell.position);
@@ -229,4 +209,90 @@ export function applyRaceEdit(
       race_held_places: held,
     };
   });
+}
+
+/**
+ * Apply one edited cell to the rows: the race column re-ranked by
+ * regatta-core (`applyRaceColumnEdit`: RRS A6.1 promotion, the move of a new
+ * place, A6.2 kept places, A7 shared points, 44.3(c), SHRS 5.2). Only that
+ * column changes; boats in other races are never touched, and totals stay
+ * until the library's preview replaces the rows.
+ */
+export function applyRaceEdit(
+  rows: LeaderboardEntry[],
+  group: number[],
+  edit: {
+    boatId: number;
+    raceIndex: number;
+    position: number;
+    points: number;
+    status: string;
+    /** Boats in the largest heat of the series (SHRS 5.2). */
+    maxBoats: number;
+  },
+): LeaderboardEntry[] {
+  const { boatId, raceIndex } = edit;
+  const target = rows.find((e) => e.boat_id === boatId);
+  if (!target) return rows;
+
+  const ranked = applyRaceColumnEdit(raceColumn(rows, group, raceIndex), {
+    index: group.indexOf(rows.indexOf(target)),
+    previousPosition: parseRaceNum(target.races[raceIndex]),
+    previousStatus: target.race_statuses?.[raceIndex] || 'FINISHED',
+    newPosition: edit.position,
+    newPoints: edit.points,
+    newStatus: edit.status,
+    maxBoats: edit.maxBoats,
+  });
+  return withRaceColumn(rows, group, raceIndex, ranked);
+}
+
+/** Where a boat stood in the finishing order of a race. */
+export interface OrderSlot {
+  place: number;
+  /** The boats she shared the place with (RRS A7). */
+  levelWith: number[];
+}
+
+/** The place a boat fills in the race's finishing order; null when none. */
+export function orderSlotOf(
+  rows: LeaderboardEntry[],
+  group: number[],
+  boatId: number,
+  raceIndex: number,
+): OrderSlot | null {
+  const slots = raceColumn(rows, group, raceIndex).map(slotOf);
+  const own = group.findIndex((idx) => rows[idx].boat_id === boatId);
+  const place = slots[own];
+  if (place == null) return null;
+  return {
+    place,
+    levelWith: group
+      .filter((_idx, i) => i !== own && slots[i] === place)
+      .map((idx) => rows[idx].boat_id),
+  };
+}
+
+/**
+ * The rows with a boat back at the place a code took her from, a finisher
+ * again (regatta-core's `returnToOrder`).
+ */
+export function putBackInOrder(
+  rows: LeaderboardEntry[],
+  group: number[],
+  {
+    boatId,
+    raceIndex,
+    slot,
+    maxBoats,
+  }: { boatId: number; raceIndex: number; slot: OrderSlot; maxBoats: number },
+): LeaderboardEntry[] {
+  const at = (id: number) => group.findIndex((idx) => rows[idx].boat_id === id);
+  const cells = returnToOrder(raceColumn(rows, group, raceIndex), {
+    index: at(boatId),
+    place: slot.place,
+    levelWith: slot.levelWith.map(at).filter((i) => i !== -1),
+    maxBoats,
+  });
+  return withRaceColumn(rows, group, raceIndex, cells);
 }
