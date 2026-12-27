@@ -9,6 +9,8 @@ import {
   dataLines,
   decodeCsv,
   filledRows,
+  missingInRow,
+  REQUIRED_COLUMNS,
 } from '../utils/sailorCsv';
 
 const TEMPLATE_CSV =
@@ -29,10 +31,6 @@ interface SailorImportProps {
 }
 
 function SailorImport({ eventId }: SailorImportProps) {
-  // Only name, surname, sail number and country are required — matching the
-  // single-entry form. birthday, model, club and subgroup are optional.
-  const REQUIRED_COLUMNS = ['name', 'surname', 'sail_number', 'country'];
-
   const fileInputRef = useRef<HTMLInputElement>(null);
   // A known sailor's club or subgroup can change with an import, and she is
   // shown in every event she sailed: everything is read again.
@@ -50,6 +48,8 @@ function SailorImport({ eventId }: SailorImportProps) {
     fileName: string;
     /** Rows whose boat is registered to someone else (asked about). */
     conflicts: ImportOwnerConflict[];
+    /** Rows that will not be entered, and what each lacks. */
+    incomplete: string[];
   } | null>(null);
 
   const downloadTemplate = () => {
@@ -127,7 +127,23 @@ function SailorImport({ eventId }: SailorImportProps) {
         }
         // Stage for the confirm step instead of importing straight away,
         // with the rows whose boat is someone else's, to ask about them.
-        const rows = filled.map(({ row }) => row);
+        const complete = filled.filter(
+          ({ row }) => missingInRow(row).length === 0,
+        );
+        const incomplete = filled.flatMap(({ row, line }) => {
+          const lacks = missingInRow(row);
+          if (lacks.length === 0) return [];
+          const who = [row.name, row.surname, row.country, row.sail_number]
+            .map((value) => String(value ?? '').trim())
+            .filter(Boolean)
+            .join(' ');
+          return [`Line ${line}: ${who || 'no name'} — no ${lacks.join(', ')}`];
+        });
+        if (complete.length === 0) {
+          fail(['No row of this file can be entered.', ...incomplete]);
+          return;
+        }
+        const rows = complete.map(({ row }) => row);
         const stage = (conflicts: ImportOwnerConflict[]) =>
           setPending({
             rows,
@@ -135,8 +151,9 @@ function SailorImport({ eventId }: SailorImportProps) {
             // The main process counts the rows it was sent (the first is 2).
             conflicts: conflicts.map((conflict) => ({
               ...conflict,
-              line: filled[conflict.line - 2]?.line ?? conflict.line,
+              line: complete[conflict.line - 2]?.line ?? conflict.line,
             })),
+            incomplete,
           });
         sailorDB
           .previewSailorImport(rows)
@@ -261,6 +278,31 @@ function SailorImport({ eventId }: SailorImportProps) {
                 …and {pending.rows.length - 5} more row
                 {pending.rows.length - 5 !== 1 ? 's' : ''}.
               </p>
+            )}
+            {pending.incomplete.length > 0 && (
+              <div
+                className="notice notice--warn notice--compact import-incomplete"
+                role="alert"
+              >
+                <i className="fa fa-triangle-exclamation" aria-hidden="true" />
+                <div>
+                  <p>
+                    <strong>
+                      {pending.incomplete.length} row
+                      {pending.incomplete.length !== 1 ? 's' : ''} will be left
+                      out, because something is missing.
+                    </strong>{' '}
+                    Correct the file and choose it again, or add{' '}
+                    {pending.incomplete.length !== 1 ? 'them' : 'this one'} by
+                    hand afterwards.
+                  </p>
+                  <ul>
+                    {pending.incomplete.map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
             )}
             {pending.conflicts.length > 0 && (
               <div

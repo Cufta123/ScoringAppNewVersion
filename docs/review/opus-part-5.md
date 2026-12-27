@@ -204,3 +204,17 @@ without the fix.
 - **Where:** `src/renderer/utils/sailorCsv.ts` (`filledRows`, `dataLines`),
   `SailorImport.tsx`.
 - **Test:** `SailorImport.test.tsx`.
+
+## B15. A sailor left out of the import was only a number
+
+- **Severity:** major (a boat missing from the event; found out at the start).
+- **What happened:** a row with no country or no sail number was counted in
+  "Import 24 sailors" and afterwards reported as "1 invalid row skipped",
+  without saying who. Nobody could tell which of 24 boats was not entered.
+- **Now:** the preview, before anything is imported, lists each such row with
+  its line, who it is and what is missing ("Line 3: Iva Barić 8 — no country"),
+  and the button counts only the sailors that will be entered. A file with no
+  usable row is refused with the same list.
+- **Where:** `src/renderer/utils/sailorCsv.ts` (`missingInRow`),
+  `SailorImport.tsx`.
+- **Test:** `SailorImport.test.tsx`.

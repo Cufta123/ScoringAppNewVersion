@@ -67,13 +67,34 @@ const suggestedCode = (given: string): string | null => {
   return match ? match[0] : null;
 };
 
+/** The columns a sailor cannot be entered without, as the add form has them. */
+export const REQUIRED_COLUMNS = [
+  'name',
+  'surname',
+  'sail_number',
+  'country',
+] as const;
+
+const COLUMN_NAMES: Record<(typeof REQUIRED_COLUMNS)[number], string> = {
+  name: 'first name',
+  surname: 'surname',
+  sail_number: 'sail number',
+  country: 'country',
+};
+
+/** What a row lacks to be entered, in words; empty when she can be. */
+export const missingInRow = (row: Record<string, unknown>): string[] =>
+  REQUIRED_COLUMNS.filter((column) => !text(row[column])).map(
+    (column) => COLUMN_NAMES[column],
+  );
+
 /**
  * One sentence per value the add form would not accept either: a country that
  * is not an IOC code (she would be another boat than the same one entered by
  * the form, seeded in the wrong order and without a flag), national letters
  * in the sail number, a subgroup the app does not know (it became Open
- * without a word). Rows with a required field missing are left to the import,
- * which counts them.
+ * without a word). Rows with a required field missing are not wrong values:
+ * the preview lists them (`missingInRow`) and the import leaves them out.
  */
 export function csvRowProblems(rows: CsvRow[]): string[] {
   return rows.flatMap(({ row, line }) => {

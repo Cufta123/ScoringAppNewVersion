@@ -103,6 +103,28 @@ describe('SailorImport', () => {
     ).toBeInTheDocument();
   });
 
+  it('names the rows it cannot enter, before importing', async () => {
+    choose(
+      `${HEADER}Ana,A,7,CRO,JK,M\nIva,Barić,8,,JK,\nEva,C,,SLO,JK,\nMia,D,9,SLO,JK,\n`,
+    );
+    expect(await screen.findByText('Import 2 sailors')).toBeInTheDocument();
+    expect(screen.getByText(/2 rows will be left out/)).toBeInTheDocument();
+    expect(
+      screen.getByText('Line 3: Iva Barić 8 — no country'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Line 4: Eva C SLO — no sail number'),
+    ).toBeInTheDocument();
+  });
+
+  it('imports nothing when no row can be entered', async () => {
+    choose(`${HEADER}Iva,Barić,8,,JK,\n`);
+    expect(
+      await screen.findByText('No row of this file can be entered.'),
+    ).toBeInTheDocument();
+    expect(sailorDB.previewSailorImport).not.toHaveBeenCalled();
+  });
+
   it('accepts its own template', async () => {
     let template: Blob | undefined;
     Object.assign(URL, {
