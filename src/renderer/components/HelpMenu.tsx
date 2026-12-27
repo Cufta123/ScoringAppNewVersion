@@ -2,18 +2,20 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 
 interface HelpMenuProps {
   onOpenHelp: () => void;
+  onOpenQuickGuide: () => void;
   onOpenUsbCopy: () => void;
   onReportProblem: () => void;
 }
 
 /**
- * The navbar's Help button: a small menu with the help and glossary, the copy
- * on a USB stick and "Report a problem", the way desktop apps keep both under Help. Opens on
+ * The navbar's Help button: a small menu with the help and glossary, the
+ * quick guide to print, the copy on a USB stick and "Report a problem", the way desktop apps keep both under Help. Opens on
  * click, Enter or Space; arrow keys move, Escape closes and returns focus to
  * the button, a click outside or Tab closes it.
  */
 function HelpMenu({
   onOpenHelp,
+  onOpenQuickGuide,
   onOpenUsbCopy,
   onReportProblem,
 }: HelpMenuProps) {
@@ -115,6 +117,23 @@ function HelpMenu({
               <span className="help-menu-item-title">Help and glossary</span>
               <span className="help-menu-item-note">
                 How each screen works, and the terms used
+              </span>
+            </span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="help-menu-item"
+            tabIndex={-1}
+            onClick={() => choose(onOpenQuickGuide)}
+          >
+            <i className="fa fa-print" aria-hidden="true" />
+            <span>
+              <span className="help-menu-item-title">
+                Quick guide to print…
+              </span>
+              <span className="help-menu-item-note">
+                One page, in English or Croatian
               </span>
             </span>
           </button>

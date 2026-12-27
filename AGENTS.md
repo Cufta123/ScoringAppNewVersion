@@ -1322,6 +1322,11 @@ For most feature/fix requests, do this in order:
   submits the race (the Submit button's title says so).
   `UI_TOUR=1 npx playwright test e2e/ui-tour.spec.ts` seeds a 30-boat event
   and saves a screenshot of every screen (to `e2e-ui-tour/`) for review.
+- **The quick guide** (`exports/quickGuide.ts`, Help > Quick guide to print…,
+  `QuickGuideDialog`): one A4 page in English or Croatian. It must stay one
+  page (`e2e/quick-guide.spec.ts` counts the PDF's), and a `[name]` in its text
+  is a button's real name (`quickGuide.test.ts` looks each up in the screens):
+  rename a button there too, and update the guide when a flow it tells changes.
 - **Exported documents** (results, starting list, heat lists / scoring
   sheets): one dialog (`components/export/`, opened by "Export…" on the
   leaderboard, "Export starting list…" on the event page, "Export heats…" on

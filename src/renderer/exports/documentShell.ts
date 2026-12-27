@@ -350,8 +350,8 @@ table.list td.c-model { color: var(--muted); }
 `;
 
 interface WrapOptions {
-  common: CommonDocumentOptions;
-  context: DocumentContext;
+  common: Pick<CommonDocumentOptions, 'language'>;
+  context: Pick<DocumentContext, 'target'>;
   title: string;
   orientation: Orientation;
   footer: PdfFooterText;
@@ -364,7 +364,7 @@ interface WrapOptions {
  * print dialog and Electron's printToPDF agree); page numbers are printed by
  * CSS margin boxes unless the PDF path adds its own footer.
  */
-const wrapDocument = ({
+export const wrapDocument = ({
   common,
   context,
   title,

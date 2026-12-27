@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import HelpModal from './shared/HelpModal';
 import HelpMenu from './HelpMenu';
+import QuickGuideDialog from './export/QuickGuideDialog';
 import EventHistoryDialog from './EventHistoryDialog';
 import UsbCopyDialog from './UsbCopyDialog';
 import useUsbCopy from '../hooks/useUsbCopy';
@@ -69,6 +70,7 @@ function Navbar({
   const [helpOpen, setHelpOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [usbOpen, setUsbOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const { status: usb } = useUsbCopy();
   const eventId = event?.event_id ?? null;
 
@@ -152,12 +154,14 @@ function Navbar({
         )}
         <HelpMenu
           onOpenHelp={() => setHelpOpen(true)}
+          onOpenQuickGuide={() => setGuideOpen(true)}
           onOpenUsbCopy={() => setUsbOpen(true)}
           onReportProblem={requestProblemReport}
         />
       </div>
 
       {usbOpen && <UsbCopyDialog onClose={() => setUsbOpen(false)} />}
+      {guideOpen && <QuickGuideDialog onClose={() => setGuideOpen(false)} />}
       {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
       {eventId != null && historyOpen && (
         <EventHistoryDialog eventId={eventId} onClose={closeHistory} />

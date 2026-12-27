@@ -24,7 +24,8 @@ export const FORMAT_LABELS: Record<ExportFormat, string> = {
 export interface ExportJob {
   /** The HTML document (the PDF and print targets differ in page numbers). */
   buildDocument: (target: HtmlTarget) => BuiltDocument;
-  buildWorkbook: () => Promise<Uint8Array>;
+  /** The Excel file; the quick guide has none. */
+  buildWorkbook?: () => Promise<Uint8Array>;
   /** The text formats; only the results sheet has them. */
   buildText?: (format: 'csv' | 'txt' | 'md') => string;
 }
@@ -34,6 +35,8 @@ export interface ExportJob {
  * diacritics (č, ć, š, ž, đ) correctly in a CSV or HTML file that has it.
  */
 const BOM = '﻿';
+
+const NO_SUCH_FORMAT = 'This document cannot be saved in that format.';
 
 const saveFile = (
   data: string | Uint8Array,
@@ -62,6 +65,7 @@ const exportDocumentAs = async (
       });
     }
     case 'xlsx': {
+      if (!job.buildWorkbook) throw new Error(NO_SUCH_FORMAT);
       const document = job.buildDocument('screen');
       return saveFile(await job.buildWorkbook(), document.fileBase, 'xlsx');
     }
@@ -71,7 +75,7 @@ const exportDocumentAs = async (
     }
     default: {
       if (!job.buildText) {
-        throw new Error('This document cannot be saved in that format.');
+        throw new Error(NO_SUCH_FORMAT);
       }
       const document = job.buildDocument('screen');
       const text = job.buildText(format);
