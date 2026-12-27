@@ -396,3 +396,15 @@ boats on one place by sail number only, without the national letters first
 - **Test:** `heatRounds.test.ts`,
   `HeatRaceHandler.undoAndGuards.integration.test.ts` and others that pin
   the words.
+
+## B31. The Croatian legend: "Ukupno" ran into its meaning
+
+- **Severity:** cosmetic, on every Croatian results sheet with the Total
+  column.
+- **What happened:** the legend gives each term a fixed 10 mm; "Ukupno" is
+  wider, so its meaning began 2 mm further right than all the others, with
+  only a space between. A long meaning wrapped under the term.
+- **Now:** the term's column is 13 mm wide and the meaning wraps beside it.
+- **Where:** `exports/documentShell.ts` (`.legend`).
+- **Test:** `e2e/export-layout.spec.ts` (new; measures the preview, which is
+  the HTML the PDF is printed from).

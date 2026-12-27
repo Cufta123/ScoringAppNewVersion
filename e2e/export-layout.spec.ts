@@ -1,0 +1,101 @@
+import {
+  test,
+  expect,
+  type ElectronApplication,
+  type Page,
+} from '@playwright/test';
+import {
+  launchApp,
+  closeApp,
+  createEvent,
+  openEvent,
+  uniqueName,
+} from './helpers';
+
+/**
+ * The layout of the results sheet, measured in the export dialog's preview:
+ * the same HTML and CSS the PDF is printed from.
+ */
+test.describe.configure({ mode: 'serial' });
+
+let app: ElectronApplication;
+let window: Page;
+
+const sheet = () => window.frameLocator('iframe[title="Document preview"]');
+
+test.beforeAll(async () => {
+  ({ app, window } = await launchApp());
+  const name = uniqueName('Layout E2E');
+  await createEvent(window, name);
+  // Six boats in two heats, a race each with a DNF, then the final fleets.
+  await window.evaluate(async (eventName) => {
+    const api = (window as any).electron.sqlite;
+    const events = await api.eventDB.readAllEvents();
+    const { event_id: id } = events.find(
+      (event: any) => event.event_name === eventName,
+    );
+    /* eslint-disable no-await-in-loop, no-restricted-syntax */
+    for (let i = 1; i <= 6; i += 1) {
+      await api.sailorDB.enterSailorInEvent(
+        {
+          name: 'Ana',
+          surname: `Horvat ${i}`,
+          birthday: '1970-05-05',
+          clubName: 'JK Test',
+          country: 'CRO',
+          sailNumber: String(i),
+          model: 'IOM',
+          categoryId: 4,
+        },
+        id,
+      );
+    }
+    await api.heatRaceDB.createInitialHeatsAtomic(id, 2);
+    const score = async (only: (heatName: string) => boolean) => {
+      const heats = await api.heatRaceDB.readAllHeats(id);
+      for (const heat of heats.filter((h: any) => only(h.heat_name))) {
+        const boats = await api.heatRaceDB.readBoatsByHeat(heat.heat_id);
+        await api.heatRaceDB.submitHeatRaceScoresAtomic({
+          heat_id: heat.heat_id,
+          placeNumbers: boats.map((boat: any, i: number) => ({
+            boatNumber: boat.sail_number,
+            place: i + 1,
+            status: i === boats.length - 1 ? 'DNF' : 'FINISHED',
+          })),
+        });
+      }
+    };
+    await score(() => true);
+    await api.heatRaceDB.startFinalSeriesAtomic(id);
+    await score((heatName) => heatName.startsWith('Final'));
+    /* eslint-enable no-await-in-loop, no-restricted-syntax */
+  }, name);
+  await window.reload();
+  await openEvent(window, name);
+  await window.getByRole('button', { name: 'Leaderboard' }).click();
+  await window.getByRole('button', { name: 'Export…', exact: true }).click();
+  await expect(sheet().locator('table.results').first()).toBeVisible();
+});
+
+test.afterAll(async () => {
+  await closeApp(app);
+});
+
+test('every meaning in the Croatian legend starts at the same place', async () => {
+  await window.getByLabel('Language of the document').selectOption('hr');
+  await expect(sheet().locator('.legend h3')).toHaveText('Legenda');
+  const gaps = await sheet()
+    .locator('.legend li')
+    .evaluateAll((items) =>
+      items.map((li) => {
+        const text = li.lastChild as Text;
+        const range = li.ownerDocument.createRange();
+        range.setStart(text, text.data.search(/\S/));
+        range.setEnd(text, text.data.length);
+        const start = range.getClientRects()[0].left;
+        return Math.round(start - li.getBoundingClientRect().left);
+      }),
+    );
+  expect(gaps.length).toBeGreaterThan(2);
+  expect(new Set(gaps).size).toBe(1);
+});

@@ -270,8 +270,10 @@ table.has-band th.cont-band .cont-text { font-size: 8pt; font-weight: 400; }
   columns: 2;
   column-gap: 8mm;
 }
-.legend li { break-inside: avoid; padding: 0.35mm 0; }
-.legend .code { display: inline-block; min-width: 10mm; font-weight: 700; color: var(--ink); }
+/* The term's column holds the longest term ("Ukupno"); the meaning starts
+   beside it and wraps there, not under the term. */
+.legend li { display: flex; break-inside: avoid; padding: 0.35mm 0; }
+.legend .code { flex: none; box-sizing: border-box; min-width: 13mm; padding-right: 1.5mm; font-weight: 700; color: var(--ink); }
 .legend .code.penalty { color: var(--danger); }
 .legend .code.redress { color: var(--accent); }
 .signatures {
