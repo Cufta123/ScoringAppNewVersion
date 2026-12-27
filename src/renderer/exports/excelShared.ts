@@ -33,12 +33,21 @@ const STATUS_FILL: Record<DocumentStatus, { fill: string; font: string }> = {
 export const argb = (hex: string): string =>
   `FF${hex.replace('#', '').toUpperCase()}`;
 
-/** A sheet name Excel accepts: at most 31 characters, none of : \ / ? * [ ]. */
-export const sheetName = (value: string): string =>
-  value
+/**
+ * A sheet name Excel accepts: at most 31 characters, none of : \ / ? * [ ],
+ * and not "History", which Excel keeps to itself. An apostrophe may not be at
+ * either end, and ExcelJS writes one inside unescaped into the print setup (a
+ * damaged workbook), so it becomes a typographic one.
+ */
+export const sheetName = (value: string): string => {
+  const name = value
     .replace(/[:\\/?*[\]]/g, ' ')
+    .replace(/'/g, '’')
     .trim()
-    .slice(0, 31) || 'Sheet';
+    .slice(0, 31)
+    .trim();
+  return !name || /^history$/i.test(name) ? 'Sheet' : name;
+};
 
 /**
  * Text after a "&8" (font size) code of a header or footer: "&" is doubled,

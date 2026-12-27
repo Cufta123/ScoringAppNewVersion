@@ -862,6 +862,21 @@ describe('results Excel workbook', () => {
   const png =
     'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
+  it.each(["Kup '26'", "Women's Cup", "'Proba'", 'History'])(
+    'can be saved with the title %s, which is no sheet name in Excel',
+    async (title) => {
+      const bytes = await buildResultsWorkbook(
+        model(finalInput()),
+        common({ title }),
+        context(),
+        'auto',
+      );
+      const sheet = (await read(bytes)).worksheets[0];
+      expect(sheet.name).not.toMatch(/'|^history$/i);
+      expect(sheet.getCell(3, 1).value).toBe(title);
+    },
+  );
+
   it('keeps an event name that starts with a number whole in the page footer', async () => {
     const bytes = await buildResultsWorkbook(
       model(finalInput()),

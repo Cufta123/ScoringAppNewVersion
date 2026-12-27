@@ -28,3 +28,14 @@ without the fix.
 - **Checked:** the workbook printed to PDF with LibreOffice, before and after.
 - **Where:** `src/renderer/exports/excelShared.ts` (`footerText`).
 - **Test:** `exportDocuments.test.ts`.
+
+## B3. Excel: a title with an apostrophe, or "History", gave no file or a damaged one
+
+- **Severity:** major for whoever types such a title.
+- **What happened:** the typed title is also the sheet's name. "Kup '26'" and
+  "History" ended in an error and no file; "Women's Cup" gave a workbook whose
+  print setup cannot be read (ExcelJS writes the apostrophe unescaped).
+- **Now:** the title in the document stays as typed; only in the sheet's name
+  the apostrophe becomes a typographic one.
+- **Where:** `src/renderer/exports/excelShared.ts` (`sheetName`).
+- **Test:** `exportDocuments.test.ts` (opens the workbook again).
