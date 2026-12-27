@@ -6,17 +6,13 @@ import ExcelJS from 'exceljs';
 import escapeHtml from '../utils/escapeHtml';
 import { toSubgroupLabel } from '../../shared/subgroups';
 import {
+  buildDocument,
   contentWidthMm,
   continuedBandRow,
   renderBand,
   countryCell,
-  flagStyles,
-  pageFooterTexts,
-  renderHeader,
-  renderScreenFooter,
-  renderSignatures,
+  orientationFor,
   safeFileName,
-  wrapDocument,
   LIST_CSS,
 } from './documentShell';
 import {
@@ -40,7 +36,6 @@ import type {
   BuiltDocument,
   CommonDocumentOptions,
   DocumentContext,
-  Orientation,
   OrientationChoice,
 } from './types';
 
@@ -276,9 +271,6 @@ const widthsOf = (
   );
 };
 
-const resolveListOrientation = (choice: OrientationChoice): Orientation =>
-  choice === 'landscape' ? 'landscape' : 'portrait';
-
 const renderRows = (
   rows: StartingListRow[],
   columns: ListColumn[],
@@ -308,12 +300,11 @@ export const buildStartingListDocument = (
   context: DocumentContext,
   orientationChoice: OrientationChoice,
 ): BuiltDocument => {
-  const orientation = resolveListOrientation(orientationChoice);
+  const orientation = orientationFor(orientationChoice);
   const strings = stringsFor(common.language);
   const counts = countsFor(common.language);
   const columns = columnsOf(model, common);
   const title = startingListTitle(common);
-  const footer = pageFooterTexts(common, context);
   const widthMm = contentWidthMm(orientation);
   const widths = widthsOf(
     columns,
@@ -367,43 +358,21 @@ ${renderRows(section.rows, columns, context)}
       ? `<p class="empty-note">${escapeHtml(strings.noEntries)}</p>`
       : model.sections.map(table).join('\n');
 
-  const body = [
-    renderHeader({
-      common,
-      context,
-      title,
-      asOf: true,
-      asOfLabel: strings.asOf,
-      statusLabel: statusLabel(common, 'startingList'),
-      summary: totalLine(model, common),
-    }),
-    tables,
-    renderSignatures(common),
-    context.target === 'screen' ? renderScreenFooter(common, context) : '',
-  ].join('\n');
-
-  return {
-    html: wrapDocument({
-      language: common.language,
-      title: `${context.event.name} – ${title}`,
-      orientation,
-      footerLeft: footer.left,
-      footerCenter: footer.center,
-      pageLabel: footer.page,
-      ofLabel: footer.of,
-      body,
-      extraCss: `${LIST_CSS}\n${flagStyles(
-        context.flags,
-        model.sections.flatMap((section) =>
-          section.rows.map((row) => row.country),
-        ),
-      )}`,
-      context,
-    }),
+  return buildDocument({
+    common,
+    context,
+    title,
+    asOfLabel: strings.asOf,
+    statusLabel: statusLabel(common, 'startingList'),
+    summary: totalLine(model, common),
     orientation,
+    content: [tables],
+    css: LIST_CSS,
+    countries: model.sections.flatMap((section) =>
+      section.rows.map((row) => row.country),
+    ),
     fileBase: `${safeFileName(context.event.name)}_starting_list`,
-    footer,
-  };
+  });
 };
 
 /** The starting list as a styled Excel workbook (one sheet). */
@@ -508,7 +477,7 @@ export const buildStartingListWorkbook = async (
   rowNumber = writeSignatures(sheet, common, rowNumber, columns.length);
   freezePanes(sheet, 0, firstRow);
   setupPage(sheet, common, context, {
-    orientation: resolveListOrientation(orientationChoice),
+    orientation: orientationFor(orientationChoice),
     repeatRows: [firstRow, firstRow],
     lastRow: rowNumber,
     lastColumn: columns.length,

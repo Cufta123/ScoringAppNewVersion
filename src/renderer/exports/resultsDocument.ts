@@ -4,17 +4,13 @@
  */
 import escapeHtml from '../utils/escapeHtml';
 import {
+  buildDocument,
   contentWidthMm,
   continuedBandRow,
   renderBand,
   countryCell,
-  flagStyles,
-  pageFooterTexts,
-  renderHeader,
-  renderScreenFooter,
-  renderSignatures,
+  orientationFor,
   safeFileName,
-  wrapDocument,
 } from './documentShell';
 import { fleetLabel, penaltyDescription, stringsFor } from './i18n';
 import {
@@ -68,10 +64,9 @@ export const resolveResultsOrientation = (
   choice: OrientationChoice,
   model: ResultsModel,
 ): Orientation => {
-  if (choice !== 'auto') return choice;
   const races = model.raceHeaders.length;
   const wide = races > PORTRAIT_RACE_LIMIT || (model.showClub && races > 4);
-  return wide ? 'landscape' : 'portrait';
+  return orientationFor(choice, wide ? 'landscape' : 'portrait');
 };
 
 /**
@@ -483,16 +478,11 @@ export const buildResultsDocument = (
 ): BuiltDocument => {
   const orientation = resolveResultsOrientation(orientationChoice, model);
   const strings = stringsFor(common.language);
-  const title = resultsTitle(model, common);
   const widths = layoutColumns(
     model,
     contentWidthMm(orientation),
     Object.keys(context.flags).length > 0,
   );
-  const usedCountries = model.sections.flatMap((section) =>
-    section.rows.map((row) => row.country),
-  );
-  const footer = pageFooterTexts(common, context);
 
   const tables =
     model.sections.length > 0 &&
@@ -504,36 +494,18 @@ export const buildResultsDocument = (
           .join('\n')
       : `<p class="empty-note">${escapeHtml(strings.noResults)}</p>`;
 
-  const body = [
-    renderHeader({
-      common,
-      context,
-      title,
-      asOf: true,
-      statusLabel: statusLabel(common, 'results'),
-      summary: raceSummaryLine(model, common.language),
-    }),
-    tables,
-    renderLegend(model, common),
-    renderSignatures(common),
-    context.target === 'screen' ? renderScreenFooter(common, context) : '',
-  ].join('\n');
-
-  return {
-    html: wrapDocument({
-      language: common.language,
-      title: `${context.event.name} – ${title}`,
-      orientation,
-      footerLeft: footer.left,
-      footerCenter: footer.center,
-      pageLabel: footer.page,
-      ofLabel: footer.of,
-      body,
-      extraCss: `${RESULTS_CSS}\n${flagStyles(context.flags, usedCountries)}`,
-      context,
-    }),
+  return buildDocument({
+    common,
+    context,
+    title: resultsTitle(model, common),
+    statusLabel: statusLabel(common, 'results'),
+    summary: raceSummaryLine(model, common.language),
     orientation,
+    content: [tables, renderLegend(model, common)],
+    css: RESULTS_CSS,
+    countries: model.sections.flatMap((section) =>
+      section.rows.map((row) => row.country),
+    ),
     fileBase: resultsFileBase(model, context),
-    footer,
-  };
+  });
 };

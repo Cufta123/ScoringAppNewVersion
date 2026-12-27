@@ -3,8 +3,9 @@
  * the header-row style, the page setup and the signature lines.
  */
 import type ExcelJS from 'exceljs';
-import { formatDateTimeShort, formatEventDate } from '../utils/formatDate';
-import { defaultSignatureLabels, stringsFor } from './i18n';
+import { formatDateTimeShort } from '../utils/formatDate';
+import { eventDetails, signatureLabels } from './documentCopy';
+import { stringsFor } from './i18n';
 import { imageDimensions } from './logo';
 import type {
   CommonDocumentOptions,
@@ -199,21 +200,7 @@ export const writeTitleBlock = (
   };
 
   mergedRow(1, event.name, { size: 18, bold: true, color: { argb: NAVY } }, 27);
-  const dates = [
-    formatEventDate(event.startDate),
-    formatEventDate(event.endDate),
-  ]
-    .filter(Boolean)
-    .filter((date, index, all) => index === 0 || date !== all[0])
-    .join(' – ');
-  const meta = [
-    event.venue,
-    dates,
-    event.boatClass ? `${strings.boatClass} ${event.boatClass}` : '',
-  ]
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .join('  |  ');
+  const meta = eventDetails(common, context).join('  |  ');
   mergedRow(2, meta, { size: 10, color: { argb: MUTED } }, 17);
   mergedRow(3, block.title, { size: 14, bold: true, color: { argb: INK } }, 24);
 
@@ -426,11 +413,8 @@ export const writeSignatures = (
   startRow: number,
   columns: number,
 ): number => {
-  if (!common.signatures.enabled) return startRow;
-  const defaults = defaultSignatureLabels(common.language);
-  const labels = common.signatures.labels.map(
-    (label, index) => label.trim() || defaults[index],
-  );
+  const labels = signatureLabels(common);
+  if (labels.length === 0) return startRow;
   const half = Math.max(2, Math.floor(columns / 2));
   const spans: Array<[number, number]> = [
     [1, Math.max(1, half - 1)],

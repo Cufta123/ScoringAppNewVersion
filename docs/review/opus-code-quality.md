@@ -21,3 +21,18 @@ or more (most of them in the exports and their dialogs), and no unused CSS.
 - Six files left with one export use a default export, the convention here.
 - **Test:** the whole unit suite; the call's own test now covers
   `readAllBoats` alone.
+
+## Q2. One frame around every printed document
+
+- The results, the starting list and the heat lists each put the same page
+  together by hand: header, signatures, screen footer, page footer, flags,
+  file. `buildDocument` (`exports/documentShell.ts`) does it now; a document
+  brings only its tables, its CSS and its words.
+- Venue, dates and class were worked out three times (HTML, Excel, text), the
+  signature labels four times. Both are in `exports/documentCopy.ts`.
+- Gone with them: an "as of" switch that was always on, two copies of the
+  same orientation rule, and a second table of a heat row's values.
+- **Check:** 4332 documents (PDF, Excel, CSV, text, Markdown; both languages,
+  every status, option and orientation) made before and after are identical
+  byte for byte.
+- **Test:** `documentCopy.test.ts`, `exportDocuments.test.ts`.

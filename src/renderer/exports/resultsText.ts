@@ -6,7 +6,8 @@
  * boat, the fleet as a column; no title block, no section rows, no decoration.
  */
 import { escapeCsvCell } from '../utils/leaderboardUtils';
-import { formatDateTimeShort, formatEventDate } from '../utils/formatDate';
+import { formatDateTimeShort } from '../utils/formatDate';
+import { eventDetails, signatureLabels } from './documentCopy';
 import { fleetLabel, stringsFor } from './i18n';
 import {
   fleetSummary,
@@ -148,34 +149,16 @@ const textHeaderLines = (
   context: DocumentContext,
   title: string,
   statusText: string | undefined,
-  asOf: boolean,
   summary: string,
 ): string[] => {
   const strings = stringsFor(common.language);
-  const { event } = context;
-  const dates = [
-    formatEventDate(event.startDate),
-    formatEventDate(event.endDate),
-  ]
-    .filter(Boolean)
-    .filter((date, index, all) => index === 0 || date !== all[0])
-    .join(' – ');
-  const meta = [
-    event.venue,
-    dates,
-    event.boatClass ? `${strings.boatClass} ${event.boatClass}` : '',
-  ]
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .join(' | ');
+  const meta = eventDetails(common, context).join(' | ');
   return [
-    event.name,
+    context.event.name,
     ...(meta ? [meta] : []),
     '',
     statusText ? `${title} [${statusText.toUpperCase()}]` : title,
-    ...(asOf
-      ? [`${strings.resultsAsOf} ${formatDateTimeShort(context.generatedAt)}`]
-      : []),
+    `${strings.resultsAsOf} ${formatDateTimeShort(context.generatedAt)}`,
     ...(summary ? [summary] : []),
   ];
 };
@@ -184,20 +167,6 @@ const padRows = (header: string[], rows: string[][]): number[] =>
   header.map((label, column) =>
     Math.max(label.length, ...rows.map((row) => (row[column] ?? '').length)),
   );
-
-const signatureLine = (common: CommonDocumentOptions): string[] => {
-  if (!common.signatures.enabled) return [];
-  const strings = stringsFor(common.language);
-  const labels = [
-    common.signatures.labels[0].trim() || strings.raceOfficer,
-    common.signatures.labels[1].trim() || strings.juryChair,
-  ];
-  return [
-    '',
-    '',
-    labels.map((label) => `${'_'.repeat(28)}  ${label}`).join('\n'),
-  ];
-};
 
 /** Fixed-width plain text, readable in any editor. */
 export const buildResultsText = (
@@ -223,7 +192,6 @@ export const buildResultsText = (
     context,
     resultsTitle(model, common),
     statusLabel(common, 'results'),
-    true,
     raceSummaryLine(model, common.language),
   );
   if (table.sections.every((section) => section.rows.length === 0)) {
@@ -250,11 +218,15 @@ export const buildResultsText = (
       lines.push(`  ${item.term.padEnd(6)} ${item.meaning}`),
     );
   }
-  lines.push(
-    ...signatureLine(common),
-    '',
-    `${context.event.name} · ${strings.generatedBy}`,
-  );
+  const signatures = signatureLabels(common);
+  if (signatures.length > 0) {
+    lines.push(
+      '',
+      '',
+      ...signatures.map((label) => `${'_'.repeat(28)}  ${label}`),
+    );
+  }
+  lines.push('', `${context.event.name} · ${strings.generatedBy}`);
   return `${lines.join('\n')}\n`;
 };
 
@@ -275,7 +247,6 @@ export const buildResultsMarkdown = (
     context,
     title,
     status,
-    true,
     raceSummaryLine(model, common.language),
   );
   const lines: string[] = [`# ${head[0]}`, ''];
@@ -319,14 +290,11 @@ export const buildResultsMarkdown = (
       lines.push(`- **${mdCell(item.term)}** ${item.meaning}`),
     );
   }
-  if (common.signatures.enabled) {
-    const labels = [
-      common.signatures.labels[0].trim() || strings.raceOfficer,
-      common.signatures.labels[1].trim() || strings.juryChair,
-    ];
+  const signatures = signatureLabels(common);
+  if (signatures.length > 0) {
     lines.push(
       '',
-      labels.map((label) => `${label}: ${'_'.repeat(28)}`).join('  \n'),
+      signatures.map((label) => `${label}: ${'_'.repeat(28)}`).join('  \n'),
     );
   }
   lines.push('', `---`, `${context.event.name} · ${strings.generatedBy}`);

@@ -17,15 +17,11 @@ import {
 } from '../../shared/heatNames';
 import {
   LIST_CSS,
+  buildDocument,
   contentWidthMm,
   countryCell,
-  flagStyles,
-  pageFooterTexts,
-  renderHeader,
-  renderScreenFooter,
-  renderSignatures,
+  orientationFor,
   safeFileName,
-  wrapDocument,
 } from './documentShell';
 import {
   INK,
@@ -53,7 +49,6 @@ import type {
   CommonDocumentOptions,
   DocumentContext,
   ExportLanguage,
-  Orientation,
   OrientationChoice,
 } from './types';
 
@@ -305,9 +300,6 @@ const heatSubtitle = (
   return parts.filter(Boolean).join('  ·  ');
 };
 
-const resolveHeatsOrientation = (choice: OrientationChoice): Orientation =>
-  choice === 'landscape' ? 'landscape' : 'portrait';
-
 /** Heat lists and scoring sheets print one heat per page. */
 const pagePerHeat = (model: HeatsModel): boolean =>
   model.options.scoringSheets || model.options.onePerPage;
@@ -364,10 +356,9 @@ export const buildHeatsDocument = (
   context: DocumentContext,
   orientationChoice: OrientationChoice,
 ): BuiltDocument => {
-  const orientation = resolveHeatsOrientation(orientationChoice);
+  const orientation = orientationFor(orientationChoice);
   const strings = stringsFor(common.language);
   const title = heatsTitle(model, common);
-  const footer = pageFooterTexts(common, context);
   const widthMm = contentWidthMm(orientation);
   const sheets = model.options.scoringSheets;
   const perPage = pagePerHeat(model);
@@ -439,19 +430,9 @@ export const buildHeatsDocument = (
         ? `<tr><td colspan="${columns.length}" class="missing">${escapeHtml(strings.noBoatsInHeat)}</td></tr>`
         : heat.rows
             .map((row) => {
-              const values: Record<string, string> = {
-                no: String(row.number),
-                sail: row.sail,
-                sailor: row.sailor,
-                country: row.country,
-                subgroup: row.subgroup,
-                model: row.model,
-                place: '',
-                notes: '',
-              };
               const cells = columns
                 .map((key) => {
-                  const value = values[key];
+                  const value = rowValue[key](row);
                   let inner = escapeHtml(value);
                   if (key === 'country')
                     inner = countryCell(value, context.flags);
@@ -492,42 +473,20 @@ ${scorer}
       ? `<p class="empty-note">${escapeHtml(strings.noBoatsInHeat)}</p>`
       : model.heats.map(renderBlock).join('\n');
 
-  const body = [
-    renderHeader({
-      common: { ...common, status: null },
-      context,
-      title,
-      asOf: true,
-      asOfLabel: strings.asOf,
-      summary: model.choice
-        ? `${strings.heatsInRound}: ${model.heats.length} · ${countsFor(common.language).boats(model.heats.reduce((sum, heat) => sum + heat.rows.length, 0))}`
-        : '',
-    }),
-    blocks,
-    renderSignatures(common),
-    context.target === 'screen' ? renderScreenFooter(common, context) : '',
-  ].join('\n');
-
-  return {
-    html: wrapDocument({
-      language: common.language,
-      title: `${context.event.name} – ${title}`,
-      orientation,
-      footerLeft: footer.left,
-      footerCenter: footer.center,
-      pageLabel: footer.page,
-      ofLabel: footer.of,
-      body,
-      extraCss: `${LIST_CSS}\n${HEATS_CSS}\n${flagStyles(
-        context.flags,
-        model.heats.flatMap((heat) => heat.rows.map((row) => row.country)),
-      )}`,
-      context,
-    }),
+  return buildDocument({
+    common: { ...common, status: null },
+    context,
+    title,
+    asOfLabel: strings.asOf,
+    summary: model.choice
+      ? `${strings.heatsInRound}: ${model.heats.length} · ${countsFor(common.language).boats(allRows.length)}`
+      : '',
     orientation,
+    content: [blocks],
+    css: `${LIST_CSS}\n${HEATS_CSS}`,
+    countries: allRows.map((row) => row.country),
     fileBase: heatsFileBase(model, context),
-    footer,
-  };
+  });
 };
 
 /** The heat lists as an Excel workbook: one block per heat on one sheet. */
@@ -666,7 +625,7 @@ export const buildHeatsWorkbook = async (
   rowNumber = writeSignatures(sheet, common, rowNumber, columns.length);
   freezePanes(sheet, 0, 0);
   setupPage(sheet, common, context, {
-    orientation: resolveHeatsOrientation(orientationChoice),
+    orientation: orientationFor(orientationChoice),
     // Each heat has its own header rows; the title block is not repeated.
     repeatRows: null,
     lastRow: rowNumber,
