@@ -239,3 +239,12 @@ without the fix.
 failed for four events. The app was right: at a fleet boundary the test ordered
 boats on one place by sail number only, without the national letters first
 (parity R6). Test corrected; 250 of 250 agree.
+
+## B17. "Leads by 2.200000000000001 pts"
+
+- **Severity:** minor (the comparison of two boats; the standings are right).
+- **What happened:** with a ZFP / SCP or an averaged redress the totals have
+  tenths, and the compare panel subtracted them without rounding.
+- **Now:** 2.2 pts, through the library's own `exactPoints`.
+- **Where:** `src/renderer/components/leaderboard/ComparePanel.tsx`.
+- **Test:** `ComparePanel.steps.test.tsx`.

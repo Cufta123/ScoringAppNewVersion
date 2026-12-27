@@ -58,6 +58,22 @@ describe('ComparePanel: the rule steps', () => {
     expect(screen.getByText('Several heats.')).toBeInTheDocument();
   });
 
+  it('gives the lead in tenths, as the totals are', () => {
+    render(
+      <ComparePanel
+        show
+        compareInfo={info({
+          totalA: 12.3,
+          totalB: 10.1,
+          tied: false,
+          tieBreak: null,
+        })}
+        selectedBoatIds={[1, 2]}
+      />,
+    );
+    expect(screen.getByText('2.2 pts')).toBeInTheDocument();
+  });
+
   it('takes the route from the first SHRS step when none is sent', () => {
     const steps = [
       {

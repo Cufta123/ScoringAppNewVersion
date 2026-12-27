@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { exactPoints } from 'regatta-core';
 import type { CompareInfo } from '../../types';
 import { sailorFullName } from '../../utils/sailorName';
 
@@ -128,6 +129,9 @@ function ComparePanel({
           }
         : null);
 
+    // Totals are tenths: 12.3 - 10.1 is 2.200000000000001 in binary.
+    const lead = exactPoints(Math.abs(totalA - totalB));
+
     const boatAWins = tieBreak?.winner?.boat_id === boatA.boat_id;
 
     return (
@@ -147,8 +151,7 @@ function ComparePanel({
               <strong>{totalA < totalB ? boatAName : boatBName}</strong> leads
               by{' '}
               <strong>
-                {Math.abs(totalA - totalB)} pt
-                {Math.abs(totalA - totalB) !== 1 ? 's' : ''}
+                {lead} pt{lead !== 1 ? 's' : ''}
               </strong>
               . No tie and no tie-break required.
             </p>
