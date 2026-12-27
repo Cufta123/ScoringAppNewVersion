@@ -384,7 +384,9 @@ directory:
   sheet from stored rows), `libraryWrite.ts` (`currentEvent`,
   `applyToEvent`, `previewOnEvent`: a write applied, read and rolled back;
   `replaceEventLog`: a backup's whole log replayed, stored and projected),
-  `projectEvent.ts` (state to tables), `libraryStandings.ts` (the three
+  `projectEvent.ts` (state to tables), `settledPoints.ts` (every boat's
+  points in every race as the standings count them), `boatOnFile.ts` (how a
+  boat is called on file and so in a log), `libraryStandings.ts` (the three
   standings reads; `replayEvent`; `storedResults`, the stored results both
   the standings and the explanations read), `libraryExplain.ts` (score and
   tie-break explanations), `libraryEvent.ts` (`readEventStatus`: regatta-core's
@@ -404,6 +406,8 @@ directory:
   `ensureCompleteRaceScoresForEvent` (DNS / DNC rows older write paths left
   out, completed before a conversion; RRS A5.1), `rescoreRace` (row-based
   undo, scored by the library's `scoreRaceColumn`).
+- `deleteEventRows.ts` — the one delete of an event's entries, heats, races
+  and results, in foreign-key order.
 - `heatQueries.ts`, `seriesGuards.ts` — shared reads and the guards on
   closed qualifying heats (in the app's words; regatta-core refuses the same
   writes, and `readEventStatus` gives the screens its verdicts).

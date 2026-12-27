@@ -21,6 +21,14 @@ export function requireHeat(heat_id: unknown): HeatRow {
   return row;
 }
 
+/** The event's heats, id by stored name ("Heat A1"). */
+export function heatIdsByName(eventId: number): Map<string, number> {
+  const rows = db
+    .prepare('SELECT heat_id, heat_name FROM Heats WHERE event_id = ?')
+    .all(eventId) as { heat_id: number; heat_name: string }[];
+  return new Map(rows.map((row) => [row.heat_name, Number(row.heat_id)]));
+}
+
 interface LatestRace {
   race_id: number;
   race_number: number;

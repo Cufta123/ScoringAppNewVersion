@@ -9,6 +9,7 @@
 import { db } from '../database/DBManager';
 import { logError } from '../errorLog';
 import { applyToEvent, currentEvent } from './libraryWrite';
+import { namedAsOnFile } from './boatOnFile';
 import { laterActionOn } from './changeJournal';
 import { actionLabel, netChanges } from '../../shared/history/describe';
 import type { HistoryChange } from '../../shared/history/describe';
@@ -20,45 +21,13 @@ const KEY: Record<string, string> = { Boats: 'boat_id', Sailors: 'sailor_id' };
 
 const IN_DETAIL_TABLES = `table_name IN (${DETAIL_TABLES.map((t) => `'${t}'`).join(', ')})`;
 
-/** Her letters, sail number and name on file, as a log names them. */
-export function boatOnFile(boatId: number) {
-  const row = db
-    .prepare(
-      `SELECT b.country, b.sail_number,
-              TRIM(COALESCE(s.name, '') || ' ' || COALESCE(s.surname, '')) AS name
-       FROM Boats b LEFT JOIN Sailors s ON s.sailor_id = b.sailor_id
-       WHERE b.boat_id = ?`,
-    )
-    .get(boatId) as
-    | { country: string | null; sail_number: unknown; name: string }
-    | undefined;
-  if (!row) return null;
-  return {
-    nat: String(row.country ?? '').trim(),
-    sail: String(row.sail_number ?? '').trim(),
-    // A boatChanged without a name leaves the name as it is, so a boat with
-    // no sailor on file has nothing to say about hers.
-    ...(row.name ? { name: row.name } : {}),
-  };
-}
-
 /** A boatChanged decision in one event, when its log names her otherwise. */
 function recordBoatInEvent(boatId: number, eventId: number) {
-  const onFile = boatOnFile(boatId);
-  if (!onFile) return;
   applyToEvent(eventId, {
-    decide: (state) => {
-      const before = state.boats.find((b) => b.id === String(boatId));
-      if (
-        !before ||
-        (before.nat === onFile.nat &&
-          before.sail === onFile.sail &&
-          (onFile.name === undefined || (before.name ?? '') === onFile.name))
-      ) {
-        return [];
-      }
-      return [{ type: 'boatChanged', boat: String(boatId), ...onFile }];
-    },
+    decide: (state) =>
+      state.boats
+        .filter((boat) => boat.id === String(boatId))
+        .flatMap(namedAsOnFile),
   });
 }
 

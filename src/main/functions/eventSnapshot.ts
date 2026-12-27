@@ -9,6 +9,7 @@ import {
   type SnapshotRow,
 } from '../../shared/eventSnapshot';
 import { loadLog } from './decisionStore';
+import deleteEventRows from './deleteEventRows';
 import { logError } from '../errorLog';
 import isAcceptableLogo from './exportLogo';
 import { reconvertAndProject, replaceEventLog } from './libraryWrite';
@@ -355,41 +356,7 @@ export function restoreEventSnapshot(
   }
 
   const writeTables = () => {
-    // Before the races they reference: foreign keys are enforced and nothing
-    // cascades, so leaving these behind aborts the restore outright rather
-    // than orphaning a row (deleteEvent had the same gap).
-    db.prepare(
-      `DELETE FROM RaceAssignmentSnapshots WHERE race_id IN (
-        SELECT r.race_id
-        FROM Races r
-        JOIN Heats h ON h.heat_id = r.heat_id
-        WHERE h.event_id = ?
-      )`,
-    ).run(event_id);
-
-    db.prepare(
-      `DELETE FROM Scores WHERE race_id IN (
-        SELECT r.race_id
-        FROM Races r
-        JOIN Heats h ON h.heat_id = r.heat_id
-        WHERE h.event_id = ?
-      )`,
-    ).run(event_id);
-
-    db.prepare(
-      `DELETE FROM Races WHERE heat_id IN (
-        SELECT heat_id FROM Heats WHERE event_id = ?
-      )`,
-    ).run(event_id);
-
-    db.prepare(
-      `DELETE FROM Heat_Boat WHERE heat_id IN (
-        SELECT heat_id FROM Heats WHERE event_id = ?
-      )`,
-    ).run(event_id);
-
-    db.prepare('DELETE FROM Heats WHERE event_id = ?').run(event_id);
-    db.prepare('DELETE FROM Boat_Event WHERE event_id = ?').run(event_id);
+    deleteEventRows(event_id);
 
     db.prepare(
       `UPDATE Events

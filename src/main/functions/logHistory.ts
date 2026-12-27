@@ -24,7 +24,7 @@ import {
   saveLog,
 } from './decisionStore';
 import projectEvent from './projectEvent';
-import { boatOnFile } from './entryDetails';
+import { namedAsOnFile } from './boatOnFile';
 import { actionLabel } from '../../shared/history/describe';
 
 /** The races a decision is about. */
@@ -121,20 +121,8 @@ export function undoActionOnLog(eventId: number, actionId: number) {
  * with another event), a `boatChanged` makes the event order its seeding
  * and SHRS's ties by the boat the screens show.
  */
-function boatsAsOnFile(state: EventState): Decision[] {
-  return state.boats.flatMap((boat): Decision[] => {
-    const onFile = boatOnFile(Number(boat.id));
-    if (
-      !onFile ||
-      (boat.nat === onFile.nat &&
-        boat.sail === onFile.sail &&
-        (onFile.name === undefined || (boat.name ?? '') === onFile.name))
-    ) {
-      return [];
-    }
-    return [{ type: 'boatChanged', boat: boat.id, ...onFile }];
-  });
-}
+const boatsAsOnFile = (state: EventState): Decision[] =>
+  state.boats.flatMap(namedAsOnFile);
 
 /** Make the log what it was right after `actionId`. */
 export function restoreLogToAction(eventId: number, actionId: number) {

@@ -37,9 +37,6 @@ import {
   fleetIndex,
   noPlacePoints,
   replay,
-  qualifyingStandings,
-  finalStandings,
-  type Boat,
   type BoatId,
   type Decision,
   type DiscardProfile,
@@ -55,7 +52,9 @@ import {
 import { toDiscardProfile } from '../../shared/discardProfile';
 import { getHeatRoundFromName } from '../../shared/heatNames';
 import normalizeScoreStatus from './scoreStatus';
+import { enteredBoats } from './boatOnFile';
 import { boatLabel } from './labels';
+import settledPoints from './settledPoints';
 import {
   COMMITTEE_DSQ,
   REDRESS,
@@ -142,33 +141,8 @@ export function eventToLog(eventId: number): EventLog {
     },
   });
 
-  const entries = db
-    .prepare(
-      `SELECT b.boat_id, b.country, b.sail_number,
-              TRIM(COALESCE(s.name, '') || ' ' || COALESCE(s.surname, '')) AS name
-       FROM Boat_Event be
-       JOIN Boats b ON b.boat_id = be.boat_id
-       LEFT JOIN Sailors s ON s.sailor_id = b.sailor_id
-       WHERE be.event_id = ?
-       ORDER BY be.boat_event_id`,
-    )
-    .all(eventId) as {
-    boat_id: number;
-    country: string;
-    sail_number: number | string;
-    name: string;
-  }[];
-  const boatOf = new Map<BoatId, Boat>(
-    entries.map((row) => [
-      id(row.boat_id),
-      {
-        id: id(row.boat_id),
-        nat: String(row.country ?? '').trim(),
-        sail: String(row.sail_number ?? '').trim(),
-        ...(row.name ? { name: row.name } : {}),
-      },
-    ]),
-  );
+  const entries = enteredBoats(eventId);
+  const boatOf = new Map(entries.map((boat) => [boat.id, boat]));
   const entered = new Set<BoatId>();
   const enter = (boatId: BoatId) => {
     if (entered.has(boatId)) return;
@@ -547,7 +521,7 @@ export function eventToLog(eventId: number): EventLog {
   );
 
   // Entered boats that never had a heat: entered once the heats exist.
-  if (finals.length === 0) entries.forEach((row) => enter(id(row.boat_id)));
+  if (finals.length === 0) entries.forEach((boat) => enter(boat.id));
   flush(true);
 
   if (finals.length > 0) {
@@ -593,10 +567,10 @@ export function eventToLog(eventId: number): EventLog {
       });
     }
     // Boats entered after the split (older records allow it): no fleet.
-    entries.forEach((row) => {
-      if (!entered.has(id(row.boat_id))) {
+    entries.forEach((boat) => {
+      if (!entered.has(boat.id)) {
         anomalies.push(
-          `${boatLabel(row.boat_id)} was entered after the Final Series started; she is in no fleet.`,
+          `${boatLabel(boat.id)} was entered after the Final Series started; she is in no fleet.`,
         );
       }
     });
@@ -669,26 +643,7 @@ export function logDifferences(eventId: number, log: EventLog): LogDifferences {
   });
 
   // Points, as the standings count them (redress averages settled).
-  const points = new Map<string, number>();
-  const key = (ref: RaceRef, b: string) => `${ref.heat}#${ref.race}|${b}`;
-  const qualifying = qualifyingStandings(state);
-  qualifying.standings.forEach((s) =>
-    s.scores.forEach((score) => {
-      if (score.ref) points.set(key(score.ref, s.boat), score.points);
-    }),
-  );
-  Object.entries(qualifying.pending).forEach(([b, scores]) =>
-    scores.forEach((score) => {
-      if (score.ref) points.set(key(score.ref, b), score.points);
-    }),
-  );
-  finalStandings(state).forEach((fleet) =>
-    fleet.standings.forEach((s) =>
-      s.scores.forEach((score) => {
-        if (score.ref) points.set(key(score.ref, s.boat), score.points);
-      }),
-    ),
-  );
+  const settled = settledPoints(state);
   log.races.forEach((ref, raceId) => {
     const rows = db
       .prepare(
@@ -702,7 +657,7 @@ export function logDifferences(eventId: number, log: EventLog): LogDifferences {
       held_place: number | null;
     }[];
     const wrong = rows.filter((row) => {
-      const mine = points.get(key(ref, id(row.boat_id)));
+      const mine = settled.of(ref, id(row.boat_id));
       // A no-heat DNC is counted by its round, not filed under a race.
       return mine !== undefined && Math.abs(mine - Number(row.points)) > 1e-9;
     });
@@ -721,7 +676,7 @@ export function logDifferences(eventId: number, log: EventLog): LogDifferences {
         boat: Number(row.boat_id),
         status: normalizeScoreStatus(row.status),
         before: Number(row.points),
-        after: points.get(key(ref, id(row.boat_id)))!,
+        after: settled.of(ref, id(row.boat_id))!,
         stored,
       }),
     );

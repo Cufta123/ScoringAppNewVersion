@@ -10,7 +10,6 @@ import {
   type FinalSeriesStatus,
   type Offer,
 } from 'regatta-core';
-import { db } from '../database/DBManager';
 import type { FinalSeriesEligibility } from '../../shared/finalSeriesEligibility';
 import type {
   EventStatusView,
@@ -19,6 +18,7 @@ import type {
 } from '../../shared/eventStatus';
 import { replayEvent } from './libraryStandings';
 import { appHeatName } from './eventLog';
+import { heatIdsByName } from './heatQueries';
 
 /**
  * The library's verdict on the Final Series (SHRS 1.1, 4.1-4.3) in the
@@ -63,13 +63,7 @@ const action = (offer: Offer): StatusAction =>
 export default function readEventStatus(eventId: number): EventStatusView {
   const { state } = replayEvent(eventId);
   const status = eventStatus(state);
-  const ids = new Map(
-    (
-      db
-        .prepare('SELECT heat_id, heat_name FROM Heats WHERE event_id = ?')
-        .all(eventId) as { heat_id: number; heat_name: string }[]
-    ).map((row) => [row.heat_name, Number(row.heat_id)]),
-  );
+  const ids = heatIdsByName(eventId);
   const series = (id: string) =>
     status.heats.find((heat) => heat.heat === id)?.series ?? 'qualifying';
   const named = (id: string) => {

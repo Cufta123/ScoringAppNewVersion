@@ -20,6 +20,7 @@
  * Cancel on the "sail already registered" question left a sailor with no boat.
  */
 import { db } from '../database/DBManager';
+import { boatOnFile } from './boatOnFile';
 import { applyToEvent } from './libraryWrite';
 import {
   findIndistinguishableBoats,
@@ -243,28 +244,11 @@ function refuseIndistinguishableEntry(boatId: number, eventId: number): void {
 export function enterBoat(boatId: number, eventId: number): void {
   if (isEntered(boatId, eventId)) return;
   refuseIndistinguishableEntry(boatId, eventId);
-  const row = db
-    .prepare(
-      `SELECT b.country, b.sail_number,
-              TRIM(COALESCE(s.name, '') || ' ' || COALESCE(s.surname, '')) AS name
-       FROM Boats b LEFT JOIN Sailors s ON s.sailor_id = b.sailor_id
-       WHERE b.boat_id = ?`,
-    )
-    .get(boatId) as
-    | { country: string | null; sail_number: unknown; name: string }
-    | undefined;
-  if (!row) throw new Error('That boat is not in the app any more.');
+  const boat = boatOnFile(boatId);
+  if (!boat) throw new Error('That boat is not in the app any more.');
   applyToEvent(eventId, {
     decide: () => [
-      {
-        type: 'boatEntered',
-        boat: {
-          id: String(boatId),
-          nat: String(row.country ?? '').trim(),
-          sail: String(row.sail_number ?? '').trim(),
-          ...(row.name ? { name: row.name } : {}),
-        },
-      },
+      { type: 'boatEntered', boat: { id: String(boatId), ...boat } },
     ],
   });
 }

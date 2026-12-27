@@ -1,6 +1,7 @@
 import type { Decision } from 'regatta-core';
 import { db } from '../database/DBManager';
 import { deleteEventLog, markConversionSeen } from '../functions/decisionStore';
+import deleteEventRows from '../functions/deleteEventRows';
 import conversionReport from '../functions/conversionReport';
 import { normalizeDiscardConfigString } from '../../shared/discardProfile';
 import handle from './handle';
@@ -341,48 +342,7 @@ handle('deleteEventForGood', async (event, event_id) => {
     );
   }
   db.transaction(() => {
-    // SHRS 3.1.5 assignment snapshots reference Races, so they must go before
-    // the races do. Foreign keys are enforced (better-sqlite3 is built with
-    // SQLITE_DEFAULT_FOREIGN_KEYS=1) and the schema declares no ON DELETE
-    // CASCADE, so a missed table here does not orphan a row — it aborts the
-    // whole delete with "FOREIGN KEY constraint failed" and the event stays.
-    // That made any event with a protest decision permanently undeletable.
-    db.prepare(
-      `DELETE FROM RaceAssignmentSnapshots WHERE race_id IN (
-        SELECT race_id FROM Races WHERE heat_id IN (
-          SELECT heat_id FROM Heats WHERE event_id = ?
-        )
-      )`,
-    ).run(event_id);
-
-    // Delete Scores for all races belonging to heats of this event
-    db.prepare(
-      `DELETE FROM Scores WHERE race_id IN (
-        SELECT race_id FROM Races WHERE heat_id IN (
-          SELECT heat_id FROM Heats WHERE event_id = ?
-        )
-      )`,
-    ).run(event_id);
-
-    // Delete Races for heats of this event
-    db.prepare(
-      `DELETE FROM Races WHERE heat_id IN (
-        SELECT heat_id FROM Heats WHERE event_id = ?
-      )`,
-    ).run(event_id);
-
-    // Delete Heat_Boat associations for heats of this event
-    db.prepare(
-      `DELETE FROM Heat_Boat WHERE heat_id IN (
-        SELECT heat_id FROM Heats WHERE event_id = ?
-      )`,
-    ).run(event_id);
-
-    // Delete Heats for this event
-    db.prepare('DELETE FROM Heats WHERE event_id = ?').run(event_id);
-
-    // Delete Boat_Event associations
-    db.prepare('DELETE FROM Boat_Event WHERE event_id = ?').run(event_id);
+    deleteEventRows(Number(event_id));
 
     // Its decision log (no cascade: foreign keys are enforced).
     deleteEventLog(Number(event_id));

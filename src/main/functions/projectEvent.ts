@@ -19,10 +19,8 @@
 import {
   allHeats,
   canonicalHeatId,
-  finalStandings,
   largestHeat,
   noPlacePoints,
-  qualifyingStandings,
   scoreRace,
   sheetPlaces,
   type BoatId,
@@ -34,6 +32,8 @@ import {
 import { db } from '../database/DBManager';
 import { normalizeDiscardConfigString } from '../../shared/discardProfile';
 import { appHeatName } from './eventLog';
+import { heatIdsByName } from './heatQueries';
+import settledPoints from './settledPoints';
 
 type Row = Record<string, unknown>;
 
@@ -79,7 +79,7 @@ interface Cell {
 function cellsOf(
   race: Race,
   largest: number,
-  settled: Map<BoatId, number>,
+  settled: (boat: BoatId) => number | undefined,
   raceIdOf: (heat: string, race: number) => number | undefined,
 ): Map<BoatId, Cell> {
   const noPlace = noPlacePoints(largest);
@@ -90,7 +90,7 @@ function cellsOf(
   results.forEach((result) => {
     const line = race.lines.find((l) => l.boat === result.boat)!;
     const decided = race.protests[result.boat];
-    const points = settled.get(result.boat) ?? result.points;
+    const points = settled(result.boat) ?? result.points;
     const sheetStatus = line.code ?? line.penalty ?? 'FINISHED';
     if (decided && ['DSQ', 'DNE'].includes(decided.kind)) {
       cells.set(result.boat, {
@@ -207,13 +207,7 @@ export default function projectEvent(eventId: number, state: EventState) {
 
   // ── Heats, their boats, races and results ───────────────────────────
   const heats = allHeats(state);
-  const stored = new Map(
-    (
-      db
-        .prepare('SELECT heat_id, heat_name FROM Heats WHERE event_id = ?')
-        .all(eventId) as { heat_id: number; heat_name: string }[]
-    ).map((row) => [row.heat_name, Number(row.heat_id)]),
-  );
+  const stored = heatIdsByName(eventId);
   const deleteRaces = (raceIds: number[]) => {
     if (raceIds.length === 0) return;
     const list = raceIds.join(',');
@@ -325,55 +319,10 @@ export default function projectEvent(eventId: number, state: EventState) {
   const raceIdOf = (heat: string, race: number) =>
     raceIdOfRef.get(`${heat}#${race}`);
 
-  // The points the standings count (average redress worked out).
-  const settled = new Map<string, number>();
-  const qualifying = qualifyingStandings(state);
-  const noHeat: {
-    boat: BoatId;
-    round: number;
-    race: number;
-    points: number;
-    code: string;
-  }[] = [];
-  qualifying.standings.forEach((standing) =>
-    standing.scores.forEach((score) => {
-      if (score.ref) {
-        settled.set(
-          `${score.ref.heat}#${score.ref.race}|${standing.boat}`,
-          score.points,
-        );
-      } else {
-        noHeat.push({
-          boat: standing.boat,
-          round: score.round,
-          race: score.raceNumber,
-          points: score.points,
-          code: score.code ?? 'DNC',
-        });
-      }
-    }),
-  );
-  Object.entries(qualifying.pending).forEach(([boat, scores]) =>
-    scores.forEach((score) => {
-      if (score.ref) {
-        settled.set(
-          `${score.ref.heat}#${score.ref.race}|${boat}`,
-          score.points,
-        );
-      }
-    }),
-  );
-  finalStandings(state).forEach((fleet) =>
-    fleet.standings.forEach((standing) =>
-      standing.scores.forEach((score) => {
-        if (score.ref) {
-          settled.set(
-            `${score.ref.heat}#${score.ref.race}|${standing.boat}`,
-            score.points,
-          );
-        }
-      }),
-    ),
+  const settled = settledPoints(state);
+  /** DNCs of a race her round sailed without her heat: filed by round. */
+  const noHeat = settled.qualifying.standings.flatMap(({ boat, scores }) =>
+    scores.filter((score) => !score.ref).map((score) => ({ boat, score })),
   );
 
   const largestQualifying = largestHeat(state.rounds.flat());
@@ -479,20 +428,21 @@ export default function projectEvent(eventId: number, state: EventState) {
       heat.series === 'final' ? largestFinal : largestQualifying;
     heat.races.forEach((race) => {
       const raceId = raceIdOf(heat.id, race.ref.race)!;
-      const raceSettled = new Map<BoatId, number>();
-      race.lines.forEach((line) => {
-        const points = settled.get(`${heat.id}#${race.ref.race}|${line.boat}`);
-        if (points !== undefined) raceSettled.set(line.boat, points);
-      });
       cellsByRace.set(
         raceId,
-        cellsOf(race, largestHere, raceSettled, raceIdOf),
+        cellsOf(
+          race,
+          largestHere,
+          (boat) => settled.of(race.ref, boat),
+          raceIdOf,
+        ),
       );
     });
   });
   // A boat with no heat in a counted race: DNC (or redress for it), filed
   // under that race of the round's first heat that sailed it.
-  noHeat.forEach(({ boat, round, race, points, code }) => {
+  noHeat.forEach(({ boat, score }) => {
+    const { round, raceNumber: race, points, code = 'DNC' } = score;
     const anchor = state.rounds[round - 1]?.find(
       (heat) => heat.races[race - 1],
     );

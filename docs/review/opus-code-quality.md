@@ -77,3 +77,18 @@ or more (most of them in the exports and their dialogs), and no unused CSS.
   explanation cannot compare lists in another way than the ranking does.
 - **Test:** `packages/regatta-core/test/lists.test.ts` and the comparison with
   the old rules (`regattaCore.differential`).
+
+## Q7. The main process asks the database one way
+
+- How a boat is called in a log was read by three copies of one query and
+  compared by two copies of one test: `boatOnFile.ts`.
+- What the standings count for every boat in every race was collected twice
+  (the tables' projection, the conversion check): `settledPoints.ts`.
+- An event's rows were deleted by two lists of six statements (delete for
+  good, restore from a backup) that had to be kept in the same order by hand:
+  `deleteEventRows.ts`.
+- An event's heats by name were read twice: `heatIdsByName`.
+- **Check:** 1006 random regattas moved to another computer by a backup
+  half-way, and as many with edits taken back: 0 differences.
+- **Test:** `deleteEventRows.integration.test.ts` (new), the round trip and
+  conversion suites.
