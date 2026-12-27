@@ -286,3 +286,18 @@ or more (most of them in the exports and their dialogs), and no unused CSS.
   `applyEdit` does it for both, so the two cannot come apart. The file is not
   shorter; there is one path instead of two.
 - **Check:** 514 leaderboard tests, 14 e2e tests of the editing.
+
+## Q23. The last small copies
+
+- Said in one place now: the boat columns of a leaderboard row (twice in the
+  main process, twice in the renderer), what the two results tables take
+  (`LeaderboardTableProps`), how an undo is written into the history (three
+  times in `revertHistoryAction`), and the View menu (four lists, two of them
+  shorter copies of the others).
+- **Test:** the View menu on both systems, as shipped and in development,
+  written on the old code.
+- **Check:** the whole unit set (3332) and the whole e2e set (54); 1200
+  drawings of the tables the same; 1006 random regattas.
+- Left as they are: `EventHistoryDialog`, `ProblemReportDialog`,
+  `HeatComponent`, `actionTitle` and `checkShape` are long, but nothing in
+  them is there twice; cutting them up would only add lines.

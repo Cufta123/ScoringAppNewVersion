@@ -126,7 +126,7 @@ export interface InsertResult {
 // --- Leaderboard reads (main/functions/libraryStandings.ts) ------------------
 
 /** The boat columns of every leaderboard row (sailor LEFT JOINed). */
-type LeaderboardBoatColumns = {
+export type LeaderboardBoatColumns = {
   boat_id: number;
   boat_number: string | number | null;
   boat_type: string | null;

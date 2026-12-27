@@ -17,35 +17,20 @@ import {
   CompareRow,
   isSharedRace,
   leaderboardRowStyle,
+  type LeaderboardTableProps,
 } from './TablePieces';
 import {
   FLEET_COLORS,
   grossPointValues,
   hasMixedBoatTypes,
 } from '../../utils/leaderboardUtils';
-import type {
-  CompareInfo,
-  LeaderboardEntry,
-  RaceChangeHandler,
-  Rdg2PickerState,
-} from '../../types';
+import type { LeaderboardEntry } from '../../types';
 
-interface FinalFleetTableProps {
+interface FinalFleetTableProps extends LeaderboardTableProps {
   group: string;
   entries: LeaderboardEntry[];
-  editMode: boolean;
-  compareMode: boolean;
-  selectedBoatIds: number[];
   eventLeaderboard: LeaderboardEntry[];
-  compareInfo?: CompareInfo | null;
-  rdg2Picker?: Rdg2PickerState | null;
-  setRdg2Picker: React.Dispatch<React.SetStateAction<Rdg2PickerState | null>>;
   onCompareRowClick: (boatId: number, placementGroup?: string | null) => void;
-  onRaceChange: RaceChangeHandler;
-  confirmRdg2: () => void;
-  getFlagCode: (iocCode: string) => string;
-  /** Opens the score explanation; omitted while editing or comparing. */
-  onExplain?: (entry: LeaderboardEntry) => void;
 }
 
 /** For a boat with no qualifying record: a dash in every qualifying race. */

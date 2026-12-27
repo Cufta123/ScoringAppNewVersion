@@ -105,6 +105,35 @@ export default class MenuBuilder {
     });
   }
 
+  /**
+   * The View menu, each item as its label and shortcut on this system. Reload
+   * and the developer tools are only for whoever works on the app.
+   */
+  private buildViewSubmenu(
+    reload: [string, string],
+    fullScreen: [string, string],
+    devTools: [string, string],
+  ): MenuItemConstructorOptions[] {
+    const item = (
+      [label, accelerator]: [string, string],
+      click: () => void,
+    ): MenuItemConstructorOptions => ({ label, accelerator, click });
+    const toggleFullScreen = item(fullScreen, () =>
+      this.mainWindow.setFullScreen(!this.mainWindow.isFullScreen()),
+    );
+    if (
+      process.env.NODE_ENV !== 'development' &&
+      process.env.DEBUG_PROD !== 'true'
+    ) {
+      return [toggleFullScreen];
+    }
+    return [
+      item(reload, () => this.mainWindow.webContents.reload()),
+      toggleFullScreen,
+      item(devTools, () => this.mainWindow.webContents.toggleDevTools()),
+    ];
+  }
+
   buildDarwinTemplate(): MenuItemConstructorOptions[] {
     const subMenuAbout: DarwinMenuItemConstructorOptions = {
       label: app.name,
@@ -153,43 +182,13 @@ export default class MenuBuilder {
         },
       ],
     };
-    const subMenuViewDev: MenuItemConstructorOptions = {
+    const subMenuView: MenuItemConstructorOptions = {
       label: 'View',
-      submenu: [
-        {
-          label: 'Reload',
-          accelerator: 'Command+R',
-          click: () => {
-            this.mainWindow.webContents.reload();
-          },
-        },
-        {
-          label: 'Toggle Full Screen',
-          accelerator: 'Ctrl+Command+F',
-          click: () => {
-            this.mainWindow.setFullScreen(!this.mainWindow.isFullScreen());
-          },
-        },
-        {
-          label: 'Toggle Developer Tools',
-          accelerator: 'Alt+Command+I',
-          click: () => {
-            this.mainWindow.webContents.toggleDevTools();
-          },
-        },
-      ],
-    };
-    const subMenuViewProd: MenuItemConstructorOptions = {
-      label: 'View',
-      submenu: [
-        {
-          label: 'Toggle Full Screen',
-          accelerator: 'Ctrl+Command+F',
-          click: () => {
-            this.mainWindow.setFullScreen(!this.mainWindow.isFullScreen());
-          },
-        },
-      ],
+      submenu: this.buildViewSubmenu(
+        ['Reload', 'Command+R'],
+        ['Toggle Full Screen', 'Ctrl+Command+F'],
+        ['Toggle Developer Tools', 'Alt+Command+I'],
+      ),
     };
     const subMenuWindow: DarwinMenuItemConstructorOptions = {
       label: 'Window',
@@ -208,12 +207,6 @@ export default class MenuBuilder {
       label: 'Help',
       submenu: this.buildHelpSubmenu(),
     };
-
-    const subMenuView =
-      process.env.NODE_ENV === 'development' ||
-      process.env.DEBUG_PROD === 'true'
-        ? subMenuViewDev
-        : subMenuViewProd;
 
     return [subMenuAbout, subMenuEdit, subMenuView, subMenuWindow, subMenuHelp];
   }
@@ -234,45 +227,11 @@ export default class MenuBuilder {
       },
       {
         label: '&View',
-        submenu:
-          process.env.NODE_ENV === 'development' ||
-          process.env.DEBUG_PROD === 'true'
-            ? [
-                {
-                  label: '&Reload',
-                  accelerator: 'Ctrl+R',
-                  click: () => {
-                    this.mainWindow.webContents.reload();
-                  },
-                },
-                {
-                  label: 'Toggle &Full Screen',
-                  accelerator: 'F11',
-                  click: () => {
-                    this.mainWindow.setFullScreen(
-                      !this.mainWindow.isFullScreen(),
-                    );
-                  },
-                },
-                {
-                  label: 'Toggle &Developer Tools',
-                  accelerator: 'Alt+Ctrl+I',
-                  click: () => {
-                    this.mainWindow.webContents.toggleDevTools();
-                  },
-                },
-              ]
-            : [
-                {
-                  label: 'Toggle &Full Screen',
-                  accelerator: 'F11',
-                  click: () => {
-                    this.mainWindow.setFullScreen(
-                      !this.mainWindow.isFullScreen(),
-                    );
-                  },
-                },
-              ],
+        submenu: this.buildViewSubmenu(
+          ['&Reload', 'Ctrl+R'],
+          ['Toggle &Full Screen', 'F11'],
+          ['Toggle &Developer Tools', 'Alt+Ctrl+I'],
+        ),
       },
       {
         label: 'Help',

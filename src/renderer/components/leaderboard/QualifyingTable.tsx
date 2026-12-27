@@ -15,36 +15,21 @@ import {
   CompareRow,
   isSharedRace,
   leaderboardRowStyle,
+  type LeaderboardTableProps,
 } from './TablePieces';
 import {
   grossPointValues,
   hasMixedBoatTypes,
   pendingRaceText,
 } from '../../utils/leaderboardUtils';
-import type {
-  CompareInfo,
-  LeaderboardEntry,
-  RaceChangeHandler,
-  Rdg2PickerState,
-} from '../../types';
+import type { LeaderboardEntry } from '../../types';
 
 /** The qualifying band (white text on it: 5.9:1). */
 const QUAL_ACCENT = '#3468a8';
 
-interface QualifyingTableProps {
+interface QualifyingTableProps extends LeaderboardTableProps {
   leaderboard: LeaderboardEntry[];
-  editMode: boolean;
-  compareMode: boolean;
-  selectedBoatIds: number[];
-  compareInfo?: CompareInfo | null;
-  rdg2Picker?: Rdg2PickerState | null;
-  setRdg2Picker: React.Dispatch<React.SetStateAction<Rdg2PickerState | null>>;
   onCompareRowClick: (boatId: number) => void;
-  onRaceChange: RaceChangeHandler;
-  confirmRdg2: () => void;
-  getFlagCode: (iocCode: string) => string;
-  /** Opens the score explanation; omitted while editing or comparing. */
-  onExplain?: (entry: LeaderboardEntry) => void;
 }
 
 /**

@@ -96,6 +96,12 @@ export default function revertHistoryAction(
   event_id: number,
   action_id: number,
 ) {
+  /** The undo as an action of its own: every change since `mark`. */
+  const recordUndo = (mark: number) => {
+    const undoId = tagChanges(mark, 'revertHistoryAction');
+    markTakenBack(undoId, event_id, { reverts: action_id });
+    return { success: true as const, actionId: undoId };
+  };
   const action = readAction(action_id);
   if (!action || action.changes.length === 0) {
     throw new Error('This change is no longer in the history.');
@@ -109,9 +115,7 @@ export default function revertHistoryAction(
     const detailsMark = lastChangeId();
     return db.transaction(() => {
       undoDetails(event_id, here.changes);
-      const undoId = tagChanges(detailsMark, 'revertHistoryAction');
-      markTakenBack(undoId, event_id, { reverts: action_id });
-      return { success: true as const, actionId: undoId };
+      return recordUndo(detailsMark);
     })();
   }
   if (action.eventIds.some((id) => id !== event_id)) {
@@ -140,9 +144,7 @@ export default function revertHistoryAction(
     const logMark = lastChangeId();
     return db.transaction(() => {
       undoActionOnLog(event_id, action_id);
-      const undoId = tagChanges(logMark, 'revertHistoryAction');
-      markTakenBack(undoId, event_id, { reverts: action_id });
-      return { success: true as const, actionId: undoId };
+      return recordUndo(logMark);
     })();
   }
 
@@ -189,8 +191,6 @@ export default function revertHistoryAction(
     // converted to the log again, and written from it.
     reconvertAndProject(event_id);
 
-    const undoId = tagChanges(mark, 'revertHistoryAction');
-    markTakenBack(undoId, event_id, { reverts: action_id });
-    return { success: true as const, actionId: undoId };
+    return recordUndo(mark);
   })();
 }

@@ -46,6 +46,18 @@ export interface CompareEntry {
   placement_group?: PlacementGroup | null;
 }
 
+/** Who a leaderboard row is about, and where she stands. */
+interface LeaderboardBoat {
+  boat_id: number;
+  name?: string | null;
+  surname?: string | null;
+  country?: string | null;
+  boat_number?: number | string | null;
+  boat_type?: string | null;
+  place?: number | null;
+  placement_group?: PlacementGroup | null;
+}
+
 /**
  * A raw leaderboard row: what `readLeaderboard` / `readFinalLeaderboard`
  * return (`QualifyingLeaderboardRow` / `FinalLeaderboardRow` in
@@ -55,15 +67,7 @@ export interface CompareEntry {
  * this into a `LeaderboardEntry`. The sailor is LEFT JOINed, so her name can
  * be null.
  */
-export interface RawLeaderboardEntry {
-  boat_id: number;
-  name?: string | null;
-  surname?: string | null;
-  country?: string | null;
-  boat_number?: number | string | null;
-  boat_type?: string | null;
-  place?: number | null;
-  placement_group?: PlacementGroup | null;
+export interface RawLeaderboardEntry extends LeaderboardBoat {
   /** Per race: the place as stored (null for none). */
   race_positions?: (number | string | null)[] | null;
   race_points?: (number | string | null)[] | null;
@@ -90,15 +94,7 @@ export interface RawLeaderboardEntry {
  * index signature, so reads of un-modelled columns are `unknown` (callers must
  * narrow) rather than `any`.
  */
-export interface LeaderboardEntry {
-  boat_id: number;
-  name?: string | null;
-  surname?: string | null;
-  country?: string | null;
-  boat_number?: number | string | null;
-  boat_type?: string | null;
-  place?: number | null;
-  placement_group?: PlacementGroup | null;
+export interface LeaderboardEntry extends LeaderboardBoat {
   races: string[];
   race_points: string[];
   race_ids: string[];

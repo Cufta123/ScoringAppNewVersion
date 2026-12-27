@@ -27,6 +27,7 @@ import { getHeatRoundFromName } from '../../shared/heatNames';
 import type { PendingRace } from '../../shared/raceProgress';
 import type {
   FinalLeaderboardRow,
+  LeaderboardBoatColumns,
   LeaderboardRaceColumns,
   OrderSlot,
   OverallLeaderboardRow,
@@ -64,15 +65,6 @@ export function replayEvent(eventId: number) {
   };
 }
 
-interface BoatColumns {
-  boat_id: number;
-  boat_number: string | number | null;
-  boat_type: string | null;
-  name: string | null;
-  surname: string | null;
-  country: string | null;
-}
-
 function boatColumns(eventId: number) {
   const rows = db
     .prepare(
@@ -83,9 +75,9 @@ function boatColumns(eventId: number) {
        LEFT JOIN Sailors s ON s.sailor_id = b.sailor_id
        WHERE be.event_id = ?`,
     )
-    .all(eventId) as BoatColumns[];
+    .all(eventId) as LeaderboardBoatColumns[];
   const byId = new Map(rows.map((row) => [String(row.boat_id), row]));
-  return (boat: string): BoatColumns =>
+  return (boat: string): LeaderboardBoatColumns =>
     byId.get(boat) ?? {
       boat_id: Number(boat),
       boat_number: null,

@@ -1,6 +1,11 @@
 import React from 'react';
 import Flag from 'react-world-flags';
-import type { LeaderboardEntry } from '../../types';
+import type {
+  CompareInfo,
+  LeaderboardEntry,
+  RaceChangeHandler,
+  Rdg2PickerState,
+} from '../../types';
 import { sailorFullName } from '../../utils/sailorName';
 
 /**
@@ -8,6 +13,21 @@ import { sailorFullName } from '../../utils/sailorName';
  * the identity columns, the Total / Net cells, the race column header and the
  * row style. Only what differs between the tables stays in them.
  */
+
+/** What the qualifying table and the fleet tables both take. */
+export interface LeaderboardTableProps {
+  editMode: boolean;
+  compareMode: boolean;
+  selectedBoatIds: number[];
+  compareInfo?: CompareInfo | null;
+  rdg2Picker?: Rdg2PickerState | null;
+  setRdg2Picker: React.Dispatch<React.SetStateAction<Rdg2PickerState | null>>;
+  onRaceChange: RaceChangeHandler;
+  confirmRdg2: () => void;
+  getFlagCode: (iocCode: string) => string;
+  /** Opens the score explanation; omitted while editing or comparing. */
+  onExplain?: (entry: LeaderboardEntry) => void;
+}
 
 /** A total that opens "how was this calculated?" when `onExplain` is given. */
 export function ExplainableScore({

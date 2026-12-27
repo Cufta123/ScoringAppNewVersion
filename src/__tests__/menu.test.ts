@@ -14,7 +14,11 @@ const labels = (items: MenuItemConstructorOptions[]): string[] =>
   ]);
 
 describe('the menu bar', () => {
-  const builder = new MenuBuilder({} as BrowserWindow, {
+  const setFullScreen = jest.fn();
+  const webContents = { reload: jest.fn(), toggleDevTools: jest.fn() };
+  const window = { setFullScreen, isFullScreen: () => false, webContents };
+  beforeEach(() => jest.clearAllMocks());
+  const builder = new MenuBuilder(window as unknown as BrowserWindow, {
     backupsDir: '/backups',
     errorLogDir: '/logs',
   });
@@ -24,5 +28,47 @@ describe('the menu bar', () => {
     expect(all).toContain('About IOM Regatta Manager');
     expect(all).toContain('Hide IOM Regatta Manager');
     expect(all.join('\n')).not.toMatch(/electron/i);
+  });
+
+  describe.each(['production', 'development'])('View, in %s', (mode) => {
+    const before = process.env.NODE_ENV;
+    beforeAll(() => {
+      (process.env as Record<string, string>).NODE_ENV = mode;
+    });
+    afterAll(() => {
+      (process.env as Record<string, string | undefined>).NODE_ENV = before;
+    });
+
+    it.each([
+      [
+        'Mac',
+        () => builder.buildDarwinTemplate(),
+        ['Reload', 'Command+R'],
+        ['Toggle Full Screen', 'Ctrl+Command+F'],
+        ['Toggle Developer Tools', 'Alt+Command+I'],
+      ],
+      [
+        'Windows',
+        () => builder.buildDefaultTemplate(),
+        ['&Reload', 'Ctrl+R'],
+        ['Toggle &Full Screen', 'F11'],
+        ['Toggle &Developer Tools', 'Alt+Ctrl+I'],
+      ],
+    ])('on %s', (_system, template, reload, fullScreen, devTools) => {
+      const view = (template() as MenuItemConstructorOptions[]).find((item) =>
+        /^&?View$/.test(item.label ?? ''),
+      );
+      const items = view?.submenu as MenuItemConstructorOptions[];
+      expect(items.map((item) => [item.label, item.accelerator])).toEqual(
+        mode === 'development' ? [reload, fullScreen, devTools] : [fullScreen],
+      );
+      items.forEach((item) =>
+        (item.click as unknown as () => void).call(undefined),
+      );
+      expect(setFullScreen).toHaveBeenLastCalledWith(true);
+      const times = mode === 'development' ? 1 : 0;
+      expect(webContents.reload).toHaveBeenCalledTimes(times);
+      expect(webContents.toggleDevTools).toHaveBeenCalledTimes(times);
+    });
   });
 });
