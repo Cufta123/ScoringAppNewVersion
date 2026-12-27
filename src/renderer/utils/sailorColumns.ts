@@ -69,11 +69,14 @@ const plain = (heading: string): string =>
 /**
  * The headings of a file with the known ones renamed to the import's columns.
  * Of two for one column the clearer is taken ("First name" before "Name",
- * which may be the full name); the others stay as they are.
+ * which may be the full name); the other is set apart, or a column called
+ * "name" would still be taken for it.
  */
 export function importColumns(headings: string[]): string[] {
-  const named = headings.map(String);
-  const plainHeadings = named.map(plain);
+  const named = headings.map((heading) =>
+    heading in HEADINGS ? `other ${heading}` : heading,
+  );
+  const plainHeadings = headings.map(plain);
   (Object.keys(HEADINGS) as ImportColumn[]).forEach((column) => {
     const known = HEADINGS[column].find((word) => plainHeadings.includes(word));
     if (known) named[plainHeadings.indexOf(known)] = column;

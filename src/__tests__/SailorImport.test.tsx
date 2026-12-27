@@ -279,13 +279,16 @@ describe('SailorImport: a list the club already has', () => {
     ).toBeInTheDocument();
   });
 
-  it('takes "First name" before a "Name" with the whole name in it', async () => {
-    choose(
-      'Name,First name,Surname,Country,Sail number\nAna Anić,Ana,Anić,CRO,7\n',
-    );
-    await screen.findByText('Import 1 sailor');
-    expect(sentRows()[0]).toMatchObject({ name: 'Ana', surname: 'Anić' });
-  });
+  it.each(['Name', 'name'])(
+    'takes "First name" before a "%s" with the whole name in it',
+    async (whole) => {
+      choose(
+        `${whole},First name,Surname,Country,Sail number\nAna Anić,Ana,Anić,CRO,7\n`,
+      );
+      await screen.findByText('Import 1 sailor');
+      expect(sentRows()[0]).toMatchObject({ name: 'Ana', surname: 'Anić' });
+    },
+  );
 
   it('says which columns are missing, and what the file has', async () => {
     choose(
