@@ -16,9 +16,11 @@ import {
 // The entry list on the page and the clubs on file (the suggestions), as the
 // cache holds them: entering a sailor must have them read again.
 function watchLists(queryClient) {
-  const entries = queryKeys.entries(99);
-  queryClient.setQueryData(entries, []);
-  return () => queryClient.getQueryState(entries).isInvalidated;
+  // Event 7 too: a sailor on file has one club and subgroup for every event.
+  const lists = [99, 7].map((eventId) => queryKeys.entries(eventId));
+  lists.forEach((entries) => queryClient.setQueryData(entries, []));
+  return () =>
+    lists.every((entries) => queryClient.getQueryState(entries).isInvalidated);
 }
 
 // The form hands everything to ONE main-process call (enterSailorInEvent),

@@ -366,3 +366,17 @@ boats on one place by sail number only, without the national letters first
 - **Where:** `src/renderer/utils/sailorCsv.ts` (`dataLines`).
 - **Test:** `SailorImport.test.tsx`; also compared once with the parser on
   20,000 random files (not kept).
+
+## B29. A club or subgroup typed for a known sailor stayed old on another event's page
+
+- **Severity:** minor (a wrong club or subgroup on the screen and in the
+  starting list of another event, for up to five minutes or until the app was
+  restarted; the database was right).
+- **What happened:** entering a sailor who is on file updates her club,
+  subgroup and model, one record for every event. The form refreshed only the
+  event it was on; another event opened a moment before kept what it had read.
+  The edit form and the CSV import already refreshed everything.
+- **Now:** the add form does too. The `onFile` refresh option had no other
+  user and is gone (AGENTS.md updated).
+- **Where:** `SailorForm.tsx`, `api/writes.ts`.
+- **Test:** `SailorForm.test.jsx` (another event's entries are read again).

@@ -16,11 +16,9 @@ import { queryKeys } from './queryKeys';
  *
  *  - `{ eventId }`: anything about that event (`['event', eventId, …]`) and
  *    the events list (its rows carry flags worked out from the races).
- *  - `{ eventId, onFile: true }`: also the sailors, boats and clubs on file
- *    (entering a sailor can add a club or a boat).
  *  - `'events'`: the events list only (a new event has nothing else yet).
- *  - `'everything'`: an import, a restore from a file, a sailor's details
- *    (shown in every event).
+ *  - `'everything'`: an import, a restore from a file, and a sailor entered
+ *    or edited (one record, shown in every event she sailed).
  *
  * After an undo or a go-back in the history, a restore or an import, the whole
  * event (or everything) is invalidated the same way; a screen that is editing
@@ -28,7 +26,7 @@ import { queryKeys } from './queryKeys';
  * Save refuse, it never replaces the draft).
  */
 export type Affected =
-  | { eventId: number | null | undefined; onFile?: boolean }
+  | { eventId: number | null | undefined }
   | 'events'
   | 'everything';
 
@@ -43,7 +41,6 @@ export async function invalidateAffected(
   const keys: QueryKey[] = [queryKeys.events()];
   if (affected !== 'events') {
     if (affected.eventId != null) keys.push(queryKeys.event(affected.eventId));
-    if (affected.onFile) keys.push(queryKeys.onFile());
   }
   await Promise.all(
     keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })),

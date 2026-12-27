@@ -42,12 +42,13 @@ function SailorForm({ eventId }: SailorFormProps) {
   useReportQueryError(raceHappenedQuery, 'Could not check race status.');
   const raceHappened = raceHappenedQuery.data ?? false;
 
-  // The entries are read again, and a new club or boat shows up on file
-  // (the club suggestions for the next sailor).
+  // Everything is read again: a new club or boat shows up on file, and a
+  // sailor already on file gets the club, subgroup and model typed now in
+  // every event she sailed (one record each).
   const enterSailor = useWrite(
     (...args: Parameters<typeof sailorDB.enterSailorInEvent>) =>
       sailorDB.enterSailorInEvent(...args),
-    { eventId, onFile: true },
+    'everything',
   );
 
   const handleSubmit = async (e: React.FormEvent) => {

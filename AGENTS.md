@@ -130,9 +130,8 @@ Use this document first. Only search the repo when this file does not answer the
   `useMutation`): once it succeeds it invalidates what it affected and resolves
   only after the screens' queries were read again. `{ eventId }` = the event +
   the events list (every heat, scoring, leaderboard, entry and history write);
-  `{ eventId, onFile: true }` = also the boats/clubs on file (entering a
-  sailor); `'events'` (a new event); `'everything'` (import of an event, restore
-  from a file, a sailor's details, a CSV import, an undo or go-back). Deleting
+  `'events'` (a new event); `'everything'` (import of an event, restore from a
+  file, a sailor entered or edited, a CSV import, an undo or go-back). Deleting
   an event puts it in "Deleted events" on the event list (`Events.deleted_at`,
   `DeletedEvents.tsx`), whole, until `restoreDeletedEvent` or
   `deleteEventForGood`; the latter removes its queries. Undo / go back in the history are writes like any other. Never
