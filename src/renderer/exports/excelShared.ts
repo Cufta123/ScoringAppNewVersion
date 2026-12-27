@@ -57,6 +57,50 @@ export const sheetName = (value: string): string => {
 const footerText = (value: string): string =>
   value.replace(/&/g, '&&').replace(/^(?=\d)/, ' ');
 
+/** The title block spans, and a page prints, at least this many columns. */
+const TITLE_COLUMNS = 6;
+
+/** Width of a column nobody gave a width, in Excel's units. */
+const DEFAULT_COLUMN_WIDTH = 9.14;
+
+/** One unit of column width in points (7 pixels). */
+const COLUMN_UNIT_PT = 5.25;
+
+const columnWidth = (sheet: ExcelJS.Worksheet, column: number): number =>
+  sheet.getColumn(column).width ?? DEFAULT_COLUMN_WIDTH;
+
+/** Width of a letter in bold Calibri, as a part of the font size. */
+const letterWidth = (letter: string): number => {
+  if (letter === ' ') return 0.23;
+  return /[\p{Lu}\d]/u.test(letter) ? 0.57 : 0.46;
+};
+
+/**
+ * How many lines `value` takes when wrapped into `width` points. Excel does
+ * not make a merged row taller by itself, so what does not fit is cut off,
+ * on the screen and on paper.
+ */
+const linesNeeded = (value: string, size: number, width: number): number => {
+  const measure = (text: string) =>
+    [...text].reduce((sum, letter) => sum + letterWidth(letter) * size, 0);
+  let lines = 1;
+  let used = 0;
+  value.split(' ').forEach((word) => {
+    const wide = measure(word);
+    if (used > 0 && used + measure(' ') + wide > width) {
+      lines += 1;
+      used = 0;
+    }
+    used += (used > 0 ? measure(' ') : 0) + wide;
+    // A word longer than the line is broken by Excel.
+    while (used > width) {
+      lines += 1;
+      used -= width;
+    }
+  });
+  return lines;
+};
+
 interface TitleBlock {
   /** Number of columns the table below uses. */
   columns: number;
@@ -84,17 +128,23 @@ export const writeTitleBlock = (
 ): number => {
   const strings = stringsFor(common.language);
   const { event } = context;
-  const last = Math.max(block.columns, 6);
+  const last = Math.max(block.columns, TITLE_COLUMNS);
   const logo = event.logo ? imageDimensions(event.logo) : null;
   // Leave the right-hand corner to the logo when there is room for both.
   const textLast = logo && last >= 9 ? last - 3 : last;
 
+  let textWidth = 0;
+  for (let column = 1; column <= textLast; column += 1) {
+    textWidth += columnWidth(sheet, column) * COLUMN_UNIT_PT;
+  }
+
   const mergedRow = (
     row: number,
     value: string,
-    font: Partial<ExcelJS.Font>,
+    font: Partial<ExcelJS.Font> & { size: number },
     height: number,
   ) => {
+    const lines = linesNeeded(value, font.size, textWidth);
     sheet.mergeCells(row, 1, row, textLast);
     const cell = sheet.getCell(row, 1);
     cell.value = value;
@@ -102,9 +152,9 @@ export const writeTitleBlock = (
     cell.alignment = {
       vertical: 'middle',
       horizontal: 'left',
-      wrapText: false,
+      wrapText: lines > 1,
     };
-    sheet.getRow(row).height = height;
+    sheet.getRow(row).height = height * lines;
   };
 
   mergedRow(1, event.name, { size: 18, bold: true, color: { argb: NAVY } }, 27);
@@ -273,7 +323,8 @@ export const setupPage = (
     ...(page.repeatRows
       ? { printTitlesRow: `${page.repeatRows[0]}:${page.repeatRows[1]}` }
       : {}),
-    printArea: `A1:${letter(page.lastColumn)}${page.lastRow}`,
+    // The title block can be wider than a table of few columns.
+    printArea: `A1:${letter(Math.max(page.lastColumn, TITLE_COLUMNS))}${page.lastRow}`,
   };
   sheet.headerFooter = {
     oddFooter: `&L&8${footerText(context.event.name)}&C&8${footerText(strings.generatedBy)}&R&8${footerText(strings.page)} &P ${footerText(strings.of)} &N`,

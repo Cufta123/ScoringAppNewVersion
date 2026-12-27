@@ -636,3 +636,18 @@ true })`) waits behind an open dialog and is there when it closes.
 - **Test:** `HeatComponent.heatCountDefault.test.jsx`, "with nobody entered
   points to the entries". `e2e/error-messages.spec.ts` used this refusal as its
   example; it now takes the only boat out behind the screen's back.
+
+## B46. Excel: a long event name was cut off
+
+- **Severity:** medium; it is the title of the official results.
+- **What happened:** the title, venue and document name sit in merged cells on
+  one line. Excel neither lets text out of a merged cell nor makes a merged row
+  taller, so "Otvoreno prvenstvo Hrvatske klase IOM 2026 - Memorijal Ivana
+  Horvata" lost its end in the heat lists and the starting list. With a table
+  of fewer than six columns the print area also ended before the title did.
+- **Now:** a text that does not fit wraps and its row is as tall as it needs;
+  the printed page covers the whole title block.
+- **Where:** `exports/excelShared.ts` (`linesNeeded`, `writeTitleBlock`,
+  `setupPage`).
+- **Test:** `exportDocuments.test.ts`, "gives a long event name the lines it
+  needs, and prints all of it"; the workbooks were also drawn with LibreOffice.

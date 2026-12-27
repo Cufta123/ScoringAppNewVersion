@@ -889,6 +889,35 @@ describe('results Excel workbook', () => {
     expect(footer).toContain('&L&8 2026 Europeans&C');
   });
 
+  it('gives a long event name the lines it needs, and prints all of it', async () => {
+    const event = {
+      ...context().event,
+      name: 'Otvoreno prvenstvo Hrvatske klase IOM 2026 - Memorijal Ivana Horvata',
+    };
+    const sheetOf = async (patch: Partial<DocumentContext>) =>
+      (
+        await read(
+          await buildStartingListWorkbook(
+            buildStartingListModel([], DEFAULT_STARTING_LIST_OPTIONS),
+            common(),
+            context(patch),
+            'auto',
+          ),
+        )
+      ).worksheets[0];
+    // Excel does not grow a merged row: the end of the name was cut off.
+    const long = await sheetOf({ event });
+    expect(long.getCell('A1').alignment?.wrapText).toBe(true);
+    expect(long.getRow(1).height).toBe(54);
+    // Four columns in the table, but the title goes over six.
+    expect(long.getCell('F1').master.address).toBe('A1');
+    expect(long.pageSetup.printArea).toMatch(/^A1:F\d+$/);
+    // A name that fits keeps its one line.
+    const short = await sheetOf({});
+    expect(short.getCell('A1').alignment?.wrapText).toBeFalsy();
+    expect(short.getRow(1).height).toBe(27);
+  });
+
   it('has the title block, a styled header, fleet bands and numeric results', async () => {
     const bytes = await buildResultsWorkbook(
       model(finalInput()),
