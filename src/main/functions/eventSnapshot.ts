@@ -535,6 +535,7 @@ export function freeEventName(
 export function importEventSnapshot(snapshot: EventSnapshotInput): {
   eventId: number;
   eventName: string;
+  nameTaken?: string;
   withHistory: boolean;
 } {
   if (!snapshot || typeof snapshot !== 'object' || !snapshot.tables) {
@@ -595,7 +596,12 @@ export function importEventSnapshot(snapshot: EventSnapshotInput): {
   db.transaction(() => {
     const mark = lastChangeId();
     const row = eventRows[0];
-    const eventName = freeEventName(text(row.event_name).trim() || 'Event');
+    const nameInFile = text(row.event_name).trim() || 'Event';
+    const eventName = freeEventName(nameInFile);
+    const named = {
+      eventName,
+      ...(eventName === nameInFile ? {} : { nameTaken: nameInFile }),
+    };
     const eventId = Number(
       db
         .prepare(
@@ -730,14 +736,14 @@ export function importEventSnapshot(snapshot: EventSnapshotInput): {
       if (isHistory(history) && endsWith(history, log)) {
         try {
           db.transaction(() => withHistory(history))();
-          result = { eventId, eventName, withHistory: true };
+          result = { eventId, ...named, withHistory: true };
           return;
         } catch (error) {
           logError('Reading the history in a backup file', error);
         }
       }
       useFileLog(eventId, renamed.log, 'imported');
-      result = { eventId, eventName, withHistory: false };
+      result = { eventId, ...named, withHistory: false };
       return;
     }
 
@@ -843,7 +849,7 @@ export function importEventSnapshot(snapshot: EventSnapshotInput): {
     // Entering the boats started the event's log before its heats and
     // results were copied in: convert it from the copied tables.
     convertWrittenTables(eventId);
-    result = { eventId, eventName, withHistory: false };
+    result = { eventId, ...named, withHistory: false };
   })();
 
   return result as unknown as ReturnType<typeof importEventSnapshot>;

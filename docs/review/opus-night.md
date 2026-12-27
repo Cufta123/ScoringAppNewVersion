@@ -334,3 +334,22 @@ Nothing was changed here; R6 covers it and it is rare.
   the memory (11 to 12 MB, 214 MB for the window) and the speed stayed the same.
 - The USB copy looks at every event after each change: with 11 big ones the
   window waited 15 ms at most.
+
+## Checked: the documents against the standings
+
+11 000 results sheets of 1435 random regattas (every code, redress, discards,
+dead heats, final fleets): in each row the points printed for the races add up
+to the printed Total, without the ones in brackets to the Net, and the order
+follows the Net. The PDF page and the CSV had the same cells every time, and
+1414 Excel files, read back, too. The check itself was tried with four faults
+put in on purpose and found each.
+
+## N22. Back on the first computer: two events of one name
+
+- **Found by thinking the move through:** a regatta goes to a second laptop and
+  comes back. The first one then has "Kup", as it was before, and "Kup
+  (imported)" with the new races. The message said only that "Kup (imported)"
+  was added; going on in "Kup" is an easy mistake, noticed a few races later.
+- **Now:** the message says that this computer already had "Kup", that it was
+  not changed, and to open the right one before scoring.
+- **Test:** `useEventImport.test.tsx`, `eventSnapshot.log.integration.test.ts`.

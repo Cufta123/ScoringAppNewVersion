@@ -50,6 +50,18 @@ it.each([
   expect(jest.mocked(reportSuccess).mock.calls[0][1]).toContain(words);
 });
 
+it('says that the event of that name here is another one', async () => {
+  fromFile.mockResolvedValueOnce({
+    ...IMPORTED,
+    eventName: 'Kup (imported)',
+    nameTaken: 'Kup',
+  });
+  await run();
+  expect(jest.mocked(reportSuccess).mock.calls[0][1]).toMatch(
+    /^"Kup \(imported\)" was added.* already had "Kup"\. That one was not changed.*open the right one/,
+  );
+});
+
 it.each([
   ['confirm', ASK.newest.file],
   ['extra', ASK.chosen.file],

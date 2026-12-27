@@ -347,6 +347,11 @@ export type SnapshotImportResult =
       status: 'imported';
       eventId: number;
       eventName: string;
+      /**
+       * Its name in the file, when an event here has that name already: this
+       * one was given another.
+       */
+      nameTaken?: string;
       /** It can be taken back to any point here too. */
       withHistory: boolean;
     };

@@ -54,6 +54,11 @@ export default function useEventImport() {
         reportSuccess(
           'Event imported',
           `"${result.eventName}" was added from the backup file, with its sailors, heats and results. ${
+            // Back on the first computer: easy to go on in the wrong one.
+            result.nameTaken
+              ? `This computer already had "${result.nameTaken}". That one was not changed, and they are two separate events now: open the right one before you score. `
+              : ''
+          }${
             result.withHistory
               ? 'Its history came too: Undo / History works as before.'
               : 'The file has no history, so what was done before cannot be undone here.'

@@ -638,6 +638,7 @@ describe('a backup file with the decision log (schemaVersion 3)', () => {
         const imported = await call('importEventSnapshotFromFile');
         expect(imported).toMatchObject({
           eventName: 'Kup Jadrana (imported)',
+          nameTaken: 'Kup Jadrana',
           withHistory: true,
         });
         const here = details(other);
