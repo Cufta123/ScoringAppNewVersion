@@ -213,11 +213,14 @@ export default function useScoringInput({
 
   /** Add what was typed into the sail-number field ("101 205 ITA 12"). */
   const addTyped = (text: string) => {
-    const tokens = tokenizeSailInput(text);
     const boats = heat.boats.map((boat) => ({
       ...boat,
       key: entryKeyOf(boat),
     }));
+    const tokens = tokenizeSailInput(
+      text,
+      boats.map((boat) => boat.sail_number),
+    );
     const { validKeys, ambiguous, unknown } = resolveTypedSails(tokens, boats);
     // Each entry starts clean: the notes of the one before are gone.
     const notes: TypedSailNote[] = [];

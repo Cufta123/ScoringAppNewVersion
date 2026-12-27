@@ -423,3 +423,17 @@ put in on purpose and found each.
 - **My mistake in this:** the random clicking left its "Largest" in Electron's
   shared folder on this Mac (`~/Library/Application Support/Electron`), which
   `npm start` may use too. The app now overrides it on every page.
+
+## N29. Finish order typed on the number pad
+
+- **Found by thinking about the hands:** on a number pad the space is far away;
+  `+`, `-`, `*`, `/` and the point are beside the digits. "101+205+88" was taken
+  for one unknown sail number.
+- **Now:** they separate the numbers like a space. "ITA-12" is still one boat,
+  and so is a sail number of the heat that has such a sign itself ("12/A").
+- **Test:** `sailInput.test.ts`.
+
+## Checked: random clicking again
+
+6 runs of 80 seconds after N20 to N27, in events of 5 to 24 boats at every
+stage: no error, no message from the console, no broken page.

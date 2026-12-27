@@ -7,12 +7,24 @@ import type { SailNumber } from './finishOrder';
  * Turn what the scorer typed ("101 205, ITA 12") into one token per boat.
  * "ITA 12" may be typed with a space, so national letters join the number
  * that follows them.
+ *
+ * On a number pad the space is far away, so the signs beside its digits
+ * separate too ("101+205-88"). Not the dash of "ITA-12", and not inside a sail
+ * number of the heat (`sails`) that has such a sign itself ("12/A").
  */
-export function tokenizeSailInput(input: string): string[] {
+export function tokenizeSailInput(
+  input: string,
+  sails: SailNumber[] = [],
+): string[] {
+  const whole = new Set(sails.map(normalizeEntryKey));
   const tokens: string[] = [];
   input
     .split(/[\s,;]+/)
-    .map((token) => token.trim())
+    .flatMap((token) =>
+      whole.has(normalizeEntryKey(token))
+        ? [token]
+        : token.split(/[+*/.]+|(?<=\d)-+(?=\d)/),
+    )
     .filter((token) => token.length > 0)
     .forEach((token) => {
       const previous = tokens[tokens.length - 1];

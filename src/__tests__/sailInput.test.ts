@@ -17,6 +17,27 @@ describe('tokenizeSailInput', () => {
     ]);
   });
 
+  it('splits on the signs a number pad has beside its digits', () => {
+    expect(tokenizeSailInput('101+205-88*7/12.5+')).toEqual([
+      '101',
+      '205',
+      '88',
+      '7',
+      '12',
+      '5',
+    ]);
+    expect(tokenizeSailInput('ITA-12+cro 7')).toEqual(['ITA-12', 'cro 7']);
+  });
+
+  it('leaves a sail number whole that has such a sign itself', () => {
+    expect(tokenizeSailInput('12/a 7/8 5-6', ['12/A', '5-6', 7, 8])).toEqual([
+      '12/a',
+      '7',
+      '8',
+      '5-6',
+    ]);
+  });
+
   it('joins national letters to the number after them', () => {
     expect(tokenizeSailInput('ITA 12 cro 7 5')).toEqual([
       'ITA 12',
