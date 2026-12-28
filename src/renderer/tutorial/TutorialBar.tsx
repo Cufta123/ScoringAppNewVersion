@@ -6,8 +6,10 @@ import { useGuideLanguage, type InBoth } from '../guide/language';
 import { leavePage } from '../utils/backButton';
 import eventPath from '../utils/eventPath';
 import { confirmAction } from '../utils/userFeedback';
+import type { LessonId } from '../../shared/ipc';
 import Spotlight from './Spotlight';
-import { TUTORIAL, type TutorialPage } from './steps';
+import { LESSONS } from './lessons';
+import { SCREEN } from './steps';
 import usePractice from './usePractice';
 
 const WORDS: InBoth<{
@@ -38,19 +40,15 @@ const WORDS: InBoth<{
   },
 };
 
-const PATH = {
-  entries: undefined,
-  scoring: 'heat-race',
-  leaderboard: 'leaderboard',
-} as const satisfies Record<TutorialPage, string | undefined>;
-
 /** The app above it is that much lower (Tutorial.css, App.css). */
 const HEIGHT = '--tutorial-height';
 
 interface TutorialBarProps {
   eventId: number;
+  lesson: LessonId;
   onEnd: () => void;
-  onStartAgain: () => void;
+  /** A lesson from its start: this one again, or the next. */
+  onStart: (lesson: LessonId) => void;
 }
 
 /**
@@ -60,14 +58,16 @@ interface TutorialBarProps {
  */
 export default function TutorialBar({
   eventId,
+  lesson,
   onEnd,
-  onStartAgain,
+  onStart,
 }: TutorialBarProps) {
   const language = useGuideLanguage();
   const words = WORDS[language];
   const navigate = useNavigate();
   const barRef = useRef<HTMLElement>(null);
-  const practice = usePractice(eventId);
+  const { steps } = LESSONS[lesson];
+  const practice = usePractice(eventId, steps);
   const { step, isOld, isAway, wasDeleted, helping, justDone } = practice;
 
   useLayoutEffect(() => {
@@ -88,12 +88,12 @@ export default function TutorialBar({
     };
   }, []);
 
-  const isLast = practice.number === TUTORIAL.length;
+  const isLast = practice.number === steps.length;
   const isRead = isOld || (!step.deeds && !step.isDone);
 
   const goBackToStep = () => {
     if (!practice.eventName || !step.page) return;
-    const path = eventPath(practice.eventName, PATH[step.page]);
+    const path = eventPath(practice.eventName, SCREEN[step.page]);
     leavePage(() => navigate(path));
   };
   const askToEnd = async () => {
@@ -117,8 +117,8 @@ export default function TutorialBar({
       <section ref={barRef} className="tutorial-bar" aria-label="Tutorial">
         <div className="tutorial-place">
           <span className="tutorial-name">{words.name}</span>
-          <span>{words.step(practice.number, TUTORIAL.length)}</span>
-          <progress value={practice.number} max={TUTORIAL.length} />
+          <span>{words.step(practice.number, steps.length)}</span>
+          <progress value={practice.number} max={steps.length} />
           <GuideLanguageChoice />
         </div>
         <div className="tutorial-step" aria-live="polite" lang={language}>
@@ -138,7 +138,7 @@ export default function TutorialBar({
             <button
               type="button"
               className="btn-success"
-              onClick={onStartAgain}
+              onClick={() => onStart(lesson)}
             >
               Start again
             </button>
@@ -159,6 +159,15 @@ export default function TutorialBar({
               onClick={isLast ? onEnd : practice.next}
             >
               {isLast ? 'Finish' : 'Next'}
+            </button>
+          )}
+          {isLast && lesson === 'basics' && !wasDeleted && (
+            <button
+              type="button"
+              className="btn-outline"
+              onClick={() => onStart('heats')}
+            >
+              Practise two heats
             </button>
           )}
           {!isAway && !wasDeleted && !isRead && (

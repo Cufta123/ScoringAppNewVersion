@@ -1,4 +1,9 @@
-import { test, expect, type Page } from '@playwright/test';
+import {
+  test,
+  expect,
+  type ElectronApplication,
+  type Page,
+} from '@playwright/test';
 import { createEvent, launchApp, closeApp, gotoHome } from './helpers';
 
 /** TUTORIAL_SHOTS=<folder>: a picture of every step, to look at
@@ -10,23 +15,70 @@ const press = (window: Page, name: string | RegExp) =>
   window.getByRole('button', { name, exact: true }).click();
 /** What the tutorial has a frame around. */
 const spotlight = (window: Page) => window.locator('.tutorial-spotlight');
-const onStep = (window: Page, title: string) =>
+const onStep = (window: Page, title: string | RegExp) =>
   expect(bar(window).getByRole('heading', { name: title })).toBeVisible();
 
-test('the first start offers the tutorial once, and "Do it for me" gets to its end', async () => {
+/** The size of the window for the pictures. */
+async function asAsked(app: ElectronApplication) {
+  const [wide, high] = (process.env.TUTORIAL_SIZE ?? '').split('x').map(Number);
+  if (high) {
+    await app.evaluate(
+      ({ BrowserWindow }, size) =>
+        BrowserWindow.getAllWindows()[0].setContentSize(size[0], size[1]),
+      [wide, high],
+    );
+  }
+}
+
+/** A whole lesson with "Do it for me", up to its last step. */
+async function letItBeDone(window: Page, lesson: string) {
+  const step = bar(window).locator('.tutorial-place > span').nth(1);
+  await expect(step).toHaveText(/^\w+ 1 \w+ \d+$/);
+  const count = Number((await step.textContent())!.match(/\d+$/)![0]);
+  for (let number = 1; number <= count; number += 1) {
+    await expect(step).toHaveText(new RegExp(` ${number} \\w+ ${count}$`), {
+      timeout: 15_000,
+    });
+    // Every step shows where to look, clear of the strip itself.
+    await expect(spotlight(window)).toBeVisible();
+    await expect
+      .poll(() =>
+        window.evaluate(() => {
+          const box = (of: string) =>
+            document.querySelector(of)!.getBoundingClientRect();
+          const lit = box('.tutorial-spotlight');
+          const floor = box('.tutorial-bar').top;
+          const dialog = document.querySelector('.dialog');
+          const at = document.elementFromPoint(
+            lit.left + lit.width / 2,
+            Math.min(lit.top + lit.height / 2, floor - 2),
+          );
+          return (
+            (lit.height > floor || lit.bottom <= floor + 1) &&
+            // Never on something that an open dialog covers.
+            (!dialog || dialog.contains(at))
+          );
+        }),
+      )
+      .toBe(true);
+    await window.waitForTimeout(SHOTS ? 500 : 0);
+    if (SHOTS) {
+      const file = `${lesson}-${String(number).padStart(2, '0')}.png`;
+      await window.screenshot({ path: `${SHOTS}/${file}` });
+    }
+    if (number < count) {
+      await bar(window)
+        .getByRole('button', { name: /^(Next|Do it for me)$/ })
+        .click();
+    }
+  }
+}
+
+test('the first start offers the tutorial once, and "Do it for me" gets to the end of the first lesson', async () => {
   test.setTimeout(120_000);
   const { app, window } = await launchApp({}, { keepWelcome: true });
   try {
-    const [wide, high] = (process.env.TUTORIAL_SIZE ?? '')
-      .split('x')
-      .map(Number);
-    if (high) {
-      await app.evaluate(
-        ({ BrowserWindow }, size) =>
-          BrowserWindow.getAllWindows()[0].setContentSize(size[0], size[1]),
-        [wide, high],
-      );
-    }
+    await asAsked(app);
     const welcome = window.getByRole('dialog', { name: /Welcome to/ });
     await expect(welcome).toBeVisible();
     if (process.env.TUTORIAL_LANGUAGE) {
@@ -35,44 +87,15 @@ test('the first start offers the tutorial once, and "Do it for me" gets to its e
     if (SHOTS) await window.screenshot({ path: `${SHOTS}/00-welcome.png` });
     await press(window, 'Start the tutorial');
 
-    const step = bar(window).locator('.tutorial-place > span').nth(1);
-    await expect(step).toHaveText(/^\w+ 1 \w+ \d+$/);
-    const count = Number((await step.textContent())!.match(/\d+$/)![0]);
-    for (let number = 1; number <= count; number += 1) {
-      await expect(step).toHaveText(new RegExp(` ${number} \\w+ ${count}$`), {
-        timeout: 15_000,
-      });
-      // Every step shows where to look, clear of the strip itself.
-      await expect(spotlight(window)).toBeVisible();
-      await expect
-        .poll(() =>
-          window.evaluate(() => {
-            const box = (of: string) =>
-              document.querySelector(of)!.getBoundingClientRect();
-            const lit = box('.tutorial-spotlight');
-            const floor = box('.tutorial-bar').top;
-            const dialog = document.querySelector('.dialog');
-            const at = document.elementFromPoint(
-              lit.left + lit.width / 2,
-              Math.min(lit.top + lit.height / 2, floor - 2),
-            );
-            return (
-              (lit.height > floor || lit.bottom <= floor + 1) &&
-              // Never on something that an open dialog covers.
-              (!dialog || dialog.contains(at))
-            );
-          }),
-        )
-        .toBe(true);
-      await window.waitForTimeout(SHOTS ? 500 : 0);
-      if (SHOTS) {
-        const file = `${String(number).padStart(2, '0')}.png`;
-        await window.screenshot({ path: `${SHOTS}/${file}` });
-      }
-      await bar(window)
-        .getByRole('button', { name: /^(Next|Do it for me|Finish)$/ })
-        .click();
-    }
+    await letItBeDone(window, 'basics');
+    // Asked at the end, not begun by itself.
+    await press(window, 'Practise two heats');
+    await onStep(window, /^24 /);
+    await press(window, 'End tutorial');
+    await window
+      .getByRole('dialog')
+      .getByRole('button', { name: 'End tutorial' })
+      .click();
 
     // Home, with nothing of the practice left, and not offered again.
     await expect(bar(window)).toHaveCount(0);
@@ -93,6 +116,7 @@ test('done by hand from the Help menu, the practice leaves the real events alone
     await createEvent(window, 'Real Cup');
     await window.getByRole('button', { name: 'Help' }).click();
     await window.getByRole('menuitem', { name: /Tutorial/ }).click();
+    await press(window, 'First steps');
     await onStep(window, 'This is a practice regatta');
     await press(window, 'Next');
 
@@ -161,6 +185,72 @@ test('done by hand from the Help menu, the practice leaves the real events alone
       ];
     });
     expect([boats, clubs]).toEqual([0, 0]);
+  } finally {
+    await closeApp(app);
+  }
+});
+
+test('"Do it for me" gets to the end of the lesson with two heats', async () => {
+  test.setTimeout(120_000);
+  const { app, window } = await launchApp();
+  try {
+    await asAsked(app);
+    await window.getByRole('button', { name: 'Help' }).click();
+    await window.getByRole('menuitem', { name: /Tutorial/ }).click();
+    if (process.env.TUTORIAL_LANGUAGE) {
+      await press(window, process.env.TUTORIAL_LANGUAGE);
+    }
+    if (SHOTS) await window.screenshot({ path: `${SHOTS}/lessons.png` });
+    await press(window, 'Two heats and the finals');
+    await letItBeDone(window, 'heats');
+    await press(window, 'Finish');
+    await expect(bar(window)).toHaveCount(0);
+    await expect(window.getByText('Practice regatta')).toHaveCount(0);
+  } finally {
+    await closeApp(app);
+  }
+});
+
+test('two heats by hand: the order is given for the heat that is open', async () => {
+  test.setTimeout(120_000);
+  const { app, window } = await launchApp();
+  try {
+    await asAsked(app);
+    await window.getByRole('button', { name: 'Help' }).click();
+    await window.getByRole('menuitem', { name: /Tutorial/ }).click();
+    await press(window, 'Two heats and the finals');
+    await onStep(window, '24 boats, two heats');
+    await expect(window.getByLabel('Number of heats')).toHaveValue('2');
+    await press(window, 'Create heats');
+    await press(window, 'Next');
+
+    const typeOrder = async () => {
+      const order = await bar(window).locator('strong').first().textContent();
+      if (SHOTS) await window.screenshot({ path: `${SHOTS}/typing.png` });
+      expect(order!.split(' ')).toHaveLength(12);
+      const typing = window.getByLabel('Add sail numbers manually');
+      // One boat first: the order to type stays the whole one.
+      await typing.fill(order!.split(' ')[0]);
+      await typing.press('Enter');
+      await typing.fill(order!.split(' ').slice(1).join(' '));
+      await typing.press('Enter');
+      await press(window, 'Submit scores');
+    };
+    await onStep(window, 'Score the first heat');
+    await press(window, 'Score Heat A1');
+    await typeOrder();
+    await onStep(window, 'Now the other heat');
+    await expect(bar(window)).toContainText('Score Heat B1');
+    await press(window, 'Score Heat B1');
+    await typeOrder();
+
+    await onStep(window, 'Make the next round');
+    await press(window, 'Create round 2');
+    await window
+      .getByRole('dialog', { name: 'Create next round' })
+      .getByRole('button', { name: 'Create heats' })
+      .click();
+    await onStep(window, 'Score round 2');
   } finally {
     await closeApp(app);
   }

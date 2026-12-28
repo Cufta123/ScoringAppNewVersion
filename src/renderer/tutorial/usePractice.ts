@@ -6,7 +6,6 @@ import type { HistoryAction } from '../../shared/history/describe';
 import type { EventBoatRow } from '../types';
 import { fill, openDialog } from './screen';
 import {
-  TUTORIAL,
   type PracticeNow,
   type TutorialPage,
   type TutorialStep,
@@ -57,12 +56,13 @@ const litBy = (step: TutorialStep, now: PracticeNow): HTMLElement | null => {
  * is open; both are looked at a few times a second, because a dialog opens and
  * a box is filled without telling anyone.
  */
-export default function usePractice(eventId: number) {
+export default function usePractice(eventId: number, steps: TutorialStep[]) {
   const { pathname } = useLocation();
   const page = pageOf(pathname);
   const events = useQuery(queries.events()).data;
   const entries = useQuery(queries.entries(eventId)).data;
   const heats = useQuery(queries.heats(eventId)).data;
+  const status = useQuery(queries.eventStatus(eventId)).data ?? null;
   const history = useQuery(queries.history(eventId)).data ?? NO_HISTORY;
 
   const [startedWith, setStartedWith] = useState<ReadonlySet<number> | null>(
@@ -76,12 +76,13 @@ export default function usePractice(eventId: number) {
     page,
     entries: entries ?? NO_ENTRIES,
     hasHeats: (heats?.length ?? 0) > 0,
+    status,
     startedWith: startedWith ?? new Set(),
   };
 
   /** The step on show, and the one the user has got to. */
   const [at, setAt] = useState({ shown: 0, reached: 0 });
-  const step = TUTORIAL[at.shown];
+  const step = steps[at.shown];
   const isOld = at.shown < at.reached;
   const [lit, setLit] = useState<HTMLElement | null>(null);
 
@@ -94,7 +95,7 @@ export default function usePractice(eventId: number) {
 
   const next = () =>
     setAt(({ shown, reached }) => {
-      const to = Math.min(shown + 1, TUTORIAL.length - 1);
+      const to = Math.min(shown + 1, steps.length - 1);
       return { shown: to, reached: Math.max(reached, to) };
     });
   const back = () =>
@@ -159,7 +160,7 @@ export default function usePractice(eventId: number) {
     step,
     number: at.shown + 1,
     /** What was just done, until the next thing is. */
-    justDone: isOld ? undefined : TUTORIAL[at.shown - 1]?.done,
+    justDone: isOld ? undefined : steps[at.shown - 1]?.done,
     isOld,
     lit,
     helping,

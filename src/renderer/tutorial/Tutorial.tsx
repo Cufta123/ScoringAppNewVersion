@@ -6,6 +6,10 @@ import queryKeys from '../api/queryKeys';
 import eventPath from '../utils/eventPath';
 import { dismissReports, reportError } from '../utils/userFeedback';
 import LoadingState from '../components/shared/LoadingState';
+import type { LessonId } from '../../shared/ipc';
+import LessonDialog from './LessonDialog';
+import { LESSONS } from './lessons';
+import { SCREEN } from './steps';
 import TutorialBar from './TutorialBar';
 import WelcomeDialog from './WelcomeDialog';
 import { onTutorialRequest, rememberOffered, wasOffered } from './request';
@@ -15,7 +19,7 @@ type Stage =
   | { is: 'off' }
   /** Between the user's own events and the practice: no page is drawn. */
   | { is: 'changing' }
-  | { is: 'on'; eventId: number };
+  | { is: 'on'; eventId: number; lesson: LessonId };
 
 /**
  * The tutorial around the app's pages (`children`). While it runs, the main
@@ -25,6 +29,8 @@ type Stage =
 export default function Tutorial({ children }: { children: React.ReactNode }) {
   const [stage, setStage] = useState<Stage>({ is: 'off' });
   const [offered, setOffered] = useState(wasOffered);
+  /** The question which lesson, from the Help menu. */
+  const [isAsking, setAsking] = useState(false);
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -62,13 +68,20 @@ export default function Tutorial({ children }: { children: React.ReactNode }) {
     rememberOffered();
     setOffered(true);
   }, []);
-  const start = useCallback(() => {
-    offer();
-    change(async () => {
-      const { eventId, eventName } = await practiceDB.startPractice();
-      return { stage: { is: 'on', eventId }, path: eventPath(eventName) };
-    });
-  }, [change, offer]);
+  const start = useCallback(
+    (lesson: LessonId) => {
+      offer();
+      setAsking(false);
+      change(async () => {
+        const { eventId, eventName } = await practiceDB.startPractice(lesson);
+        return {
+          stage: { is: 'on', eventId, lesson },
+          path: eventPath(eventName, SCREEN[LESSONS[lesson].opens]),
+        };
+      });
+    },
+    [change, offer],
+  );
   const end = useCallback(
     () =>
       change(async () => {
@@ -78,7 +91,7 @@ export default function Tutorial({ children }: { children: React.ReactNode }) {
     [change],
   );
 
-  useEffect(() => onTutorialRequest(start), [start]);
+  useEffect(() => onTutorialRequest(() => setAsking(true)), []);
 
   if (stage.is === 'changing') return <LoadingState label="One moment…" />;
   return (
@@ -88,12 +101,16 @@ export default function Tutorial({ children }: { children: React.ReactNode }) {
         <TutorialBar
           key={stage.eventId}
           eventId={stage.eventId}
+          lesson={stage.lesson}
           onEnd={end}
-          onStartAgain={start}
+          onStart={start}
         />
       )}
-      {stage.is === 'off' && !offered && pathname === '/' && (
-        <WelcomeDialog onStart={start} onLater={offer} />
+      {stage.is === 'off' && !offered && !isAsking && pathname === '/' && (
+        <WelcomeDialog onStart={() => start('basics')} onLater={offer} />
+      )}
+      {isAsking && (
+        <LessonDialog onStart={start} onClose={() => setAsking(false)} />
       )}
     </>
   );

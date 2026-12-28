@@ -1041,3 +1041,18 @@ which it is marked what to press.
   home is WTH, not DNC in each race, as Entries says itself.
 - The Help menu, one line longer since the tutorial, no longer fitted a small laptop
   with the Largest text. It is lower now and scrolls if it must.
+
+## N73. A second lesson: two heats and the finals (28 Dec 2026)
+
+The tutorial taught one heat only. Asked for: two heats too, and whether it should
+ask or just show it.
+
+- **It asks.** Most small regattas never need heats, so the first lesson stays short
+  and ends with the question: [Practise two heats] or [Finish]. Help > Tutorial asks
+  which lesson, so the second can be repeated without the first.
+- Eleven steps on a regatta with its entries ready: create two heats, score both,
+  make round 2, start the Final Series, sail Gold and Silver, read who won.
+- 24 boats, not fewer: up to 20 the app rightly warns that one heat is enough, and
+  with 22 (11 in a heat) its note on odd heats lay over the buttons of the next step.
+- Typing twelve numbers is learnt once. After the first heat every step says that
+  [Do it for me] enters the rest; it types only the boats still missing.

@@ -1,30 +1,41 @@
 /**
- * The tutorial, step by step: one small regatta from the entries to the
- * printed results, done by the user on the real screens with the practice
- * regatta (main/functions/practiceEvent.ts).
+ * The tutorial's first lesson, step by step: one small regatta from the entries
+ * to the printed results, done by the user on the real screens with the
+ * practice regatta (main/functions/practiceEvent.ts). The second, with two
+ * heats, is `heatsLesson.ts`; `lessons.ts` lists them.
  *
  * A step is over when it is done, not when "Next" is pressed: the history of
  * the practice says what was done (`deeds`), the screen what is open
  * (`isDone`). A step with neither is only read.
  */
 import type { EventBoatRow } from '../types';
+import type { EventStatusView } from '../../shared/eventStatus';
 import type { InBoth } from '../guide/language';
 import { sailorFullName } from '../utils/sailorName';
 import { boxWithout, button, openDialog, see } from './screen';
 
 export type TutorialPage = 'entries' | 'scoring' | 'leaderboard';
 
+/** The end of the page's address (`eventPath`). */
+export const SCREEN = {
+  entries: undefined,
+  scoring: 'heat-race',
+  leaderboard: 'leaderboard',
+} as const satisfies Record<TutorialPage, string | undefined>;
+
 /** What the texts and the lights of a step are worked out from. */
 export interface PracticeNow {
   page: TutorialPage | null;
   entries: EventBoatRow[];
   hasHeats: boolean;
+  /** Where the event stands (readEventStatus); null until it is read. */
+  status: EventStatusView | null;
   /** The boats that were there at the start; the user adds another. */
   startedWith: ReadonlySet<number>;
 }
 
 /** Something to press, or to fill in with `value`. */
-interface Act {
+export interface Act {
   find: (now: PracticeNow) => HTMLElement | null;
   value?: (now: PracticeNow) => string;
 }
@@ -49,7 +60,7 @@ export interface TutorialStep {
   isDone?: (now: PracticeNow) => boolean;
 }
 
-const press = (
+export const press = (
   name: string | RegExp,
   within: () => ParentNode | null = () => document,
 ): Act => ({ find: () => button(name, within()) });
@@ -59,7 +70,7 @@ const put = (selector: string, value: string): Act => ({
   value: () => value,
 });
 
-const section = (name: string) =>
+export const section = (name: string) =>
   press(name, () => see('.app-navbar-sections'));
 
 const sailOf = (boat: EventBoatRow) => String(boat.sail_number);
@@ -69,19 +80,22 @@ const ownBoat = ({ entries, startedWith }: PracticeNow) =>
   entries.find((boat) => !startedWith.has(boat.boat_id)) ??
   entries[entries.length - 1];
 
-/** Everyone else crossed the line, in no order of numbers or names. */
+/** Boats across the line, in no order of numbers or names. */
+export const mixed = (sails: string[]): string[] => {
+  const sorted = [...sails].sort((a, b) => Number(a) - Number(b));
+  const half = Math.ceil(sorted.length / 2);
+  return sorted
+    .slice(0, half)
+    .flatMap((sail, i) => [sorted[half + i], sail])
+    .filter(Boolean);
+};
+
+/** Everyone finished but the user's own boat. */
 export const finishOrder = (now: PracticeNow): string => {
   const own = ownBoat(now);
-  const others = now.entries
-    .filter((boat) => boat !== own)
-    .map(sailOf)
-    .sort((a, b) => Number(a) - Number(b));
-  const half = Math.ceil(others.length / 2);
-  return others
-    .slice(0, half)
-    .flatMap((sail, i) => [others[half + i], sail])
-    .filter(Boolean)
-    .join(' ');
+  return mixed(now.entries.filter((boat) => boat !== own).map(sailOf)).join(
+    ' ',
+  );
 };
 
 const ownName = (now: PracticeNow) => {
@@ -115,7 +129,7 @@ const openScoring = press(/^Score Heat /);
 /** The boat the jury talks about: the first in the list. */
 const PROTESTED = '7';
 
-export const TUTORIAL: TutorialStep[] = [
+export const BASICS: TutorialStep[] = [
   {
     id: 'pages',
     page: 'entries',
@@ -358,8 +372,8 @@ export const TUTORIAL: TutorialStep[] = [
     id: 'end',
     title: { en: 'You can run a regatta now', hr: 'Sad znaš voditi regatu' },
     text: {
-      en: 'The practice regatta is thrown away when you press [Finish]. Then add your own event with [New event]. To repeat this, or to read more, press [Help].',
-      hr: 'Regata za vježbu briše se kad pritisneš [Finish]. Nakon toga dodaj svoje natjecanje s [New event]. Za ponavljanje ili više objašnjenja pritisni [Help].',
+      en: 'Expecting more than 20 boats? Then they sail in heats: go on with [Practise two heats]. If not, press [Finish] and add your own event with [New event]. The tutorial and the manual stay in [Help].',
+      hr: 'Očekuješ više od 20 brodova? Tada se jedri u heatovima: nastavi s [Practise two heats]. Ako ne, pritisni [Finish] i dodaj svoje natjecanje s [New event]. Vježba i priručnik ostaju u izborniku [Help].',
     },
     light: () => see('.help-menu'),
   },

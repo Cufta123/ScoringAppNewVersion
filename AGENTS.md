@@ -1494,7 +1494,10 @@ manual` writes them anew with `pictures.ts` (where each step's number goes, in
   real screens. `Tutorial` wraps the routes; `TutorialBar` is a strip along the
   bottom (the page, dialogs and toasts end above it: `--tutorial-height`, so new
   things fixed to the window's bottom must use it); `Spotlight` frames what to
-  press. `steps.ts` is the content: per step the text in both languages, the way
+  press. Two lessons (`lessons.ts`), each on a practice regatta of its own:
+  `steps.ts` (one heat, entries to printing) and `heatsLesson.ts` (24 boats: two
+  heats, round 2, the Final Series). The first start begins the first one, whose end
+  offers the second; Help > Tutorial asks which (`LessonDialog`). Per step the text in both languages, the way
   through it (`acts`, found by the words on the screen, `screen.ts`; also what "Do it
   for me" presses) and when it is over (`deeds`: an IPC channel in the practice's
   history, or `isDone`). Change it with the flow it shows; `e2e/tutorial.spec.ts`

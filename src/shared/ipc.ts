@@ -308,13 +308,16 @@ interface TextSizeChannels {
   setTextSize(size: TextSizeId): void;
 }
 
+/** The tutorial's lessons: one heat from start to end; two heats and a final. */
+export type LessonId = 'basics' | 'heats';
+
 /** The practice regatta of the tutorial (main/ipcHandlers/PracticeHandler). */
 interface PracticeChannels {
   /**
    * From here on the app works on a database of its own, in memory, with one
    * event ready to practise on. A practice already running is thrown away.
    */
-  startPractice(): { eventId: number; eventName: string };
+  startPractice(lesson: LessonId): { eventId: number; eventName: string };
   /** Back to the events on this computer. */
   endPractice(): void;
 }

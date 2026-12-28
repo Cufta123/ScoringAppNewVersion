@@ -3,10 +3,10 @@ import handle from './handle';
 import { closePractice, openPractice } from '../database/DBManager';
 import fillPractice from '../functions/practiceEvent';
 
-handle('startPractice', () => {
+handle('startPractice', (_event, lesson) => {
   openPractice();
   try {
-    return fillPractice();
+    return fillPractice(lesson);
   } catch (error) {
     closePractice();
     throw error;

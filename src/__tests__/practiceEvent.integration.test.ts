@@ -27,7 +27,7 @@ afterEach(() => setPractice(false));
 
 it('has eight boats, one to correct and one to remove, and a short history', async () => {
   openDb();
-  const { eventId, eventName } = fillPractice(new Date(2026, 11, 31));
+  const { eventId, eventName } = fillPractice('basics', new Date(2026, 11, 31));
   const [event] = await call('readAllEvents');
   expect(event).toMatchObject({
     event_name: eventName,
@@ -44,10 +44,19 @@ it('has eight boats, one to correct and one to remove, and a short history', asy
   expect(history.map((action: any) => actionTitle(action))).toHaveLength(2);
 });
 
+it('has more boats than one heat takes for the lesson with two', async () => {
+  openDb();
+  const { eventId } = fillPractice('heats');
+  const entries = await call('readBoatsByEvent', eventId);
+  expect(entries).toHaveLength(24);
+  // Typed without their country, so no number is there twice.
+  expect(new Set(entries.map((boat: any) => boat.sail_number)).size).toBe(24);
+});
+
 it('is numbered above every real event, and differently each time', () => {
   const ids = [1, 2].map(() => {
     numberApart(openDb());
-    return fillPractice().eventId;
+    return fillPractice('basics').eventId;
   });
   expect(ids[0]).toBeGreaterThan(1_000_000_000);
   expect(ids[1]).toBeGreaterThan(ids[0]);
@@ -83,7 +92,7 @@ it('gives a call that crossed over to the other data no line in the history', ()
   openDb();
   const mark = journalObserver.before();
   expect(mark.data).toBe(db);
-  fillPractice();
+  fillPractice('basics');
   mockDbHolder.current
     .prepare("UPDATE Events SET event_location = 'Elsewhere'")
     .run();
