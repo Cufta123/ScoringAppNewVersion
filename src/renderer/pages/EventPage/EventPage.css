@@ -4,6 +4,57 @@
   position: relative;
 }
 
+/* While boats are entered: the form on the left, always in sight, the list on
+   the right. One under the other in a narrow window, and while the rows of a
+   file are looked over, which need the width. */
+@media (min-width: 1100px) {
+  .entries-layout.is-adding:not(:has(.import-preview)) {
+    display: grid;
+    grid-template-columns: 400px minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-4);
+  }
+  .entries-layout.is-adding:not(:has(.import-preview)) .entries-add {
+    position: sticky;
+    top: var(--space-4);
+  }
+  .entries-layout.is-adding:not(:has(.import-preview)) .tab-toggle {
+    display: flex;
+  }
+  .entries-layout.is-adding:not(:has(.import-preview)) .tab-btn {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
+  .entries-layout.is-adding:not(:has(.import-preview)) .tab-btn .fa {
+    display: none;
+  }
+  .entries-layout.is-adding:not(:has(.import-preview)) .sailor-form-field {
+    grid-column: span 6;
+  }
+  /* The club, the country and the subgroup have the longest words. */
+  .entries-layout.is-adding:not(:has(.import-preview))
+    .sailor-form-field:nth-child(3) {
+    grid-column: span 12;
+  }
+  .entries-layout.is-adding:not(:has(.import-preview))
+    .sailor-form-field:nth-child(4),
+  .entries-layout.is-adding:not(:has(.import-preview))
+    .sailor-form-field:nth-child(7) {
+    grid-column: span 4;
+  }
+  .entries-layout.is-adding:not(:has(.import-preview))
+    .sailor-form-field:nth-child(5),
+  .entries-layout.is-adding:not(:has(.import-preview))
+    .sailor-form-field:nth-child(6) {
+    grid-column: span 8;
+  }
+  .entries-layout.is-adding:not(:has(.import-preview)) .data-table th,
+  .entries-layout.is-adding:not(:has(.import-preview)) .data-table td {
+    padding-inline: var(--space-3);
+  }
+}
+
 .add-boat-form {
   display: flex;
   gap: var(--space-3);

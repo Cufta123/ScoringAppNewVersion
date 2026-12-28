@@ -34,7 +34,7 @@ export const QUICK_GUIDE: Record<ExportLanguage, Guide> = {
         numbered: true,
         steps: [
           'Press [New event], type the name, place and dates, then [Create event].',
-          'Press [Open] beside the event. On [Entries] add the sailors: one by one with [Add sailor], or all at once with [Excel or CSV file].',
+          'Press [Open] beside the event. On [Entries] add the sailors: one by one with [Add sailor], or all at once with [Excel or CSV].',
           'On [Scoring] choose the number of heats and press [Create heats].',
           'Print the heat lists and the scoring sheets with [Export heats…].',
           'Put a USB stick in. Press [Help], then [Copy on a USB stick…], and choose the stick. From then on the app copies every change to it.',
@@ -86,7 +86,7 @@ export const QUICK_GUIDE: Record<ExportLanguage, Guide> = {
         numbered: true,
         steps: [
           'Pritisni [New event], upiši naziv, mjesto i datume, pa [Create event].',
-          'Pritisni [Open] uz natjecanje. Na [Entries] dodaj jedriličare: jednog po jednog s [Add sailor] ili sve odjednom s [Excel or CSV file].',
+          'Pritisni [Open] uz natjecanje. Na [Entries] dodaj jedriličare: jednog po jednog s [Add sailor] ili sve odjednom s [Excel or CSV].',
           'Na [Scoring] odaberi broj heatova i pritisni [Create heats].',
           'Popise heatova i zapisnike za bodovanje ispiši s [Export heats…].',
           'Stavi USB stick. Pritisni [Help], pa [Copy on a USB stick…] i odaberi stick. Otad aplikacija na njega kopira svaku promjenu.',

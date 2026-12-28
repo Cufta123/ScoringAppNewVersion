@@ -1293,7 +1293,10 @@ For most feature/fix requests, do this in order:
 - **Entries page adding** is one block, "Add sailors", with three tabs: One
   sailor, Boats on file (boats from earlier events), CSV file. Once a race is
   scored it is behind "Add a late boat…" on the list, without the CSV file. The
-  list below shows its count; it no longer collapses.
+  form is on the left and the list on the right from 1100px on
+  (`.entries-layout`), so who enters sixty boats sees each arrive; one under
+  the other in a narrower window and while the rows of a file are looked over.
+  The list shows its count; it no longer collapses.
 - **Leaderboard toolbar** (`leaderboard/LeaderboardToolbar`, classes in
   LeaderboardPage.css, no inline styles): viewing has Edit results, Compare,
   Export… (secondary); once the Final Series has started, Edit final and Edit

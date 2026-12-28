@@ -45,7 +45,7 @@ interface BoatOption {
 const ADD_MODES = [
   { id: 'single', label: 'One sailor', icon: 'fa-user-plus' },
   { id: 'existing', label: 'Boats on file', icon: 'fa-ship' },
-  { id: 'bulk', label: 'Excel or CSV file', icon: 'fa-table' },
+  { id: 'bulk', label: 'Excel or CSV', icon: 'fa-table' },
 ] as const;
 
 const NO_EVENT = -1;
@@ -266,132 +266,141 @@ function EventPage() {
         />
 
         {lateEntryDialog}
-        {showAdd && (
-          <div className="section-block">
-            <h2>{racingStarted ? 'Add a late boat' : 'Add sailors'}</h2>
-            {racingStarted && (
-              <p className="tab-panel-note">
-                Racing has started. When you press Add, the app asks what the
-                boat scores in the races it missed. Nothing is changed before
-                you answer.
-              </p>
-            )}
-
-            {/* Three ways in, one at a time (one used to be a block of its
-                own under this one). The pill slides behind the open one. */}
-            <div className="tab-toggle" role="group" aria-label="How to add">
-              <div
-                className="tab-pill"
-                style={{
-                  width: `calc((100% - 6px) / ${addModes.length})`,
-                  transform: `translateX(${addModes.findIndex((m) => m.id === addMode) * 100}%)`,
-                }}
-              />
-              {addModes.map((mode) => (
-                <button
-                  key={mode.id}
-                  type="button"
-                  className={`tab-btn${addMode === mode.id ? ' tab-active' : ''}`}
-                  aria-pressed={addMode === mode.id}
-                  onClick={() => setAddSailorMode(mode.id)}
-                >
-                  <i className={`fa ${mode.icon}`} aria-hidden="true" />{' '}
-                  {mode.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="tab-panel" key={addMode}>
-              {addMode === 'single' && <SailorForm eventId={event.event_id} />}
-              {addMode === 'existing' && (
-                <>
-                  <p className="tab-panel-note">
-                    Boats already on this computer from earlier events.
-                  </p>
-                  <form
-                    onSubmit={handleBoatSelection}
-                    className="add-boat-form"
-                  >
-                    <div className="boat-select">
-                      <Select
-                        isMulti
-                        classNamePrefix="boat-select"
-                        value={selectedBoats}
-                        onChange={handleBoatChange}
-                        options={boatOptions}
-                        closeMenuOnSelect={false}
-                        placeholder="Search and select boats…"
-                        styles={{
-                          input: (base) => ({
-                            ...base,
-                            border: 'none',
-                            boxShadow: 'none',
-                            padding: 0,
-                            margin: 0,
-                            minHeight: 0,
-                            background: 'transparent',
-                          }),
-                        }}
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      className="btn-success"
-                      disabled={!selectedBoats || selectedBoats.length === 0}
-                      title={
-                        !selectedBoats || selectedBoats.length === 0
-                          ? 'Select at least one boat first'
-                          : undefined
-                      }
-                    >
-                      <i className="fa fa-plus" aria-hidden="true" /> Add boats
-                    </button>
-                  </form>
-                </>
+        {/* Entering on the left, the list on the right: who types sixty boats in
+            sees each one arrive. */}
+        <div className={`entries-layout${showAdd ? ' is-adding' : ''}`}>
+          {showAdd && (
+            <div className="section-block entries-add">
+              <h2>{racingStarted ? 'Add a late boat' : 'Add sailors'}</h2>
+              {racingStarted && (
+                <p className="tab-panel-note">
+                  Racing has started. When you press Add, the app asks what the
+                  boat scores in the races it missed. Nothing is changed before
+                  you answer.
+                </p>
               )}
-              {addMode === 'bulk' && <SailorImport eventId={event.event_id} />}
-            </div>
-          </div>
-        )}
 
-        {/* ── Sailors list ─── */}
-        <div className="section-block">
-          <SailorList
-            eventId={eventId}
-            sailors={Array.isArray(boats) ? boats : []}
-            loading={boatsLoading}
-            onRemoveBoat={handleRemoveBoat}
-            sailed={sailed}
-            note={entriesNote(racingStarted, closed)}
-            headerActions={
-              <div className="list-header-actions">
-                {racingStarted && !closed && (
+              {/* Three ways in, one at a time (one used to be a block of its
+                own under this one). The pill slides behind the open one. */}
+              <div className="tab-toggle" role="group" aria-label="How to add">
+                <div
+                  className="tab-pill"
+                  style={{
+                    width: `calc((100% - 6px) / ${addModes.length})`,
+                    transform: `translateX(${addModes.findIndex((m) => m.id === addMode) * 100}%)`,
+                  }}
+                />
+                {addModes.map((mode) => (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    className={`tab-btn${addMode === mode.id ? ' tab-active' : ''}`}
+                    aria-pressed={addMode === mode.id}
+                    onClick={() => setAddSailorMode(mode.id)}
+                  >
+                    <i className={`fa ${mode.icon}`} aria-hidden="true" />{' '}
+                    {mode.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="tab-panel" key={addMode}>
+                {addMode === 'single' && (
+                  <SailorForm eventId={event.event_id} />
+                )}
+                {addMode === 'existing' && (
+                  <>
+                    <p className="tab-panel-note">
+                      Boats already on this computer from earlier events.
+                    </p>
+                    <form
+                      onSubmit={handleBoatSelection}
+                      className="add-boat-form"
+                    >
+                      <div className="boat-select">
+                        <Select
+                          isMulti
+                          classNamePrefix="boat-select"
+                          value={selectedBoats}
+                          onChange={handleBoatChange}
+                          options={boatOptions}
+                          closeMenuOnSelect={false}
+                          placeholder="Search and select boats…"
+                          styles={{
+                            input: (base) => ({
+                              ...base,
+                              border: 'none',
+                              boxShadow: 'none',
+                              padding: 0,
+                              margin: 0,
+                              minHeight: 0,
+                              background: 'transparent',
+                            }),
+                          }}
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        className="btn-success"
+                        disabled={!selectedBoats || selectedBoats.length === 0}
+                        title={
+                          !selectedBoats || selectedBoats.length === 0
+                            ? 'Select at least one boat first'
+                            : undefined
+                        }
+                      >
+                        <i className="fa fa-plus" aria-hidden="true" /> Add
+                        boats
+                      </button>
+                    </form>
+                  </>
+                )}
+                {addMode === 'bulk' && (
+                  <SailorImport eventId={event.event_id} />
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ── Sailors list ─── */}
+          <div className="section-block entries-list">
+            <SailorList
+              eventId={eventId}
+              sailors={Array.isArray(boats) ? boats : []}
+              loading={boatsLoading}
+              onRemoveBoat={handleRemoveBoat}
+              sailed={sailed}
+              note={entriesNote(racingStarted, closed)}
+              headerActions={
+                <div className="list-header-actions">
+                  {racingStarted && !closed && (
+                    <button
+                      type="button"
+                      className="btn-outline"
+                      aria-expanded={lateOpen}
+                      onClick={() => setLateOpen((open) => !open)}
+                    >
+                      <i className="fa fa-user-plus" aria-hidden="true" />{' '}
+                      {lateOpen ? 'Close late entry' : 'Add a late boat…'}
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="btn-outline"
-                    aria-expanded={lateOpen}
-                    onClick={() => setLateOpen((open) => !open)}
+                    onClick={() => setExportOpen(true)}
+                    disabled={!Array.isArray(boats) || boats.length === 0}
+                    title={
+                      !Array.isArray(boats) || boats.length === 0
+                        ? 'Add boats to the event first'
+                        : undefined
+                    }
                   >
-                    <i className="fa fa-user-plus" aria-hidden="true" />{' '}
-                    {lateOpen ? 'Close late entry' : 'Add a late boat…'}
+                    Export starting list…
                   </button>
-                )}
-                <button
-                  type="button"
-                  className="btn-outline"
-                  onClick={() => setExportOpen(true)}
-                  disabled={!Array.isArray(boats) || boats.length === 0}
-                  title={
-                    !Array.isArray(boats) || boats.length === 0
-                      ? 'Add boats to the event first'
-                      : undefined
-                  }
-                >
-                  Export starting list…
-                </button>
-              </div>
-            }
-          />
+                </div>
+              }
+            />
+          </div>
         </div>
 
         {/* Mounted only while open: each opening reads the entries as they are

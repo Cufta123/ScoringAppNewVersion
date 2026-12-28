@@ -30,7 +30,9 @@ test('a club’s own Excel list is imported as it is', async () => {
   const name = uniqueName('Import');
   await createEvent(window, name);
   await openEvent(window, name);
-  await window.getByRole('button', { name: 'Excel or CSV file' }).click();
+  await window
+    .getByRole('button', { name: 'Excel or CSV', exact: true })
+    .click();
   await expect(
     window.getByRole('button', { name: /Download template/ }),
   ).toBeVisible();

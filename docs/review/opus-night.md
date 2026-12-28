@@ -902,3 +902,10 @@ of its own (N60, N61, N62), so that each can be refused.
   its right end.
 - The first plan was the name in the dark top bar. Refused: a long name would push
   the sections and Undo / History out at 1024 px.
+
+## N61. The list of boats beside the form (28 Dec 2026)
+
+The form to add a boat filled the screen; one boat of the list was in sight. Now
+the form is on the left and stays there, the list is on the right: 11 boats in
+sight at 1366x768. Under 1100 px wide they are one under the other, as before.
+Test: `entries-beside-form.spec.ts`.

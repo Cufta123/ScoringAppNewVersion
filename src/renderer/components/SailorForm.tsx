@@ -285,7 +285,7 @@ function SailorForm({ eventId }: SailorFormProps) {
               required
             >
               <option value="" disabled>
-                Select country…
+                Choose…
               </option>
               {Object.entries(IOC_NATIONS).map(([code, nation]) => (
                 <option key={code} value={code}>
@@ -303,7 +303,7 @@ function SailorForm({ eventId }: SailorFormProps) {
               required
             >
               <option value="" disabled>
-                Select subgroup...
+                Choose…
               </option>
               {SUBGROUP_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
