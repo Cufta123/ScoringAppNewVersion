@@ -993,7 +993,7 @@ Handlers, history, renderer:
 
 `npm run test:unit` runs every `src/__tests__/**/*.test.*` and the
 library's `packages/*/test` tests. CI runs typecheck, lint and
-`test:unit` on Node 22 and will not publish a release if they fail. Tests avoid
+`test:unit` on Node 24 and will not publish a release if they fail. Tests avoid
 the native `better-sqlite3` build. Prefer real SQLite via node:sqlite
 (Node >= 22.5), built with the real `migrate` (`database/schema.ts`) and
 served through `helpers/mainProcess.ts` (its header shows the two mocks a test

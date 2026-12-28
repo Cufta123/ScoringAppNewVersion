@@ -24,9 +24,9 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          # 22.13+: the scoring and migration tests run against a real SQLite
-          # engine through Node's built-in node:sqlite (unflagged in 22.13).
-          node-version: 22
+          # The Node of Electron 45. Its npm (11) also has to be the one that
+          # wrote package-lock.json: npm 10 refuses it as incomplete.
+          node-version: 24
           cache: npm
 
       - name: Install Dependencies
@@ -58,7 +58,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - name: Install Dependencies
@@ -107,7 +107,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - name: Install Dependencies
