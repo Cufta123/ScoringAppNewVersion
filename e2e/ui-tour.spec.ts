@@ -738,9 +738,6 @@ test('tour', async () => {
   await window.getByText(EVENT).first().click();
   await window.getByRole('button', { name: /Go to Scoring/i }).click();
   await window.getByRole('button', { name: 'Start Final Series' }).click();
-  await question('Save recovery backup?').waitFor();
-  await snapExtra('final-start-backup-question');
-  await window.getByRole('button', { name: 'Skip backup' }).click();
   // SHRS 4.3 is asked only after 6 or 7 qualifying races.
   const rule43 = question(/Rule 4\.3/);
   const startQuestion = question('Start Final Series?');

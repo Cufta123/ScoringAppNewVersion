@@ -1383,7 +1383,9 @@ For most feature/fix requests, do this in order:
   heats are current, the next step, and per action `offered` (shown) and
   `ok` (enabled; else disabled with the library's reason as its title).
   Start Final Series stays clickable when refused and explains why
-  (`finalSeriesMessages`, from `startFinal.eligibility`); `useRoundActions`
+  (`finalSeriesMessages`, from `startFinal.eligibility`). It asks one question
+  (a backup file is offered in it, not asked before; Undo / History takes the
+  start back), after 6 or 7 races also SHRS 4.3. `useRoundActions`
   reads the status again before asking and says a refusal instead. The
   entries page's `HeatsSummary` line is worded from it too. The renderer
   words; it decides nothing about rounds or series (no `roundStatus`, no

@@ -14,6 +14,9 @@ interface AppModalProps {
   extraLabel?: string;
   extraClassName?: string;
   onExtra?: () => void;
+  // At the other end of the row, away from the button most people press: what
+  // throws something away (by default), or what is only offered beside.
+  extraApart?: boolean;
 }
 
 function AppModal({
@@ -28,6 +31,7 @@ function AppModal({
   extraLabel = undefined,
   extraClassName = 'btn-danger',
   onExtra = undefined,
+  extraApart = extraClassName === 'btn-danger',
 }: AppModalProps) {
   if (!open) return null;
 
@@ -39,7 +43,11 @@ function AppModal({
           {cancelLabel}
         </button>
         {extraLabel && onExtra && (
-          <button type="button" className={extraClassName} onClick={onExtra}>
+          <button
+            type="button"
+            className={`${extraClassName}${extraApart ? ' dialog-foot-apart' : ''}`}
+            onClick={onExtra}
+          >
             {extraLabel}
           </button>
         )}

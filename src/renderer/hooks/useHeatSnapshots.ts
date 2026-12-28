@@ -25,28 +25,19 @@ export default function useHeatSnapshots(eventId: number) {
     'everything',
   );
 
-  /**
-   * Ask for a file and write the backup there. Resolves true when it was
-   * saved, false when the user cancelled the file dialog; a failure throws.
-   * Tells the user it worked, so callers only handle the cancel.
-   */
-  const saveBackupFile = useCallback(async (): Promise<boolean> => {
-    const result = await heatRaceDB.exportEventSnapshotToFile(eventId);
-    if (result?.canceled) return false;
-    await queryClient.invalidateQueries({
-      queryKey: queryKeys.backupFiles(eventId),
-    });
-    reportSuccess('Backup saved');
-    return true;
-  }, [eventId, queryClient]);
-
+  /** Ask for a file and write the backup there; nothing when cancelled. */
   const saveBackup = useCallback(async () => {
     try {
-      await saveBackupFile();
+      const result = await heatRaceDB.exportEventSnapshotToFile(eventId);
+      if (result?.canceled) return;
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.backupFiles(eventId),
+      });
+      reportSuccess('Backup saved');
     } catch (error) {
       reportError('Could not save recovery backup.', error);
     }
-  }, [saveBackupFile]);
+  }, [eventId, queryClient]);
 
   const restoreBackup = useCallback(async () => {
     const confirmed = await confirmAction(
@@ -67,5 +58,5 @@ export default function useHeatSnapshots(eventId: number) {
     }
   }, [eventId, restoreFromFile]);
 
-  return { history, saveBackupFile, saveBackup, restoreBackup };
+  return { history, saveBackup, restoreBackup };
 }

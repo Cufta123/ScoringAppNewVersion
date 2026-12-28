@@ -928,3 +928,12 @@ picked at the top of the table stay in sight. Test: `compare-in-sight.spec.ts`.
 - In a narrow window the panel could hide the boats just picked (long event name,
   or a boat low in the table). The page now moves them above it.
 - A long name ran out of the panel.
+
+## N64. Starting the Final Series: one question (28 Dec 2026)
+
+- First came "Save recovery backup?" (Save / Skip), then, if the file window was
+  closed, "Continue without backup?", and only then "Start Final Series?". The
+  first two are from the time when the start could not be taken back; Undo /
+  History does that now. The backup is a button in the one question.
+- In a question with a red button ("Discard") it stood between the other two. It is
+  now at the left end, away from the green one.

@@ -167,6 +167,34 @@ describe('HeatComponent start final series integration (UI + IPC chain)', () => 
     expect(reportSuccessMock).toHaveBeenCalledWith('Final Series started');
   });
 
+  it('offers a backup file in the same question, and goes on asking', async () => {
+    const exportEventSnapshotToFile = jest.fn().mockResolvedValue({
+      success: true,
+      canceled: false,
+    });
+    window.electron.sqlite.heatRaceDB.exportEventSnapshotToFile =
+      exportEventSnapshotToFile;
+    render(<HeatComponent event={{ event_id: 77 }} onScoreHeat={jest.fn()} />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: /start final series/i }),
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: /save a backup file/i }),
+    );
+
+    await waitFor(() =>
+      expect(reportSuccessMock).toHaveBeenCalledWith('Backup saved'),
+    );
+    expect(exportEventSnapshotToFile).toHaveBeenCalledWith(77);
+    expect(confirmActionMock).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole('dialog', { name: /start final series\?/i }),
+    ).toBeInTheDocument();
+    expect(
+      window.electron.sqlite.heatRaceDB.startFinalSeriesAtomic,
+    ).not.toHaveBeenCalled();
+  });
+
   it('asks for SHRS 2026-1 Rule 4.3 choice at 6 races and applies it when confirmed', async () => {
     window.electron.sqlite.heatRaceDB.readEventStatus = statusWith({
       ok: true,

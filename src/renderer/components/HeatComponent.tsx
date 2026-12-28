@@ -71,7 +71,6 @@ function HeatComponent({
   const finalSeries = useFinalSeriesStart({
     eventId,
     finalSeriesStarted,
-    saveBackupFile: snapshots.saveBackupFile,
   });
   const management = useHeatManagement({
     eventId,
@@ -128,6 +127,11 @@ function HeatComponent({
         title="Start Final Series?"
         confirmLabel="Yes, Start Final Series"
         cancelLabel="Cancel"
+        // Offered here, not asked before: the question stays while it saves.
+        extraLabel="Save a backup file…"
+        extraClassName="btn-outline"
+        extraApart
+        onExtra={snapshots.saveBackup}
         onCancel={finalSeries.cancelFinalSeries}
         onConfirm={() => runExclusive(finalSeries.confirmFinalSeries)}
       >

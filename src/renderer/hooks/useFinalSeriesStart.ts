@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { canExportEventSnapshot, heatRaceDB } from '../api/db';
+import { heatRaceDB } from '../api/db';
 import { queries } from '../api/queries';
 import { useReadNow, useWrite } from '../api/writes';
 import {
@@ -23,14 +23,11 @@ interface PendingStart {
 interface Options {
   eventId: number;
   finalSeriesStarted: boolean;
-  /** Writes a recovery backup; true when saved, false when cancelled. */
-  saveBackupFile: () => Promise<boolean>;
 }
 
 /**
- * Starting the Final Series: the chain of questions (empty latest round,
- * recovery backup, SHRS Rule 4.3), the confirmation with the fleets, and the
- * atomic start itself. Whether it may start is regatta-core's (the event
+ * Starting the Final Series: the SHRS Rule 4.3 question (after 6 or 7 races),
+ * the confirmation with the fleets, and the atomic start itself. Whether it may start is regatta-core's (the event
  * status); this only turns its verdict into prompts.
  *
  * `startFinalSeries` and `confirmFinalSeries` are meant to be run through the
@@ -40,7 +37,6 @@ interface Options {
 export default function useFinalSeriesStart({
   eventId,
   finalSeriesStarted,
-  saveBackupFile,
 }: Options) {
   // Set once every question is answered; its presence IS "the modal is open".
   const [pending, setPending] = useState<PendingStart | null>(null);
@@ -75,37 +71,6 @@ export default function useFinalSeriesStart({
       // 0-race case is now rejected up front (reason NO_RACES_COMPLETED above)
       // rather than offered as a seeding-only start.
 
-      if (canExportEventSnapshot()) {
-        const saveSnapshotNow = await confirmAction(
-          'Before starting the Final Series, do you want to save a recovery backup file now?\n\nThis lets you restore the event later if needed.',
-          'Save recovery backup?',
-          // Cancel here would read as "stop", but it goes on without a backup.
-          { confirmLabel: 'Save backup', cancelLabel: 'Skip backup' },
-        );
-
-        if (saveSnapshotNow) {
-          let saved: boolean;
-          try {
-            saved = await saveBackupFile();
-          } catch (error) {
-            // Nothing has changed yet, so stopping is safe; say what failed.
-            reportError('Could not save recovery backup.', error);
-            return;
-          }
-          if (!saved) {
-            const proceedWithoutSnapshot = await confirmAction(
-              'Backup save was canceled. Continue starting the Final Series without a backup?',
-              'Continue without backup?',
-              {
-                confirmLabel: 'Continue without backup',
-                cancelLabel: 'Go back',
-              },
-            );
-            if (!proceedWithoutSnapshot) return;
-          }
-        }
-      }
-
       let applyRule43 = true;
       if (rule43Applies) {
         // Three answers, because "no" is a decision with a result of its own
@@ -138,7 +103,7 @@ export default function useFinalSeriesStart({
         error,
       );
     }
-  }, [eventId, finalSeriesStarted, saveBackupFile, readNow]);
+  }, [eventId, finalSeriesStarted, readNow]);
 
   const cancelFinalSeries = useCallback(() => setPending(null), []);
 

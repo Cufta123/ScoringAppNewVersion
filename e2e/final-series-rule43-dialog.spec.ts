@@ -163,15 +163,6 @@ test('an unsailed new round is undone before the Final Series starts (parity R7)
   await dismissToasts(window);
   await window.getByRole('button', { name: /Start Final Series/i }).click();
 
-  // Next is the recovery-snapshot offer — skip it.
-  await expect(
-    window.getByRole('heading', { name: /Save recovery backup/i }),
-  ).toBeVisible();
-  await window
-    .getByRole('dialog')
-    .getByRole('button', { name: 'Skip backup' })
-    .click();
-
   // The legitimate Rule 4.3 prompt must still be offered (6 completed races is
   // inside its 6–7 window).
   await expect(

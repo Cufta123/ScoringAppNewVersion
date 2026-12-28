@@ -183,15 +183,6 @@ test('advanced settings drive scoring and a 7-race series reaches the final seri
   await dismissToasts(window);
   await window.getByRole('button', { name: /Start Final Series/i }).click();
 
-  // Snapshot offer first — skip it.
-  await expect(
-    window.getByRole('heading', { name: /Save recovery backup/i }),
-  ).toBeVisible();
-  await window
-    .getByRole('dialog')
-    .getByRole('button', { name: 'Skip backup' })
-    .click();
-
   // SHRS Rule 4.3 must be offered: 7 completed races is inside its 6–7 window.
   await expect(
     window.getByRole('heading', { name: /Rule 4\.3/i }),

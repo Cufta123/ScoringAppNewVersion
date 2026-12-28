@@ -1308,6 +1308,10 @@ th.sortable .fa-sort {
   border-top: 1px solid var(--border);
   background: var(--bg);
 }
+.dialog-foot-apart {
+  order: -1;
+  margin-right: auto;
+}
 .dialog-hint {
   flex: 1 1 0;
   min-width: 0;

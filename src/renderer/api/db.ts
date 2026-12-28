@@ -56,8 +56,3 @@ export const usbCopyDB: UsbCopyDB = makeGroup('usbCopyDB');
 export const recoveredDB: RecoveredDB = makeGroup('recoveredDB');
 export const finishDraftDB: FinishDraftDB = makeGroup('finishDraftDB');
 export const textSizeDB: TextSizeDB = makeGroup('textSizeDB');
-
-/** Whether the preload offers the recovery-backup export (older builds may not). */
-export const canExportEventSnapshot = (): boolean =>
-  typeof window?.electron?.sqlite?.heatRaceDB?.exportEventSnapshotToFile ===
-  'function';

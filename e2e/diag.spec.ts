@@ -109,16 +109,9 @@ test('full advanced-settings -> 7 rounds -> final series', async () => {
     .click();
   await window.getByRole('button', { name: /Go to Scoring/i }).click();
 
-  // ── start final series: snapshot prompt -> 4.3 prompt -> confirm ──
+  // ── start final series: 4.3 prompt -> confirm ──
   await dismissToasts(window);
   await window.getByRole('button', { name: /Start Final Series/i }).click();
-  await expect(
-    window.getByRole('heading', { name: /Save recovery backup/i }),
-  ).toBeVisible();
-  await window
-    .getByRole('dialog')
-    .getByRole('button', { name: 'Skip backup' })
-    .click();
   await expect(
     window.getByRole('heading', { name: /Rule 4\.3/i }),
   ).toBeVisible();

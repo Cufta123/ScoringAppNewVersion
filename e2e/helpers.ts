@@ -221,8 +221,8 @@ export function confirmModal(window: Page, title?: string | RegExp) {
  *
  * Waits for THIS dialog to close, identified by its own title, rather than for
  * the page to have no dialog at all: answering one confirmation often opens the
- * next (declining the recovery backup goes straight on to the Rule 4.3
- * question), and a wait for "no dialogs" never comes true on those paths.
+ * next (the Rule 4.3 question goes straight on to starting the Final
+ * Series), and a wait for "no dialogs" never comes true on those paths.
  */
 export async function answerConfirm(
   window: Page,
