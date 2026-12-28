@@ -661,3 +661,10 @@ ties after 5 races.
   button is one press. The separate handling of N41 and N42 is gone, their tests
   stay. Clicks more than half a second apart still count one by one.
 - **Test:** `e2e/find-boat.spec.ts` ("Compare" and "Cancel Editing").
+- **The first test of this proved nothing:** it clicked within the 0.6 seconds of
+  N45, so it passed without the new rule. It now waits, as does the one of N42,
+  and both fail without the rule.
+
+**Checked after N46:** five runs of random clicking, 60 seconds each (about 2300
+steps): no error of the app. The differences reported were a search text, an open
+tab and the message about edit mode, which a reload clears.
