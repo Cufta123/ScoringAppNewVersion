@@ -68,6 +68,15 @@ describe.each(SEEDS)('random event %i', (seed) => {
       q.races.forEach((race) => {
         expect(race.reason.text).not.toMatch(/undefined|NaN/);
       });
+      // "Sailed later" is true: the excluded one with these points is earlier.
+      q.races.forEach((race, i) => {
+        if (race.note?.rule !== 'RRS A2.1') return;
+        expect(
+          q.races
+            .slice(0, i)
+            .some((r) => r.excluded && r.points === race.points),
+        ).toBe(true);
+      });
       // Worked-out points end in the number the series counts.
       q.races
         .filter((race) => /^(RDG1|RDG2|ZFP|SCP|T1)$/.test(race.code ?? ''))

@@ -298,7 +298,7 @@ function explainSeries(
       ) {
         note = {
           rule: 'RRS A2.1',
-          text: 'Equal to an excluded score: the one from the race sailed earliest is excluded.',
+          text: 'Same points as an excluded race, but sailed later.',
         };
       }
       return {

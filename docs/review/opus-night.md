@@ -978,3 +978,9 @@ if they were as good a choice. They are behind "More formats" now.
 - **Found by that, and older:** the cross of a message that waits behind a dialog
   stayed in sight over the dialog for 0.3 s after it opened (the library's fade).
 - "Still missing: sail 149, 163, 191", without the word before each number.
+
+## N69. A short reason in "How the score was calculated" (28 Dec 2026)
+
+- "Equal to an excluded score: the one from the race sailed earliest is excluded."
+  stood in full in every row it was true for. Now "Same points as an excluded race,
+  but sailed later." (RRS A2.1). A test checks that this is so in 120 random events.
