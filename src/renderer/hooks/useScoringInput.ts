@@ -15,6 +15,7 @@ import {
   buildPlaceNumbers,
   buildScoredRace,
   normalizeBoatNumber,
+  tieKey,
 } from '../utils/finishOrder';
 import type { SailNumber, ScoredBoat } from '../utils/finishOrder';
 import {
@@ -33,8 +34,9 @@ import {
   stillMissingBoats,
   toggleTie,
 } from '../utils/finishEntry';
+import { applyStep, noSteps } from '../utils/entrySteps';
+import type { StepAction } from '../utils/entrySteps';
 import { penaltyLabel } from '../constants/penaltyLabels';
-import type { FinishEntryState } from '../utils/finishEntry';
 import {
   resolveTypedSails,
   tokenizeSailInput,
@@ -77,8 +79,11 @@ interface TypedSailNote {
   text: string;
 }
 
-type EntryEdit = (state: FinishEntryState) => FinishEntryState;
-const applyEdit = (state: FinishEntryState, edit: EntryEdit) => edit(state);
+type EditAction = Extract<StepAction, { kind: 'edit' }>;
+
+/** "sail 12", "5 boats". */
+const boatsNamed = (sails: SailNumber[]): string =>
+  sails.length === 1 ? `sail ${sails[0]}` : `${sails.length} boats`;
 
 /**
  * State and actions behind the scoring-entry screen: the boats of the heat as
@@ -93,7 +98,14 @@ export default function useScoringInput({
   onSubmit,
   onDirtyChange,
 }: Options) {
-  const [entry, edit] = useReducer(applyEdit, undefined, emptyFinishEntry);
+  const [steps, step] = useReducer(applyStep, undefined, noSteps);
+  const { entry } = steps;
+  /** Every change of the entry goes through here, with what it did in words. */
+  const edit = useCallback(
+    (label: EditAction['label'], change: EditAction['edit']) =>
+      step({ kind: 'edit', label, edit: change }),
+    [],
+  );
   const [invalidBoatNumbers, setInvalidBoatNumbers] = useState<string[]>([]);
   // The boats the last failed submit named as missing, and a counter that
   // changes with every failed submit (the boat table scrolls to the first one
@@ -147,7 +159,7 @@ export default function useScoringInput({
     raceNumber: heat.raceNumber ?? 0,
     boats: heat.boats,
     entry,
-    onRestore: (restored) => edit(() => restored),
+    onRestore: (restored) => step({ kind: 'open', entry: restored }),
   });
   const startAgain = async () => {
     const sure = await confirmAction(
@@ -160,7 +172,7 @@ export default function useScoringInput({
       },
     );
     if (!sure) return;
-    edit(() => emptyFinishEntry());
+    edit('the whole order cleared', () => emptyFinishEntry());
     setInvalidBoatNumbers([]);
     setMissingMarked([]);
     setTypedNotes([]);
@@ -209,9 +221,11 @@ export default function useScoringInput({
   const addBoat = useCallback(
     (sailNumber: SailNumber) => {
       setTypedNotes([]);
-      edit((state) => addFinishers(state, validBoats, [sailNumber]));
+      edit(`sail ${sailNumber} added`, (state) =>
+        addFinishers(state, validBoats, [sailNumber]),
+      );
     },
-    [validBoats],
+    [edit, validBoats],
   );
 
   /** Add what was typed into the sail-number field ("101 205 ITA 12"). */
@@ -286,22 +300,36 @@ export default function useScoringInput({
       });
     }
     setTypedNotes(notes);
-    edit((state) => addFinishers(state, validBoats, newlyAdded));
+    edit(`${boatsNamed(newlyAdded)} added`, (state) =>
+      addFinishers(state, validBoats, newlyAdded),
+    );
   };
 
   const removeBoat = useCallback(
-    (index: number) => edit((state) => removeFinisher(state, index)),
-    [],
+    (index: number) =>
+      edit(
+        (state) => `sail ${state.boatNumbers[index]} removed`,
+        (state) => removeFinisher(state, index),
+      ),
+    [edit],
   );
   const moveBoat = useCallback(
     (fromIndex: number, toIndex: number) =>
-      edit((state) => moveFinisher(state, fromIndex, toIndex)),
-    [],
+      edit(
+        (state) => `sail ${state.boatNumbers[fromIndex]} moved`,
+        (state) => moveFinisher(state, fromIndex, toIndex),
+      ),
+    [edit],
   );
   const changePenalty = useCallback(
     (boatNumber: SailNumber, penalty: string) =>
-      edit((state) => setBoatPenalty(state, boatNumber, penalty)),
-    [],
+      edit(
+        penalty
+          ? `${penalty} for sail ${boatNumber}`
+          : `no penalty for sail ${boatNumber}`,
+        (state) => setBoatPenalty(state, boatNumber, penalty),
+      ),
+    [edit],
   );
   const penaltyForRest = async (penalty: string) => {
     const rest = boatsNotEntered(validBoats, entry);
@@ -310,7 +338,11 @@ export default function useScoringInput({
       `${penaltyLabel(penalty)}: ${rest.length === 1 ? '1 boat' : `${rest.length} boats`}?`,
       { confirmLabel: `Yes, ${penalty} for all`, cancelLabel: 'Cancel' },
     );
-    if (sure) edit((state) => setPenaltyForRest(state, rest, penalty));
+    if (sure) {
+      edit(`${penalty} for ${boatsNamed(rest)}`, (state) =>
+        setPenaltyForRest(state, rest, penalty),
+      );
+    }
   };
   /** Withdrawn in an earlier race, and not entered in this one yet. */
   const withdrawn = boatsNotEntered(
@@ -320,12 +352,30 @@ export default function useScoringInput({
     entry,
   );
   const scoreWithdrawn = () =>
-    edit((state) => setPenaltyForRest(state, withdrawn, 'WTH'));
+    edit(`WTH for ${boatsNamed(withdrawn)}`, (state) =>
+      setPenaltyForRest(state, withdrawn, 'WTH'),
+    );
   const toggleBoatTie = useCallback(
     (boatNumber: SailNumber, index: number) =>
-      edit((state) => toggleTie(state, boatNumber, index)),
-    [],
+      edit(
+        (state) =>
+          state.ties.has(tieKey(boatNumber, state.boatNumbers[index - 1]))
+            ? `sail ${boatNumber} no longer level`
+            : `sail ${boatNumber} level with ${state.boatNumbers[index - 1]}`,
+        (state) => toggleTie(state, boatNumber, index),
+      ),
+    [edit],
   );
+
+  // What the last typed entry could not use is about an order that is gone.
+  const undoStep = useCallback(() => {
+    setTypedNotes([]);
+    step({ kind: 'undo' });
+  }, []);
+  const redoStep = useCallback(() => {
+    setTypedNotes([]);
+    step({ kind: 'redo' });
+  }, []);
 
   const retryFetch = () => {
     boatsQuery.refetch();
@@ -413,6 +463,10 @@ export default function useScoringInput({
     withdrawn,
     scoreWithdrawn,
     toggleBoatTie,
+    lastStep: steps.past.at(-1)?.label ?? null,
+    undoneStep: steps.undone.at(-1)?.label ?? null,
+    undoStep,
+    redoStep,
     retryFetch,
     submit,
   };

@@ -175,6 +175,49 @@ test('a double click in the finish order is one press, on one boat', async () =>
   await expect(sails).toHaveText(['Sail #103', 'Sail #102']);
 });
 
+test('a wrong step in the finish order is taken back, and brought back', async () => {
+  await enterFreshScoring();
+  await window.getByLabel('Add sail numbers manually').fill('101 102 103');
+  await window.keyboard.press('Enter');
+  const sails = window.locator('.finish-list .finish-sail');
+  const tie = window.getByLabel('Sail 102 tied with the boat above');
+  await tie.click();
+  await expect(
+    window.getByText('Last step: sail 102 level with 101.'),
+  ).toBeVisible();
+  await window
+    .getByRole('button', { name: 'Remove sail 101 from finish order' })
+    .click();
+  await expect(sails).toHaveText(['Sail #102', 'Sail #103']);
+
+  await window.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(sails).toHaveText(['Sail #101', 'Sail #102', 'Sail #103']);
+  await expect(tie).toHaveAttribute('aria-pressed', 'true');
+  const said = window.getByText('Undone: sail 101 removed.');
+  await expect(said).toBeVisible();
+  // In full, also on the smallest laptop screen.
+  const size = await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0].getContentSize(),
+  );
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0].setContentSize(1024, 600);
+  });
+  await window.waitForTimeout(300);
+  expect(await said.evaluate((p) => p.scrollWidth - p.clientWidth)).toBe(0);
+  await app.evaluate(({ BrowserWindow }, [width, height]) => {
+    BrowserWindow.getAllWindows()[0].setContentSize(width, height);
+  }, size);
+  await window.getByRole('button', { name: 'Bring it back' }).click();
+  await expect(sails).toHaveText(['Sail #102', 'Sail #103']);
+
+  // From the keyboard, with the box empty; what is typed in it keeps the key.
+  await window.keyboard.press('ControlOrMeta+z');
+  await expect(sails).toHaveCount(3);
+  await window.keyboard.type('10');
+  await window.keyboard.press('ControlOrMeta+z');
+  await expect(sails).toHaveCount(3);
+});
+
 test('sail numbers typed after a click go into the box', async () => {
   await enterFreshScoring();
   await window.getByRole('row', { name: /101/ }).click();

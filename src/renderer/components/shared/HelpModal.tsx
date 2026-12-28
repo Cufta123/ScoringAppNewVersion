@@ -93,6 +93,10 @@ function HelpModal({ onClose }: HelpModalProps) {
               her menu.
             </li>
             <li>
+              <strong>A wrong click while scoring:</strong> press <em>Undo</em>{' '}
+              under the box for sail numbers, once for each step.
+            </li>
+            <li>
               <strong>A race entered wrongly:</strong> on the <em>Scoring</em>{' '}
               page press <em>Undo</em> on that heat&apos;s card, then score it
               again. <em>Bring the order back</em> puts the old finish order on

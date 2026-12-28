@@ -1,6 +1,7 @@
 /* eslint-disable no-nested-ternary */
 import React, { useEffect, useRef, useState } from 'react';
 import FinishOrderList from './FinishOrderList';
+import LastStep from './LastStep';
 import RestoredEntryNotice from './RestoredEntryNotice';
 import TakenBackNotice from './TakenBackNotice';
 import WithdrawnNotice from './WithdrawnNotice';
@@ -190,6 +191,25 @@ export default function FinishOrderPanel({
     return () => document.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  // Ctrl/Cmd+Z takes back the last step. A box with something typed in it keeps
+  // the key for its own text.
+  const { undoStep } = scoring;
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'z' || event.shiftKey || event.altKey) {
+        return;
+      }
+      if (!(event.ctrlKey || event.metaKey) || event.defaultPrevented) return;
+      if (document.querySelector('[aria-modal="true"]')) return;
+      const box = (event.target as Element).closest?.('input');
+      if (box?.value) return;
+      event.preventDefault();
+      undoStep();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [undoStep]);
+
   return (
     <div className="scoring-panel scoring-panel-right">
       <h2 className="scoring-panel-title">
@@ -211,6 +231,13 @@ export default function FinishOrderPanel({
         />
 
         <AddSailRow onAdd={scoring.addTyped} />
+
+        <LastStep
+          last={scoring.lastStep}
+          undone={scoring.undoneStep}
+          onUndo={scoring.undoStep}
+          onRedo={scoring.redoStep}
+        />
 
         {scoring.draft.restoredFrom && (
           <RestoredEntryNotice

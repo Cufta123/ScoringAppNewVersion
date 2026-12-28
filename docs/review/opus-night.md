@@ -714,3 +714,19 @@ tab and the message about edit mode, which a reload clears.
 **Checked after N50:** six runs of random clicking, 70 seconds each (about 3500
 steps), now also with "back" and with numbers typed anywhere: no error of the
 app. The differences reported were messages and an open tab that a reload clears.
+
+## N51. A wrong click in the finish order can be undone
+
+- **Found while looking for what cannot be taken back:** everything submitted can
+  be undone in the history, but not a step of the order being typed. A boat
+  removed by mistake went back last, without her tie and her penalty; whoever
+  pressed the wrong ✕, arrow or code had to know how to put it right by hand.
+- **Now:** under the typing box one line says what the last click did ("Last step:
+  sail 12 removed.") with "Undo", step by step back to the empty order, and
+  "Bring it back" for an undo too many. "Start again" can be undone as well.
+  Ctrl+Z does the same. A click that changed nothing is not a step. The line is
+  always there, so no row moves under the pointer.
+- **Limits:** the steps are those of this visit to the scoring screen. An order
+  kept from before is the start.
+- **Test:** `entrySteps.test.ts` (200 random entries taken back to every point and
+  forward again) and `e2e/scoring.spec.ts` ("a wrong step").

@@ -1396,7 +1396,9 @@ For most feature/fix requests, do this in order:
   event refused, typed changes never closed away without "Discard changes".
   On the scoring screen Ctrl/Cmd+Enter
   submits the race (the Submit button's title says so). A digit typed anywhere there goes to the sail-number
-  box, and a press on a button of a draggable row is never a drag.
+  box, and a press on a button of a draggable row is never a drag. Every change of the finish order being
+  entered is a step with a label (`utils/entrySteps.ts`, `edit(label, change)`
+  in `useScoringInput`), so Undo and Ctrl+Z take it back.
   `UI_TOUR=1 npx playwright test e2e/ui-tour.spec.ts` seeds a 30-boat event
   and saves a screenshot of every screen (to `e2e-ui-tour/`) for review.
 - **The quick guide** (`exports/quickGuide.ts`, Help > Quick guide to print…,
