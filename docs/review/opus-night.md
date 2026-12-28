@@ -741,3 +741,9 @@ app. The differences reported were messages and an open tab that a reload clears
   into one cell is one step. The totals after an undo are worked out by
   regatta-core again, as after any edit.
 - **Test:** `e2e/leaderboard-edit-advanced.spec.ts` ("one wrong correction").
+
+**Checked after N52:** 194 random edits of results (places, codes, dead heats) in
+five events of 8 boats and 5 races, undone one by one: after each undo every
+place, code, total and net was what it had been before that edit, at the end
+nothing was changed, and bringing all of them back gave the last state again.
+Six runs of random clicking after it, 65 seconds each: no error of the app.
