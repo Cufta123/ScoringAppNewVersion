@@ -1487,7 +1487,9 @@ For most feature/fix requests, do this in order:
   is gone is noticed; `npm run build && MANUAL_PICTURES=1 npx playwright test
 manual` writes them anew with `pictures.ts` (where each step's number goes, in
   percent), then `npx prettier --write src/renderer/manual`. Do that after a
-  change of the look. The numbers are drawn over the picture, not in it. The
+  change of the look. [Print…] in it (`ManualPrintDialog`,
+  `exports/manualDocument.ts`) makes a PDF of a page, a chapter or all of it from
+  the same words and pictures. The numbers are drawn over the picture, not in it. The
   language, `[button]` and `**bold**` are shared with the tutorial (`renderer/guide/`).
 - **The tutorial** (`renderer/tutorial/`, Help > Tutorial, offered once on a
   computer with no event, `WelcomeDialog`): the user runs a practice regatta on the

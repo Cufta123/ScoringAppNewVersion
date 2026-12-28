@@ -1056,3 +1056,10 @@ ask or just show it.
   with 22 (11 in a heat) its note on odd heats lay over the buttons of the next step.
 - Typing twelve numbers is learnt once. After the first heat every step says that
   [Do it for me] enters the rest; it types only the boats still missing.
+
+## N74. The manual on paper (28 Dec 2026)
+
+- [Print…] in the manual: the open page, its chapter (offered first) or all of it, 24
+  pages with a numbered list of contents. Same dialog and preview as every export.
+- Steps stay on one page with their picture, and a note with what it belongs to.
+- The pictures go in as JPEG: as WebP the PDF had 10 MB, now 4.

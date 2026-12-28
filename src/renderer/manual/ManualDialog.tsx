@@ -4,6 +4,7 @@ import GuideLanguageChoice from '../guide/GuideLanguageChoice';
 import { useGuideLanguage } from '../guide/language';
 import { MANUAL, type ManualScreen } from './chapters';
 import CODE_WORDS from './codes';
+import ManualPrintDialog from './ManualPrintDialog';
 import ManualTopicPage from './ManualTopicPage';
 import {
   ALL_TOPICS,
@@ -48,6 +49,7 @@ export default function ManualDialog({
   const says = SAYS[language];
   const [topicId, setTopicId] = useState(() => topicFor(screen));
   const [looked, setLooked] = useState('');
+  const [isPrinting, setPrinting] = useState(false);
   const pageRef = useRef<HTMLElement>(null);
   const openRef = useRef<HTMLButtonElement>(null);
   const findId = useId();
@@ -120,6 +122,11 @@ export default function ManualDialog({
       </button>
     );
 
+  if (isPrinting) {
+    return (
+      <ManualPrintDialog topicId={topicId} onClose={() => setPrinting(false)} />
+    );
+  }
   return (
     <Dialog
       title="User manual"
@@ -200,9 +207,12 @@ export default function ManualDialog({
         {step(ALL_TOPICS[at + 1], 'next')}
         <button
           type="button"
-          className="btn-outline manual-close"
-          onClick={onClose}
+          className="btn-outline manual-print"
+          onClick={() => setPrinting(true)}
         >
+          <i className="fa fa-print" aria-hidden="true" /> Print…
+        </button>
+        <button type="button" className="btn-outline" onClick={onClose}>
           Close
         </button>
       </div>

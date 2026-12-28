@@ -5,6 +5,7 @@
  * manual/pictures/*.webp and manual/pictures.ts, where the numbers go.
  */
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import {
   test,
@@ -17,6 +18,7 @@ import { launchApp, closeApp, openEvent } from './helpers';
 
 const WRITE = process.env.MANUAL_PICTURES === '1';
 const FOLDER = path.join(__dirname, '..', 'src', 'renderer', 'manual');
+const PICTURE_COUNT = fs.readdirSync(path.join(FOLDER, 'pictures')).length;
 
 type Marks = Record<number, Locator | Locator[]>;
 interface Box {
@@ -667,5 +669,63 @@ test('Help opens the manual at this screen, with its pictures', async () => {
     await expect(manual).toHaveCount(0);
   } finally {
     await closeApp(app);
+  }
+});
+
+test('the manual is printed whole or by chapter, with its pictures', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'iom-manual-'));
+  const { app, window } = await launchApp({ SCORING_APP_EXPORT_DIR: dir });
+  try {
+    await window.getByRole('button', { name: 'Help' }).click();
+    await window.getByRole('menuitem', { name: /User manual/ }).click();
+    await window.getByRole('button', { name: 'Print…' }).click();
+    const print = window.getByRole('dialog', { name: 'Print the manual' });
+    const sheet = window.frameLocator('iframe[title="Document preview"]');
+    await expect(sheet.getByRole('heading', { level: 2 })).toHaveText(
+      '1 First steps',
+    );
+    await print.getByLabel('How much').selectOption('all');
+    for (const [language, title, file] of [
+      ['hr', 'Priručnik', 'IOM_Regatta_Manager_Priručnik.pdf'],
+      ['en', 'User manual', 'IOM_Regatta_Manager_User_manual.pdf'],
+    ]) {
+      await print.getByLabel('Language of the manual').selectOption(language);
+      await expect(sheet.getByRole('heading', { level: 1 })).toHaveText(title);
+      await expect(sheet.locator('.chapter')).toHaveCount(7);
+      await expect
+        .poll(() =>
+          sheet
+            .locator('img')
+            .evaluateAll(
+              (all) =>
+                all.filter((one) => (one as HTMLImageElement).naturalWidth > 0)
+                  .length,
+            ),
+        )
+        .toBe(PICTURE_COUNT);
+      // A frame or a word past the edge would be cut off by the printer.
+      expect(
+        await sheet
+          .locator('html')
+          .evaluate((page) => page.scrollWidth <= page.clientWidth),
+      ).toBe(true);
+      await print.getByRole('button', { name: 'Save as PDF' }).click();
+      await expect(print.getByText(`Saved ${file}`)).toBeVisible();
+      const pdf = fs.readFileSync(path.join(dir, file), 'latin1');
+      const pages = pdf.match(/\/Type\s*\/Page\b/g)!.length;
+      expect(pages).toBeGreaterThan(10);
+      expect(pages).toBeLessThan(35);
+    }
+    // Closed, the manual is there again, where it was.
+    await print.getByRole('button', { name: 'Close' }).click();
+    await expect(
+      window.getByRole('dialog', { name: 'User manual' }),
+    ).toBeVisible();
+  } finally {
+    await closeApp(app);
+    if (process.env.KEEP_GUIDE) {
+      fs.cpSync(dir, process.env.KEEP_GUIDE, { recursive: true });
+    }
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });

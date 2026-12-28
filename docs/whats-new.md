@@ -26,6 +26,7 @@ Since the build of 5 November 2026 (1.0.0). Not published yet. Croatian first, E
   Druga vježba, za više od 20 brodova, prolazi dva heata, sljedeće kolo i finale.
 - Priručnik u izborniku Help: za svaku radnju kratki koraci i slika na kojoj
   brojevi pokazuju što se pritišće. Ima tražilicu, na hrvatskom i engleskom.
+  Može se ispisati: jedna stranica, poglavlje ili cijeli.
 - Brod se može prijaviti i kad su utrke već počele. Aplikacija pita koliko
   bodova dobiva za propuštene utrke.
 - Uvoz prijava iz Excel tablice kluba, s njezinim naslovima stupaca.
@@ -69,7 +70,8 @@ Since the build of 5 November 2026 (1.0.0). Not published yet. Croatian first, E
   A second lesson, for more than 20 boats, goes through two heats, the next round
   and the finals.
 - A user manual in the Help menu: for each thing to do, short steps and a picture
-  with numbers on what to press. It can be searched, in English and Croatian.
+  with numbers on what to press. It can be searched, in English and Croatian, and
+  printed: a page, a chapter or all of it.
 - A boat can be entered after racing has started. The app asks what she scores
   in the races she missed.
 - Entries are imported from a club's own Excel list, with its own headings.

@@ -10,6 +10,7 @@
 import escapeHtml from '../utils/escapeHtml';
 import { USB_COPY_FOLDER } from '../../shared/usbCopy';
 import { safeFileName, wrapDocument } from './documentShell';
+import { GUIDE_CSS, stepHtml } from './guideMarkup';
 import { stringsFor } from './i18n';
 import type { BuiltDocument, ExportLanguage, HtmlTarget } from './types';
 
@@ -132,16 +133,8 @@ export const QUICK_GUIDE: Record<ExportLanguage, Guide> = {
 };
 
 const CSS = `
+${GUIDE_CSS}
 body { font-size: 10.5pt; line-height: 1.42; }
-.guide-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  padding-bottom: 2.5mm;
-  border-bottom: 0.9mm solid var(--navy);
-}
-.guide-head h1 { font-size: 21pt; line-height: 1.15; color: var(--navy); }
-.guide-head p { font-weight: 700; color: var(--muted); }
 .guide-note { margin: 2.5mm 0 4mm; color: var(--muted); }
 .guide-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; padding: 0 0.4mm; }
 .guide-part {
@@ -156,24 +149,9 @@ body { font-size: 10.5pt; line-height: 1.42; }
 .guide-part li { margin-bottom: 1.8mm; }
 .guide-part li:last-child { margin-bottom: 0; }
 .guide-part ol > li::marker { font-weight: 700; color: var(--navy); }
-.btn {
-  padding: 0 1.2mm;
-  border: 0.25mm solid #7f8da3;
-  border-radius: 0.9mm;
-  background: var(--zebra);
-  font-size: 9.5pt;
-  font-weight: 700;
-  white-space: nowrap;
-}
 .guide-help { display: flex; align-items: flex-end; gap: 3mm; margin-top: 7mm; font-weight: 700; }
 .guide-help span { flex: 1 1 auto; border-bottom: 0.3mm solid var(--ink); }
 `;
-
-/** A step as HTML: **bold** and [buttons]. */
-const stepHtml = (step: string): string =>
-  escapeHtml(step)
-    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\[(.+?)\]/g, '<span class="btn">$1</span>');
 
 /** The page in one language, for the preview, the PDF and the printer. */
 export const buildQuickGuide = (
