@@ -797,3 +797,20 @@ of 1366 x 700, 1024 x 600 and 683 x 467 (large letters).
 - **The error log** is checked in the real app now: it must name our files and
   lines. No test did that; I found it by breaking it.
 - **Test:** `projectSetup.test.ts`, `e2e/error-messages.spec.ts`.
+
+## N55. Everything on the latest versions (owner's wish, 28 Dec 2026)
+
+- **Electron 42 to 45.** 42 had had no security updates since 20 October.
+  macOS 12 is no longer supported by it.
+- **The database driver (better-sqlite3 13)** now brings ready files for Windows
+  and Mac. Nothing is compiled any more, so building on Windows needs no Visual
+  Studio, and a package holds only the files of its own system.
+- **React 19, Vite 8.4, the messages (react-toastify 11), the icons.** The screens
+  were photographed before and after: 65 pictures, no difference beyond the shape
+  of a few icons and a pixel or two. The exported results are the same.
+- **"Import from backup…"** would have opened in Downloads every time (new in
+  Electron). It opens where the last backup was saved or opened, as before.
+- **ESLint 10** with a rule set of our own instead of two abandoned ones; the
+  borders around regatta-core are kept word for word. **TypeScript 6**: 7 is out,
+  but the test and lint tools do not take it yet.
+- **Not possible:** `exceljs` has had no new version for two years.

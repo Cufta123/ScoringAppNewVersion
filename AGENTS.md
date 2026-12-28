@@ -915,6 +915,13 @@ If the native module gives trouble: delete `release/app/node_modules` and run
 
 Tooling notes:
 
+- **What is held back, and why** (28 Dec 2026, everything else is the latest):
+  TypeScript stays on 6 until `ts-jest` and `typescript-eslint` take 7;
+  `@types/node` stays on 24, the Node inside Electron 45. The `overrides` in
+  package.json: `eslint-plugin-react` and `eslint-plugin-jsx-a11y` do not name
+  ESLint 10 yet but work with it, `exceljs` gets patched versions of what it
+  uses. Try to remove them at the next update.
+- Font Awesome 7 pads every icon; `--fa-width: auto` in App.css undoes it.
 - A **pre-commit hook** (husky + lint-staged) runs `eslint --fix` on staged
   JS/TS and `prettier --write` on staged json/css/md. It blocks commits on lint
   **errors** but not on the existing `no-console` warnings. Installed via the

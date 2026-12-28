@@ -57,7 +57,8 @@
   },
   "overrides": {
     "exceljs": {
-      "uuid": "^11.1.1"
+      "uuid": "^11.1.1",
+      "unzipper": "^0.12.5"
     },
     "@rolldown/plugin-babel": {
       "@babel/plugin-transform-runtime": "^7.29.0"
