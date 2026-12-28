@@ -82,7 +82,7 @@ export default function RoundBar({
   return (
     <div className="round-bar">
       <div className="round-bar-status">
-        <h2>Heats</h2>
+        <h2 className="sr-only">Heats</h2>
         {status && summary && (
           <p role="status">
             <span className="pill round-bar-phase">

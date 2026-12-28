@@ -7,7 +7,7 @@ interface EventHeaderProps {
     EventRow,
     'event_name' | 'event_location' | 'start_date' | 'end_date'
   >;
-  /** The page's own next step, on the right (e.g. "Go to Scoring"). */
+  /** What can be done on the page, in the same line (its toolbar). */
   actions?: React.ReactNode;
 }
 

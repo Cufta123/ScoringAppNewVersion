@@ -172,12 +172,18 @@ function LeaderboardContent({
   }, [hasUnsavedChanges]);
 
   if (loading) {
-    return <LoadingState label="Loading leaderboard data..." />;
+    return (
+      <>
+        <EventHeader event={event} />
+        <LoadingState label="Loading leaderboard data..." />
+      </>
+    );
   }
 
   if (!hasEventData && !hasFinalData) {
     return (
       <>
+        <EventHeader event={event} />
         {/* Also here: an event whose old records the rules cannot read has
             no standings, and this says why. */}
         <ConversionNotice eventId={eventId} />
@@ -196,35 +202,40 @@ function LeaderboardContent({
           {liveMessage}
         </div>
 
-        <LeaderboardToolbar
-          finalSeriesStarted={finalSeriesStarted}
-          editMode={editMode}
-          saving={saving}
-          compareMode={compareMode}
-          editDisabled={finalSeriesStarted && !hasFinalData}
-          onToggleEdit={() => {
-            setTyped('');
-            toggleEditMode();
-          }}
-          onEditQualifying={() => {
-            setTyped('');
-            toggleEditMode('qualifying');
-          }}
-          find={
-            canFind && (
-              <FindBoatField
-                value={typed}
-                onChange={setTyped}
-                placeholder="Sail number or name"
-              />
-            )
+        <EventHeader
+          event={event}
+          actions={
+            <LeaderboardToolbar
+              finalSeriesStarted={finalSeriesStarted}
+              editMode={editMode}
+              saving={saving}
+              compareMode={compareMode}
+              editDisabled={finalSeriesStarted && !hasFinalData}
+              onToggleEdit={() => {
+                setTyped('');
+                toggleEditMode();
+              }}
+              onEditQualifying={() => {
+                setTyped('');
+                toggleEditMode('qualifying');
+              }}
+              find={
+                canFind && (
+                  <FindBoatField
+                    value={typed}
+                    onChange={setTyped}
+                    placeholder="Sail number or name"
+                  />
+                )
+              }
+              onSave={handleSave}
+              onToggleCompare={() => {
+                setCompareMode((m) => !m);
+                setSelectedBoatIds([]);
+              }}
+              onExport={() => setExportOpen(true)}
+            />
           }
-          onSave={handleSave}
-          onToggleCompare={() => {
-            setCompareMode((m) => !m);
-            setSelectedBoatIds([]);
-          }}
-          onExport={() => setExportOpen(true)}
         />
 
         {/* Exports read the SAVED results (leaderboard, eventLeaderboard), never
@@ -467,7 +478,6 @@ function LeaderboardPage() {
         guardNavigation={leaveWithUnsavedCheck}
       />
       <main id="main-content" className="page-wrapper" tabIndex={-1}>
-        <EventHeader event={event} />
         <LeaderboardContent
           event={event}
           onUnsavedChange={setHasUnsavedChanges}

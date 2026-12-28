@@ -95,25 +95,26 @@ function HeatRacePage() {
       />
 
       <main id="main-content" className="page-wrapper" tabIndex={-1}>
-        <EventHeader event={event} />
-
         {/* The way back to the entries is the navbar's Entries section; the
             scoring view keeps its own "Back to heats". */}
         {!isScoring ? (
-          <HeatComponent
-            event={event}
-            onScoreHeat={scoreHeat}
-            onGoToEntries={() =>
-              navigate(eventPath(event.event_name), { state: { event } })
-            }
-            onUndoLastRace={rounds.undoLastRace}
-            onCreateRound={rounds.createNewHeats}
-            onUndoRedistribution={rounds.undoRedistribution}
-            rowActionsDisabled={rounds.roundActionBusy}
-          />
+          <>
+            <EventHeader event={event} />
+            <HeatComponent
+              event={event}
+              onScoreHeat={scoreHeat}
+              onGoToEntries={() =>
+                navigate(eventPath(event.event_name), { state: { event } })
+              }
+              onUndoLastRace={rounds.undoLastRace}
+              onCreateRound={rounds.createNewHeats}
+              onUndoRedistribution={rounds.undoRedistribution}
+              rowActionsDisabled={rounds.roundActionBusy}
+            />
+          </>
         ) : (
           <>
-            {/* One line: the way back, and the persistent context so the
+            {/* The only line above the work: the way back, and the persistent context so the
                 scorer always knows which series (Qualifying and Final have
                 different SHRS scoring rules), which heat and which race, as
                 the printed sheet names it. */}
@@ -142,6 +143,7 @@ function HeatRacePage() {
               <span className="pill scoring-context-phase">
                 {finalSeriesStarted ? 'Final Series' : 'Qualifying Series'}
               </span>
+              <h1 className="scoring-context-event">{event.event_name}</h1>
             </div>
             {selectedHeat && (
               <ScoringInputComponent

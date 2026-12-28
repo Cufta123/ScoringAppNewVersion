@@ -1256,10 +1256,12 @@ For most feature/fix requests, do this in order:
   History and the Help menu (`HelpMenu.tsx`: help and glossary, Report a
   problem). Pages with unsaved work pass `guardNavigation`, and every
   navigation from the bar runs through it. A page's own next step is a button
-  in the page (the entries page's green "Go to Scoring", at the end of the
-  `HeatsSummary` line), not in the bar.
+  in the page (the entries page's green "Go to Scoring"), not in the bar.
 - **Every event page starts with `shared/EventHeader`** (the event's name,
-  where and when, all in one line: the tables need the height) inside
+  where and when, and in the same line what can be done on the page: the
+  leaderboard's toolbar, on Entries `HeatsSummary` and "Go to Scoring"; every
+  line above a table is a boat less in it. The scoring view has only its
+  `.scoring-context` line, with the event's name at the right end) inside
   `.page-wrapper` (one width, 1400px, for all three, so switching sections
   does not move the content). There are no breadcrumbs: the Navbar's
   highlighted section says where you are, its brand goes home.

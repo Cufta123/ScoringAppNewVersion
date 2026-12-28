@@ -41,7 +41,9 @@ function LeaderboardToolbar({
 }: LeaderboardToolbarProps) {
   return (
     <div className="leaderboard-toolbar">
-      <h2>{finalSeriesStarted ? 'Results' : 'Leaderboard'}</h2>
+      <h2 className="sr-only">
+        {finalSeriesStarted ? 'Results' : 'Leaderboard'}
+      </h2>
 
       <div className="leaderboard-toolbar-actions">
         {editMode ? (

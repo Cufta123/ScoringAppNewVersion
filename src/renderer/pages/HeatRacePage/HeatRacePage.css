@@ -46,6 +46,13 @@
   color: var(--navy);
 }
 
+.scoring-context .scoring-context-event {
+  margin: 0 0 0 auto;
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
 .scoring-context-race {
   font-size: var(--text-md);
   font-weight: 600;

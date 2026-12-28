@@ -1,11 +1,8 @@
-import type { ReactNode } from 'react';
 import plural from '../../../shared/plural';
 import useEventStatus from '../../hooks/useEventStatus';
 
 interface HeatsSummaryProps {
   eventId: number;
-  /** The way on from here ("Go to Scoring"), at the end of the line. */
-  action?: ReactNode;
 }
 
 /**
@@ -14,10 +11,7 @@ interface HeatsSummaryProps {
  * its heats). The heats themselves (creating them, moving boats, the Final
  * Series, backups) live on the Scoring page only.
  */
-export default function HeatsSummary({
-  eventId,
-  action = null,
-}: HeatsSummaryProps) {
+export default function HeatsSummary({ eventId }: HeatsSummaryProps) {
   const { status, loadFailed } = useEventStatus(
     eventId,
     'Could not load heats for this event.',
@@ -29,8 +23,7 @@ export default function HeatsSummary({
   } else if (!status) {
     text = '';
   } else if (status.series === 'entries') {
-    text =
-      'No heats yet. When every boat is entered, create the heats on the Scoring page.';
+    text = 'Not made yet. First enter every boat.';
   } else {
     const { heats } = status;
     if (status.series === 'final') {
@@ -48,7 +41,6 @@ export default function HeatsSummary({
         <strong>Heats</strong>
         <span>{text}</span>
       </p>
-      {action}
     </section>
   );
 }

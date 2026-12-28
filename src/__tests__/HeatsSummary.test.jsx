@@ -37,11 +37,11 @@ const setup = (answer) => {
 };
 
 describe('HeatsSummary', () => {
-  it('says where to create the heats when there are none', async () => {
+  it('says that the boats come first when there are no heats', async () => {
     setup(status({}));
     render(<HeatsSummary eventId={1} />);
     expect(
-      await screen.findByText(/create the heats on the Scoring page/),
+      await screen.findByText('Not made yet. First enter every boat.'),
     ).toBeInTheDocument();
   });
 

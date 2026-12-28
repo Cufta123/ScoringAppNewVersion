@@ -246,21 +246,22 @@ function EventPage() {
       <Navbar event={event} section="entries" />
 
       <main id="main-content" className="page-wrapper" tabIndex={-1}>
-        <EventHeader event={event} />
-
         {/* Where the racing stands (the heats are on the Scoring page) and the
             next step once the entries are in: the navbar has every section,
             this is the one a race officer looks for here. */}
-        <HeatsSummary
-          eventId={event.event_id}
-          action={
-            <button
-              type="button"
-              className="btn-success"
-              onClick={handleHeatRaceClick}
-            >
-              Go to Scoring
-            </button>
+        <EventHeader
+          event={event}
+          actions={
+            <>
+              <HeatsSummary eventId={event.event_id} />
+              <button
+                type="button"
+                className="btn-success"
+                onClick={handleHeatRaceClick}
+              >
+                Go to Scoring
+              </button>
+            </>
           }
         />
 

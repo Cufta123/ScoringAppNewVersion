@@ -887,3 +887,18 @@ photographed before and after, at 1366x768 and at 1024x728.
 - **Letters:** IBM Plex Sans, in the app. It was another font on each computer.
 - The settings of an event ("Progressive | Final fleets max 20") are no longer on
   the first page; they are in the event's Edit form.
+
+## N60. One line at the top of the page (28 Dec 2026)
+
+The owner asked about the layout of the whole page. Three changes, each a commit
+of its own (N60, N61, N62), so that each can be refused.
+
+- The event's name had a line of its own, and the page's buttons another. Now
+  they share one: the leaderboard's toolbar, on Entries the state of the heats and
+  "Go to Scoring". Where they do not fit, the buttons go under the name.
+- The words "Heats" and "Leaderboard" under a tab with the same name are gone from
+  sight (a screen reader still has them).
+- While a heat is scored only one line is above the work, with the event's name at
+  its right end.
+- The first plan was the name in the dark top bar. Refused: a long name would push
+  the sections and Undo / History out at 1024 px.
