@@ -702,3 +702,11 @@ tab and the message about edit mode, which a reload clears.
 - **Test:** `e2e/leaderboard-edit-advanced.spec.ts` ("the mouse's back button").
   It fails without the fix. Pressed here through the browser's own test
   interface on a Mac; not tried with a real mouse on Windows.
+
+## N50. "Skip to main content" left an empty window
+
+- **Found by following the link that Tab reaches first:** Tab and Enter on any page
+  led to an address the app has no page for. The window was empty, without a
+  button to get back; only closing the app helped.
+- **Now:** the link moves the keyboard to the content, and the page stays.
+- **Test:** `e2e/navigation.spec.ts` ("Tab and Enter"). It fails without the fix.

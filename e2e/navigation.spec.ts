@@ -78,3 +78,16 @@ test('reloading the heat-race page recovers the event (refresh-safe)', async () 
 
   await expect(window.getByRole('heading', { name: eventName })).toBeVisible();
 });
+
+test('Tab and Enter skip to the content, and the page stays', async () => {
+  const name = uniqueName('Skip Link');
+  await createEvent(window, name);
+  await openEvent(window, name);
+  const link = window.getByRole('link', { name: 'Skip to main content' });
+  await link.focus();
+  await window.keyboard.press('Enter');
+  // The empty window came a moment later.
+  await window.waitForTimeout(500);
+  await expect(window.locator('#main-content')).toBeFocused();
+  await expect(window.getByRole('heading', { name })).toBeVisible();
+});

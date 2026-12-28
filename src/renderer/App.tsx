@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
 import {
   HashRouter as Router,
   Routes,
@@ -29,6 +29,15 @@ import {
 } from './utils/userFeedback';
 
 const BACKUP_TOAST = 'automatic-backup-status';
+
+/**
+ * By hand: the address after the # is the page (HashRouter), so following the
+ * link left an empty window, without a button to get back.
+ */
+const skipToMain = (event: React.MouseEvent) => {
+  event.preventDefault();
+  document.getElementById('main-content')?.focus();
+};
 
 /** What every page change does, wherever it came from. */
 function PageChange() {
@@ -116,7 +125,7 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <Router>
         <PageChange />
-        <a href="#main-content" className="skip-link">
+        <a href="#main-content" className="skip-link" onClick={skipToMain}>
           Skip to main content
         </a>
         <ErrorBoundary>
