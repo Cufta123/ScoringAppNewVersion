@@ -678,3 +678,14 @@ tab and the message about edit mode, which a reload clears.
   The rest of the row is dragged as before.
 - **Test:** `e2e/scoring.spec.ts` ("a hand that shakes"). It fails without the
   fix.
+
+## N48. Sail numbers typed after a click were lost, and Enter undid a tie
+
+- **Found by mixing the mouse and the keyboard:** after a click on a boat, on a
+  penalty, an arrow or "Tie with above", the sail numbers typed next went
+  nowhere. The Enter after them pressed the clicked button again: the tie just
+  entered was off, without a word, and the points of both boats were wrong.
+- **Now:** a digit typed anywhere on the scoring screen goes into the box for sail
+  numbers, the first one included. The box with a boat's place keeps its own.
+- **Test:** `e2e/scoring.spec.ts` ("typed after a click"). It fails without the
+  fix.

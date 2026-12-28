@@ -175,6 +175,29 @@ test('a double click in the finish order is one press, on one boat', async () =>
   await expect(sails).toHaveText(['Sail #103', 'Sail #102']);
 });
 
+test('sail numbers typed after a click go into the box', async () => {
+  await enterFreshScoring();
+  await window.getByRole('row', { name: /101/ }).click();
+  await window.keyboard.type('102');
+  await window.keyboard.press('Enter');
+  const sails = window.locator('.finish-list .finish-sail');
+  await expect(sails).toHaveText(['Sail #101', 'Sail #102']);
+
+  // The Enter adds the next boat, and does not press the button again.
+  const tie = window.getByLabel('Sail 102 tied with the boat above');
+  await tie.click();
+  await window.keyboard.type('103');
+  await window.keyboard.press('Enter');
+  await expect(sails).toHaveText(['Sail #101', 'Sail #102', 'Sail #103']);
+  await expect(tie).toHaveAttribute('aria-pressed', 'true');
+
+  // The box with a boat's place keeps what is typed in it.
+  await window.getByLabel(/^Finishing place for sail 103/).click();
+  await window.keyboard.type('1');
+  await window.keyboard.press('Enter');
+  await expect(sails.first()).toHaveText('Sail #103');
+});
+
 test('a button in the finish order works for a hand that shakes', async () => {
   await enterFreshScoring();
   for (const sail of [/101/, /102/, /103/]) {

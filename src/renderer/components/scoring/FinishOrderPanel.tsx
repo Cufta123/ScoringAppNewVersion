@@ -102,6 +102,24 @@ function AddSailRow({ onAdd }: { onAdd: (text: string) => void }) {
     inputRef.current?.focus();
   }, []);
 
+  // A number typed anywhere on this screen is a sail number. After a click on
+  // a boat, a penalty or "Tie with above" the typing went nowhere, and the
+  // Enter after it pressed that button again (the tie was off). The field has
+  // the focus before the browser puts the digit in, so none is lost.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!/^\d$/.test(event.key)) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.defaultPrevented) return;
+      // Another box to type in keeps its digits, and so does a dialog.
+      if ((event.target as Element).closest?.('input, textarea')) return;
+      if (document.querySelector('[aria-modal="true"]')) return;
+      inputRef.current?.focus();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   const add = () => {
     onAdd(text);
     setText('');
