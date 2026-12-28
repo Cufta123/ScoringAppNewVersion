@@ -19,7 +19,6 @@ jest.mock('../main/database/DBManager', () =>
   jest.requireActual('./helpers/mainProcess').dbManagerMock(),
 );
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const { getSchemaVersion } = require('../main/database/schema');
 
 const LOGO =

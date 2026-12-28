@@ -28,7 +28,7 @@ describe('moving events to the new scoring at start-up', () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     require('../main/ipcHandlers/EventHandler');
     require('../main/ipcHandlers/HeatRaceHandler');
-    // eslint-disable-next-line global-require
+
     convertEventsAtStartup =
       require('../main/functions/startupConversion').default;
   });
@@ -82,7 +82,7 @@ describe('moving events to the new scoring at start-up', () => {
           )
           .run(sail).lastInsertRowid,
       );
-      // eslint-disable-next-line no-await-in-loop
+
       await call('associateBoatWithEvent', boatId, eventId);
     }
     await call('createInitialHeatsAtomic', eventId, 2);
@@ -177,7 +177,7 @@ describe('moving events to the new scoring at start-up', () => {
         .lastInsertRowid,
     );
     db.prepare('DELETE FROM EventLogs WHERE event_id = ?').run(other);
-    // eslint-disable-next-line global-require
+
     const store = require('../main/functions/decisionStore');
     const real = store.ensureEventLog;
     const spy = jest
@@ -219,7 +219,6 @@ describe('moving events to the new scoring at start-up', () => {
     expect(report.refused).toEqual(expect.any(String));
   });
   it('an old event the rules cannot read does not stop a sailor of it being corrected for another event', async () => {
-    // eslint-disable-next-line global-require
     require('../main/ipcHandlers/SailorHandler');
     asBeforeTheSwitch();
     // The old records put one boat in both heats of the round.
@@ -272,7 +271,7 @@ describe('moving events to the new scoring at start-up', () => {
       db.prepare('SELECT sail_number FROM Boats WHERE boat_id = ?').get(boat)
         .sail_number,
     ).toBe(77);
-    // eslint-disable-next-line global-require
+
     const { currentEvent } = require('../main/functions/libraryWrite');
     expect(
       currentEvent(next).state.boats.find(

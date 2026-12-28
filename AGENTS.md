@@ -24,7 +24,7 @@ Use this document first. Only search the repo when this file does not answer the
   `scoring/discards`, `redress`, `sailOrder`, `fleetNames`, `heatSizing`,
   `points`, `penaltyOrder`, `raceSeeding`) nor declare a function under
   their old rule names (`REMOVED_RULE_MODULES` / `REIMPLEMENTED_RULES` in
-  `.eslintrc.js`).
+  `eslint.config.mjs`).
 
 ## 2. First Places To Look
 

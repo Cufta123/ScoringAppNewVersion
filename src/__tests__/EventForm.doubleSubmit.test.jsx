@@ -1,7 +1,6 @@
 /** @jest-environment jsdom */
 
 import '@testing-library/jest-dom';
-import React from 'react';
 import { fireEvent, render, screen, waitFor } from './helpers/renderWithQuery';
 import EventForm from '../renderer/components/EventForm';
 import { reportInfo } from '../renderer/utils/userFeedback';

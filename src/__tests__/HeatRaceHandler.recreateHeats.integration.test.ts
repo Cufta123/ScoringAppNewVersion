@@ -11,7 +11,6 @@ jest.mock('electron', () =>
   jest.requireActual('./helpers/mainProcess').electronMock(),
 );
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order, global-require
 jest.mock('../main/database/DBManager', () =>
   jest.requireActual('./helpers/mainProcess').dbManagerMock(),
 );

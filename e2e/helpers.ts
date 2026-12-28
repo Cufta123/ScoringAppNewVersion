@@ -133,7 +133,7 @@ export async function dismissToasts(window: Page): Promise<void> {
   const toasts = window.locator('.Toastify__toast');
   // Sequential by design: each dismissal shrinks the toast list, so the steps
   // must run in order rather than in parallel.
-  /* eslint-disable no-await-in-loop */
+
   for (let attempt = 0; attempt < 12; attempt += 1) {
     if ((await toasts.count()) === 0) return;
     const closeButtons = window.locator('.Toastify__close-button');
@@ -151,7 +151,7 @@ export async function dismissToasts(window: Page): Promise<void> {
     }
     await window.waitForTimeout(150);
   }
-  /* eslint-enable no-await-in-loop */
+
   // Give any exit animations a moment; don't fail the test if one lingers.
   await toasts
     .first()

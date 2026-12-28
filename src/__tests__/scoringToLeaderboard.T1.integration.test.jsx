@@ -1,7 +1,6 @@
 /** @jest-environment jsdom */
 
 import '@testing-library/jest-dom';
-import React from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { fireEvent, render, screen, waitFor } from './helpers/renderWithQuery';
 import HeatRacePage from '../renderer/pages/HeatRacePage/HeatRacePage';

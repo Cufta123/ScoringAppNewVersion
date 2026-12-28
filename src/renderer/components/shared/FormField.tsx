@@ -46,7 +46,7 @@ export default function FormField<Field extends string>({
   });
   return (
     <div className={`sailor-form-field ${className}`.trim()}>
-      {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- tied by htmlFor to the control */}
+      {}
       <label htmlFor={id}>
         {label}
         {optional && <span className="sailor-edit-optional"> (optional)</span>}

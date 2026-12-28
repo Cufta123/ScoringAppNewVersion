@@ -43,9 +43,8 @@ const shownProps = (mock: jest.Mock, call = 0) => {
 };
 
 describe('reportError: what the toast says', () => {
-  // eslint-disable-next-line global-require
   const { toast } = require('react-toastify');
-  // eslint-disable-next-line global-require
+
   const {
     reportError,
     describeError,
@@ -101,9 +100,8 @@ describe('reportError: what the toast says', () => {
 });
 
 describe('toasts: bold title over the body, never duplicated', () => {
-  // eslint-disable-next-line global-require
   const { toast } = require('react-toastify');
-  // eslint-disable-next-line global-require
+
   const feedback = require('../renderer/utils/userFeedback');
 
   beforeEach(() => {

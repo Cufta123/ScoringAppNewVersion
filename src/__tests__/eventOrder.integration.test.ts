@@ -12,7 +12,7 @@ afterEach(() => mockDbHolder.current?.close());
 
 it('lists the latest event first, and of one day the newest', async () => {
   openDb();
-  // eslint-disable-next-line global-require
+
   require('../main/ipcHandlers/EventHandler');
   const add = (name: string, day: string) =>
     call(

@@ -15,7 +15,6 @@ test('in one column (Largest text on a small screen) the box to type in stays in
   await createEvent(window, name);
   await openEvent(window, name);
   for (let i = 0; i < 6; i += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await addSailor(window, { name: 'Ana', surname: `A${i}`, sail: `10${i}` });
   }
   await window.getByRole('button', { name: /Go to Scoring/i }).click();

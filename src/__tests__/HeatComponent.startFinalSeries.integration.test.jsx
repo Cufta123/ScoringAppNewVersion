@@ -1,7 +1,6 @@
 /** @jest-environment jsdom */
 
 import '@testing-library/jest-dom';
-import React from 'react';
 import { fireEvent, render, screen, waitFor } from './helpers/renderWithQuery';
 import HeatComponent from '../renderer/components/HeatComponent';
 import { confirmAction, confirmChoice } from '../renderer/utils/userFeedback';

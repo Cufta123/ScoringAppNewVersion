@@ -1485,10 +1485,10 @@ describe('heat lists and scoring sheets', () => {
         onePerPage: false,
         scoringSheets,
       });
-      // eslint-disable-next-line no-await-in-loop
+
       const bytes = await buildHeatsWorkbook(m, common(), context(), 'auto');
       const workbook = new ExcelJS.Workbook();
-      // eslint-disable-next-line no-await-in-loop
+
       await workbook.xlsx.load(bytes as unknown as ArrayBuffer);
       const values: unknown[] = [];
       workbook.worksheets[0].eachRow((row) =>

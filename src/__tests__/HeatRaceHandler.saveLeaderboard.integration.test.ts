@@ -358,7 +358,7 @@ describe('saveLeaderboardRaceResultsAtomic (real SQLite, FKs on)', () => {
     it('fixes the discards once a result is saved (SHRS 5.4; worked out, not stored)', async () => {
       const [first] = boatsIn(db, 'Heat A1');
       await save(db, raceA, first, 2, 'FINISHED');
-      // eslint-disable-next-line global-require
+
       const { applyToEvent } = require('../main/functions/libraryWrite');
       expect(() =>
         applyToEvent(EVENT_ID, {

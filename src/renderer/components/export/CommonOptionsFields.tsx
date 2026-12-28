@@ -136,7 +136,7 @@ export default function CommonOptionsFields({
               onChange={(event) => {
                 const file = event.target.files?.[0];
                 // Choosing the same file again must fire a change again.
-                // eslint-disable-next-line no-param-reassign
+
                 event.target.value = '';
                 if (file) logo.choose(file);
               }}

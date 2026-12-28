@@ -63,7 +63,6 @@ async function scoreHeat(label: string): Promise<void> {
   );
   const count = await sailCells.count();
   for (let i = 0; i < count; i += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await sailCells.nth(i).click();
   }
 
@@ -111,7 +110,7 @@ test('advanced settings drive scoring and a 7-race series reaches the final seri
   const countries = ['CRO', 'ITA', 'GER', 'FRA', 'ESP', 'GBR', 'USA', 'AUS'];
   for (let i = 0; i < BOATS; i += 1) {
     await dismissToasts(window);
-    // eslint-disable-next-line no-await-in-loop
+
     await addSailor(window, {
       name: `Sailor${i}`,
       surname: `Crew${i}`,
@@ -136,9 +135,9 @@ test('advanced settings drive scoring and a 7-race series reaches the final seri
         window.locator(`.heat-column[aria-label="Heat A${round}"]`),
       ).toBeVisible();
     }
-    // eslint-disable-next-line no-await-in-loop
+
     await scoreHeat(`Heat A${round}`);
-    // eslint-disable-next-line no-await-in-loop
+
     await scoreHeat(`Heat B${round}`);
   }
 

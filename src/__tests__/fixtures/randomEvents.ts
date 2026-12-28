@@ -4,24 +4,22 @@
  * round (race_number 1), final fleets "Final Gold"… with races numbered 1..n.
  * Shared by the scoring characterisation and the score-explanation tests.
  */
-// eslint-disable-next-line @typescript-eslint/no-var-requires
+
 const { DatabaseSync } = require('node:sqlite');
-// eslint-disable-next-line @typescript-eslint/no-var-requires
+
 const { migrate } = require('../../main/database/schema');
 
 export const EVENT_ID = 1;
 
 /** mulberry32: small, fast, deterministic. */
 function rng(seed: number) {
-  let a = seed >>> 0; // eslint-disable-line no-bitwise
+  let a = seed >>> 0;
   return () => {
-    /* eslint-disable no-bitwise */
     a = (a + 0x6d2b79f5) >>> 0;
     let t = a;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    /* eslint-enable no-bitwise */
   };
 }
 

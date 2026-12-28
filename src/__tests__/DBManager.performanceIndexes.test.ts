@@ -12,11 +12,10 @@ export {};
 // for them rather than just that CREATE INDEX ran — an index the optimiser
 // ignores buys nothing.
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
 const { DatabaseSync } = require('node:sqlite');
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
+
 const fs = require('fs');
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
+
 const path = require('path');
 
 /**

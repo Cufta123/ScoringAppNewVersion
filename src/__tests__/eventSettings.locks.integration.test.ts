@@ -15,8 +15,6 @@ jest.mock('../main/database/DBManager', () =>
   jest.requireActual('./helpers/mainProcess').dbManagerMock(),
 );
 
-// eslint-disable-next-line import/first, import/order
-
 const update = (
   eventId: number,
   mode: string,
@@ -73,7 +71,7 @@ describe('event settings fixed once their series has begun', () => {
           )
           .run(sail).lastInsertRowid,
       );
-      // eslint-disable-next-line no-await-in-loop
+
       await call('associateBoatWithEvent', boatId, eventId);
     }
     await call('createInitialHeatsAtomic', eventId, 2);
@@ -148,7 +146,6 @@ describe('event settings fixed once their series has begun', () => {
 
   it('refuses a new final fleets setting once the Final Series is split', async () => {
     for (const heat of ['Heat A1', 'Heat B1']) {
-      // eslint-disable-next-line no-await-in-loop
       await scoreHeat(heat);
     }
     await call('startFinalSeriesAtomic', eventId);

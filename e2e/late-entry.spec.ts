@@ -102,7 +102,6 @@ const setUp = async (window: Page, boats: number, heats: number) => {
   await createEvent(window, name);
   await openEvent(window, name);
   for (let i = 0; i < boats; i += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await addSailor(window, {
       name: SAILORS[i],
       surname: 'Test',
@@ -213,7 +212,6 @@ test('three heats: a heat still to sail, a wrong entry, and the next round', asy
   await section(window, 'Scoring');
   expect(await sailsIn(window, 'Heat C1')).not.toContain('145');
   for (const heat of ['Heat B1', 'Heat C1']) {
-    // eslint-disable-next-line no-await-in-loop
     await score(window, heat, (await sailsIn(window, heat)).join(' '));
   }
   await section(window, 'Entries');
@@ -252,7 +250,6 @@ test('three heats: a heat still to sail, a wrong entry, and the next round', asy
   );
   expect(sizes).toEqual([3, 3, 3]);
   for (const heat of ['Heat A2', 'Heat B2', 'Heat C2']) {
-    // eslint-disable-next-line no-await-in-loop
     await score(window, heat, (await sailsIn(window, heat)).join(' '));
   }
   const results = await line(window, '145');

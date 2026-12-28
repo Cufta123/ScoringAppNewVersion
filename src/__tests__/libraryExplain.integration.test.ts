@@ -52,7 +52,6 @@ async function checkEvent(eventId: number, context: string) {
 
   // Every boat's explained totals are the leaderboard's.
   for (const row of qualifying) {
-    // eslint-disable-next-line no-await-in-loop
     const explained = await call('explainBoatScore', eventId, row.boat_id);
     const final = finalByBoat.get(row.boat_id);
     expect({
@@ -80,7 +79,7 @@ async function checkEvent(eventId: number, context: string) {
       const a = qualifying[i];
       const b = qualifying[j];
       if (a.total_points_event !== b.total_points_event) continue;
-      // eslint-disable-next-line no-await-in-loop
+
       const res = await call(
         'explainTieBreak',
         eventId,
@@ -137,7 +136,7 @@ async function checkEvent(eventId: number, context: string) {
       ) {
         continue;
       }
-      // eslint-disable-next-line no-await-in-loop
+
       const res = await call(
         'explainTieBreak',
         eventId,
@@ -208,7 +207,6 @@ async function runEvent(seed: number) {
   };
   const boats = 4 + Math.floor(rand() * 11);
   for (let i = 0; i < boats; i += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await enterBoat();
   }
   const heatCount = rand() < 0.25 ? 1 : 2 + Math.floor(rand() * 2);
@@ -317,12 +315,11 @@ async function runEvent(seed: number) {
     if (round > 1) {
       // One heat sails as one fleet: its races go on in A1 (SHRS 1.1).
       if (heatCount > 1) {
-        // eslint-disable-next-line no-await-in-loop
         await call('createNewHeatsBasedOnLeaderboard', eventId);
       }
       if (rand() < 0.15) {
         // Entered late, in no heat: DNC in every race she missed (RRS A5.1).
-        // eslint-disable-next-line no-await-in-loop
+
         await enterBoat(IN_NO_HEAT);
         cover('late entry');
       }
@@ -330,15 +327,13 @@ async function runEvent(seed: number) {
     const raceCount = heatCount === 1 ? 1 + Math.floor(rand() * 2) : 1;
     for (let race = 0; race < raceCount; race += 1) {
       for (const heat of latestQualifying()) {
-        // eslint-disable-next-line no-await-in-loop
         await scoreHeat(heat.heat_id, heat.heat_name);
       }
     }
     if (rand() < 0.4) {
-      // eslint-disable-next-line no-await-in-loop
       await correctRace();
     }
-    // eslint-disable-next-line no-await-in-loop
+
     await checkEvent(eventId, `seed ${seed} round ${round}`);
   }
 
@@ -355,14 +350,12 @@ async function runEvent(seed: number) {
     const fleets = heats().filter((h) => h.heat_type === 'Final');
     // Fleets may sail different numbers of races (SHRS 4.5).
     for (const fleet of fleets) {
-      // eslint-disable-next-line no-await-in-loop
       if (rand() < 0.85) await scoreHeat(fleet.heat_id, fleet.heat_name);
     }
     if (rand() < 0.3) {
-      // eslint-disable-next-line no-await-in-loop
       await correctRace();
     }
-    // eslint-disable-next-line no-await-in-loop
+
     await checkEvent(eventId, `seed ${seed} final race ${race}`);
   }
   db.close();

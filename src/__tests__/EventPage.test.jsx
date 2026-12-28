@@ -1,7 +1,6 @@
 /** @jest-environment jsdom */
 
 import '@testing-library/jest-dom';
-import React from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import {
   act,
@@ -176,7 +175,6 @@ describe('EventPage', () => {
   });
 
   it('one refused boat does not hide that the others were entered', async () => {
-    // eslint-disable-next-line global-require
     const { reportError } = require('../renderer/utils/userFeedback');
     const { eventDB, sailorDB } = window.electron.sqlite;
     sailorDB.readAllBoats.mockResolvedValue(
@@ -210,7 +208,6 @@ describe('EventPage', () => {
   });
 
   it('a boat that has raced meanwhile: says so, and why', async () => {
-    // eslint-disable-next-line global-require
     const { reportWarning } = require('../renderer/utils/userFeedback');
     const reason = 'CRO 5 has raced; she stays in the results.';
     window.electron.sqlite.eventDB.removeBoatFromEvent.mockRejectedValue(
@@ -266,7 +263,6 @@ describe('EventPage', () => {
     });
 
     it('boats on file: asked for each, and a cancelled one stays chosen', async () => {
-      // eslint-disable-next-line global-require
       const {
         reportError,
         reportSuccess,

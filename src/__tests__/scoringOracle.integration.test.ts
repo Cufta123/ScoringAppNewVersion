@@ -40,8 +40,6 @@ jest.mock('../main/database/DBManager', () =>
   jest.requireActual('./helpers/mainProcess').dbManagerMock(),
 );
 
-// eslint-disable-next-line import/first, import/order
-
 const excludeCount = (races: number) => {
   if (races < 4) return 0;
   if (races < 8) return 1;
@@ -220,7 +218,7 @@ describe('scoring agrees with an independent reading of the rules', () => {
           )
           .run(sail, nation).lastInsertRowid,
       );
-      // eslint-disable-next-line no-await-in-loop
+
       await call('associateBoatWithEvent', boatId, eventId);
     }
     const sailOrder = (a: number, b: number) =>
@@ -323,12 +321,11 @@ describe('scoring agrees with an independent reading of the rules', () => {
         // Sometimes a heat is scored wrongly, undone (Undo last race) and
         // scored again: only the second entry may count.
         if (rand() < 0.2) {
-          // eslint-disable-next-line no-await-in-loop
           await scoreHeat(heat);
-          // eslint-disable-next-line no-await-in-loop
+
           await call('undoLastScoredRaceForHeat', heat.heat_id);
         }
-        // eslint-disable-next-line no-await-in-loop
+
         await scoreHeat(heat);
       }
 
@@ -342,7 +339,6 @@ describe('scoring agrees with an independent reading of the rules', () => {
         await scoreHeat(heat);
       }
 
-      // eslint-disable-next-line no-await-in-loop
       const rows = await call('readLeaderboard', eventId);
       expect(rows).toHaveLength(boatCount);
       const bySail = new Map<number, any>();
@@ -404,7 +400,6 @@ describe('scoring agrees with an independent reading of the rules', () => {
       }
 
       if (round < rounds) {
-        // eslint-disable-next-line no-await-in-loop
         await call('createNewHeatsBasedOnLeaderboard', eventId);
       }
     }
@@ -485,7 +480,7 @@ describe('scoring agrees with an independent reading of the rules', () => {
       for (let r = 0; r < races; r += 1) {
         const heatSails = fleetSails(f);
         const outcome = randomOutcome(rand, heat.heat_name, heatSails);
-        // eslint-disable-next-line no-await-in-loop
+
         const result = await call('submitHeatRaceScoresAtomic', {
           heat_id: heat.heat_id,
           placeNumbers: payloadFor(outcome, heatSails),

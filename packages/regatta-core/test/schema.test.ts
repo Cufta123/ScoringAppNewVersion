@@ -3,28 +3,30 @@
  * generated from the types, every example is a valid event file, and every
  * result is a valid results document.
  */
+import { spawnSync } from 'child_process';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import Ajv from 'ajv';
-import { SCHEMAS, generate, schemaPath } from '../scripts/schema';
 import { EXAMPLES, exampleNames } from '../scripts/examples';
 import { results, type EventFile } from '../src';
 
 const load = (file: string) =>
-  JSON.parse(readFileSync(schemaPath(file), 'utf8'));
+  JSON.parse(readFileSync(join(__dirname, '../schema', file), 'utf8'));
 const ajv = new Ajv({ allErrors: true, strict: false });
 const validEvent = ajv.compile(load('event.schema.json'));
 const validResults = ajv.compile(load('results.schema.json'));
 
-it.each(SCHEMAS.map((s) => [s.file, s] as const))(
-  'schema/%s is up to date with the types (npm run schema)',
-  (_file, { type, file, title }) => {
-    expect(JSON.parse(readFileSync(schemaPath(file), 'utf8'))).toEqual(
-      JSON.parse(generate(type, title)),
-    );
-  },
-  30000,
-);
+// As a program of its own: the generator is an ES module, which Jest does not
+// load.
+it('the schemas are up to date with the types (npm run schema)', () => {
+  const run = spawnSync(
+    process.execPath,
+    ['-r', 'ts-node/register', 'scripts/schema.ts', '--check'],
+    { cwd: join(__dirname, '..'), encoding: 'utf8' },
+  );
+  expect(run.stderr).not.toMatch(/out of date|Error/);
+  expect(run.status).toBe(0);
+}, 30000);
 
 describe.each(exampleNames())('examples/%s', (name) => {
   const event = JSON.parse(readFileSync(join(EXAMPLES, name), 'utf8'));

@@ -65,7 +65,6 @@ const wait = (ms: number) =>
   });
 const until = async (done: () => boolean) => {
   for (let i = 0; i < 100 && !done(); i += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await wait(10);
   }
   expect(done()).toBe(true);

@@ -6,9 +6,8 @@ export {};
 // Jest; node:sqlite runs the same SQL, and schema.ts only uses the
 // exec/prepare API the two share.
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
 const { DatabaseSync } = require('node:sqlite');
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
+
 const schema = require('../main/database/schema');
 
 const { LATEST_SCHEMA_VERSION, MIGRATIONS, getSchemaVersion, migrate } = schema;

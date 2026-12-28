@@ -40,7 +40,6 @@ jest.mock('../main/database/DBManager', () =>
 );
 
 // The library is not an installed package; import its source.
-// eslint-disable-next-line import/no-relative-packages
 
 const PROFILES: Array<[string, core.DiscardProfile]> = [
   ['standard', { kind: 'standard' }],
@@ -126,8 +125,8 @@ async function runEvent(seed: number): Promise<string[]> {
   };
 
   const enterBoat = async () => {
-    let nat = '';
-    let sail = 0;
+    let nat: string;
+    let sail: number;
     do {
       nat = pick(NATIONS);
       if (rand() < 0.15) sail = 5;
@@ -935,7 +934,6 @@ async function runEvent(seed: number): Promise<string[]> {
 
   try {
     for (let i = int(4, 26); i > 0; i -= 1) {
-      // eslint-disable-next-line no-await-in-loop
       await enterBoat();
     }
     const boatCount = log.filter((d) => d.type === 'boatEntered').length;
@@ -955,21 +953,18 @@ async function runEvent(seed: number): Promise<string[]> {
       let label = '';
       if (r < 0.07 && !s.fleets) {
         label = 'a late entry';
-        // eslint-disable-next-line no-await-in-loop
+
         await enterBoat();
       } else if (r < 0.15) {
-        // eslint-disable-next-line no-await-in-loop
         label = await correctRace();
       } else if (r < 0.24) {
-        // eslint-disable-next-line no-await-in-loop
         label = await decideProtest();
       } else if (r < 0.32) {
-        // eslint-disable-next-line no-await-in-loop
         label = await undoRace();
       } else if (next.kind === 'createRound') {
         if (s.rounds.length >= 2 && rand() < 0.4) {
           label = 'the final split';
-          // eslint-disable-next-line no-await-in-loop
+
           await both(
             label,
             () => call('startFinalSeriesAtomic', eventId, false, true),
@@ -979,7 +974,7 @@ async function runEvent(seed: number): Promise<string[]> {
           );
         } else {
           label = `round ${next.round}`;
-          // eslint-disable-next-line no-await-in-loop
+
           await both(
             label,
             () => call('createNewHeatsBasedOnLeaderboard', eventId),
@@ -997,7 +992,7 @@ async function runEvent(seed: number): Promise<string[]> {
         const id = open.length > 1 && rand() < 0.6 ? pick(open).id : next.heat;
         const heat = heats().find((h) => coreHeatId(h.heat_name) === id)!;
         label = `scoring${id === next.heat ? '' : ' out of order'} ${heat.heat_name} race ${raceCount(heat.heat_id) + 1}`;
-        // eslint-disable-next-line no-await-in-loop
+
         await scoreHeat(heat);
       }
       if (label) {
@@ -1007,7 +1002,7 @@ async function runEvent(seed: number): Promise<string[]> {
         COVERED[kind] = (COVERED[kind] ?? 0) + 1;
         // A known difference (R9) ends the event: what follows can depend
         // on it (the final split ranks the qualifying standings).
-        // eslint-disable-next-line no-await-in-loop
+
         if (!(await compare(label))) break;
       }
     }
@@ -1015,7 +1010,6 @@ async function runEvent(seed: number): Promise<string[]> {
     problems.push(`seed ${seed}: ${(error as Error).stack}`);
   } finally {
     if (problems.length > 0 && process.env.DIFF_DUMP) {
-      // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
       require('fs').writeFileSync(
         `${process.env.DIFF_DUMP}/seed-${seed}.json`,
         JSON.stringify(
@@ -1028,7 +1022,7 @@ async function runEvent(seed: number): Promise<string[]> {
                 .all(eventId) as any[]
             ).map((r) => ({
               boat: r.boat_id,
-              // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
+
               scores:
                 require('../main/functions/calculateBoatScores').getScoresForA81(
                   eventId,

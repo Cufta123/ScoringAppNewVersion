@@ -11,7 +11,7 @@ interface ErrorBoundaryBaseProps {
   children: React.ReactNode;
   // Optional callback used to route back to the home screen. Supplied by the
   // wrapper below so the class stays a pure, router-agnostic unit.
-  // eslint-disable-next-line react/require-default-props -- defaultProps is deprecated and the class already handles absence explicitly.
+
   onNavigateHome?: () => void;
 }
 

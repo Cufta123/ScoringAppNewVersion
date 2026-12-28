@@ -1,7 +1,6 @@
 /** @jest-environment jsdom */
 
 import '@testing-library/jest-dom';
-import React from 'react';
 import { render, screen, within } from './helpers/renderWithQuery';
 import QualifyingTable from '../renderer/components/leaderboard/QualifyingTable';
 

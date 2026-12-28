@@ -25,7 +25,7 @@ test('Edit Final shows the first final race on a small screen', async () => {
       const { event_id: id } = events.find(
         (event: any) => event.event_name === eventName,
       );
-      /* eslint-disable no-await-in-loop, no-restricted-syntax */
+
       for (let i = 1; i <= 6; i += 1) {
         await api.sailorDB.enterSailorInEvent(
           {
@@ -63,7 +63,6 @@ test('Edit Final shows the first final race on a small screen', async () => {
       }
       await heatsDB.startFinalSeriesAtomic(id);
       await score((heatName) => heatName.startsWith('Final'));
-      /* eslint-enable no-await-in-loop, no-restricted-syntax */
     }, name);
     await window.reload();
     await openEvent(window, name);

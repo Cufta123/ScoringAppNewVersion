@@ -23,8 +23,6 @@ jest.mock('../main/database/DBManager', () =>
   jest.requireActual('./helpers/mainProcess').dbManagerMock(),
 );
 
-// eslint-disable-next-line import/first, import/order
-
 async function createEvent(name: string): Promise<number> {
   const result = await call(
     'insertEvent',
@@ -45,7 +43,7 @@ async function enterBoats(db: any, eventId: number, sails: number[]) {
         )
         .run(sail).lastInsertRowid,
     );
-    // eslint-disable-next-line no-await-in-loop
+
     await call('associateBoatWithEvent', boatId, eventId);
   }
 }
@@ -468,7 +466,7 @@ describe('undoing a change from the history (real handlers)', () => {
     const old = await newest(eventId);
     db.prepare('DELETE FROM Decisions WHERE event_id = ?').run(eventId);
     db.prepare('DELETE FROM EventLogs WHERE event_id = ?').run(eventId);
-    // eslint-disable-next-line global-require
+
     require('../main/functions/startupConversion').default();
     // ...and one made since, in another race.
     const beforeNew = state();

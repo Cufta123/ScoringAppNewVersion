@@ -152,7 +152,6 @@ async function seed() {
       );
       const eventId = Number(ev.lastInsertRowid);
       for (let i = 0; i < boats; i += 1) {
-        // eslint-disable-next-line no-await-in-loop
         await api.sailorDB.enterSailorInEvent(
           {
             name: first[i % 10],
@@ -192,7 +191,6 @@ async function seedBigHeat() {
     const first = ['Dario', 'Filip', 'Goran', 'Hrvoje', 'Igor'];
     const last = ['Barić', 'Čop', 'Dujmić', 'Erceg'];
     for (let i = 0; i < 20; i += 1) {
-      // eslint-disable-next-line no-await-in-loop
       await api.sailorDB.enterSailorInEvent(
         {
           name: first[i % 5],
@@ -229,7 +227,6 @@ async function scoreRound(eventId: number, round: number, onlyHeats?: number) {
       );
       const list = only ? latest.slice(0, only) : latest;
       for (const heat of list) {
-        // eslint-disable-next-line no-await-in-loop
         const boats = await api.heatRaceDB.readBoatsByHeat(heat.heat_id);
         const order = boats
           .map((b: any) => b.sail_number)
@@ -237,7 +234,7 @@ async function scoreRound(eventId: number, round: number, onlyHeats?: number) {
             (a: number, b: number) =>
               ((a * (r + 3)) % 17) - ((b * (r + 3)) % 17),
           );
-        // eslint-disable-next-line no-await-in-loop
+
         await api.heatRaceDB.submitHeatRaceScoresAtomic({
           heat_id: heat.heat_id,
           placeNumbers: order.map((sail: number, i: number) => ({
@@ -266,7 +263,6 @@ async function redistribute(eventId: number) {
 async function scrollTables(toEnd: boolean) {
   await window.evaluate((end) => {
     document.querySelectorAll('.leaderboard-scroll').forEach((el) => {
-      // eslint-disable-next-line no-param-reassign
       el.scrollLeft = end ? el.scrollWidth : 0;
     });
   }, toEnd);
@@ -310,7 +306,6 @@ async function saveExport(format: string, name: string) {
   const deadline = Date.now() + 30_000;
   let written = '';
   while (Date.now() < deadline && !written) {
-    // eslint-disable-next-line no-await-in-loop
     await window.waitForTimeout(250);
     written = fs.readdirSync(EXPORT_TMP)[0] ?? '';
   }
@@ -480,9 +475,8 @@ test('tour', async () => {
   await scoreRound(eventId, 3);
   // Extra full qualifying rounds (UI_TOUR_EXTRA_ROUNDS), rounds 4 .. 3+N.
   for (let extra = 0; extra < EXTRA_ROUNDS; extra += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await redistribute(eventId);
-    // eslint-disable-next-line no-await-in-loop
+
     await scoreRound(eventId, 4 + extra);
   }
   await redistribute(eventId);
@@ -571,7 +565,6 @@ test('tour', async () => {
   await snap('scoring-empty');
   const sails = window.locator('.scoring-table tbody tr .scoring-sail-cell');
   for (let i = 0; i < 4; i += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await sails.nth(i).click();
   }
   await snap('scoring-partial');
@@ -614,14 +607,12 @@ test('tour', async () => {
   // The table scrolled down inside its own box: the heading row stays.
   await window.evaluate(() => {
     document.querySelectorAll('.leaderboard-scroll').forEach((el) => {
-      // eslint-disable-next-line no-param-reassign
       el.scrollTop = el.scrollHeight;
     });
   });
   await snapExtra('leaderboard-scrolled-down');
   await window.evaluate(() => {
     document.querySelectorAll('.leaderboard-scroll').forEach((el) => {
-      // eslint-disable-next-line no-param-reassign
       el.scrollTop = 0;
     });
   });
@@ -722,12 +713,10 @@ test('tour', async () => {
         (h: any) => Number((h.heat_name.match(/(\d+)$/) || [0, 0])[1]) === last,
       );
       for (const heat of pending) {
-        // eslint-disable-next-line no-await-in-loop
         const races = await api.heatRaceDB.readAllRaces(heat.heat_id);
         if (races.length === 0) {
-          // eslint-disable-next-line no-await-in-loop
           const boats = await api.heatRaceDB.readBoatsByHeat(heat.heat_id);
-          // eslint-disable-next-line no-await-in-loop
+
           await api.heatRaceDB.submitHeatRaceScoresAtomic({
             heat_id: heat.heat_id,
             placeNumbers: boats.map((b: any, i: number) => ({
@@ -770,9 +759,8 @@ test('tour', async () => {
       const api = (window as any).electron.sqlite;
       const all = await api.heatRaceDB.readAllHeats(id);
       for (const heat of all.filter((h: any) => h.heat_type === 'Final')) {
-        // eslint-disable-next-line no-await-in-loop
         const boats = await api.heatRaceDB.readBoatsByHeat(heat.heat_id);
-        // eslint-disable-next-line no-await-in-loop
+
         await api.heatRaceDB.submitHeatRaceScoresAtomic({
           heat_id: heat.heat_id,
           placeNumbers: boats.map((b: any, i: number) => ({

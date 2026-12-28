@@ -142,11 +142,7 @@ export function ReadCell({
  * for (its meaning is the tooltip). Kept as long as the choice is the same: an
  * edit draws the whole table again, and it has a menu in every race cell.
  */
-const StatusOptions = memo(function StatusOptions({
-  chosen,
-}: {
-  chosen: string;
-}) {
+const StatusOptions = memo(function Options({ chosen }: { chosen: string }) {
   const option = (code: string) => (
     <option key={code} value={code}>
       {code === chosen ? workingCode(code) : penaltyLabel(code)}

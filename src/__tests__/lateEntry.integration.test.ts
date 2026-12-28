@@ -80,7 +80,6 @@ const setUp = async (boats: number, heats: number) => {
       .lastInsertRowid,
   );
   for (let sail = 1; sail <= boats; sail += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await enter(sail);
   }
   await call('createInitialHeatsAtomic', eventId, heats);

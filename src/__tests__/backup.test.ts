@@ -1,15 +1,14 @@
 /** @jest-environment node */
 export {};
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
 const { DatabaseSync } = require('node:sqlite');
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
+
 const fs = require('fs');
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
+
 const os = require('os');
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
+
 const path = require('path');
-// eslint-disable-next-line @typescript-eslint/no-var-requires, import/order
+
 const backup = require('../main/database/backup');
 
 describe('automatic backups', () => {

@@ -1,7 +1,6 @@
 /** @jest-environment jsdom */
 
 import '@testing-library/jest-dom';
-import React from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import {
   fireEvent,

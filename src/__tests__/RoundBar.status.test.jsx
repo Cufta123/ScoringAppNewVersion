@@ -1,7 +1,6 @@
 /** @jest-environment jsdom */
 
 import '@testing-library/jest-dom';
-import React from 'react';
 import { fireEvent, render, screen, within } from './helpers/renderWithQuery';
 import HeatComponent from '../renderer/components/HeatComponent';
 import { roundSummary } from '../renderer/components/heats/RoundBar';

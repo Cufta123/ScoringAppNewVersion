@@ -12,7 +12,6 @@ import {
   type RaceLine,
 } from '../../src';
 
-/* eslint-disable no-bitwise -- mulberry32, a small seeded generator */
 export function prng(seed: number) {
   let t = seed >>> 0;
   return () => {
@@ -22,7 +21,6 @@ export function prng(seed: number) {
     return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
   };
 }
-/* eslint-enable no-bitwise */
 
 const NATS = ['CRO', 'ITA', 'SLO', 'AUT', 'GER'];
 const CODES: NoPlaceCode[] = ['DNF', 'RET', 'OCS', 'DNS', 'UFD', 'BFD', 'NSC'];

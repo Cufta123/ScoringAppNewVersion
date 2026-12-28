@@ -147,9 +147,8 @@ it('a heat left with no boats does not hold the next round up', async () => {
     .prepare('SELECT boat_id FROM Heat_Boat WHERE heat_id = ?')
     .all(b1)
     .map((row: any) => row.boat_id);
-  // eslint-disable-next-line no-restricted-syntax
+
   for (const boat of inB1) {
-    // eslint-disable-next-line no-await-in-loop
     await call('transferBoatBetweenHeats', b1, a1, boat);
   }
   await event.scoreHeat(eventId, 'Heat A1');

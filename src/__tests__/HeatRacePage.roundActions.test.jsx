@@ -1,7 +1,6 @@
 /** @jest-environment jsdom */
 
 import '@testing-library/jest-dom';
-import React from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import {
   act,
@@ -249,7 +248,7 @@ describe('HeatRacePage round-level actions', () => {
     async (label) => {
       renderPage();
       fireEvent.click(await findButton(label));
-      // eslint-disable-next-line global-require
+
       const { confirmAction } = require('../renderer/utils/userFeedback');
       await waitFor(() => expect(confirmAction).toHaveBeenCalled());
       const [question] = confirmAction.mock.calls[0];
@@ -259,7 +258,7 @@ describe('HeatRacePage round-level actions', () => {
         gate.resolve({ raceNumber: 1, heatName: 'Heat A1' });
       });
       // Done: said in plain words, with the way back.
-      const { reportSuccess } = require('../renderer/utils/userFeedback'); // eslint-disable-line global-require
+      const { reportSuccess } = require('../renderer/utils/userFeedback');
       const [, message] = reportSuccess.mock.calls[0];
       expect(message).toMatch(/To get (it|them) again, open Undo \/ History/);
       expect(message).not.toMatch(/\(s\)|assignment|undefined/);
@@ -279,7 +278,6 @@ describe('HeatRacePage round-level actions', () => {
       fireEvent.click(undoRace);
     });
 
-    // eslint-disable-next-line global-require
     const {
       reportInfo,
       confirmAction,
@@ -305,7 +303,6 @@ describe('HeatRacePage round-level actions', () => {
       renderPage();
       fireEvent.click(await findButton(label));
 
-      // eslint-disable-next-line global-require
       const {
         reportInfo,
         confirmAction,

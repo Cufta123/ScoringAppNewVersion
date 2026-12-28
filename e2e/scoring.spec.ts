@@ -127,7 +127,6 @@ test('finish order can be reordered with the up/down controls', async () => {
 test('a dragged boat lands where the line is', async () => {
   await enterFreshScoring();
   for (const sail of [/101/, /102/, /103/]) {
-    // eslint-disable-next-line no-await-in-loop
     await window.getByRole('row', { name: sail }).click();
   }
   const rows = window.locator('.finish-list li');
@@ -159,7 +158,6 @@ test('a dragged boat lands where the line is', async () => {
 test('a double click in the finish order is one press, on one boat', async () => {
   await enterFreshScoring();
   for (const sail of [/101/, /102/, /103/]) {
-    // eslint-disable-next-line no-await-in-loop
     await window.getByRole('row', { name: sail }).dblclick();
   }
   const sails = window.locator('.finish-list .finish-sail');
@@ -244,7 +242,6 @@ test('sail numbers typed after a click go into the box', async () => {
 test('a button in the finish order works for a hand that shakes', async () => {
   await enterFreshScoring();
   for (const sail of [/101/, /102/, /103/]) {
-    // eslint-disable-next-line no-await-in-loop
     await window.getByRole('row', { name: sail }).click();
   }
   // The pointer moves a little between pressing and letting go.

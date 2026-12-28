@@ -43,13 +43,12 @@ function checkTie(tie: TieExplanation, x: Placed, y: Placed, verdict: number) {
   expect(tie.ahead).toBe(byPlace(x, y));
   if (x.circular && y.circular) return;
   // Which rule applies depends on the verdict; each branch asserts it.
-  /* eslint-disable jest/no-conditional-expect */
+
   if (verdict !== 0) {
     expect(sign(x.place - y.place)).toBe(verdict);
   } else if (x.place !== y.place) {
     expect(tie.steps.map((step) => step.rule)).toContain('SHRS 5.7(ii)(3)');
   }
-  /* eslint-enable jest/no-conditional-expect */
 }
 
 describe.each(SEEDS)('random event %i', (seed) => {

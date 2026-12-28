@@ -88,11 +88,9 @@ async function race(
         .all(id)
         .map((row: { boat_id: number }) => row.boat_id);
     for (const boat of boatsOf(heat).slice(boats)) {
-      // eslint-disable-next-line no-await-in-loop
       await call('transferBoatBetweenHeats', heat, other, boat);
     }
     for (const boat of boatsOf(other).slice(largestHeat)) {
-      // eslint-disable-next-line no-await-in-loop
       await call('transferBoatBetweenHeats', other, heat, boat);
     }
     expect(boatsOf(other)).toHaveLength(largestHeat);

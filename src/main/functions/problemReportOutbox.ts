@@ -57,7 +57,7 @@ export function saveToOutbox(
 
 /** Why the service answered as it did, in words for the user. */
 const reasonFor = (status: number, body: string): string => {
-  let message = '';
+  let message: string;
   try {
     message = String(JSON.parse(body)?.error ?? '');
   } catch {
@@ -137,7 +137,7 @@ export async function sendFromOutbox(
 
 /** The reports waiting in the outbox, oldest first. */
 export function pendingReportIds(outboxDir: string): string[] {
-  let names: string[] = [];
+  let names: string[];
   try {
     names = fs.readdirSync(outboxDir);
   } catch {
@@ -176,7 +176,7 @@ export function flushOutbox(
     // eslint-disable-next-line no-restricted-syntax
     for (const reportId of pendingReportIds(outboxDir)) {
       // One at a time on purpose: a slow venue connection, a few MB each.
-      // eslint-disable-next-line no-await-in-loop
+
       const outcome = await sendFromOutbox(
         outboxDir,
         reportId,

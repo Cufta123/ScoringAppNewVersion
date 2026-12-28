@@ -42,7 +42,6 @@ class MockBrowserWindow {
     windows.push(this);
   }
 
-  // eslint-disable-next-line class-methods-use-this
   async loadFile(file: string) {
     loadedHtml = fs.readFileSync(file, 'utf8');
     return mockWindowBehaviour.loadFile(file);
@@ -78,7 +77,6 @@ jest.mock('electron', () => ({
   },
 }));
 
-// eslint-disable-next-line import/first, import/order
 import {
   cleanFileName,
   pdfFooterTemplate,

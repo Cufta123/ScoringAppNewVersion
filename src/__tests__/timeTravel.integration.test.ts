@@ -484,9 +484,9 @@ describe('time travel', () => {
       for (let i = 0; i < 45; i += 1) {
         const step = nextStep(rand, hulls);
         const before = lastAction();
-        // eslint-disable-next-line no-await-in-loop
+
         const answer = await attempt(step);
-        // eslint-disable-next-line no-await-in-loop
+
         const state = await eventNow();
         const at = `seed ${seed} step ${i} ${JSON.stringify(step)}`;
         if (answer !== 'done') {
@@ -514,43 +514,41 @@ describe('time travel', () => {
       for (let visit = 0; visit < 6; visit += 1) {
         const target = Math.floor(rand() * steps.length);
         if (points[target] !== lastAction()) {
-          // eslint-disable-next-line no-await-in-loop
           await goTo(points[target]);
         }
         const back = `seed ${seed} back to after step ${target - 1}`;
-        // eslint-disable-next-line no-await-in-loop
+
         expect({ back, state: await eventNow() }).toEqual({
           back,
           state: states[target],
         });
         // What the history dialog says about it, and its one step back.
-        // eslint-disable-next-line no-await-in-loop
+
         const here = await place();
         expect({ back, here: stateAfter.get(here.at) }).toEqual({
           back,
           here: states[target],
         });
         if (visit < 2 && here.before != null) {
-          // eslint-disable-next-line no-await-in-loop
           await goTo(here.before);
-          // eslint-disable-next-line no-await-in-loop
+
           expect({ back, before: await eventNow() }).toEqual({
             back,
             before: stateAfter.get(here.before),
           });
-          // eslint-disable-next-line no-await-in-loop
+
           expect((await place()).at).toBe(here.before);
-          // eslint-disable-next-line no-await-in-loop
+
           await goTo(here.at);
         }
         // The same again, a few steps or to the end.
         const until = Math.min(steps.length, target + 12);
         for (let i = target; i < until; i += 1) {
           const at = `${back}, step ${i} again ${JSON.stringify(steps[i])}`;
-          // eslint-disable-next-line no-await-in-loop
+
           const answer = await attempt(steps[i]);
           expect({ at, answer }).toEqual({ at, answer: answers[i] });
-          // eslint-disable-next-line no-await-in-loop
+
           expect({ at, state: await eventNow() }).toEqual({
             at,
             state: states[i + 1],
@@ -564,12 +562,12 @@ describe('time travel', () => {
       await freshEvent();
       for (let i = 0; i < steps.length; i += 1) {
         const at = `seed ${seed} from nothing, step ${i}`;
-        // eslint-disable-next-line no-await-in-loop
+
         expect({ at, answer: await attempt(steps[i]) }).toEqual({
           at,
           answer: answers[i],
         });
-        // eslint-disable-next-line no-await-in-loop
+
         expect({ at, state: await eventNow() }).toEqual({
           at,
           state: states[i + 1],

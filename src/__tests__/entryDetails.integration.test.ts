@@ -15,7 +15,6 @@ import {
 } from '../shared/history/restore';
 import { whyNotRevertable } from '../shared/history/revert';
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const { DatabaseSync } = require('node:sqlite');
 
 jest.mock('electron', () =>
@@ -26,7 +25,6 @@ jest.mock('../main/database/DBManager', () =>
   jest.requireActual('./helpers/mainProcess').dbManagerMock(),
 );
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const { MIGRATIONS, migrate } = require('../main/database/schema');
 
 let db: any;
@@ -368,7 +366,6 @@ it("a corrected name is on the sailor's other boats too", async () => {
 
   await edit(now, '6', { surname: 'Horvatić' });
   const nameIn = (eventId: number) =>
-    // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
     require('../main/functions/libraryWrite')
       .currentEvent(eventId)
       .state.boats.map((boat: any) => boat.name);

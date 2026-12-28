@@ -53,7 +53,7 @@ async function newEvent(name: string, boats: number, nations = ['CRO']) {
         )
         .run(100 + i, nations[i % nations.length]).lastInsertRowid,
     );
-    // eslint-disable-next-line no-await-in-loop
+
     await call('associateBoatWithEvent', id, eventId);
   }
   return eventId;
@@ -369,20 +369,18 @@ describe('going back to a point in the history', () => {
       const run = async (count: number) => {
         for (let i = 0; i < count; i += 1) {
           try {
-            // eslint-disable-next-line no-await-in-loop
             await steps[Math.floor(rand() * steps.length)]();
           } catch {
             // Guards refusing is fine here; the chaos test checks them.
           }
           if (rand() < 0.2) {
             try {
-              // eslint-disable-next-line no-await-in-loop
               await otherSteps[Math.floor(rand() * otherSteps.length)]();
             } catch {
               // as above
             }
           }
-          // eslint-disable-next-line no-await-in-loop
+
           await record();
         }
       };
@@ -396,26 +394,25 @@ describe('going back to a point in the history', () => {
         if (!candidates.length) break;
         const target = candidates[Math.floor(rand() * candidates.length)];
         const otherBefore = await stateOf(otherId);
-        // eslint-disable-next-line no-await-in-loop
+
         await record(); // a read may add an automatic action; it belongs here
         const before = await stateOf(eventId);
         const latestNow = latestActionOf(eventId)!;
 
-        // eslint-disable-next-line no-await-in-loop
         const result = await call(
           'restoreEventToHistoryPoint',
           eventId,
           target,
         );
         expect(result.success).toBe(true);
-        // eslint-disable-next-line no-await-in-loop
+
         expect({ seed, round, target, state: await stateOf(eventId) }).toEqual({
           seed,
           round,
           target,
           state: snapshots.get(target),
         });
-        // eslint-disable-next-line no-await-in-loop
+
         expect(await stateOf(otherId)).toEqual(otherBefore);
         expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
 
@@ -425,9 +422,8 @@ describe('going back to a point in the history', () => {
         expect(restoreEntry.channel).toBe('restoreEventToHistoryPoint');
         expect(restoreEntry.restores_to_action_id).toBe(target);
         if (rand() < 0.5) {
-          // eslint-disable-next-line no-await-in-loop
           await call('restoreEventToHistoryPoint', eventId, latestNow);
-          // eslint-disable-next-line no-await-in-loop
+
           expect({
             seed,
             round,
@@ -442,9 +438,9 @@ describe('going back to a point in the history', () => {
         }
         // Every earlier point keeps its state: going back to it later, from
         // the new timeline, must still give exactly that.
-        // eslint-disable-next-line no-await-in-loop
+
         await record();
-        // eslint-disable-next-line no-await-in-loop
+
         await run(10 + Math.floor(rand() * 15));
       }
       db.close();
@@ -487,7 +483,7 @@ describe('going back refuses, and changes nothing, when it cannot be exact', () 
     db.prepare(
       'UPDATE Scores SET points = 9 WHERE score_id = (SELECT MIN(score_id) FROM Scores)',
     ).run();
-    // eslint-disable-next-line global-require
+
     require('../main/database/journal').installJournalTriggers(db);
     // The results are the event's decision log worked out; going back
     // makes the tables the log at that point, whatever the rows held.
@@ -511,7 +507,6 @@ describe('going back refuses, and changes nothing, when it cannot be exact', () 
   });
 
   it('a boat\u2019s corrected sail number goes back with the event, on file and in its log', async () => {
-    // eslint-disable-next-line global-require
     require('../main/ipcHandlers/SailorHandler');
     const eventId = await newEvent('Renamed', 3);
     const boat = db
@@ -557,7 +552,7 @@ describe('going back refuses, and changes nothing, when it cannot be exact', () 
     ).toBe(100);
     // The event's own record of her (which orders seeding and SHRS's ties)
     // must be the same boat.
-    // eslint-disable-next-line global-require
+
     const { currentEvent } = require('../main/functions/libraryWrite');
     const inLog = currentEvent(eventId).state.boats.find(
       (b: { id: string }) => b.id === String(boat),
@@ -608,7 +603,7 @@ describe('going back refuses, and changes nothing, when it cannot be exact', () 
           )
           .all(heat.heat_id)
           .map((r: any) => Number(r.sail_number));
-        // eslint-disable-next-line no-await-in-loop
+
         await call('submitHeatRaceScoresAtomic', {
           heat_id: heat.heat_id,
           placeNumbers: sails.map((sail: number, i: number) => ({
@@ -642,7 +637,7 @@ describe('going back refuses, and changes nothing, when it cannot be exact', () 
     // The event as the old app left it, moved at the next start.
     db.prepare('DELETE FROM Decisions WHERE event_id = ?').run(eventId);
     db.prepare('DELETE FROM EventLogs WHERE event_id = ?').run(eventId);
-    // eslint-disable-next-line global-require
+
     require('../main/functions/startupConversion').default();
 
     // Racing goes on: the next round, a correction, the Final Series.
@@ -697,11 +692,11 @@ describe('going back refuses, and changes nothing, when it cannot be exact', () 
     // behind the journal's back, as its own writes were before the journal).
     db.exec('DROP TRIGGER journal_Scores_update');
     db.prepare('UPDATE Scores SET points = 3 WHERE position = 2').run();
-    // eslint-disable-next-line global-require
+
     require('../main/database/journal').installJournalTriggers(db);
     db.prepare('DELETE FROM Decisions WHERE event_id = ?').run(eventId);
     db.prepare('DELETE FROM EventLogs WHERE event_id = ?').run(eventId);
-    // eslint-disable-next-line global-require
+
     require('../main/functions/startupConversion').default();
     const points = () =>
       db.prepare('SELECT points FROM Scores WHERE position = 2').get().points;
@@ -709,9 +704,9 @@ describe('going back refuses, and changes nothing, when it cannot be exact', () 
     expect(points()).toBe(2);
 
     await call('restoreEventToHistoryPoint', eventId, scored);
-    // eslint-disable-next-line global-require
+
     const { currentEvent } = require('../main/functions/libraryWrite');
-    // eslint-disable-next-line global-require
+
     const projectEvent = require('../main/functions/projectEvent').default;
     const mark = db
       .prepare('SELECT COALESCE(MAX(change_id), 0) AS id FROM ChangeLog')
@@ -775,7 +770,7 @@ describe('going back refuses, and changes nothing, when it cannot be exact', () 
     db.prepare(
       'UPDATE Scores SET points = 9.9, position = 9.9 WHERE race_id = ? AND boat_id = ?',
     ).run(raceId, winner);
-    // eslint-disable-next-line global-require
+
     require('../main/database/journal').installJournalTriggers(db);
     // The result change to undo: the redress becomes a DNF.
     await save('DNF');
@@ -784,15 +779,15 @@ describe('going back refuses, and changes nothing, when it cannot be exact', () 
     // No log yet, as before the move; the start-up conversion moves it.
     db.prepare('DELETE FROM Decisions WHERE event_id = ?').run(eventId);
     db.prepare('DELETE FROM EventLogs WHERE event_id = ?').run(eventId);
-    // eslint-disable-next-line global-require
+
     require('../main/functions/startupConversion').default();
 
     await call('revertHistoryAction', eventId, edited);
     // The redress is back, with the average the rules give.
     expect({ ...cell() }).toEqual({ status: 'RDG1', points: 1 });
-    // eslint-disable-next-line global-require
+
     const { currentEvent } = require('../main/functions/libraryWrite');
-    // eslint-disable-next-line global-require
+
     const projectEvent = require('../main/functions/projectEvent').default;
     const mark = db
       .prepare('SELECT COALESCE(MAX(change_id), 0) AS id FROM ChangeLog')
@@ -819,7 +814,7 @@ describe('going back refuses, and changes nothing, when it cannot be exact', () 
         )
         .all(heat.heat_id)
         .map((r: any) => Number(r.sail_number));
-      // eslint-disable-next-line no-await-in-loop
+
       await call('submitHeatRaceScoresAtomic', {
         heat_id: heat.heat_id,
         placeNumbers: sails.map((sail: number, i: number) => ({

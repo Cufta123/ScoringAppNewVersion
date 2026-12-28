@@ -57,7 +57,6 @@ async function scoreHeatInOrder(): Promise<void> {
   );
   const count = await sailCells.count();
   for (let i = 0; i < count; i += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await sailCells.nth(i).click();
   }
   await window.getByRole('button', { name: /Submit Scores/i }).click();
@@ -130,7 +129,6 @@ test.beforeAll(async () => {
   await createHeats(window, 1);
 
   for (let r = 0; r < RACES; r += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await scoreHeatInOrder();
   }
 });
@@ -143,7 +141,6 @@ test("the mouse's back button asks before edits are thrown away", async () => {
   const session = await window.context().newCDPSession(window);
   const mouseBack = async () => {
     for (const type of ['mousePressed', 'mouseReleased'] as const) {
-      // eslint-disable-next-line no-await-in-loop
       await session.send('Input.dispatchMouseEvent', {
         type,
         x: 300,

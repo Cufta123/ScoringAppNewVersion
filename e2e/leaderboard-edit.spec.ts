@@ -59,7 +59,6 @@ async function scoreHeatInOrder(): Promise<void> {
   );
   const count = await sailCells.count();
   for (let i = 0; i < count; i += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await sailCells.nth(i).click();
   }
   await window.getByRole('button', { name: /Submit Scores/i }).click();

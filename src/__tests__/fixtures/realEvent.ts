@@ -44,7 +44,7 @@ export function realEvent(db: any, call: Call) {
             )
             .run(sail).lastInsertRowid,
         );
-        // eslint-disable-next-line no-await-in-loop
+
         // The choice is only used when a race is scored already.
         await call('associateBoatWithEvent', boatId, eventId, {
           heatId: null,

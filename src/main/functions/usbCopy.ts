@@ -290,7 +290,7 @@ export default function createUsbCopy({
         dir,
         cleanFileName(`${stem}${number}.json`, 'json'),
       );
-      // eslint-disable-next-line no-await-in-loop
+
       const there = await look(file);
       if (!there || there.mark?.of === ownerMark(eventId)) {
         return { file, there };
@@ -378,7 +378,6 @@ export default function createUsbCopy({
       for (const event of events) {
         if (memory.folder !== folder) return;
         try {
-          // eslint-disable-next-line no-await-in-loop
           if (await copyEvent(dir, event, nothingNew)) wrote = true;
         } catch (error) {
           // An event that cannot be read must not keep the others back.
@@ -409,7 +408,6 @@ export default function createUsbCopy({
     if (settling) clearTimeout(settling);
     settling = null;
     while (running) {
-      // eslint-disable-next-line no-await-in-loop
       await running;
     }
     if (memory.folder !== null) {

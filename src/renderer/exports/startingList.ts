@@ -133,7 +133,6 @@ export const buildStartingListModel = (
       : COMPARERS[options.sort],
   );
   sorted.forEach((row, index) => {
-    // eslint-disable-next-line no-param-reassign
     row.number = index + 1;
   });
 

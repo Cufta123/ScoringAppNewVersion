@@ -57,10 +57,9 @@ export const call: Handler = (channel: string, ...args) =>
 
 /** A new, empty database of the current version, which the handlers now use. */
 export function openDb(): any {
-  /* eslint-disable global-require */
   const { DatabaseSync } = require('node:sqlite');
   const { migrate } = require('../../main/database/schema');
-  /* eslint-enable global-require */
+
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys = ON');
   migrate(db);

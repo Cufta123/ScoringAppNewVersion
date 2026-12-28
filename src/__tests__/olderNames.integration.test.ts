@@ -76,7 +76,6 @@ describe('the fifth final fleet', () => {
     );
     await call('createInitialHeatsAtomic', eventId, 5);
     for (const letter of ['A', 'B', 'C', 'D', 'E']) {
-      // eslint-disable-next-line no-await-in-loop
       await event.scoreHeat(eventId, `Heat ${letter}1`);
     }
     await call('startFinalSeriesAtomic', eventId, false, false);
@@ -284,7 +283,6 @@ describe('a result stored as DGM', () => {
               position: row.position,
               // The screen shows her DNE; another boat gets a penalty.
               status:
-                // eslint-disable-next-line no-nested-ternary
                 row.boat_id === boatId
                   ? 'DNE'
                   : row.position === 1
@@ -315,7 +313,7 @@ describe('a result stored as DGM', () => {
           .map((row: { boat_id: number; position: number }) => ({
             boatId: row.boat_id,
             position: row.position,
-            // eslint-disable-next-line no-nested-ternary
+
             status:
               row.boat_id === other
                 ? 'DGM'

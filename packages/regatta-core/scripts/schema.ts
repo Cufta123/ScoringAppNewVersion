@@ -22,7 +22,7 @@ const SCHEMAS = [
   },
 ] as const;
 
-export function generate(type: string, title: string): string {
+function generate(type: string, title: string): string {
   const schema = createGenerator({
     path: join(root, 'src/results.ts'),
     tsconfig: join(root, 'tsconfig.json'),
@@ -34,33 +34,25 @@ export function generate(type: string, title: string): string {
   return `${JSON.stringify({ title, ...schema }, null, 2)}\n`;
 }
 
-export function schemaPath(file: string) {
+function schemaPath(file: string) {
   return join(root, 'schema', file);
 }
 
-if (require.main === module) {
-  const check = process.argv.includes('--check');
-  let stale = false;
-  SCHEMAS.forEach(({ type, file, title }) => {
-    const text = generate(type, title);
-    const path = schemaPath(file);
-    // Compared as data: the file may be reformatted (prettier on commit).
-    const current = existsSync(path) ? readFileSync(path, 'utf8') : 'null';
-    if (
-      JSON.stringify(JSON.parse(current)) === JSON.stringify(JSON.parse(text))
-    )
-      return;
-    if (check) {
-      stale = true;
-      process.stderr.write(
-        `schema/${file} is out of date: run npm run schema\n`,
-      );
-    } else {
-      writeFileSync(path, text);
-      process.stdout.write(`wrote schema/${file}\n`);
-    }
-  });
-  if (stale) process.exit(1);
-}
-
-export { SCHEMAS };
+const check = process.argv.includes('--check');
+let stale = false;
+SCHEMAS.forEach(({ type, file, title }) => {
+  const text = generate(type, title);
+  const path = schemaPath(file);
+  // Compared as data: the file may be reformatted (prettier on commit).
+  const current = existsSync(path) ? readFileSync(path, 'utf8') : 'null';
+  if (JSON.stringify(JSON.parse(current)) === JSON.stringify(JSON.parse(text)))
+    return;
+  if (check) {
+    stale = true;
+    process.stderr.write(`schema/${file} is out of date: run npm run schema\n`);
+  } else {
+    writeFileSync(path, text);
+    process.stdout.write(`wrote schema/${file}\n`);
+  }
+});
+if (stale) process.exit(1);

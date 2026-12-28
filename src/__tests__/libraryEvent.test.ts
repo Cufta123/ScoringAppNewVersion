@@ -20,7 +20,6 @@ jest.mock('../main/database/DBManager', () => ({
 }));
 jest.mock('../main/functions/libraryStandings', () => ({
   replayEvent: () => {
-    // eslint-disable-next-line global-require
     const { replay: run } = require('regatta-core');
     return { state: run(mockLog.current).state };
   },

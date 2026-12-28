@@ -67,7 +67,6 @@ async function scoreHeat(label: string): Promise<void> {
   );
   const count = await sailCells.count();
   for (let i = 0; i < count; i += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await sailCells.nth(i).click();
   }
 
@@ -105,7 +104,7 @@ test('an unsailed new round is undone before the Final Series starts (parity R7)
   await openEvent(window, EVENT_NAME);
 
   const countries = ['CRO', 'ITA', 'GER', 'FRA', 'ESP', 'GBR', 'USA', 'AUS'];
-  /* eslint-disable no-await-in-loop */
+
   for (let i = 0; i < BOATS; i += 1) {
     await dismissToasts(window);
     await addSailor(window, {
@@ -115,7 +114,6 @@ test('an unsailed new round is undone before the Final Series starts (parity R7)
       country: countries[i],
     });
   }
-  /* eslint-enable no-await-in-loop */
 
   await window.getByRole('button', { name: /Go to Scoring/i }).click();
   await createHeats(window, HEAT_GROUPS);
@@ -123,12 +121,11 @@ test('an unsailed new round is undone before the Final Series starts (parity R7)
   // ── Score 6 full rounds (6 completed qualifying races) ────────────────────
   for (let round = 1; round <= SCORED_ROUNDS; round += 1) {
     if (round > 1) {
-      // eslint-disable-next-line no-await-in-loop
       await createNextRoundOfHeats(round);
     }
-    // eslint-disable-next-line no-await-in-loop
+
     await scoreHeat(`Heat A${round}`);
-    // eslint-disable-next-line no-await-in-loop
+
     await scoreHeat(`Heat B${round}`);
   }
 

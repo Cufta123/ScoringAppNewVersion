@@ -46,7 +46,6 @@ const sailedRound = async (n: number, heats: number) => {
   );
   await call('createInitialHeatsAtomic', eventId, heats);
   for (let h = 0; h < heats; h += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await event.scoreHeat(eventId, `Heat ${String.fromCharCode(65 + h)}1`);
   }
 };

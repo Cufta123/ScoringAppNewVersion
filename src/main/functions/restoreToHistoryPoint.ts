@@ -261,6 +261,7 @@ export default function restoreToHistoryPoint(
     console.error('Backup before going back failed:', error);
     throw new Error(
       'Could not save a backup first, so nothing was changed. Check that the disk is not full.',
+      { cause: error },
     );
   }
 
@@ -320,11 +321,13 @@ export default function restoreToHistoryPoint(
     if (error instanceof HistoryMismatch) {
       throw new Error(
         'Cannot go back: the data no longer matches the history (it was changed another way). Nothing was changed; a backup was saved.',
+        { cause: error },
       );
     }
     if (/FOREIGN KEY/i.test((error as Error)?.message ?? '')) {
       throw new Error(
         'Cannot go back: a boat or sailor this event used then has since been deleted from the app. Nothing was changed.',
+        { cause: error },
       );
     }
     throw error;

@@ -15,7 +15,7 @@
  *    one race, and a corrected sheet against the same sheet entered at once.
  */
 // Which rule applies depends on the event; every branch asserts.
-/* eslint-disable jest/no-conditional-expect */
+
 import {
   compareBoats,
   discardCount,

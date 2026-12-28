@@ -126,7 +126,7 @@ describe('chaos: random race-office sessions keep the data whole', () => {
           )
           .run(sail).lastInsertRowid,
       );
-      // eslint-disable-next-line no-await-in-loop
+
       await call('associateBoatWithEvent', id, eventId);
     }
     await call('createInitialHeatsAtomic', eventId, 1);
@@ -210,7 +210,6 @@ describe('chaos: random race-office sessions keep the data whole', () => {
     };
     const boats = 6 + Math.floor(rand() * 20);
     for (let i = 0; i < boats; i += 1) {
-      // eslint-disable-next-line no-await-in-loop
       await enterBoat();
     }
     const heatCount = 2 + Math.floor(rand() * 2);
@@ -404,7 +403,6 @@ describe('chaos: random race-office sessions keep the data whole', () => {
         1,
         async () => {
           for (const heat of latestQualifying()) {
-            // eslint-disable-next-line no-await-in-loop
             await call('undoLastScoredRaceForHeat', heat.heat_id);
           }
         },
@@ -589,7 +587,6 @@ describe('chaos: random race-office sessions keep the data whole', () => {
         console.info(`step ${step}: ${name}`);
       }
       try {
-        // eslint-disable-next-line no-await-in-loop
         await run();
       } catch (error) {
         if (!isGuard(error)) {
@@ -603,7 +600,7 @@ describe('chaos: random race-office sessions keep the data whole', () => {
           );
         }
       }
-      // eslint-disable-next-line no-await-in-loop
+
       await checkInvariants(`seed ${seed} step ${step} after "${name}"`);
     }
     expect(unexpected.map((u) => u.split('\n')[0])).toEqual([]);
@@ -737,7 +734,7 @@ describe('chaos: random race-office sessions keep the data whole', () => {
             });
           }
         });
-        // eslint-disable-next-line no-await-in-loop
+
         const maxBoats = await call('getMaxHeatSize', eventId, race.heat_type);
         const plain = cells.filter((c) => !/^RDG[12]$/.test(c.status));
         const rescored = scoreRaceColumn(

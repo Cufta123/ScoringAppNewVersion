@@ -21,7 +21,6 @@ test('the quick guide opens from Help and is one page in both languages', async 
       ['hr', 'Kratke upute', 'IOM_Regatta_Manager_Kratke_upute.pdf'],
       ['en', 'Quick guide', 'IOM_Regatta_Manager_Quick_guide.pdf'],
     ]) {
-      /* eslint-disable no-await-in-loop */
       await window.getByLabel('Language of the guide').selectOption(language);
       await expect(sheet.getByRole('heading', { level: 1 })).toHaveText(title);
       // Room to spare, for a computer with wider letters.
@@ -35,7 +34,6 @@ test('the quick guide opens from Help and is one page in both languages', async 
       await expect(window.getByText(`Saved ${file}`)).toBeVisible();
       const pdf = fs.readFileSync(path.join(dir, file), 'latin1');
       expect(pdf.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
-      /* eslint-enable no-await-in-loop */
     }
   } finally {
     await closeApp(app);

@@ -17,12 +17,11 @@ const isHeld = (error: unknown): boolean =>
 export async function moveFile(from: string, to: string): Promise<void> {
   for (let tries = 0; ; tries += 1) {
     try {
-      // eslint-disable-next-line no-await-in-loop
       await fs.promises.rename(from, to);
       return;
     } catch (error) {
       if (tries === WAITS.length || !isHeld(error)) throw error;
-      // eslint-disable-next-line no-await-in-loop
+
       await new Promise((resolve) => {
         setTimeout(resolve, WAITS[tries]);
       });

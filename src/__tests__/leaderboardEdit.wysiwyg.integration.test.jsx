@@ -104,7 +104,7 @@ async function scoredEvent(rand, { boats, heats, rounds, lateEntry = false }) {
     for (const heat of heatRows) {
       const heatSails = event.sailsIn(heat.heat_id);
       const outcome = randomOutcome(rand, heat.heat_name, heatSails);
-      // eslint-disable-next-line no-await-in-loop
+
       const result = await call('submitHeatRaceScoresAtomic', {
         heat_id: heat.heat_id,
         placeNumbers: payloadFor(outcome, heatSails),
@@ -115,14 +115,13 @@ async function scoredEvent(rand, { boats, heats, rounds, lateEntry = false }) {
       });
     }
     if (round < rounds) {
-      // eslint-disable-next-line no-await-in-loop
       await call('createNewHeatsBasedOnLeaderboard', eventId);
       if (lateEntry && round === 1) {
         // A boat entered after round 1: she has no heat there (DNC, RRS
         // A5.1) and sails from round 2 on.
-        // eslint-disable-next-line no-await-in-loop
+
         await event.enterBoats(eventId, [LATE_SAIL]);
-        // eslint-disable-next-line no-await-in-loop
+
         await call(
           'insertHeatBoat',
           event.heatId(eventId, 'Heat A2'),
@@ -319,7 +318,6 @@ const shownRow = (row) => ({
 const settle = () =>
   act(async () => {
     for (let i = 0; i < 5; i += 1) {
-      // eslint-disable-next-line no-await-in-loop
       await new Promise((resolve) => {
         setTimeout(resolve, 0);
       });
@@ -360,7 +358,7 @@ describe('the draft is the leaderboard Save gives (the library previews every ed
           edit.status,
         );
       });
-      // eslint-disable-next-line no-await-in-loop
+
       await settle();
     }
     const draft = result.current.editableLeaderboard.map(shownRow);
@@ -733,7 +731,7 @@ describe('final series edits: Save writes exactly what the screen shows', () => 
           .all(heat.heat_id)
           .map((row) => Number(row.sail_number));
         const outcome = randomOutcome(rand, heat.heat_name, heatSails);
-        // eslint-disable-next-line no-await-in-loop
+
         await call('submitHeatRaceScoresAtomic', {
           heat_id: heat.heat_id,
           placeNumbers: payloadFor(outcome, heatSails),
@@ -767,7 +765,7 @@ describe('final series edits: Save writes exactly what the screen shows', () => 
           edit.status,
         );
       });
-      // eslint-disable-next-line no-await-in-loop
+
       await settle();
     }
     const shown = [...touched].map((raceId) => ({
@@ -829,7 +827,7 @@ describe('qualifying results corrected after the Final Series has started', () =
           .all(heat.heat_id)
           .map((row) => Number(row.sail_number));
         const outcome = randomOutcome(rand, heat.heat_name, heatSails);
-        // eslint-disable-next-line no-await-in-loop
+
         await call('submitHeatRaceScoresAtomic', {
           heat_id: heat.heat_id,
           placeNumbers: payloadFor(outcome, heatSails),
@@ -864,7 +862,7 @@ describe('qualifying results corrected after the Final Series has started', () =
           edit.status,
         );
       });
-      // eslint-disable-next-line no-await-in-loop
+
       await settle();
     }
     const shown = [...touched].map((raceId) => ({
@@ -1076,16 +1074,15 @@ async function editAndSave(seed, rand, result, noHeat) {
   const refused = [];
   const edits = 2 + Math.floor(rand() * 7);
   for (let k = 0; k < edits; k += 1) {
-    // eslint-disable-next-line no-await-in-loop
     const edit = await richEdit(rand, result, noHeat);
     const reasons = refusals();
     if (reasons.length > 0) {
       refused.push({ kind: edit.kind, was: edit.status, reasons });
-      // eslint-disable-next-line no-await-in-loop
+
       await act(async () => {
         await result.current.toggleEditMode();
       });
-      // eslint-disable-next-line no-await-in-loop
+
       await act(async () => {
         await result.current.toggleEditMode();
       });
@@ -1181,7 +1178,7 @@ describe('redress, DPI, every code, a late entry: the draft is the leaderboard S
           )
           .all(heat.heat_id)
           .map((row) => Number(row.sail_number));
-        // eslint-disable-next-line no-await-in-loop
+
         await call('submitHeatRaceScoresAtomic', {
           heat_id: heat.heat_id,
           placeNumbers: payloadFor(
@@ -1273,7 +1270,6 @@ describe('Save pressed before the preview answers: the races shown are the races
     const touched = new Set();
     const edits = 1 + Math.floor(rand() * 6);
     for (let k = 0; k < edits; k += 1) {
-      // eslint-disable-next-line no-await-in-loop
       const edit = await richEdit(
         rand,
         result,
@@ -1557,7 +1553,7 @@ describe('the results sheet of the Final Series on its own', () => {
             )
             .all(heat.heat_id)
             .map((row) => Number(row.sail_number));
-          // eslint-disable-next-line no-await-in-loop
+
           await call('submitHeatRaceScoresAtomic', {
             heat_id: heat.heat_id,
             placeNumbers: payloadFor(
@@ -1706,13 +1702,13 @@ describe('a place typed wrongly and typed back, in a dead heat', () => {
         hook.unmount();
         db.close();
       }
-      // eslint-disable-next-line no-await-in-loop
+
       eventId = await scoredEvent(rand, {
         boats: 12 + Math.floor(rand() * 12),
         heats: 2,
         rounds: 2,
       });
-      // eslint-disable-next-line no-await-in-loop
+
       hook = await openEditor(eventId);
       tied = hook.result.current.editableLeaderboard.flatMap((row) =>
         row.race_statuses.flatMap((status, i) =>

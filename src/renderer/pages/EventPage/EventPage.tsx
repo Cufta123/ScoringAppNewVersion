@@ -119,20 +119,18 @@ function EventPage() {
       // eslint-disable-next-line no-restricted-syntax
       for (const boatId of boatIds) {
         try {
-          // eslint-disable-next-line no-await-in-loop
           const result = await eventDB.associateBoatWithEvent(boatId, toEvent);
           if (result.status === 'racingStarted') {
             const boat = allBoats.find((row) => row.boat_id === boatId);
             const sail =
               `${boat?.boat_country ?? ''} ${boat?.sail_number ?? ''}`.trim();
-            // eslint-disable-next-line no-await-in-loop
+
             const choice = await askLateEntry(
               sail,
               boat ? sailorFullName(boat) : '',
               result.lateEntry,
             );
             if (choice) {
-              // eslint-disable-next-line no-await-in-loop
               await eventDB.associateBoatWithEvent(boatId, toEvent, choice);
               late.push(
                 `${sail}: ${lateEntryMessage(result.lateEntry, choice)}`,

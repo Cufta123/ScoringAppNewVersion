@@ -66,14 +66,13 @@ it('saves a copy before going back, and not again while stepping on from there',
   // Stepping back one by one: each step writes one change, not every earlier
   // step again (that doubled each time).
   for (let i = 0; i < 8; i += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await settle(`Town ${i}`);
   }
   const recorded = () =>
     Number(db.prepare('SELECT COUNT(*) AS n FROM ChangeLog').get().n);
   for (let i = points.length - 2; i > points.length - 8; i -= 1) {
     const before = recorded();
-    // eslint-disable-next-line no-await-in-loop
+
     await call('restoreEventToHistoryPoint', id, points[i]);
     expect(recorded() - before).toBe(1);
   }

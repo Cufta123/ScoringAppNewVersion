@@ -306,9 +306,8 @@ describe('importEventSnapshot (another computer)', () => {
   async function scoredEvent() {
     const eventId = await createEvent('Kup Kvarnera');
     const sails = ['1', '2', '3', '4'];
-    // eslint-disable-next-line no-restricted-syntax
+
     for (const [i, sail] of sails.entries()) {
-      // eslint-disable-next-line no-await-in-loop
       await call(
         'enterSailorInEvent',
         entry({ name: `S${i}`, surname: 'X', sailNumber: sail }),
@@ -330,7 +329,7 @@ describe('importEventSnapshot (another computer)', () => {
 
   it('adds the event to an empty database with its sailors and results', async () => {
     const eventId = await scoredEvent();
-    // eslint-disable-next-line global-require
+
     const snapshotModule = require('../main/functions/eventSnapshot');
     const file = JSON.parse(
       JSON.stringify(snapshotModule.buildEventSnapshot(eventId)),
@@ -362,7 +361,7 @@ describe('importEventSnapshot (another computer)', () => {
 
   it('can be imported twice: the second copy gets its own name', async () => {
     const eventId = await scoredEvent();
-    // eslint-disable-next-line global-require
+
     const snapshotModule = require('../main/functions/eventSnapshot');
     const file = snapshotModule.buildEventSnapshot(eventId);
     const second = snapshotModule.importEventSnapshot(file);
@@ -373,7 +372,7 @@ describe('importEventSnapshot (another computer)', () => {
 
   it('refuses an old backup without the sailors, in words', async () => {
     const eventId = await scoredEvent();
-    // eslint-disable-next-line global-require
+
     const snapshotModule = require('../main/functions/eventSnapshot');
     const { people, ...old } = snapshotModule.buildEventSnapshot(eventId);
     expect(people.Boats).toHaveLength(4);

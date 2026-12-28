@@ -10,7 +10,6 @@
 // API (prepare/get/all/run + exec) matches what the handlers call.
 import { handlerRegistry, mockDbHolder } from './helpers/mainProcess';
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const { DatabaseSync } = require('node:sqlite');
 
 jest.mock('electron', () =>

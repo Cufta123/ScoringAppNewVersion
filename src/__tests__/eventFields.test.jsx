@@ -4,7 +4,6 @@
  * created and when it is edited: what is refused, and what is saved.
  */
 import '@testing-library/jest-dom';
-import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { fireEvent, render, screen, waitFor } from './helpers/renderWithQuery';
 import EventForm from '../renderer/components/EventForm';

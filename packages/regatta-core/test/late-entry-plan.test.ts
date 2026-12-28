@@ -4,7 +4,7 @@
  * it at every point of seeded random events.
  */
 // What holds depends on the event; every branch asserts.
-/* eslint-disable jest/no-conditional-expect */
+
 import {
   eventStatus,
   hasSailed,

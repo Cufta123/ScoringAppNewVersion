@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 
 import '@testing-library/jest-dom';
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { render, screen } from './helpers/renderWithQuery';
 import useEventSettings from '../renderer/hooks/useEventSettings';
 import AdvancedEventSettings from '../renderer/components/AdvancedEventSettings';

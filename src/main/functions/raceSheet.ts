@@ -253,7 +253,7 @@ export function sheetFromRows(
         anomalies.push(
           `${where}: the place ${name(entry.boat)} kept (${place}) was given to another boat in a later correction; she is placed after the finishers.`,
         );
-        // eslint-disable-next-line no-param-reassign
+
         entry.place = Number.MAX_SAFE_INTEGER;
       }
     });

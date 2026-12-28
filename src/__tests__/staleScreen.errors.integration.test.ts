@@ -64,7 +64,7 @@ describe('a stale or mistyped screen always gets a plain answer', () => {
           .run(sail).lastInsertRowid,
       );
       boatIds.push(id);
-      // eslint-disable-next-line no-await-in-loop
+
       await call('associateBoatWithEvent', id, eventId);
     }
     [boatId] = boatIds;
@@ -248,7 +248,7 @@ describe('a stale or mistyped screen always gets a plain answer', () => {
           )
           .run(sail).lastInsertRowid,
       );
-      // eslint-disable-next-line no-await-in-loop
+
       await call('associateBoatWithEvent', id, other);
     }
     await call('createInitialHeatsAtomic', other, 2);

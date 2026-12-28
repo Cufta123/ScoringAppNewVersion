@@ -302,11 +302,10 @@ function remove(state: EventState, id: BoatId) {
   // A late entry can be in a fleet she has not raced in yet: she leaves it
   // too, or every final sheet would need her and she would count for 5.2.
   allHeats(state).forEach((heat) => {
-    // eslint-disable-next-line no-param-reassign
     heat.boats = heat.boats.filter((boat) => boat !== id);
     // And the redress she had for races she missed: entered again, she
     // starts with none.
-    // eslint-disable-next-line no-param-reassign
+
     heat.races.forEach((race) => delete race.protests[id]);
   });
 }
@@ -356,7 +355,7 @@ function createHeats(
     if (given.length !== heatCount) {
       refuse(`${given.length} heats are listed for ${heatCount}.`);
     }
-    // eslint-disable-next-line no-param-reassign
+
     state.rounds = [givenRound(state, given, 1)];
     return;
   }
@@ -395,7 +394,7 @@ function createHeats(
   serpentine(order.length, heatCount).forEach((heatIndex, i) => {
     heats[heatIndex].boats.push(order[i]);
   });
-  // eslint-disable-next-line no-param-reassign
+
   state.rounds = [heats];
 }
 
@@ -571,7 +570,7 @@ function startFinal(state: EventState, rule43: boolean, given?: BoatId[][]) {
     if (!split.ok) refuse(split.reason);
     fleets = split.fleets;
   }
-  // eslint-disable-next-line no-param-reassign
+
   state.fleets = fleets.map((boats, index) => ({
     id: fleetName(index),
     series: 'final' as const,
@@ -650,7 +649,7 @@ function changeSettings(
       'The final fleets are already made: the setting for fleets over 20 boats is fixed.',
     );
   }
-  // eslint-disable-next-line no-param-reassign
+
   state.settings = {
     ...state.settings,
     ...settings,

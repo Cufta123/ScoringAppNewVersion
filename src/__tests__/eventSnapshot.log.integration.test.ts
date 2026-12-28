@@ -202,7 +202,6 @@ async function buildEvent(): Promise<number> {
     ).lastInsertRowid,
   );
   for (let sail = 1; sail <= 8; sail += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await enter(eventId, sail);
   }
   await call('createInitialHeatsAtomic', eventId, 2);
@@ -412,7 +411,6 @@ describe('a backup file with the decision log (schemaVersion 3)', () => {
         .lastInsertRowid,
     );
     for (let sail = 50; sail < 55; sail += 1) {
-      // eslint-disable-next-line no-await-in-loop
       await enter(other, sail);
     }
 
@@ -523,9 +521,8 @@ describe('a backup file with the decision log (schemaVersion 3)', () => {
       const points = (await history(id)).slice(1);
       const found: unknown[] = [];
       for (const { action_id: point } of points) {
-        // eslint-disable-next-line no-await-in-loop
         await call('restoreEventToHistoryPoint', id, point);
-        // eslint-disable-next-line no-await-in-loop
+
         found.push(await standings(id));
       }
       return found;
@@ -592,7 +589,6 @@ describe('a backup file with the decision log (schemaVersion 3)', () => {
         const points = (await history(id)).slice(1);
         const found = [];
         for (const { action_id: point } of points) {
-          // eslint-disable-next-line no-await-in-loop
           await call('restoreEventToHistoryPoint', id, point);
           found.push(details(id));
         }

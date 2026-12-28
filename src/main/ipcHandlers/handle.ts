@@ -83,6 +83,7 @@ export default function handle<C extends IpcChannel>(
         const explained = explainError(error);
         logError(`IPC "${channel}"`, error, explained);
         if (explained.kind === 'refusal') throw error;
+        // eslint-disable-next-line preserve-caught-error -- the words only; the log has the rest
         throw new Error(explained.message);
       } finally {
         try {

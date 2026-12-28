@@ -5,7 +5,6 @@ import {
   stripIpcWrapping,
 } from '../shared/errors/explainError';
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const { DatabaseSync } = require('node:sqlite');
 
 /** An error shaped like better-sqlite3's SqliteError. */
@@ -142,9 +141,8 @@ describe('explainError: a file that cannot be written or read', () => {
 });
 
 it('no message tells the person to reload the page: the installed app has no Reload', () => {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires, global-require
   const fs = require('fs');
-  // eslint-disable-next-line @typescript-eslint/no-var-requires, global-require
+
   const path = require('path');
   const root = path.join(__dirname, '..');
   const files = fs

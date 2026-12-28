@@ -1,7 +1,6 @@
 /** @jest-environment jsdom */
 
 import '@testing-library/jest-dom';
-import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import LeaderboardToolbar from '../renderer/components/leaderboard/LeaderboardToolbar';
 

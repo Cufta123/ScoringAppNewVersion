@@ -16,8 +16,6 @@ jest.mock('../main/database/DBManager', () =>
   jest.requireActual('./helpers/mainProcess').dbManagerMock(),
 );
 
-// eslint-disable-next-line import/first, import/order
-
 /** What the standings screen gets: place, total and counted races per boat. */
 const standings = async (eventId: number) =>
   (await call('readLeaderboard', eventId)).map((row: any) => ({
