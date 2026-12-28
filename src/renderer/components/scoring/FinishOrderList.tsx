@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { holdsPlace } from 'regatta-core';
 import FinishPlaceInput from './FinishPlaceInput';
 import { formatPlaceDisplay } from '../../utils/finishEntry';
@@ -80,6 +80,15 @@ export default function FinishOrderList({
 }: FinishOrderListProps) {
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
+  // The press began on a button or the place box: it is no drag, however much
+  // the hand shakes. A move of two or three pixels started one, and the button
+  // did nothing.
+  const pressedControl = useRef(false);
+
+  const handleDragStart = (e: React.DragEvent, index: number) => {
+    if (pressedControl.current) e.preventDefault();
+    else setDraggingIndex(index);
+  };
 
   const handleDragOver =
     (index: number) => (e: React.DragEvent<HTMLLIElement>) => {
@@ -126,6 +135,10 @@ export default function FinishOrderList({
   return (
     <ul
       className="finish-list"
+      onMouseDownCapture={(e) => {
+        pressedControl.current =
+          (e.target as Element).closest('button, input') !== null;
+      }}
       onDragOver={(e) => {
         e.preventDefault();
         // Allow dropping at the very end of the list (after the last item).
@@ -157,7 +170,7 @@ export default function FinishOrderList({
                 isTied ? ' is-tied' : ''
               }${tiedBelow ? ' has-tie-below' : ''}`}
               draggable
-              onDragStart={() => setDraggingIndex(index)}
+              onDragStart={(e) => handleDragStart(e, index)}
               onDragOver={handleDragOver(index)}
               onDragEnd={handleDragEnd}
             >

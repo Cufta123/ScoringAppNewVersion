@@ -175,6 +175,30 @@ test('a double click in the finish order is one press, on one boat', async () =>
   await expect(sails).toHaveText(['Sail #103', 'Sail #102']);
 });
 
+test('a button in the finish order works for a hand that shakes', async () => {
+  await enterFreshScoring();
+  for (const sail of [/101/, /102/, /103/]) {
+    // eslint-disable-next-line no-await-in-loop
+    await window.getByRole('row', { name: sail }).click();
+  }
+  // The pointer moves a little between pressing and letting go.
+  const press = async (name: string) => {
+    const box = (await window.getByRole('button', { name }).boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await window.mouse.move(x, y);
+    await window.mouse.down();
+    await window.mouse.move(x + 3, y + 2);
+    await window.mouse.move(x + 6, y + 1);
+    await window.mouse.up();
+  };
+  const sails = window.locator('.finish-list .finish-sail');
+  await press('Move sail 103 up');
+  await expect(sails).toHaveText(['Sail #101', 'Sail #103', 'Sail #102']);
+  await press('Remove sail 101 from finish order');
+  await expect(sails).toHaveText(['Sail #103', 'Sail #102']);
+});
+
 test('a double click on Score enters no boat', async () => {
   await leaveScoring(window);
   const button = window

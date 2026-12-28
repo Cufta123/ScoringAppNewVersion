@@ -668,3 +668,13 @@ ties after 5 races.
 **Checked after N46:** five runs of random clicking, 60 seconds each (about 2300
 steps): no error of the app. The differences reported were a search text, an open
 tab and the message about edit mode, which a reload clears.
+
+## N47. The buttons of the finish order did nothing for a hand that shakes
+
+- **Found by moving the mouse 2 to 4 pixels during a click:** a row of the finish
+  order can be dragged, and such a click on ↑, ↓, "Tie with above" or ✕ was taken
+  for the start of a drag. Nothing happened, and nothing said why.
+- **Now:** a press that begins on a button or on the place box is never a drag.
+  The rest of the row is dragged as before.
+- **Test:** `e2e/scoring.spec.ts` ("a hand that shakes"). It fails without the
+  fix.
