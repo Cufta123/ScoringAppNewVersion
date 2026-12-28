@@ -611,3 +611,8 @@ Starting the app twice brings the open window to the front.
   fails without the fix.
 - **Corrected:** my first probe for N41 sent three clicks instead of two. With a
   real double click the other main buttons of the Scoring page are still fine.
+
+**Checked after N42:** six runs of random clicking, 75 seconds each (about 3400
+steps): no error of the app. The differences it reported were a search text or
+an open tab that a reload clears, and one refused request of its own (23 boats
+in one heat).
