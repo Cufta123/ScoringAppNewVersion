@@ -4,6 +4,7 @@
  * written to logs/errors.log next to the data file (Help > Open Error Log).
  */
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { test, expect } from '@playwright/test';
 import {
@@ -59,4 +60,32 @@ test('a refusal says why, in plain words, and is in the error log', async () => 
   } finally {
     await closeApp(app);
   }
+});
+
+test('the error log names our own files and lines, not the bundle', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'iom-log-'));
+  const { app, window } = await launchApp({
+    SCORING_APP_DB_PATH: path.join(dir, 'scoring_app.db'),
+  });
+  await window
+    .evaluate(() =>
+      (
+        window as unknown as {
+          electron: {
+            sqlite: {
+              heatRaceDB: { insertHeatBoat: (...args: unknown[]) => unknown };
+            };
+          };
+        }
+      ).electron.sqlite.heatRaceDB
+        // Not an id at all: a mistake in the code, which the log is for.
+        .insertHeatBoat({ not: 'an id' }, 1),
+    )
+    .catch(() => {});
+  const log = path.join(dir, 'logs', 'errors.log');
+  await expect.poll(() => fs.existsSync(log)).toBe(true);
+  const text = fs.readFileSync(log, 'utf8');
+  expect(text).toMatch(/HeatHandler\.ts:\d+/);
+  expect(text).not.toContain('dist/main/main.js');
+  await closeApp(app);
 });

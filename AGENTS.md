@@ -891,6 +891,12 @@ install-app-deps`, installs `release/app`'s native `better-sqlite3` and
   unpacked are in package.json `build`; the packaged app is `release/app`:
   its `dist` and `node_modules`). Locally on macOS without Wine:
   `npx electron-builder --mac --dir`.
+  The Mac app is signed on the computer that builds it (`identity: "-"`, no
+  Apple account): without it the seal is broken and macOS calls a downloaded
+  app damaged. `hardenedRuntime` must stay off with it, or the app does not
+  start. `publish` is null: the app has no updater, releases come from the
+  workflow. `projectSetup.test.ts` guards these settings, and that every
+  package the source imports is declared.
 - Typecheck: `npm run typecheck` (`tsconfig.json` for the app and tests,
   `tsconfig.node.json` for `electron.vite.config.ts`)
 - GUI tests: `npm run build`, then `npx playwright test` (they launch

@@ -780,3 +780,20 @@ Six runs of random clicking after it, 65 seconds each: no error of the app.
 entering late boats: no error of the app, and the entry list grew by exactly one
 with each answer and by none with Cancel. The question was looked at on windows
 of 1366 x 700, 1024 x 600 and 683 x 467 (large letters).
+
+## N54. What the project template had left behind
+
+- **The Mac app's seal was broken.** `scripts/notarize.js` was set where the
+  packager expects its signing step, and did nothing there, so the app was never
+  signed. macOS can call such an app damaged once it is downloaded. The app is now
+  signed on the computer that builds it (no Apple account). Checked on a packed and
+  unpacked Mac app: the seal is valid and the app starts. It is still not known to
+  Apple, so the first start needs a right click and "Open" or the `xattr` line.
+- **Builds on GitHub** used Node 20, which has had no updates since April 2026.
+  They use Node 22 now, as the tests there already did.
+- **Removed:** the template's own address for publishing, its collection page and a
+  file to pack that does not exist. The debugging settings for VS Code work with
+  electron-vite again.
+- **The error log** is checked in the real app now: it must name our files and
+  lines. No test did that; I found it by breaking it.
+- **Test:** `projectSetup.test.ts`, `e2e/error-messages.spec.ts`.

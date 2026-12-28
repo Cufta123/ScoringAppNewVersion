@@ -136,7 +136,7 @@
       "package.json"
     ],
     "mac": {
-      "sign": "scripts/notarize.js",
+      "identity": "-",
       "notarize": false,
       "target": {
         "target": "default",
@@ -146,9 +146,7 @@
         ]
       },
       "type": "distribution",
-      "hardenedRuntime": true,
-      "entitlements": "assets/entitlements.mac.plist",
-      "entitlementsInherit": "assets/entitlements.mac.plist",
+      "hardenedRuntime": false,
       "gatekeeperAssess": false
     },
     "dmg": {
@@ -182,20 +180,11 @@
       "output": "release/build"
     },
     "extraResources": [
-      "./assets/**",
-      "./demo_table.db"
+      "./assets/**"
     ],
-    "publish": {
-      "provider": "github",
-      "owner": "electron-react-boilerplate",
-      "repo": "electron-react-boilerplate"
-    }
-  },
-  "collective": {
-    "url": "https://opencollective.com/electron-react-boilerplate-594"
+    "publish": null
   },
   "engines": {
-    "node": ">=14.x",
-    "npm": ">=7.x"
+    "node": ">=22.22.1"
   }
 }
