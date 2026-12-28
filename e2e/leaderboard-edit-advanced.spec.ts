@@ -227,6 +227,60 @@ test('a new place moves the boat; the boat on that place makes room', async () =
   await cancelEditing();
 });
 
+test('one wrong correction is undone, and the others stay', async () => {
+  await openLeaderboard();
+  await window.getByRole('button', { name: 'Edit Results' }).click();
+  const cell = (name: RegExp, race: number) =>
+    window
+      .getByRole('row', { name })
+      .getByLabel(`Race ${race} value`, { exact: true });
+  const code = (name: RegExp, race: number) =>
+    window
+      .getByRole('row', { name })
+      .getByLabel(`Race ${race} status`, { exact: true });
+  const nets = async () =>
+    Promise.all(
+      [/Alice/, /Bob/, /Cara/, /Dan/].map((n) => netCell(n).innerText()),
+    );
+  await expect(
+    window.getByRole('button', { name: 'Undo', exact: true }),
+  ).toBeDisabled();
+  const untouched = await nets();
+
+  await code(/Alice/, 1).selectOption('DSQ');
+  await expect(netCell(/Bob/)).not.toHaveText(untouched[1]);
+  await expect(window.getByText('Last step: sail 101 in Q1.')).toBeVisible();
+  await expect(cell(/Dan/, 1)).toHaveValue('3');
+  await window.waitForTimeout(300);
+  const right = await nets();
+  // The wrong one, typed: the whole number is one step.
+  await cell(/Dan/, 2).fill('1');
+  await expect(cell(/Alice/, 2)).toHaveValue('2');
+  const undo = window.getByRole('button', { name: 'Undo', exact: true });
+  await undo.click();
+  await expect(window.getByText('Undone: sail 104 in Q2.')).toBeVisible();
+  await expect(cell(/Dan/, 2)).toHaveValue('4');
+  await expect(cell(/Alice/, 2)).toHaveValue('1');
+  await expect(code(/Alice/, 1)).toHaveValue('DSQ');
+  await expect.poll(nets).toEqual(right);
+
+  // Too many: brought back, and undone again from the keyboard.
+  await window.getByRole('button', { name: 'Bring it back' }).click();
+  await expect(cell(/Dan/, 2)).toHaveValue('1');
+  await window.waitForTimeout(700);
+  await window.keyboard.press('ControlOrMeta+z');
+  await expect(cell(/Dan/, 2)).toHaveValue('4');
+
+  // All of them undone: nothing is changed, and nothing is asked.
+  await undo.click();
+  await expect(window.getByText('Nothing is changed yet.')).toBeVisible();
+  await expect.poll(nets).toEqual(untouched);
+  await window.getByRole('button', { name: 'Cancel Editing' }).click();
+  await expect(
+    window.getByRole('button', { name: 'Edit Results' }),
+  ).toBeVisible();
+});
+
 test('a move past several boats shifts each of them one place', async () => {
   await openLeaderboard();
   await window.getByRole('button', { name: 'Edit Results' }).click();

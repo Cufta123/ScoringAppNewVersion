@@ -21,11 +21,13 @@ import {
   NoBoatFound,
 } from '../../components/shared/FindBoat';
 import isLookedFor from '../../utils/findBoat';
+import LastStep from '../../components/shared/LastStep';
 import LoadingState from '../../components/shared/LoadingState';
 import { confirmAction } from '../../utils/userFeedback';
 import './LeaderboardPage.css';
 import type { EventRow, LeaderboardEntry } from '../../types';
 import useRouteEvent from '../../hooks/useRouteEvent';
+import useUndoKey from '../../hooks/useUndoKey';
 import { sailorFullName } from '../../utils/sailorName';
 
 /** What to do next while comparing, by how many boats are picked. */
@@ -61,6 +63,7 @@ function LeaderboardContent({
     rdg2Picker,
     hasUnsavedChanges,
     changes,
+    editSteps,
     hasEventData,
     hasFinalData,
     groupedLeaderboard,
@@ -78,6 +81,7 @@ function LeaderboardContent({
     invalidCells,
     getFlagCode,
   } = useLeaderboard(eventId);
+  useUndoKey(editSteps.undo, editMode && !saving);
   const invalidCount = Object.keys(invalidCells).length;
   const [exportOpen, setExportOpen] = useState(false);
   // "Find a boat". Never while editing: a place given to one boat moves the
@@ -273,9 +277,16 @@ function LeaderboardContent({
                 DSQ beside it: the boats behind move up one place. Two boats
                 that finished together: pick “Level with the boat ahead” for the
                 second one. Redress (RDG) changes no other boat. What you see is
-                what is saved. <strong>Cancel Editing</strong> throws the edits
-                away.
+                what is saved. <strong>Undo</strong> takes back the last edit
+                only; <strong>Cancel Editing</strong> throws all of them away.
               </details>
+              <LastStep
+                last={editSteps.lastStep}
+                undone={editSteps.undoneStep}
+                onUndo={editSteps.undo}
+                onRedo={editSteps.redo}
+                inStatus
+              />
               {/* Always one line at least, so the first change does not move
                   the table under the pointer. */}
               <ul className="edit-mode-changes">

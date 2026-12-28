@@ -1,10 +1,11 @@
 /* eslint-disable no-nested-ternary */
 import React, { useEffect, useRef, useState } from 'react';
 import FinishOrderList from './FinishOrderList';
-import LastStep from './LastStep';
 import RestoredEntryNotice from './RestoredEntryNotice';
 import TakenBackNotice from './TakenBackNotice';
 import WithdrawnNotice from './WithdrawnNotice';
+import LastStep from '../shared/LastStep';
+import useUndoKey from '../../hooks/useUndoKey';
 import type { ScoringProgress } from '../../utils/finishEntry';
 import type {
   ScoringHeat,
@@ -191,24 +192,7 @@ export default function FinishOrderPanel({
     return () => document.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Ctrl/Cmd+Z takes back the last step. A box with something typed in it keeps
-  // the key for its own text.
-  const { undoStep } = scoring;
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() !== 'z' || event.shiftKey || event.altKey) {
-        return;
-      }
-      if (!(event.ctrlKey || event.metaKey) || event.defaultPrevented) return;
-      if (document.querySelector('[aria-modal="true"]')) return;
-      const box = (event.target as Element).closest?.('input');
-      if (box?.value) return;
-      event.preventDefault();
-      undoStep();
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [undoStep]);
+  useUndoKey(scoring.undoStep);
 
   return (
     <div className="scoring-panel scoring-panel-right">

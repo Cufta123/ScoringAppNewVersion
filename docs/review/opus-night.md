@@ -730,3 +730,14 @@ app. The differences reported were messages and an open tab that a reload clears
   kept from before is the start.
 - **Test:** `entrySteps.test.ts` (200 random entries taken back to every point and
   forward again) and `e2e/scoring.spec.ts` ("a wrong step").
+
+## N52. One wrong correction can be undone without losing the others
+
+- **The same gap in Edit Results:** whoever had entered ten corrections and got the
+  eleventh wrong could only correct it by hand (the boats that moved with it, a
+  code, a dead heat) or press Cancel Editing and lose all of them.
+- **Now:** the line of N51 is in the edit banner too: "Last step: sail 15 in Q2."
+  with "Undo" and "Bring it back", back to the results as saved. A number typed
+  into one cell is one step. The totals after an undo are worked out by
+  regatta-core again, as after any edit.
+- **Test:** `e2e/leaderboard-edit-advanced.spec.ts` ("one wrong correction").

@@ -101,6 +101,7 @@ const LeaderboardPage =
 
 const baseLeaderboardHook = {
   changes: { cells: new Set(), lines: [] },
+  editSteps: { lastStep: null, undoneStep: null, undo() {}, redo() {} },
   eventLeaderboard: [],
   loading: false,
   finalSeriesStarted: false,

@@ -30,6 +30,9 @@ import type {
   EditSeries,
   LeaderboardEditSession,
 } from './useLeaderboardEditSession';
+import useLeaderboardEditSteps, {
+  type EditMoment,
+} from './useLeaderboardEditSteps';
 import { cloneEntries } from '../utils/leaderboardUtils';
 import type { LeaderboardEntry } from '../types';
 
@@ -108,6 +111,8 @@ export default function useLeaderboardEdit(
   const typingBaseRef = useRef<{
     key: string;
     rows: LeaderboardEntry[];
+    /** The whole edit then, until the typing is recorded as a step. */
+    before: EditMoment | null;
   } | null>(null);
 
   // The series edited: the qualifying one until the Final Series starts, then
@@ -226,6 +231,49 @@ export default function useLeaderboardEdit(
     });
   };
 
+  const steps = useLeaderboardEditSteps(session, ({ rows, userEdits }) => {
+    typingBaseRef.current = null;
+    resetPreview();
+    if (userEdits.size === 0) {
+      session.showRows(savedRows);
+      return;
+    }
+    // The moment may be from before the library's answer to it came.
+    setEditableLeaderboard(rows);
+    previewWithLibrary(rows);
+  });
+
+  /**
+   * The correction that led from `before` to `after`, as one step; not one
+   * that shows nothing (the same place typed again).
+   */
+  const recordStep = (
+    before: EditMoment,
+    after: LeaderboardEntry[],
+    boatId: number,
+    raceIndex: number,
+  ): boolean => {
+    const shown = (rows: LeaderboardEntry[]) =>
+      new Map(
+        rows.map((row) => [
+          row.boat_id,
+          `${row.races[raceIndex]} ${row.race_statuses?.[raceIndex]}`,
+        ]),
+      );
+    const was = shown(before.rows);
+    const is = shown(after);
+    const boat = after.find((row) => row.boat_id === boatId);
+    const isRedress = boat?.race_statuses?.[raceIndex]?.startsWith('RDG');
+    if (!isRedress && [...is].every(([id, cell]) => was.get(id) === cell)) {
+      return false;
+    }
+    steps.record(
+      before,
+      `sail ${boat?.boat_number ?? boatId} in ${editsFinal ? 'F' : 'Q'}${raceIndex + 1}`,
+    );
+    return true;
+  };
+
   const toggleEditMode = async (series: EditSeries = 'final') => {
     if (editMode && hasUnsavedChanges) {
       const shouldDiscard = await confirmAction(
@@ -252,6 +300,7 @@ export default function useLeaderboardEdit(
     // Leaving a stale edit: the saved standings (read again already) show.
     if (editMode) editIsStaleRef.current = false;
     clearEdits();
+    steps.forget();
     // Editing and comparing don't mix: row clicks (bubbling up from the edit
     // inputs) would toggle compare selection, and the compare panel reads
     // saved backend data that contradicts the on-screen draft.
@@ -310,6 +359,7 @@ export default function useLeaderboardEdit(
       cell: { position: number; points: number };
       rdgSelection?: UserRaceEdit['rdgSelection'];
     },
+    before: EditMoment | null,
   ) => {
     const { boatId, raceIndex, status, rdgSelection } = edit;
     const group = findRaceGroup(rows, boatId, raceIndex);
@@ -331,23 +381,31 @@ export default function useLeaderboardEdit(
     });
     setEditableLeaderboard(updated);
     previewWithLibrary(updated);
+    // What is typed into one cell is one step, however many keystrokes.
+    const isStep = before && recordStep(before, updated, boatId, raceIndex);
+    if (isStep && typingBaseRef.current) typingBaseRef.current.before = null;
   };
 
   /** A dead heat made or parted from the code menu (RRS A7). */
   const changeLevel = (boatId: number, raceIndex: number, level: boolean) => {
     typingBaseRef.current = null;
+    const before = steps.now();
     const rows = cloneEntries(editableLeaderboard);
     const group = findRaceGroup(rows, boatId, raceIndex);
     if (!level) {
       const slot = orderSlotOf(rows, group, boatId, raceIndex);
       if (!slot) return;
       const place = slot.place + slot.levelWith.length;
-      applyEdit(rows, {
-        boatId,
-        raceIndex,
-        status: 'FINISHED',
-        cell: { position: place, points: place },
-      });
+      applyEdit(
+        rows,
+        {
+          boatId,
+          raceIndex,
+          status: 'FINISHED',
+          cell: { position: place, points: place },
+        },
+        before,
+      );
       return;
     }
     const updated = makeLevel(rows, group, {
@@ -372,6 +430,7 @@ export default function useLeaderboardEdit(
     });
     setEditableLeaderboard(updated);
     previewWithLibrary(updated);
+    recordStep(before, updated, boatId, raceIndex);
   };
 
   const handleRaceChange = (
@@ -388,12 +447,18 @@ export default function useLeaderboardEdit(
     // began (see typingBaseRef). A status chosen: the race as it is now.
     const cellKey = `${boatId}-${raceIndex}`;
     let base = editableLeaderboard;
+    let before: EditMoment | null = steps.now();
     if (newRaceValue == null || newStatus === 'RDG2') {
       typingBaseRef.current = null;
     } else if (typingBaseRef.current?.key === cellKey) {
       base = typingBaseRef.current.rows;
+      before = typingBaseRef.current.before;
     } else {
-      typingBaseRef.current = { key: cellKey, rows: editableLeaderboard };
+      typingBaseRef.current = {
+        key: cellKey,
+        rows: editableLeaderboard,
+        before,
+      };
     }
     if (newStatus !== 'RDG2') {
       base = rowsBeforeStatus(base, boatId, raceIndex, newStatus);
@@ -431,13 +496,18 @@ export default function useLeaderboardEdit(
       }));
     }
 
-    applyEdit(cloned, { boatId, raceIndex, status: newStatus, cell: resolved });
+    applyEdit(
+      cloned,
+      { boatId, raceIndex, status: newStatus, cell: resolved },
+      before,
+    );
   };
 
   const confirmRdg2 = () => {
     if (!rdg2Picker) return;
     const { boatId, raceIndex, selectedIndices } = rdg2Picker;
     typingBaseRef.current = null;
+    const before = steps.now();
     const cloned = cloneEntries(
       rowsBeforeStatus(editableLeaderboard, boatId, raceIndex, 'RDG2'),
     );
@@ -476,13 +546,17 @@ export default function useLeaderboardEdit(
     }));
     setRdg2Picker(null);
     // RRS A6.2: redress moves no other boat; she keeps her place.
-    applyEdit(cloned, {
-      boatId,
-      raceIndex,
-      status: 'RDG2',
-      cell: resolved,
-      rdgSelection: { seriesIndices },
-    });
+    applyEdit(
+      cloned,
+      {
+        boatId,
+        raceIndex,
+        status: 'RDG2',
+        cell: resolved,
+        rdgSelection: { seriesIndices },
+      },
+      before,
+    );
   };
 
   const handleSave = async () => {
@@ -523,6 +597,7 @@ export default function useLeaderboardEdit(
 
       if (updateOperations.length === 0) {
         clearEdits();
+        steps.forget();
         setEditMode(false);
         session.showRows(savedRows);
         reportInfo('No result was changed.', 'Nothing to save');
@@ -540,6 +615,7 @@ export default function useLeaderboardEdit(
         // pre-save edits on top of the already-persisted data. Leaving edit
         // mode shows the saved standings.
         clearEdits();
+        steps.forget();
         setEditMode(false);
         const more = changes.lines.length - MOST_TOLD;
         reportSuccess(
@@ -568,6 +644,7 @@ export default function useLeaderboardEdit(
     saving,
     hasUnsavedChanges,
     changes,
+    steps,
     toggleEditMode,
     handleRaceChange,
     confirmRdg2,

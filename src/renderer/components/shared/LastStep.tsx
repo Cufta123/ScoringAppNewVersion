@@ -10,24 +10,27 @@ interface LastStepProps {
   undone: string | null;
   onUndo: () => void;
   onRedo: () => void;
+  /** In a part of the page that is read out as a whole already. */
+  inStatus?: boolean;
 }
 
 /**
- * The last step of the finish order being entered, in words, and the way back
- * from it. Always there, so the rows never move under the pointer.
+ * The last step of what is being entered (a finish order, an edit of the
+ * results), in words, and the way back from it. Always there, so the rows never move under the pointer.
  */
 export default function LastStep({
   last,
   undone,
   onUndo,
   onRedo,
+  inStatus = false,
 }: LastStepProps) {
   let text = 'A wrong click can be undone here.';
   if (undone) text = `Undone: ${undone}.`;
   else if (last) text = `Last step: ${last}.`;
   return (
-    <div className="finish-last-step">
-      <p role="status" title={text}>
+    <div className="last-step">
+      <p role={inStatus ? undefined : 'status'} title={text}>
         {text}
       </p>
       {undone && (

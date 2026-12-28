@@ -102,6 +102,7 @@ export default function useLeaderboard(eventId: number) {
     hasUnsavedChanges: edit.hasUnsavedChanges,
     /** What the edit has changed so far. */
     changes: edit.changes,
+    editSteps: edit.steps,
     invalidCells: session.invalidCells,
     // Derived
     hasEventData,
