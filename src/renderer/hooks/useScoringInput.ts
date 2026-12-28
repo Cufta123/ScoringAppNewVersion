@@ -142,7 +142,6 @@ export default function useScoringInput({
   // A finish order typed in before the app stopped is brought back.
   const draft = useFinishDraft({
     eventId,
-    heatId: heat.heat_id,
     heatName: heat.heat_name,
     raceNumber: heat.raceNumber ?? 0,
     boats: heat.boats,

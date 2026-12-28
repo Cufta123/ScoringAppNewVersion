@@ -16,10 +16,10 @@ export default function finishDrafts(): FinishDrafts {
   return drafts;
 }
 
-handle('readFinishDraft', (_event, eventId, heatId) =>
-  finishDrafts().read(Number(eventId), Number(heatId)),
+handle('readFinishDraft', (_event, eventId, race) =>
+  finishDrafts().read(Number(eventId), race),
 );
 
-handle('keepFinishDraft', (_event, eventId, heatId, draft) =>
-  finishDrafts().keep(Number(eventId), Number(heatId), draft),
+handle('keepFinishDraft', (_event, eventId, race, draft) =>
+  finishDrafts().keep(Number(eventId), race, draft),
 );

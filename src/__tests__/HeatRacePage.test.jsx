@@ -418,7 +418,7 @@ describe('HeatRacePage', () => {
         </MemoryRouter>,
       );
 
-    it('closes the scoring of a heat that is gone, saying nothing was saved', async () => {
+    it('closes the scoring of a heat that is gone, saying nothing was submitted', async () => {
       const { queryClient } = renderPage();
       fireEvent.click(
         await screen.findByRole('button', { name: 'Start scoring mock' }),
@@ -436,7 +436,7 @@ describe('HeatRacePage', () => {
       );
       expect(reportWarning).toHaveBeenCalledWith(
         expect.stringMatching(
-          /Heat A1 changed in the history.*Nothing was saved/,
+          /Heat A1 changed in the history.*Nothing was submitted/,
         ),
         'Heat changed',
         { ofPage: true },

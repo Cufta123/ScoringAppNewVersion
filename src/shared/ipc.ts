@@ -65,7 +65,7 @@ import type {
   SnapshotImportResult,
 } from './rows';
 import type { BoatScoreExplanation } from './scoring/explain';
-import type { FinishDraft } from './finishDraft';
+import type { DraftRace, FinishDraft } from './finishDraft';
 import type { RecoveredData } from './recoveredData';
 import type { TextSizeId } from './textSize';
 import type { UsbCopyStatus } from './usbCopy';
@@ -274,11 +274,11 @@ interface ProblemReportChannels {
 
 /** Finish orders not submitted yet (main/ipcHandlers/FinishDraftHandler). */
 interface FinishDraftChannels {
-  readFinishDraft(eventId: number, heatId: number): FinishDraft | null;
+  readFinishDraft(eventId: number, race: DraftRace): FinishDraft | null;
   /** null: submitted or thrown away. */
   keepFinishDraft(
     eventId: number,
-    heatId: number,
+    race: DraftRace,
     draft: FinishDraft | null,
   ): void;
 }

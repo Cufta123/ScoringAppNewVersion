@@ -44,7 +44,7 @@ function HeatRacePage() {
     if (!now || now.raceNumber !== (selectedHeat.raceNumber ?? 0)) {
       closeScoring();
       reportWarning(
-        `${selectedHeat.heat_name} changed in the history while you were scoring it, so its scoring was closed. Nothing was saved for it; open it again if it still needs scoring.`,
+        `${selectedHeat.heat_name} changed in the history while you were scoring it, so its scoring was closed. Nothing was submitted. What you typed is kept, and is there again when you score the same race.`,
         'Heat changed',
         { ofPage: true },
       );

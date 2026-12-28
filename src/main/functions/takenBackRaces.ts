@@ -53,13 +53,12 @@ function racesOf(eventId: number): Map<string, ScoreOfHeat[]> {
 const heatsOf = (eventId: number) =>
   db
     .prepare(
-      `SELECT h.heat_id, h.heat_name,
+      `SELECT h.heat_name,
               COALESCE(MAX(r.race_number), 0) AS last_race
        FROM Heats h LEFT JOIN Races r ON r.heat_id = h.heat_id
        WHERE h.event_id = ? GROUP BY h.heat_id`,
     )
     .all(eventId) as {
-    heat_id: number;
     heat_name: string;
     last_race: number;
   }[];
@@ -98,7 +97,7 @@ export default function offerTakenBack<T>(
         savedAt: new Date().toISOString(),
         takenBack: race.map(lineOf),
       };
-      kept.keep(eventId, heat.heat_id, offer).catch((error) => {
+      kept.keep(eventId, offer, offer).catch((error) => {
         logError('keeping a race taken back', error);
       });
     });

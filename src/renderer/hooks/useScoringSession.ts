@@ -55,7 +55,11 @@ export default function useScoringSession({
   /** The finish order was submitted or thrown away: do not bring it back. */
   const forgetEntry = () => {
     if (event && selectedHeat) {
-      keepDraft(event.event_id, selectedHeat.heat_id, null);
+      const race = {
+        heatName: selectedHeat.heat_name,
+        raceNumber: selectedHeat.raceNumber ?? 0,
+      };
+      keepDraft(event.event_id, race, null);
     }
   };
 

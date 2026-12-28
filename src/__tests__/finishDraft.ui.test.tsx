@@ -32,6 +32,7 @@ const draftOf = (...sails: string[]) =>
     heat.boats,
   );
 
+const RACE = { heatName: 'Heat A1', raceNumber: 1 };
 const readFinishDraft = jest.fn();
 const keepFinishDraft = jest.fn();
 const BACK = 'Your finish order is back.';
@@ -60,12 +61,12 @@ beforeEach(() => {
 
 it('keeps every change, and nothing for a heat only looked at', async () => {
   show();
-  await waitFor(() => expect(readFinishDraft).toHaveBeenCalledWith(3, 7));
+  await waitFor(() => expect(readFinishDraft).toHaveBeenCalledWith(3, RACE));
   await screen.findByText(/3 to go/);
   expect(keepFinishDraft).not.toHaveBeenCalled();
   type('102');
   await waitFor(() => expect(keepFinishDraft).toHaveBeenCalledTimes(1));
-  expect(keepFinishDraft.mock.calls[0].slice(0, 2)).toEqual([3, 7]);
+  expect(keepFinishDraft.mock.calls[0].slice(0, 2)).toEqual([3, RACE]);
   expect(keepFinishDraft.mock.calls[0][2]).toMatchObject({
     heatName: 'Heat A1',
     raceNumber: 1,
@@ -74,7 +75,7 @@ it('keeps every change, and nothing for a heat only looked at', async () => {
   // Emptied by hand: nothing to bring back.
   fireEvent.click(screen.getByRole('button', { name: /^Remove/ }));
   await waitFor(() =>
-    expect(keepFinishDraft).toHaveBeenLastCalledWith(3, 7, null),
+    expect(keepFinishDraft).toHaveBeenLastCalledWith(3, RACE, null),
   );
 });
 
@@ -105,7 +106,7 @@ it('starts again only after asking', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Start again' }));
   await waitFor(() => expect(inOrder()).toHaveLength(0));
   expect(screen.queryByText(BACK)).toBeNull();
-  expect(keepFinishDraft).toHaveBeenLastCalledWith(3, 7, null);
+  expect(keepFinishDraft).toHaveBeenLastCalledWith(3, RACE, null);
 });
 
 it('does not write over boats entered before it was read', async () => {
@@ -170,7 +171,7 @@ describe('a race that was taken back', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start empty' }));
     expect(screen.queryByText(TAKEN)).toBeNull();
     expect(inOrder()).toEqual([]);
-    expect(keepFinishDraft).toHaveBeenLastCalledWith(3, 7, null);
+    expect(keepFinishDraft).toHaveBeenLastCalledWith(3, RACE, null);
   });
 
   it('is no longer offered once a boat is entered', async () => {

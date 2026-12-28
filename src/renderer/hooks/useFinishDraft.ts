@@ -7,7 +7,6 @@ import type { KeyedBoat } from '../../shared/boatKeys';
 
 interface Options {
   eventId: number;
-  heatId: number;
   heatName: string;
   raceNumber: number;
   boats: KeyedBoat[];
@@ -24,7 +23,6 @@ interface Options {
  */
 export default function useFinishDraft({
   eventId,
-  heatId,
   heatName,
   raceNumber,
   boats,
@@ -45,10 +43,10 @@ export default function useFinishDraft({
   useEffect(() => {
     let left = false;
     const open = async () => {
-      const draft = await readDraft(eventId, heatId);
+      const race = { heatName, raceNumber };
+      const draft = await readDraft(eventId, race);
       if (left) return;
       const now = latest.current;
-      const race = { heatName, raceNumber };
       // A boat entered in the meantime: the officer has begun anew.
       if (draft && !hasFinishEntry(now.entry)) {
         if ('takenBack' in draft) {
@@ -68,24 +66,21 @@ export default function useFinishDraft({
     return () => {
       left = true;
     };
-  }, [eventId, heatId, heatName, raceNumber]);
+  }, [eventId, heatName, raceNumber]);
 
   useEffect(() => {
     if (!wasRead || entry === keptEntry.current) return;
+    const race = { heatName, raceNumber };
     if (hasFinishEntry(entry)) {
       keptEntry.current = entry;
       setOffer(null);
       const { boats: inHeat } = latest.current;
-      keepDraft(
-        eventId,
-        heatId,
-        toDraft({ heatName, raceNumber }, entry, inHeat),
-      );
+      keepDraft(eventId, race, toDraft(race, entry, inHeat));
     } else if (keptEntry.current) {
       keptEntry.current = null;
-      keepDraft(eventId, heatId, null);
+      keepDraft(eventId, race, null);
     }
-  }, [wasRead, entry, eventId, heatId, heatName, raceNumber]);
+  }, [wasRead, entry, eventId, heatName, raceNumber]);
 
   return {
     restoredFrom,
@@ -96,7 +91,7 @@ export default function useFinishDraft({
     },
     refuseOffer: () => {
       setOffer(null);
-      keepDraft(eventId, heatId, null);
+      keepDraft(eventId, { heatName, raceNumber }, null);
     },
   };
 }

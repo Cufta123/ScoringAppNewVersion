@@ -47,8 +47,13 @@ const submit = async () => {
   });
   expect(result.ok).toBe(true);
 };
-const offered = () =>
-  call('readFinishDraft', eventId, heat) as Promise<TakenBackRace | null>;
+const raceOf = (raceNumber: number) => ({ heatName: 'Heat A1', raceNumber });
+const offered = (raceNumber = 0) =>
+  call(
+    'readFinishDraft',
+    eventId,
+    raceOf(raceNumber),
+  ) as Promise<TakenBackRace | null>;
 const pointsNow = () =>
   db
     .prepare('SELECT boat_id, points, status FROM Scores ORDER BY boat_id')
@@ -57,8 +62,8 @@ const pointsNow = () =>
 const submitOffer = async (raceNumber: number) => {
   const boats = await boatsIn();
   const entry = fromTakenBack(
-    (await offered())!,
-    { heatName: 'Heat A1', raceNumber },
+    (await offered(raceNumber))!,
+    raceOf(raceNumber),
     boats,
   )!;
   const { boatPlaces, missingBoats } = buildScoredRace({
@@ -91,7 +96,8 @@ beforeEach(async () => {
   await event.enterBoats(eventId, [101, 102, 103, 104, 105, 106]);
   await call('createInitialHeatsAtomic', eventId, 1);
   heat = event.heatId(eventId, 'Heat A1');
-  await call('keepFinishDraft', eventId, heat, null);
+  await call('keepFinishDraft', eventId, raceOf(0), null);
+  await call('keepFinishDraft', eventId, raceOf(1), null);
 });
 afterEach(() => jest.restoreAllMocks());
 
@@ -119,10 +125,19 @@ it('a race still there is not of the next one', async () => {
   await submit();
   await submit();
   await call('undoLastScoredRaceForHeat', heat);
-  const offer = (await offered())!;
+  const offer = (await offered(1))!;
   expect(offer.raceNumber).toBe(1);
-  const race = { heatName: 'Heat A1', raceNumber: 2 };
-  expect(fromTakenBack(offer, race, await boatsIn())).toBeNull();
+  expect(await offered(0)).toBeNull();
+  expect(fromTakenBack(offer, raceOf(2), await boatsIn())).toBeNull();
+});
+
+it('undoing a race leaves the order typed for the next one alone', async () => {
+  await submit();
+  const typed = { ...raceOf(1), savedAt: new Date().toISOString(), entry: {} };
+  await call('keepFinishDraft', eventId, raceOf(1), typed);
+  await call('undoLastScoredRaceForHeat', heat);
+  expect(await offered(0)).toMatchObject({ raceNumber: 0 });
+  expect(await offered(1)).toEqual(typed);
 });
 
 it('a boat with redress is a finisher where she stood, or left out', () => {

@@ -108,6 +108,13 @@ describe('the file', () => {
   const draft = (raceNumber: number, savedAt = new Date().toISOString()) =>
     ({ ...toDraft(RACE, entry(), HEAT), raceNumber, savedAt }) as FinishDraft;
 
+  const raceOf = (heatName: string, raceNumber = 1) => ({
+    heatName,
+    raceNumber,
+  });
+  const A = raceOf('Heat A1');
+  const B = raceOf('Heat B1');
+
   beforeEach(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'iom-drafts-'));
     file = path.join(dir, 'finish-drafts.json');
@@ -116,42 +123,51 @@ describe('the file', () => {
 
   it('has each heat apart, after a new start of the app too', async () => {
     const drafts = createFinishDrafts(file);
-    expect(drafts.read(1, 5)).toBeNull();
-    await drafts.keep(1, 5, draft(1));
-    await drafts.keep(1, 6, draft(2));
+    expect(drafts.read(1, A)).toBeNull();
+    await drafts.keep(1, A, draft(1));
+    await drafts.keep(1, B, draft(2));
     const next = createFinishDrafts(file);
-    expect(next.read(1, 5)?.raceNumber).toBe(1);
-    expect(next.read(1, 6)?.raceNumber).toBe(2);
-    expect(next.read(2, 5)).toBeNull();
-    await next.keep(1, 5, null);
-    expect(createFinishDrafts(file).read(1, 5)).toBeNull();
-    expect(createFinishDrafts(file).read(1, 6)?.raceNumber).toBe(2);
+    expect(next.read(1, A)?.raceNumber).toBe(1);
+    expect(next.read(1, B)?.raceNumber).toBe(2);
+    expect(next.read(2, A)).toBeNull();
+    await next.keep(1, A, null);
+    expect(createFinishDrafts(file).read(1, A)).toBeNull();
+    expect(createFinishDrafts(file).read(1, B)?.raceNumber).toBe(2);
+  });
+
+  it('has the order of each race of a heat apart', async () => {
+    const drafts = createFinishDrafts(file);
+    await drafts.keep(1, raceOf('Heat A1', 2), draft(2));
+    await drafts.keep(1, A, draft(1));
+    await drafts.keep(1, A, null);
+    expect(drafts.read(1, A)).toBeNull();
+    expect(drafts.read(1, raceOf('Heat A1', 2))?.raceNumber).toBe(2);
   });
 
   it('has the last of many quick changes', async () => {
     const drafts = createFinishDrafts(file);
     await Promise.all(
-      Array.from({ length: 30 }, (_, i) => drafts.keep(1, 5, draft(i))),
+      Array.from({ length: 30 }, (_, i) => drafts.keep(1, A, draft(i))),
     );
-    expect(createFinishDrafts(file).read(1, 5)?.raceNumber).toBe(29);
+    expect(createFinishDrafts(file).read(1, A)?.raceNumber).toBe(29);
     expect(fs.readdirSync(dir)).toEqual(['finish-drafts.json']);
   });
 
   it('works again after a write that failed', async () => {
     const drafts = createFinishDrafts(path.join(dir, 'gone', 'd.json'));
-    await expect(drafts.keep(1, 5, draft(1))).rejects.toThrow('ENOENT');
+    await expect(drafts.keep(1, A, draft(1))).rejects.toThrow('ENOENT');
     fs.mkdirSync(path.join(dir, 'gone'));
-    await drafts.keep(1, 5, draft(2));
+    await drafts.keep(1, A, draft(2));
     expect(
-      createFinishDrafts(path.join(dir, 'gone', 'd.json')).read(1, 5),
+      createFinishDrafts(path.join(dir, 'gone', 'd.json')).read(1, A),
     ).toMatchObject({ raceNumber: 2 });
   });
 
   it('lets go of a month-old one, and of a file it cannot read', async () => {
     const old = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString();
-    await createFinishDrafts(file).keep(1, 5, draft(1, old));
-    expect(createFinishDrafts(file).read(1, 5)).toBeNull();
-    fs.writeFileSync(file, '{"1/5":');
-    expect(createFinishDrafts(file).read(1, 5)).toBeNull();
+    await createFinishDrafts(file).keep(1, A, draft(1, old));
+    expect(createFinishDrafts(file).read(1, A)).toBeNull();
+    fs.writeFileSync(file, '{"1/Heat A1/1":');
+    expect(createFinishDrafts(file).read(1, A)).toBeNull();
   });
 });

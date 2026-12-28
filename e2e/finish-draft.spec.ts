@@ -140,3 +140,37 @@ test('a wrong sail number is corrected in the middle of a finish order', async (
   await expect(waits).toBeHidden();
   await closeApp(app);
 });
+
+test('a finish order typed in survives going back and forward in the history', async () => {
+  const { app, window } = await launchApp();
+  const name = uniqueName('Forth');
+  await createEvent(window, name);
+  await openEvent(window, name);
+  await addSailor(window, { name: 'Alice', surname: 'Skipper', sail: '101' });
+  await addSailor(window, { name: 'Bob', surname: 'Helm', sail: '102' });
+  await addSailor(window, { name: 'Cara', surname: 'Crew', sail: '103' });
+  await window.getByRole('button', { name: /Go to Scoring/i }).click();
+  await createHeats(window, 1);
+  await score(window);
+  await type(window, '103 101');
+  await expect(places(window)).toHaveCount(2);
+
+  // The heat itself is taken back while it is scored, and brought back.
+  const history = window.getByRole('dialog');
+  await window.getByRole('button', { name: 'Undo / History' }).click();
+  await history.getByRole('button', { name: 'Undo last change' }).click();
+  await history.getByRole('button', { name: 'Yes, undo it' }).click();
+  await history.getByRole('button', { name: 'Bring everything back' }).click();
+  await history.getByRole('button', { name: 'Yes, bring it back' }).click();
+  await expect(history.getByText('The event is here now')).toBeVisible();
+  await history.getByRole('button', { name: 'Close' }).click();
+  // The page's own message waits until the history is closed.
+  await expect(window.getByText(/What you typed is kept/)).toBeVisible();
+
+  await expect(window.getByText('Not submitted: 2 of 3 boats')).toBeVisible();
+  await score(window);
+  await expect(window.getByText(BACK)).toBeVisible();
+  await expect(places(window)).toHaveCount(2);
+  await expect(places(window).first()).toContainText('103');
+  await closeApp(app);
+});

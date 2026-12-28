@@ -1,5 +1,5 @@
 /**
- * Finish orders typed in but not submitted, one per heat, in a small file
+ * Finish orders typed in but not submitted, one per race, in a small file
  * beside the database. A laptop that dies with 80 boats half entered gives
  * them back when the heat is scored again.
  *
@@ -8,14 +8,14 @@
  */
 import fs from 'fs';
 import writeWhole from './writeWhole';
-import type { FinishDraft } from '../../shared/finishDraft';
+import type { DraftRace, FinishDraft } from '../../shared/finishDraft';
 
 export interface FinishDrafts {
-  read(eventId: number, heatId: number): FinishDraft | null;
+  read(eventId: number, race: DraftRace): FinishDraft | null;
   /** Keep this one instead of the last; null: none any more. */
   keep(
     eventId: number,
-    heatId: number,
+    race: DraftRace,
     draft: FinishDraft | null,
   ): Promise<void>;
 }
@@ -23,7 +23,13 @@ export interface FinishDrafts {
 /** A regatta is over by then: the file does not grow for ever. */
 const KEEP_DAYS = 30;
 
-const keyOf = (eventId: number, heatId: number) => `${eventId}/${heatId}`;
+/**
+ * By the heat's name, not her id: a round taken back and brought back in the
+ * history has new ids. By race: undoing one of a heat leaves the order typed
+ * for the next one alone.
+ */
+const keyOf = (eventId: number, { heatName, raceNumber }: DraftRace) =>
+  `${eventId}/${heatName}/${raceNumber}`;
 
 function readFile(file: string): Map<string, FinishDraft> {
   try {
@@ -70,9 +76,9 @@ export default function createFinishDrafts(file: string): FinishDrafts {
   };
 
   return {
-    read: (eventId, heatId) => drafts.get(keyOf(eventId, heatId)) ?? null,
-    async keep(eventId, heatId, draft) {
-      const key = keyOf(eventId, heatId);
+    read: (eventId, race) => drafts.get(keyOf(eventId, race)) ?? null,
+    async keep(eventId, race, draft) {
+      const key = keyOf(eventId, race);
       if (draft) drafts.set(key, draft);
       else if (!drafts.delete(key)) return;
       await save();

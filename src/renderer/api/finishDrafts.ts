@@ -1,5 +1,5 @@
 import { finishDraftDB } from './db';
-import type { FinishDraft } from '../../shared/finishDraft';
+import type { DraftRace, FinishDraft } from '../../shared/finishDraft';
 
 /*
  * Finish orders typed in but not submitted. A help, never needed: when one
@@ -9,23 +9,23 @@ import type { FinishDraft } from '../../shared/finishDraft';
 
 export async function readDraft(
   eventId: number,
-  heatId: number,
+  race: DraftRace,
 ): Promise<FinishDraft | null> {
   try {
-    return await finishDraftDB.readFinishDraft(eventId, heatId);
+    return await finishDraftDB.readFinishDraft(eventId, race);
   } catch {
     return null;
   }
 }
 
-/** Keep the heat's entry as it is now; null: submitted or thrown away. */
+/** Keep the race's entry as it is now; null: submitted or thrown away. */
 export async function keepDraft(
   eventId: number,
-  heatId: number,
+  race: DraftRace,
   draft: FinishDraft | null,
 ): Promise<void> {
   try {
-    await finishDraftDB.keepFinishDraft(eventId, heatId, draft);
+    await finishDraftDB.keepFinishDraft(eventId, race, draft);
   } catch {
     // See above.
   }

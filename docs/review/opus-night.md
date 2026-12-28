@@ -536,3 +536,15 @@ Starting the app twice brings the open window to the front.
   the place, and the box is a short line: whose places these are (SHRS 1.5) and
   where the fleets are.
 - **Test:** `e2e/find-boat.spec.ts` (the part before the first final race).
+
+## N37. A finish order typed in was lost by going back and forward
+
+- **Found the same way:** two boats of Final Gold typed in, "Undo last change"
+  (the split), then "Bring everything back". The question said "Nothing is lost",
+  but the typed order was gone. It was kept under the heat's id, and a heat
+  brought back in the history has a new id. A second hole: undoing race 4 of a
+  heat wrote the offer of race 4 over the order already typed for race 5.
+- **Now:** it is kept by heat name and race number. The message when the heat
+  changes under the scoring screen says that what was typed is kept.
+- **Test:** `finishDrafts.test.ts`, `takenBackRaces.integration.test.ts`,
+  `e2e/finish-draft.spec.ts` ("going back and forward").

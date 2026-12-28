@@ -20,9 +20,13 @@ export default function useKeptOrders(
     const read = async () => {
       const found = await Promise.all(
         heats.map(async (heat) => {
+          const race = {
+            heatName: heat.heat_name,
+            raceNumber: heat.raceNumber,
+          };
           const entry = fromDraft(
-            await readDraft(eventId, heat.heat_id),
-            { heatName: heat.heat_name, raceNumber: heat.raceNumber },
+            await readDraft(eventId, race),
+            race,
             heat.boats,
           );
           return [heat.heat_id, entry?.boatNumbers.length ?? 0] as const;
