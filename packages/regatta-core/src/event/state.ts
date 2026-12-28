@@ -74,6 +74,17 @@ export function largestHeat(heats: readonly Heat[]): number {
   return heats.reduce((max, heat) => Math.max(max, heat.boats.length), 0);
 }
 
+/**
+ * Whether a boat has raced: she is on the sheet of a race (every boat of a
+ * heat is, when it is scored, a DNC too). A late entry put into a heat after
+ * its race is on none.
+ */
+export function hasSailed(state: EventState, boat: BoatId): boolean {
+  return allHeats(state).some((heat) =>
+    heat.races.some((race) => race.lines.some((line) => line.boat === boat)),
+  );
+}
+
 export const raceKey = (ref: RaceRef) => `${ref.heat}#${ref.race}`;
 
 /** The qualifying round of a heat, by its id (undefined for a final fleet). */

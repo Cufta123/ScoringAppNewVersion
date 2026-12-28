@@ -25,6 +25,8 @@ export type { EventState, Heat, Race } from './event/state';
  * 5" of older logs is Iron), and the boats in the largest (SHRS 5.2).
  */
 export { allHeats, findHeat, largestHeat } from './event/state';
+/** Whether a boat is on the sheet of a race: she can no longer be removed. */
+export { hasSailed } from './event/state';
 export { levelGroups, scoreRace, sheetPlaces } from './event/score';
 /** The RRS A8 list comparison (A8.1, A8.2), for showing it step by step. */
 export { bestFirst, firstDifference } from './rules/ranking';
@@ -75,6 +77,17 @@ export {
 } from './rules/correction';
 export type { RaceCell, RaceColumnEdit } from './rules/correction';
 export type { BoatResult } from './event/score';
+/** A boat entered after racing has started, and the round that takes her. */
+export {
+  lateEntryDecisions,
+  lateEntryPlan,
+  newRoundDecisions,
+} from './event/lateEntry';
+export type {
+  LateEntryHeat,
+  LateEntryPlan,
+  MissedRaces,
+} from './event/lateEntry';
 export { hasRaceToSail, nextInRound, nextStep } from './event/nextStep';
 export type { HeatProgress, NextStep, RoundStep } from './event/nextStep';
 /** Where the event stands and what may be done now, with the reasons. */

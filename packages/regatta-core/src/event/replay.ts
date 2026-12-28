@@ -38,10 +38,11 @@ import {
   allHeats,
   boatById,
   currentRound,
+  type EventState,
   findHeat,
   findRace,
   groupLetter,
-  type EventState,
+  hasSailed,
   type Heat,
 } from './state';
 import { finalSplitRanking } from '../standings/qualifying';
@@ -291,12 +292,8 @@ function changeBoat(
 
 function remove(state: EventState, id: BoatId) {
   if (!boatById(state, id)) refuse(`${id} is not entered.`);
-  // Raced = on a race's sheet (every boat of a heat is, when it is scored).
-  // A late entry put into a heat after its race is on none (parity R2, R3).
-  const sailed = allHeats(state).some((heat) =>
-    heat.races.some((race) => race.lines.some((line) => line.boat === id)),
-  );
-  if (sailed) {
+  // Not a late entry put into a heat after its race (parity R2, R3).
+  if (hasSailed(state, id)) {
     refuse(
       `${label(state, id)} has raced; she stays in the results (score her DNC or RET instead).`,
     );
@@ -307,6 +304,10 @@ function remove(state: EventState, id: BoatId) {
   allHeats(state).forEach((heat) => {
     // eslint-disable-next-line no-param-reassign
     heat.boats = heat.boats.filter((boat) => boat !== id);
+    // And the redress she had for races she missed: entered again, she
+    // starts with none.
+    // eslint-disable-next-line no-param-reassign
+    heat.races.forEach((race) => delete race.protests[id]);
   });
 }
 
