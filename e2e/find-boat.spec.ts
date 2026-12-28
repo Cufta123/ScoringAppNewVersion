@@ -98,13 +98,31 @@ test('a boat is found in the entries and in the results', async () => {
   await expect(window.getByText('Nothing is changed yet.')).toBeVisible();
   await window.getByRole('button', { name: 'Cancel Editing' }).click();
 
-  // In the final fleets: hers only.
+  // The fleets are made, no final race yet: the qualifying places are shown,
+  // explained and compared ("why is she in Gold and not me?").
   await window.evaluate(async (eventName) => {
     const { eventDB, heatRaceDB } = (window as any).electron.sqlite;
     const event = (await eventDB.readAllEvents()).find(
       (row: any) => row.event_name === eventName,
     );
     await heatRaceDB.startFinalSeriesAtomic(event.event_id);
+  }, name);
+  await window.reload();
+  await expect(window.getByText('No final race is scored yet.')).toBeVisible();
+  await rows.nth(2).getByRole('button').first().click();
+  await expect(window.getByRole('dialog')).toContainText('place 3');
+  await window.getByRole('dialog').getByRole('button').last().click();
+  await window.getByRole('button', { name: 'Compare' }).click();
+  await rows.nth(0).click();
+  await rows.nth(2).click();
+  await expect(window.getByText(/^Status: (NOT )?TIED/)).toBeVisible();
+
+  // In the final fleets: hers only.
+  await window.evaluate(async (eventName) => {
+    const { eventDB, heatRaceDB } = (window as any).electron.sqlite;
+    const event = (await eventDB.readAllEvents()).find(
+      (row: any) => row.event_name === eventName,
+    );
     const heats = await heatRaceDB.readAllHeats(event.event_id);
     const gold = heats.find((heat: any) => /Gold/.test(heat.heat_name));
     const boats = await heatRaceDB.readBoatsByHeat(gold.heat_id);

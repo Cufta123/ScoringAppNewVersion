@@ -1248,6 +1248,8 @@ For most feature/fix requests, do this in order:
   Qualifying instead of Edit Results (a qualifying race can still be corrected;
   the fleets stay, SHRS 4.1); editing has only Cancel Editing and the green Save
   Changes (Compare and Export read saved results, so they are hidden).
+  Between the split and the first final race the page shows, explains and
+  compares the qualifying standings (SHRS 1.5), under a notice that says so.
 - **One visual system** (App.css, top; Nov 2026, `docs/review/fable-ui.md`).
   New UI uses it; do not add a one-off size, colour or component look.
   - Tokens in `:root`: spacing `--space-1…6` (4, 8, 12, 16, 24, 32px), type

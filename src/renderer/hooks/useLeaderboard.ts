@@ -24,9 +24,20 @@ export default function useLeaderboard(eventId: number) {
     maxHeatSizes,
   } = useLeaderboardStandings(eventId);
 
+  // "Final data" means at least one final race has been scored — not merely
+  // that fleets exist. Fleet rows now persist from the moment the final series
+  // starts (so unraced fleets stay visible once ANY fleet has raced), but with
+  // zero races everywhere the page must still show the qualifying standings
+  // (SHRS 1.5), under a notice that says so.
+  const hasFinalData = leaderboard.some(
+    (entry) => (entry.races?.length ?? 0) > 0,
+  );
+
+  // Two boats are compared in the table on screen: the qualifying one until
+  // the first final race is scored.
   const compare = useLeaderboardCompare(
     eventId,
-    finalSeriesStarted,
+    finalSeriesStarted && hasFinalData,
     leaderboard,
     eventLeaderboard,
   );
@@ -43,14 +54,6 @@ export default function useLeaderboard(eventId: number) {
   const { editMode } = session;
 
   const hasEventData = eventLeaderboard.length > 0;
-  // "Final data" means at least one final race has been scored — not merely
-  // that fleets exist. Fleet rows now persist from the moment the final series
-  // starts (so unraced fleets stay visible once ANY fleet has raced), but with
-  // zero races everywhere the page must still show the qualifying standings
-  // (SHRS 1.5) behind the "final series ready" notice.
-  const hasFinalData = leaderboard.some(
-    (entry) => (entry.races?.length ?? 0) > 0,
-  );
 
   // While editing, the draft; otherwise the saved standings as they are now
   // (a change from the history shows at once, a change under an edit never

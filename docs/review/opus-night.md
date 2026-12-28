@@ -524,3 +524,15 @@ emptied "Find a boat" and the first tab of "Add Sailors", both as meant.
 
 6 runs of 75 seconds in events with 2 to 6 rounds sailed: no error of the app.
 Starting the app twice brings the open window to the front.
+
+## N36. After the split, before the first final race, Compare did nothing
+
+- **Found by walking through the start of a Final Series:** this is when a
+  skipper asks "why is she in Gold and not me?". Compare said "Click two boats",
+  but a click on a row did nothing. The explanation of the points had no place in
+  its title, and a large box "Final series ready" stood against the table and
+  pushed it down.
+- **Now:** Compare works there on the qualifying standings, the explanation gives
+  the place, and the box is a short line: whose places these are (SHRS 1.5) and
+  where the fleets are.
+- **Test:** `e2e/find-boat.spec.ts` (the part before the first final race).

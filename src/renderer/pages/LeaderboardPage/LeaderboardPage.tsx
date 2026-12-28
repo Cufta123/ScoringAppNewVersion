@@ -102,7 +102,7 @@ function LeaderboardContent({
             boatId: entry.boat_id,
             sail: `${entry.country ?? ''} ${entry.boat_number ?? ''}`.trim(),
             name: sailorFullName(entry),
-            place: finalSeriesStarted
+            place: hasFinalData
               ? (entry.overall_rank ?? null)
               : (entry.place ?? null),
           });
@@ -334,21 +334,24 @@ function LeaderboardContent({
 
             {!hasFinalData ? (
               <>
-                <EmptyState
-                  title="Final series ready"
-                  description="The final series is created, but no final races have been scored yet."
-                />
-
                 {/* Keep qualifying standings visible until first final race exists. */}
+                <div className="notice notice--compact" role="note">
+                  <i className="fa fa-circle-info" aria-hidden="true" />
+                  <p>
+                    No final race is scored yet. Until then the places are those
+                    of the qualifying series (SHRS 1.5). Which boat is in which
+                    fleet is on the <strong>Scoring</strong> page.
+                  </p>
+                </div>
                 <QualifyingTable
                   leaderboard={eventLeaderboard}
                   editMode={false}
-                  compareMode={false}
-                  selectedBoatIds={[]}
-                  compareInfo={null}
+                  compareMode={compareMode}
+                  selectedBoatIds={selectedBoatIds}
+                  compareInfo={compareInfo}
                   rdg2Picker={null}
                   setRdg2Picker={setRdg2Picker}
-                  onCompareRowClick={() => {}}
+                  onCompareRowClick={handleCompareRowClick}
                   onRaceChange={handleRaceChange}
                   confirmRdg2={confirmRdg2}
                   getFlagCode={getFlagCode}
