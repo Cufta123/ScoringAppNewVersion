@@ -1,8 +1,26 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import useDialogFocus from '../../hooks/useDialogFocus';
 
 /** A second click this soon was meant for the button that opened the dialog. */
 const SAME_PRESS_MS = 600;
+
+/**
+ * The other way round: the first click answered the question and closed it, and
+ * the second fell on the page behind (a double click on "Delete" deleted one
+ * event and opened another).
+ */
+const ignoreSecondClickAfterClose = () => {
+  const ignore = (event: MouseEvent) => {
+    if (event.detail < 2) return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  document.addEventListener('click', ignore, true);
+  setTimeout(
+    () => document.removeEventListener('click', ignore, true),
+    SAME_PRESS_MS,
+  );
+};
 
 interface DialogProps {
   /** The heading, and the dialog's name for a screen reader. */
@@ -68,6 +86,7 @@ export default function Dialog({
   const ownRef = useRef<HTMLDivElement>(null);
   const ref = dialogRef ?? ownRef;
   useDialogFocus(ref, onClose, initialFocusRef);
+  useEffect(() => ignoreSecondClickAfterClose, []);
   // Many people double-click every button. The second click is not an answer:
   // it closed the question beside it ("the button does nothing"), or pressed
   // what the dialog happened to have at that spot.

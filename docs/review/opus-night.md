@@ -629,3 +629,13 @@ in one heat).
 the question before Recreate Heats, the same heats again after it, a boat entered
 after the heats were made, the heat list for race 6 of one fleet, and discards and
 ties after 5 races.
+
+## N44. A double click on an answer went through to the page behind
+
+- **Found by double-clicking the answers too:** the first click on "Delete"
+  closed the question, the second fell on the list behind it and opened another
+  event. The same could happen behind every dialog.
+- **Now:** for 0.6 seconds after a dialog closes, the second click of a double
+  click does nothing. A single click works at once.
+- **Test:** `e2e/event-management.spec.ts` ("a double click on Delete"). It fails
+  without the fix.

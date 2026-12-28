@@ -226,3 +226,34 @@ test('a double click on a button leaves its question open and unanswered', async
   await question.getByRole('button', { name: 'Keep event' }).click();
   await expect(window.getByText(name)).toBeVisible();
 });
+
+test('a double click on Delete deletes, and does not open another event', async () => {
+  const kept = uniqueName('Behind');
+  await createEvent(window, kept);
+  const name = uniqueName('Double Delete');
+  await createEvent(window, name);
+  const row = window.locator('.event-row', { hasText: name }).first();
+  await row.getByRole('button', { name: 'Delete event' }).click();
+  const confirm = window
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Delete', exact: true });
+  // Put another event under the button, wherever the list has it now.
+  await window.waitForTimeout(700);
+  const box = (await confirm.boundingBox())!;
+  await window.evaluate((y) => {
+    const other = [...document.querySelectorAll('.event-row')].at(-1)!;
+    (other as HTMLElement).style.cssText =
+      `position: fixed; left: 0; right: 0; top: ${y - 30}px; z-index: 1`;
+  }, box.y);
+  await window.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await window.mouse.down();
+  await window.mouse.up();
+  await expect(window.getByRole('dialog')).toHaveCount(0);
+  await window.waitForTimeout(100);
+  await window.mouse.down({ clickCount: 2 });
+  await window.mouse.up({ clickCount: 2 });
+  await window.waitForTimeout(500);
+  await expect(
+    window.getByRole('navigation', { name: 'Event sections' }),
+  ).toHaveCount(0);
+});
