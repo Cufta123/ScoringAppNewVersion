@@ -1,5 +1,8 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import useDialogFocus from '../../hooks/useDialogFocus';
+
+/** A second click this soon was meant for the button that opened the dialog. */
+const SAME_PRESS_MS = 600;
 
 interface DialogProps {
   /** The heading, and the dialog's name for a screen reader. */
@@ -65,15 +68,29 @@ export default function Dialog({
   const ownRef = useRef<HTMLDivElement>(null);
   const ref = dialogRef ?? ownRef;
   useDialogFocus(ref, onClose, initialFocusRef);
+  // Many people double-click every button. The second click is not an answer:
+  // it closed the question beside it ("the button does nothing"), or pressed
+  // what the dialog happened to have at that spot.
+  const [openedAt] = useState(() => performance.now());
+  const isSamePress = (event: React.MouseEvent) =>
+    event.timeStamp - openedAt < SAME_PRESS_MS;
+  const ignoreDoubleClick = (event: React.MouseEvent) => {
+    if (event.detail < 2 || !isSamePress(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
 
   return (
     <div
       className="feedback-modal-overlay"
       role="presentation"
+      onMouseDownCapture={ignoreDoubleClick}
+      onClickCapture={ignoreDoubleClick}
       onMouseDown={(event) => {
         // Where the press began counts: selecting a text in the dialog and
         // letting go beside it is a click on the overlay, and closes nothing.
-        if (event.target === event.currentTarget) onBackdrop();
+        if (event.target !== event.currentTarget || isSamePress(event)) return;
+        onBackdrop();
       }}
     >
       <div

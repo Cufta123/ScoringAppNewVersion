@@ -585,3 +585,17 @@ Starting the app twice brings the open window to the front.
   fleet the boats are not in also had the answer in the page, unseen but read out
   by a screen reader; it is now empty. The other was the tests' own helper: its
   click on a closing toast fell on the button under it.
+
+## N41. A double click closed the question it had opened
+
+- **Found by double-clicking every main button of the Scoring page:** many people
+  double-click everything. "Start Final Series" opened its question, and the
+  second click, beside the dialog, closed it again: the button seemed to do
+  nothing. The same for every button that is not under the dialog itself, such
+  as "Delete event".
+- **Now:** for the first 0.6 seconds a press beside a dialog closes nothing, and
+  the second click of a double click presses nothing inside it. Escape and
+  Cancel work at once.
+- **Test:** `e2e/event-management.spec.ts` ("a double click"). It fails without
+  the fix. The other main buttons (create heats, score, submit, create and undo
+  a round, undo in the history) did nothing twice.

@@ -194,8 +194,35 @@ test('delete confirm dialog dismisses on backdrop click', async () => {
 
   const overlay = window.locator('.feedback-modal-overlay');
   await expect(overlay).toBeVisible();
+  // Not at once: that is the second half of a double click (below).
+  await window.waitForTimeout(700);
   // Click the backdrop itself (top-left corner), not the dialog card.
   await overlay.click({ position: { x: 5, y: 5 } });
   await expect(overlay).toBeHidden();
+  await expect(window.getByText(name)).toBeVisible();
+});
+
+test('a double click on a button leaves its question open and unanswered', async () => {
+  const name = uniqueName('Double');
+  await createEvent(window, name);
+  const row = window.locator('.event-row', { hasText: name }).first();
+  const button = row.getByRole('button', { name: 'Delete event' });
+  // Fast, and as slow as an unsteady hand (two single clicks by then).
+  const box = (await button.boundingBox())!;
+  const spot = [box.x + box.width / 2, box.y + box.height / 2] as const;
+  const question = window.getByRole('dialog', { name: /Delete/ });
+  await window.mouse.dblclick(...spot);
+  await expect(question).toBeVisible();
+  await window.waitForTimeout(200);
+  await expect(question).toBeVisible();
+  await question.getByRole('button', { name: 'Keep event' }).click();
+  await expect(question).toBeHidden();
+
+  await window.mouse.click(...spot);
+  await window.waitForTimeout(350);
+  await window.mouse.click(...spot);
+  await window.waitForTimeout(200);
+  await expect(question).toBeVisible();
+  await question.getByRole('button', { name: 'Keep event' }).click();
   await expect(window.getByText(name)).toBeVisible();
 });
