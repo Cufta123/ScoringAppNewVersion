@@ -67,3 +67,26 @@ export function openDb(): any {
   mockDbHolder.current = db;
   return db;
 }
+
+/** A late entry (after a race) in no heat, DNC so far: `LateEntryChoice`. */
+export const IN_NO_HEAT = { heatId: null, missed: { kind: 'DNC' } };
+
+/**
+ * Enter a boat as the screen does: once, and when the answer is a question
+ * (a race is scored already), again with what a seeded choice says: one of
+ * the heats offered, and DNC, average or given points for the races missed.
+ */
+export async function enterAsAsked(
+  enter: (late?: unknown) => Promise<any>,
+  { heat, missed }: { heat: number; missed: number },
+): Promise<any> {
+  const answer = await enter();
+  if (answer?.status !== 'racingStarted') return answer;
+  const { heats } = answer.lateEntry;
+  return enter({
+    heatId: heats.length > 0 ? heats[heat % heats.length].heat_id : null,
+    missed: [{ kind: 'DNC' }, { kind: 'RDG1' }, { kind: 'RDG3', points: 2.5 }][
+      missed % 3
+    ],
+  });
+}

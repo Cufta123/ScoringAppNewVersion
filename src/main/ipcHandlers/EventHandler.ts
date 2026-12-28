@@ -12,7 +12,8 @@ import restoreToHistoryPoint from '../functions/restoreToHistoryPoint';
 import retryWhenBusy from '../functions/retryWhenBusy';
 import settingsDecision from '../functions/settingsDecision';
 import isAcceptableLogo from '../functions/exportLogo';
-import { enterBoat } from '../functions/sailorEntry';
+import { enterBoat, questionForBoat } from '../functions/sailorEntry';
+import { readEntryStatus } from '../functions/lateEntry';
 import { applyToEvent } from '../functions/libraryWrite';
 import { freeEventName } from '../functions/eventSnapshot';
 import type {
@@ -164,15 +165,19 @@ handle(
   },
 );
 
-handle('associateBoatWithEvent', async (event, boat_id, event_id) => {
-  enterBoat(Number(boat_id), Number(event_id));
-  const row = db
-    .prepare(
-      'SELECT boat_event_id FROM Boat_Event WHERE boat_id = ? AND event_id = ?',
-    )
-    .get(boat_id, event_id) as { boat_event_id: number } | undefined;
-  return { lastInsertRowid: row?.boat_event_id ?? 0 };
+handle('associateBoatWithEvent', async (event, boat_id, event_id, late) => {
+  // After a race the screen asks first (shared/lateEntry.ts).
+  const lateEntry = late
+    ? null
+    : questionForBoat(Number(boat_id), Number(event_id));
+  if (lateEntry) return { status: 'racingStarted', lateEntry };
+  enterBoat(Number(boat_id), Number(event_id), late);
+  return { status: 'entered' };
 });
+
+handle('readEntryStatus', async (event, event_id) =>
+  readEntryStatus(Number(event_id)),
+);
 
 handle('readBoatsByEvent', async (event, event_id) => {
   const rows = db

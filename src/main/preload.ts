@@ -39,6 +39,7 @@ const SQLITE_CHANNELS = {
     'readAllEvents',
     'insertEvent',
     'associateBoatWithEvent',
+    'readEntryStatus',
     'readBoatsByEvent',
     'removeBoatFromEvent',
     'updateEvent',

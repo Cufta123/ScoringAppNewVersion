@@ -3,6 +3,7 @@ import {
   MAX_HEAT_SIZE,
   fewestHeats,
   movementImbalanceExpected,
+  newRoundDecisions,
   undoLatestRound,
 } from 'regatta-core';
 import { db } from '../database/DBManager';
@@ -10,6 +11,7 @@ import handle from './handle';
 import { applyToEvent } from '../functions/libraryWrite';
 import { appHeatName, coreHeatId } from '../functions/eventLog';
 import { requireHeat } from '../functions/heatQueries';
+import { boatLabel } from '../functions/labels';
 import { assertQualifyingHeatIsOpen } from '../functions/seriesGuards';
 import {
   describeIndistinguishable,
@@ -208,20 +210,33 @@ handle('createNewHeatsBasedOnLeaderboard', async (event, raw_event_id) => {
   // words the Scoring page shows (`readEventStatus`'s createRound), once
   // the Final Series has started, with one heat, and until every heat with
   // boats has sailed the round (a heat left with no boats holds nothing up).
-  const { after } = applyToEvent(event_id, {
-    decide: () => [{ type: 'roundCreated' }],
+  // A late entry with no heat in that round goes into the smallest heat.
+  const { before, after } = applyToEvent(event_id, {
+    decide: newRoundDecisions,
   });
   const round = after.rounds[after.rounds.length - 1];
+  const hadHeat = new Set(
+    before.rounds[before.rounds.length - 1].flatMap((heat) => heat.boats),
+  );
+  const lateEntries = round.flatMap((heat) =>
+    heat.boats
+      .filter((boat) => !hadHeat.has(boat))
+      .map((boat) => ({
+        boat: boatLabel(boat),
+        heat_name: appHeatName(heat),
+      })),
+  );
   const boats = round.reduce((n, heat) => n + heat.boats.length, 0);
   // The note under the SHRS Heat Movement Tables.
   return movementImbalanceExpected(round.length, boats)
     ? {
         success: true,
+        lateEntries,
         advisory:
           `SHRS advisory: with odd/even movement tables and ${boats} boats in 2 heats, ` +
           'a temporary 2-boat imbalance between heats can occur and is expected.',
       }
-    : { success: true };
+    : { success: true, lateEntries };
 });
 
 handle('undoLatestHeatRedistribution', async (event, raw_event_id) => {

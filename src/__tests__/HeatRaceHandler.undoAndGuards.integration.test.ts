@@ -254,17 +254,22 @@ describe('undo, series guards and missed-round DNCs (real SQLite, FKs on)', () =
         .all(LATE_ENTRY)
         .map((row: { status: string }) => row.status);
 
-    it('is scored DNC once per completed round, as each round completes', async () => {
+    it('is DNC in the round she had no heat in, and the next round has her', async () => {
       await scoreHeat(db, 'Heat A1');
       // Round 1 is not complete until Heat B1 is in.
       expect(lateEntryStatuses()).toEqual([]);
       await scoreHeat(db, 'Heat B1');
       expect(lateEntryStatuses()).toEqual(['DNC']);
 
-      await handlerRegistry.createNewHeatsBasedOnLeaderboard({}, EVENT_ID);
+      const { lateEntries } =
+        await handlerRegistry.createNewHeatsBasedOnLeaderboard({}, EVENT_ID);
+      expect(lateEntries).toEqual([
+        { boat: `CRO ${LATE_ENTRY}`, heat_name: 'Heat A2' },
+      ]);
+      expect(boatsIn(db, 'Heat A2')).toContain(LATE_ENTRY);
       await scoreHeat(db, 'Heat A2');
       await scoreHeat(db, 'Heat B2');
-      expect(lateEntryStatuses()).toEqual(['DNC', 'DNC']);
+      expect(lateEntryStatuses()).toEqual(['DNC', 'FINISHED']);
     });
 
     it('ranks last on the qualifying leaderboard, not near the top', async () => {

@@ -42,6 +42,11 @@ export interface LateEntryPlan {
   missed: RaceRef[];
   /** What a boat with no place scores now (SHRS 5.2). */
   noPlacePoints: number;
+  /**
+   * Every heat has 20 boats (SHRS 2.3) and the next round has no room either:
+   * she is DNC until the Final Series, which makes the fleets anew (4.1).
+   */
+  noRoom: boolean;
   /** Why she cannot be entered any more. */
   refused?: string;
 }
@@ -107,6 +112,8 @@ export function lateEntryPlan(state: EventState): LateEntryPlan | null {
     suggested: smallest(heats)?.id ?? null,
     missed,
     noPlacePoints: noPlacePoints(largest),
+    noRoom:
+      heats.length === 0 && state.boats.length >= round.length * MAX_HEAT_SIZE,
   };
   if (state.fleets !== null) {
     return {
@@ -114,13 +121,11 @@ export function lateEntryPlan(state: EventState): LateEntryPlan | null {
       refused: 'The Final Series has started, so no more boats can be entered.',
     };
   }
-  if (
-    heats.length === 0 &&
-    (single || state.boats.length >= round.length * MAX_HEAT_SIZE)
-  ) {
+  // One fleet has no next round and no Final Series (SHRS 1.1).
+  if (heats.length === 0 && single) {
     return {
       ...plan,
-      refused: `Every heat has ${MAX_HEAT_SIZE} boats, the most the rules allow (SHRS 2.3), so there is no room for another boat.`,
+      refused: `The heat has ${MAX_HEAT_SIZE} boats, the most the rules allow (SHRS 2.3), so there is no room for another boat.`,
     };
   }
   return plan;

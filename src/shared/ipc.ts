@@ -59,6 +59,7 @@ import type {
   OverallLeaderboardRow,
   QualifyingLeaderboardRow,
   RaceRow,
+  RacingStarted,
   SailorEdit,
   SaveRaceOperation,
   SnapshotFileResult,
@@ -66,6 +67,7 @@ import type {
 } from './rows';
 import type { BoatScoreExplanation } from './scoring/explain';
 import type { DraftRace, FinishDraft } from './finishDraft';
+import type { EntryStatus, LateEntryChoice } from './lateEntry';
 import type { RecoveredData } from './recoveredData';
 import type { TextSizeId } from './textSize';
 import type { UsbCopyStatus } from './usbCopy';
@@ -100,7 +102,7 @@ interface SailorChannels {
   enterSailorInEvent(
     entry: EntryInput,
     eventId: number,
-    options?: { useRegisteredSailor?: boolean },
+    options?: { useRegisteredSailor?: boolean; lateEntry?: LateEntryChoice },
   ): EntryResult;
 }
 
@@ -118,8 +120,17 @@ interface EventChannels {
     finalDiscardProfile?: string,
     heatOverflowPolicy?: string,
   ): InsertResult;
-  /** `lastInsertRowid` is the Boat_Event row (0 if none). */
-  associateBoatWithEvent(boatId: number, eventId: number): InsertResult;
+  /**
+   * After a race it writes nothing and answers with what to ask; `late` is
+   * the race office's choice.
+   */
+  associateBoatWithEvent(
+    boatId: number,
+    eventId: number,
+    late?: LateEntryChoice,
+  ): { status: 'entered' } | RacingStarted;
+  /** Whether boats can be entered, and which can still be removed. */
+  readEntryStatus(eventId: number): EntryStatus;
   readBoatsByEvent(eventId: number): EventBoatRow[];
   removeBoatFromEvent(boatId: number, eventId: number): void;
   updateEvent(
@@ -188,6 +199,8 @@ interface HeatRaceChannels {
   createNewHeatsBasedOnLeaderboard(eventId: number): {
     success: true;
     advisory?: string;
+    /** Late entries with no heat until now: "CRO 45", "Heat A3". */
+    lateEntries: { boat: string; heat_name: string }[];
   };
   undoLastScoredRaceForHeat(heatId: number): {
     success: true;

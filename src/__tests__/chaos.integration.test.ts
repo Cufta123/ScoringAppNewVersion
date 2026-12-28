@@ -12,7 +12,7 @@
  * equal to its races minus the discards.
  */
 import { applyRaceColumnEdit, holdsPlace, scoreRaceColumn } from 'regatta-core';
-import { call, openDb } from './helpers/mainProcess';
+import { call, enterAsAsked, openDb } from './helpers/mainProcess';
 import { rescoreRace } from '../main/functions/raceScoring';
 import { setCallObserver } from '../main/ipcHandlers/handle';
 import { isTechnicalText } from '../shared/errors/explainError';
@@ -194,8 +194,15 @@ describe('chaos: random race-office sessions keep the data whole', () => {
           )
           .run(sail % 9 === 0 ? 5 : sail, pick(NATIONS)).lastInsertRowid,
       );
+      const choice = {
+        heat: Math.floor(rand() * 3),
+        missed: Math.floor(rand() * 3),
+      };
       try {
-        await call('associateBoatWithEvent', id, eventId);
+        await enterAsAsked(
+          (late) => call('associateBoatWithEvent', id, eventId, late),
+          choice,
+        );
       } catch (error) {
         if (!/already entered/.test((error as Error).message)) throw error;
       }
@@ -459,7 +466,16 @@ describe('chaos: random race-office sessions keep the data whole', () => {
         'late entry',
         1,
         async () => {
+          // Most join a heat with their entry; one entered before the
+          // racing started is put into one here.
           const id = await enterBoat();
+          const placed = db
+            .prepare(
+              `SELECT 1 FROM Heat_Boat hb JOIN Heats h ON h.heat_id = hb.heat_id
+               WHERE h.event_id = ? AND hb.boat_id = ?`,
+            )
+            .get(eventId, id);
+          if (placed) return;
           const heat = pick(
             latestQualifying().filter(
               (h) =>
@@ -469,6 +485,32 @@ describe('chaos: random race-office sessions keep the data whole', () => {
             ),
           );
           if (heat) await call('insertHeatBoat', heat.heat_id, id);
+        },
+      ],
+      [
+        'remove a boat',
+        1,
+        async () => {
+          const { sailed } = await call('readEntryStatus', eventId);
+          const boat = pick(
+            db
+              .prepare('SELECT boat_id FROM Boat_Event WHERE event_id = ?')
+              .all(eventId) as any[],
+          );
+          // Gone back to before the first entry.
+          if (!boat) return;
+          const raced = sailed.includes(boat.boat_id);
+          let refused = false;
+          try {
+            await call('removeBoatFromEvent', boat.boat_id, eventId);
+          } catch (_error) {
+            refused = true;
+          }
+          if (refused !== raced) {
+            unexpected.push(
+              `seed ${seed}: the screen says a boat ${raced ? 'has raced' : 'can be removed'}, and she was ${refused ? 'refused' : 'removed'}`,
+            );
+          }
         },
       ],
       [

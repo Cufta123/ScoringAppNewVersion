@@ -406,7 +406,12 @@ export function actionTitle(
     case 'associateBoatWithEvent':
     case 'enterSailorInEvent': {
       const names = sails('Boat_Event', 'insert');
-      return names.length > 0 ? `${several(names)} entered` : label;
+      if (names.length === 0) return label;
+      // Entered after a race: straight into a heat, or DNC so far.
+      const heat = of('Heat_Boat', 'insert')[0]?.context.heat_name;
+      if (heat != null) return `${several(names)} entered late, in ${heat}`;
+      const late = of('Scores', 'insert').length > 0;
+      return `${several(names)} entered${late ? ' late' : ''}`;
     }
     case 'importSailors': {
       const count = of('Boat_Event', 'insert').length;

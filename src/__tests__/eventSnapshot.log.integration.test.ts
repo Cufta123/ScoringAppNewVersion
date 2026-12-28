@@ -25,7 +25,7 @@ import {
   renameBoats,
   type Decision,
 } from 'regatta-core';
-import { call, mockDbHolder, openDb } from './helpers/mainProcess';
+import { IN_NO_HEAT, call, mockDbHolder, openDb } from './helpers/mainProcess';
 import { setCallObserver } from '../main/ipcHandlers/handle';
 import { journalObserver } from '../main/functions/changeJournal';
 import { loadLog } from '../main/functions/decisionStore';
@@ -184,6 +184,8 @@ const enter = (eventId: number, sail: number) =>
       categoryId: null,
     },
     eventId,
+    // Only used when a race is scored already.
+    { lateEntry: IN_NO_HEAT },
   );
 
 /** The event of every case: everything a backup must bring back. */

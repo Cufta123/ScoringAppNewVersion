@@ -22,13 +22,15 @@
 import { db } from '../database/DBManager';
 import { boatOnFile } from './boatOnFile';
 import { applyToEvent } from './libraryWrite';
+import { enterLate, lateEntryQuestion } from './lateEntry';
 import {
   findIndistinguishableBoats,
   storedSail,
   type KeyedBoat,
 } from '../../shared/boatKeys';
 import readBirthday from '../../shared/birthday';
-import type { EntryInput, EntryResult } from '../../shared/rows';
+import type { EntryInput, EntryResult, RacingStarted } from '../../shared/rows';
+import type { LateEntryChoice } from '../../shared/lateEntry';
 
 // What the add form sends and gets back (IPC enterSailorInEvent).
 export type { EntryInput, EntryResult };
@@ -239,18 +241,81 @@ function refuseIndistinguishableEntry(boatId: number, eventId: number): void {
 /**
  * Enter an existing boat in the event: a boatEntered decision (regatta-core
  * refuses an entry once the Final Series has started, parity R1). A boat
- * already entered is left as she is.
+ * already entered is left as she is. `late`: a race is scored already, and
+ * this is what the race office chose for her; without it she is entered in no
+ * heat and is DNC so far.
  */
-export function enterBoat(boatId: number, eventId: number): void {
+export function enterBoat(
+  boatId: number,
+  eventId: number,
+  late?: LateEntryChoice,
+): void {
   if (isEntered(boatId, eventId)) return;
   refuseIndistinguishableEntry(boatId, eventId);
-  const boat = boatOnFile(boatId);
-  if (!boat) throw new Error('That boat is not in the app any more.');
+  const onFile = boatOnFile(boatId);
+  if (!onFile) throw new Error('That boat is not in the app any more.');
+  const boat = { id: String(boatId), ...onFile };
   applyToEvent(eventId, {
-    decide: () => [
-      { type: 'boatEntered', boat: { id: String(boatId), ...boat } },
-    ],
+    decide: (state) =>
+      late
+        ? enterLate(eventId, state, boat, late)
+        : [{ type: 'boatEntered', boat }],
   });
+}
+
+/**
+ * What to ask before a boat on file is entered (`lateEntryQuestion`); null
+ * when there is nothing to ask. A boat that cannot be entered is refused
+ * before anything is asked about her.
+ */
+export function questionForBoat(boatId: number, eventId: number) {
+  if (isEntered(boatId, eventId)) return null;
+  refuseIndistinguishableEntry(boatId, eventId);
+  return lateEntryQuestion(eventId);
+}
+
+interface EnterOptions {
+  useRegisteredSailor?: boolean;
+  /** Keep the sailor on file also for a boat no event has (a backup file). */
+  keepOnFile?: boolean;
+  /** Not the boat on file with her letters and number: one more (as an edit
+   *  can leave two). */
+  anotherBoat?: boolean;
+  /** What the race office chose for a boat entered after a race. */
+  late?: LateEntryChoice;
+}
+
+/** Why a boat on file is not entered as typed; null: she can be. */
+function notEntered(
+  boat: RegisteredBoat,
+  entry: Pick<EntryInput, 'name' | 'surname'>,
+  eventId: number | null,
+  { useRegisteredSailor, keepOnFile }: EnterOptions,
+): Extract<EntryResult, { status: 'ownerConflict' | 'alreadyEntered' }> | null {
+  const ownerName = otherOwner(boat, entry);
+  const free = !keepOnFile && !inAnyEvent(boat.boat_id);
+  if (ownerName && !free && !useRegisteredSailor) {
+    return { status: 'ownerConflict', boatId: boat.boat_id, ownerName };
+  }
+  if (eventId != null && isEntered(boat.boat_id, eventId)) {
+    return { status: 'alreadyEntered', boatId: boat.boat_id };
+  }
+  return null;
+}
+
+/**
+ * What to ask before `enterSailor` enters this one; null when there is
+ * nothing to ask, or she would not be entered anyway.
+ */
+export function questionForEntry(
+  raw: EntryInput,
+  eventId: number,
+  options: EnterOptions,
+) {
+  const entry = cleanEntry(raw);
+  const boat = findBoat(entry, eventId);
+  if (boat && notEntered(boat, entry, eventId, options)) return null;
+  return lateEntryQuestion(eventId);
 }
 
 /**
@@ -264,27 +329,20 @@ export function enterSailor(
     useRegisteredSailor = false,
     keepOnFile = false,
     anotherBoat = false,
-  }: {
-    useRegisteredSailor?: boolean;
-    /** Keep the sailor on file also for a boat no event has (a backup file). */
-    keepOnFile?: boolean;
-    /** Not the boat on file with her letters and number: one more (as an edit
-     *  can leave two). */
-    anotherBoat?: boolean;
-  } = {},
-): EntryResult {
+    late = undefined,
+  }: EnterOptions = {},
+): Exclude<EntryResult, RacingStarted> {
   const entry = cleanEntry(raw);
   const boat = anotherBoat ? undefined : findBoat(entry, eventId);
 
   if (boat) {
+    const refused = notEntered(boat, entry, eventId, {
+      useRegisteredSailor,
+      keepOnFile,
+    });
+    if (refused) return refused;
     const ownerName = otherOwner(boat, entry);
     const free = !keepOnFile && !inAnyEvent(boat.boat_id);
-    if (ownerName && !free && !useRegisteredSailor) {
-      return { status: 'ownerConflict', boatId: boat.boat_id, ownerName };
-    }
-    if (eventId != null && isEntered(boat.boat_id, eventId)) {
-      return { status: 'alreadyEntered', boatId: boat.boat_id };
-    }
     let sailorId = boat.sailor_id;
     if (sailorId == null || (ownerName && free)) {
       // Nobody's boat: she becomes the typed sailor's.
@@ -297,7 +355,7 @@ export function enterSailor(
     }
     // Entered first: what is changed on file next is then in this event's
     // history, and goes back with it.
-    if (eventId != null) enterBoat(boat.boat_id, eventId);
+    if (eventId != null) enterBoat(boat.boat_id, eventId, late);
     if (!ownerName || free) {
       // Her own boat: what was entered now (club, subgroup, model) is her
       // record; what was left out stays as it was.
@@ -338,7 +396,7 @@ export function enterSailor(
       .run(entry.sailNumber, entry.country, entry.model ?? '', sailor.sailorId)
       .lastInsertRowid,
   );
-  if (eventId != null) enterBoat(boatId, eventId);
+  if (eventId != null) enterBoat(boatId, eventId, late);
   return {
     status: 'entered',
     boatId,

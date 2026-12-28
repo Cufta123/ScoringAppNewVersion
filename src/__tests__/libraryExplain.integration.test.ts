@@ -14,7 +14,7 @@
  * races both boats have on the leaderboard.
  */
 import { applyRaceColumnEdit } from 'regatta-core';
-import { call, openDb } from './helpers/mainProcess';
+import { IN_NO_HEAT, call, openDb } from './helpers/mainProcess';
 import { payloadFor, prng, randomOutcome } from './fixtures/scoringOracle';
 
 jest.mock('electron', () =>
@@ -193,7 +193,7 @@ async function runEvent(seed: number) {
     ).lastInsertRowid,
   );
   let nextSail = 1;
-  const enterBoat = async () => {
+  const enterBoat = async (late?: unknown) => {
     const sail = nextSail;
     nextSail += 1;
     const id = Number(
@@ -203,7 +203,7 @@ async function runEvent(seed: number) {
         )
         .run(sail, pick(['CRO', 'ITA', 'GBR'])).lastInsertRowid,
     );
-    await call('associateBoatWithEvent', id, eventId);
+    await call('associateBoatWithEvent', id, eventId, late);
     return id;
   };
   const boats = 4 + Math.floor(rand() * 11);
@@ -323,7 +323,7 @@ async function runEvent(seed: number) {
       if (rand() < 0.15) {
         // Entered late, in no heat: DNC in every race she missed (RRS A5.1).
         // eslint-disable-next-line no-await-in-loop
-        await enterBoat();
+        await enterBoat(IN_NO_HEAT);
         cover('late entry');
       }
     }

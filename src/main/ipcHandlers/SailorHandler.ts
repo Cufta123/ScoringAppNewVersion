@@ -13,10 +13,12 @@ import type {
   ClubRow,
   EntryInput,
   EventBoatRow,
+  EntryResult,
 } from '../../shared/rows';
 import {
   cleanEntry,
   enterSailor,
+  questionForEntry,
   findBoat,
   ownerConflict,
 } from '../functions/sailorEntry';
@@ -308,11 +310,19 @@ handle(
     clean.sailNumber = sailFromForm(clean.sailNumber, clean.country);
     // A backup copy running at that moment can hold the file for a moment.
     return retryWhenBusy(() =>
-      db.transaction(() =>
-        enterSailor(clean, eventId, {
+      db.transaction((): EntryResult => {
+        const enter = {
           useRegisteredSailor: Boolean(options?.useRegisteredSailor),
-        }),
-      )(),
+          late: options?.lateEntry,
+        };
+        // After a race the screen asks first (shared/lateEntry.ts).
+        const lateEntry = enter.late
+          ? null
+          : questionForEntry(clean, eventId, enter);
+        return lateEntry
+          ? { status: 'racingStarted', lateEntry }
+          : enterSailor(clean, eventId, enter);
+      })(),
     );
   },
 );

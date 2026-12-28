@@ -118,6 +118,13 @@ async function runEvent(seed: number): Promise<string[]> {
 
   const used = new Set<string>();
   let nextSail = 1;
+  const state = () => {
+    const result = core.replay(log);
+    if (!result.ok)
+      throw new Error(`core refused #${result.at}: ${result.reason}`);
+    return result.state;
+  };
+
   const enterBoat = async () => {
     let nat = '';
     let sail = 0;
@@ -137,11 +144,42 @@ async function runEvent(seed: number): Promise<string[]> {
         )
         .run(sail, nat).lastInsertRowid,
     );
-    await call('associateBoatWithEvent', id, eventId);
-    log.push({
-      type: 'boatEntered',
-      boat: { id: String(id), nat, sail: String(sail) },
+    const boat = { id: String(id), nat, sail: String(sail) };
+    const before = state();
+    const plan = core.lateEntryPlan(before);
+    if (plan?.refused) {
+      // After the Final split, and with every heat full (SHRS 2.3).
+      await expect(call('associateBoatWithEvent', id, eventId)).rejects.toThrow(
+        plan.refused,
+      );
+      return;
+    }
+    if (!plan) {
+      await call('associateBoatWithEvent', id, eventId);
+      log.push({ type: 'boatEntered', boat });
+      return;
+    }
+    // As the screen: asked, then entered with one of the heats offered.
+    const { lateEntry } = await call('associateBoatWithEvent', id, eventId);
+    expect(lateEntry.heats.map((h: any) => coreHeatId(h.heat_name))).toEqual(
+      plan.heats.map((h) => h.heat),
+    );
+    const heat = lateEntry.heats.length > 0 ? pick(lateEntry.heats) : null;
+    const missed = pick<core.MissedRaces>([
+      { kind: 'DNC' },
+      { kind: 'RDG1' },
+      { kind: 'RDG3', points: 2.5 },
+    ]);
+    await call('associateBoatWithEvent', id, eventId, {
+      heatId: (heat as any)?.heat_id ?? null,
+      missed,
     });
+    log.push(
+      ...core.lateEntryDecisions(before, boat, {
+        heat: heat ? coreHeatId((heat as any).heat_name) : null,
+        missed,
+      }),
+    );
   };
 
   const heats = () =>
@@ -164,13 +202,6 @@ async function runEvent(seed: number): Promise<string[]> {
   const raceCount = (heatId: number) =>
     db.prepare('SELECT COUNT(*) AS n FROM Races WHERE heat_id = ?').get(heatId)
       .n as number;
-
-  const state = () => {
-    const result = core.replay(log);
-    if (!result.ok)
-      throw new Error(`core refused #${result.at}: ${result.reason}`);
-    return result.state;
-  };
 
   /** A random race as the scoring screen enters it, and as a core sheet. */
   const randomRace = (heatName: string, rows: ReturnType<typeof boatsIn>) => {
@@ -258,7 +289,7 @@ async function runEvent(seed: number): Promise<string[]> {
   const both = async (
     label: string,
     app: () => Promise<unknown>,
-    decision: core.Decision,
+    ...decisions: core.Decision[]
   ) => {
     let appError: string | null = null;
     try {
@@ -266,14 +297,14 @@ async function runEvent(seed: number): Promise<string[]> {
     } catch (error) {
       appError = (error as Error).message;
     }
-    const coreResult = core.replay([...log, decision]);
+    const coreResult = core.replay([...log, ...decisions]);
     const coreError = coreResult.ok ? null : coreResult.reason;
     if ((appError === null) !== (coreError === null)) {
       problems.push(
         `${label}: app ${appError ?? 'accepted'}, core ${coreError ?? 'accepted'}`,
       );
     }
-    if (appError === null && coreError === null) log.push(decision);
+    if (appError === null && coreError === null) log.push(...decisions);
     return appError === null && coreError === null;
   };
 
@@ -952,9 +983,7 @@ async function runEvent(seed: number): Promise<string[]> {
           await both(
             label,
             () => call('createNewHeatsBasedOnLeaderboard', eventId),
-            {
-              type: 'roundCreated',
-            },
+            ...core.newRoundDecisions(s),
           );
         }
       } else if (next.kind === 'score') {

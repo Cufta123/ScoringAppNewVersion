@@ -76,6 +76,7 @@ describe('one fleet', () => {
       suggested: 'A1',
       missed: [1, 2, 3].map((race) => ({ heat: 'A1', race })),
       noPlacePoints: 6,
+      noRoom: false,
     });
   });
 
@@ -184,13 +185,20 @@ describe('several heats', () => {
     expect(heatsOf(next).map(([, n]) => n)).toEqual([3, 3]);
   });
 
-  it('every heat full: refused, and none are put over 20', () => {
+  it('every heat full: no heat, no more than 20 in one, and a final fleet', () => {
     const full = sail(heats(40, 2), 'A1', 'B1');
-    expect(lateEntryPlan(stateOf(full))!.refused).toMatch(/no room/);
+    const plan = lateEntryPlan(stateOf(full))!;
+    expect(plan).toMatchObject({ heats: [], noRoom: true });
+    expect(plan.refused).toBeUndefined();
+    // Two places left: there is room.
+    const less = sail(heats(38, 2), 'A1', 'B1');
+    expect(lateEntryPlan(stateOf(less))!.noRoom).toBe(false);
     const entered = [...full, boat(41)];
     expect(newRoundDecisions(stateOf(entered))).toEqual([
       { type: 'roundCreated' },
     ]);
+    const final = stateOf([...entered, { type: 'finalSeriesStarted' }]);
+    expect(final.fleets!.flatMap((fleet) => fleet.boats)).toContain('b41');
   });
 
   it('the Final Series has started: refused', () => {

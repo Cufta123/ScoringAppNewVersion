@@ -14,7 +14,7 @@
  *  - the same session in an empty database must give the same again.
  */
 import { applyRaceColumnEdit } from 'regatta-core';
-import { call, openDb } from './helpers/mainProcess';
+import { call, enterAsAsked, openDb } from './helpers/mainProcess';
 import { setCallObserver } from '../main/ipcHandlers/handle';
 import { journalObserver } from '../main/functions/changeJournal';
 import { timeline } from '../shared/history/restore';
@@ -130,7 +130,16 @@ async function eventNow() {
 async function perform(step: Step): Promise<void> {
   switch (step.do) {
     case 'enter':
-      await call('enterSailorInEvent', step.entry, eventId);
+      await enterAsAsked(
+        (lateEntry) =>
+          call(
+            'enterSailorInEvent',
+            step.entry,
+            eventId,
+            lateEntry ? { lateEntry } : {},
+          ),
+        step.late,
+      );
       return;
     case 'remove':
       // Her entry was refused, so there is no such boat to click on.
@@ -139,7 +148,11 @@ async function perform(step: Step): Promise<void> {
       return;
     case 'enter again':
       if (boatId(step.hull) === undefined) return;
-      await call('associateBoatWithEvent', boatId(step.hull), eventId);
+      await enterAsAsked(
+        (late) =>
+          call('associateBoatWithEvent', boatId(step.hull), eventId, late),
+        step.late,
+      );
       return;
     case 'edit sailor': {
       const now = (await call('readBoatsByEvent', eventId)).find(
@@ -301,11 +314,16 @@ function nextStep(rand: () => number, hulls: string[]): Step {
     : heats.filter((h) => h.heat_name.endsWith(String(round)));
   const racesIn = (id: number): number =>
     one('SELECT COUNT(*) AS n FROM Races WHERE heat_id = ?', id).n;
+  const late = () => ({
+    heat: Math.floor(rand() * 3),
+    missed: Math.floor(rand() * 3),
+  });
   const entry = (): Step => {
     const n = hulls.length + 1;
     hulls.push(`hull ${n}`);
     return {
       do: 'enter',
+      late: late(),
       entry: {
         name: `Name${n}`,
         surname: `Surname${n}`,
@@ -348,7 +366,7 @@ function nextStep(rand: () => number, hulls: string[]): Step {
     if (r < 0.45) return edit();
     if (r < 0.55) return settings();
     if (r < 0.65) return { do: 'remove', hull: pick(hulls) };
-    if (r < 0.75) return { do: 'enter again', hull: pick(hulls) };
+    if (r < 0.75) return { do: 'enter again', hull: pick(hulls), late: late() };
     return { do: 'heats', count: pick([1, 2, 2, 3]) };
   }
   const r = rand();
@@ -404,11 +422,12 @@ function nextStep(rand: () => number, hulls: string[]): Step {
   if (r < 0.7) return edit();
   if (r < 0.74) return settings();
   if (r < 0.78) return entry();
-  if (r < 0.81) return { do: 'remove', hull: pick(hulls) };
+  if (r < 0.8) return { do: 'remove', hull: pick(hulls) };
+  if (r < 0.81) return { do: 'enter again', hull: pick(hulls), late: late() };
   if (r < 0.84) return { do: 'undo race', heat: pick(heats).heat_name };
   if (r < 0.88) return { do: 'round' };
-  if (r < 0.91) return { do: 'undo round' };
-  if (r < 0.94) {
+  if (r < 0.93) return { do: 'undo round' };
+  if (r < 0.95) {
     const from = pick(latest);
     return {
       do: 'move',
@@ -422,7 +441,7 @@ function nextStep(rand: () => number, hulls: string[]): Step {
         )[0]?.model ?? hulls[0],
     };
   }
-  if (r < 0.96) return { do: 'recreate heats', count: pick([2, 3]) };
+  if (r < 0.985) return { do: 'recreate heats', count: pick([2, 3]) };
   return { do: 'final' };
 }
 

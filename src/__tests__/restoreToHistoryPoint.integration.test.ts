@@ -7,7 +7,7 @@
  * nothing may change. Real migrations, real handlers, the real journal.
  */
 import { applyRaceColumnEdit } from 'regatta-core';
-import { call, openDb } from './helpers/mainProcess';
+import { IN_NO_HEAT, call, openDb } from './helpers/mainProcess';
 import { setCallObserver } from '../main/ipcHandlers/handle';
 import { journalObserver } from '../main/functions/changeJournal';
 import { restorePreview, undoneActions } from '../shared/history/restore';
@@ -277,7 +277,7 @@ function sessionSteps(eventId: number, rand: () => number) {
             )
             .run(500 + Math.floor(rand() * 400)).lastInsertRowid,
         );
-        await call('associateBoatWithEvent', id, eventId);
+        await call('associateBoatWithEvent', id, eventId, IN_NO_HEAT);
         const heat = pick(latestQualifying().filter((h) => !raced(h.heat_id)));
         if (heat) await call('insertHeatBoat', heat.heat_id, id);
       },

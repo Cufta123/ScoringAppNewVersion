@@ -14,6 +14,7 @@ import type {
   QualifyingAssignmentMode,
 } from './eventSettings';
 import type { PendingRace } from './raceProgress';
+import type { LateEntryQuestion } from './lateEntry';
 
 export type HeatType = 'Qualifying' | 'Final';
 
@@ -311,6 +312,15 @@ export interface EntryInput {
   categoryId: number | null;
 }
 
+/**
+ * A race is scored already: nothing was written. The screen asks (see
+ * shared/lateEntry.ts) and enters her again with the answer.
+ */
+export interface RacingStarted {
+  status: 'racingStarted';
+  lateEntry: LateEntryQuestion;
+}
+
 export type EntryResult =
   | {
       status: 'entered';
@@ -321,7 +331,8 @@ export type EntryResult =
     }
   | { status: 'alreadyEntered'; boatId: number }
   /** The boat is registered to someone else; nothing was written. */
-  | { status: 'ownerConflict'; boatId: number; ownerName: string };
+  | { status: 'ownerConflict'; boatId: number; ownerName: string }
+  | RacingStarted;
 
 /** What the recovery-backup file dialogs report: cancelled, or where it went. */
 export type SnapshotFileResult =
