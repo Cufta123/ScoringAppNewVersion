@@ -990,10 +990,15 @@ if they were as good a choice. They are behind "More formats" now.
 The visual tour at 788x540, what the Largest text leaves of a small laptop:
 
 - Entries: a boat takes one line once racing has started (name and club broke in
-  two; before racing, with the bin in the row, a club of two words still does),
-  and "Find a boat"
-  with its buttons one row.
+  two; only the column the list goes by still shows its arrow; before racing, with
+  the bin in the row, or with a name of more than 20 letters in the list, a club of
+  two words still breaks), and "Find a boat" with its buttons one row.
+- Heats: "Start Final Series" fell into a row of its own before the first race.
 - Leaderboard: "Export…" fell into a row of its own.
 - Editing results: the notice's words stood under its icon with a hole above them.
   Now the words first, then the last step with its Undo, then the changes.
 - At every size: a row picked in Compare was two shades of blue under the mouse.
+- The first try failed on GitHub, on Windows and Linux: there the scroll bar takes
+  15 to 17 px of the page, on a Mac nothing, and "Export…" still fell into a second
+  row, as did the buttons of Entries. Narrower buttons, and on a Mac the
+  test now runs in a page as narrow as theirs.

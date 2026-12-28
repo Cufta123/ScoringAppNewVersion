@@ -81,15 +81,19 @@ test('the text size is chosen in Help, fits the window, and is kept', async () =
   await closeApp(app);
 });
 
-test('in the smallest page the entries take one line a boat and the buttons one row', async () => {
+test('in the smallest page a boat takes one line while racing, and the buttons one row', async () => {
   // As wide as the Largest text leaves of a small laptop's screen.
   const name = uniqueName('Small');
   const { app, window } = await launchApp();
-  await app.evaluate(({ BrowserWindow }) => {
-    const [shown] = BrowserWindow.getAllWindows();
-    shown.unmaximize();
-    shown.setContentSize(788, 540);
-  });
+  // On Windows and Linux the scroll bar takes 15 to 17 px of it, on a Mac none.
+  await app.evaluate(
+    ({ BrowserWindow }, width) => {
+      const [shown] = BrowserWindow.getAllWindows();
+      shown.unmaximize();
+      shown.setContentSize(width, 540);
+    },
+    process.platform === 'darwin' ? 771 : 788,
+  );
   await createEvent(window, name);
   await window.evaluate(async () => {
     const { eventDB, sailorDB, heatRaceDB } = (window as any).electron.sqlite;
@@ -137,6 +141,8 @@ test('in the smallest page the entries take one line a boat and the buttons one 
   expect(await top('Export starting list…')).toBe(
     await top('Add a late boat…'),
   );
+  const box = (await window.getByLabel('Find a boat').boundingBox())!;
+  expect(box.y + box.height).toBeGreaterThan(await top('Add a late boat…'));
   await window
     .getByRole('button', { name: 'Leaderboard', exact: true })
     .click();

@@ -65,6 +65,14 @@
   .entries-list .data-table td {
     padding-inline: var(--space-2);
   }
+  .entries-list .list-header-actions button {
+    padding-inline: var(--space-3);
+  }
+  /* The arrows of the column the list goes by stay; the others would cost the
+     club its one line. */
+  .entries-list .sort-btn .fa-sort {
+    display: none;
+  }
 }
 
 .add-boat-form {
