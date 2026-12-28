@@ -142,9 +142,11 @@ export async function dismissToasts(window: Page): Promise<void> {
     for (let i = 0; i < count; i += 1) {
       // Always target the first remaining close button; the list shrinks as
       // toasts exit.
+      // To the button itself, not to its spot on the screen: a toast that
+      // closed by itself just then left the click to the button under it.
       await closeButtons
         .first()
-        .click({ force: true, timeout: 1000 })
+        .dispatchEvent('click', undefined, { timeout: 1000 })
         .catch(() => {});
     }
     await window.waitForTimeout(150);

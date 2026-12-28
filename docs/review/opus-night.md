@@ -580,3 +580,8 @@ Starting the app twice brings the open window to the front.
 - **Now:** the page moves just enough to show the answer for each new pair, and
   the instruction says "of the same fleet" once a final race is scored.
 - **Test:** `e2e/find-boat.spec.ts`. It fails without the fix.
+- **Corrected after the commit:** I committed the first version although the check
+  had two failures (my command cut off the exit code). One was the new test: the
+  fleet the boats are not in also had the answer in the page, unseen but read out
+  by a screen reader; it is now empty. The other was the tests' own helper: its
+  click on a closing toast fell on the button under it.

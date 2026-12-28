@@ -378,29 +378,27 @@ function ComparePanel({
     );
   })();
 
+  // The region stays, so that what comes into it is read out; a fleet the two
+  // boats are not in has nothing in it.
   return (
     <div
       ref={panelRef}
-      style={{
-        display: 'grid',
-        gridTemplateRows: show ? '1fr' : '0fr',
-        marginTop: show ? '10px' : '0px',
-      }}
+      style={{ marginTop: show ? '10px' : '0px' }}
       role="status"
       aria-live="polite"
       aria-atomic="true"
     >
-      <div
-        style={{
-          overflow: 'hidden',
-          opacity: show && !fading ? 1 : 0,
-          transform: show && !fading ? 'translateY(0)' : 'translateY(-5px)',
-          transition: 'opacity 0.18s ease, transform 0.18s ease',
-          minHeight: 0,
-        }}
-      >
-        {inner}
-      </div>
+      {show && (
+        <div
+          style={{
+            opacity: fading ? 0 : 1,
+            transform: fading ? 'translateY(-5px)' : 'translateY(0)',
+            transition: 'opacity 0.18s ease, transform 0.18s ease',
+          }}
+        >
+          {inner}
+        </div>
+      )}
     </div>
   );
 }
