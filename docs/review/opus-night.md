@@ -570,3 +570,13 @@ Starting the app twice brings the open window to the front.
   Heats" were out of sight.
 - **Now:** the scoring view, and the heats after it, open at their top.
 - **Test:** `e2e/find-boat.spec.ts`. It fails without the fix.
+
+## N40. The comparison of two boats was out of sight
+
+- **Found on the screenshots:** after the second boat is picked the answer is
+  under the table. With more than ten boats that is below the screen, so nothing
+  seemed to happen. In the fleets, a boat of another fleet silently replaced the
+  first one, and nothing said that both must be of one fleet.
+- **Now:** the page moves just enough to show the answer for each new pair, and
+  the instruction says "of the same fleet" once a final race is scored.
+- **Test:** `e2e/find-boat.spec.ts`. It fails without the fix.

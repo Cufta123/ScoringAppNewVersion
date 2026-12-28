@@ -115,6 +115,18 @@ function ComparePanel({
     setShowDetail(false);
   }, [compareInfo]);
 
+  // The panel is under the table, so below the screen in a full fleet: brought
+  // into sight for each new pair (not when the same two are read again). It
+  // opens at once, not slowly, so its whole height is known here.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const shownPair =
+    show && displayed
+      ? `${displayed.boatA.boat_id}/${displayed.boatB.boat_id}`
+      : null;
+  useEffect(() => {
+    if (shownPair) panelRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [shownPair]);
+
   const inner = (() => {
     if (!displayed) {
       let hint = 'Click two rows to compare (SHRS 5.7 tie-breaking).';
@@ -368,11 +380,10 @@ function ComparePanel({
 
   return (
     <div
+      ref={panelRef}
       style={{
         display: 'grid',
         gridTemplateRows: show ? '1fr' : '0fr',
-        transition:
-          'grid-template-rows 0.3s cubic-bezier(0.4, 0, 0.2, 1), margin-top 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
         marginTop: show ? '10px' : '0px',
       }}
       role="status"

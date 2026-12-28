@@ -29,9 +29,10 @@ import useRouteEvent from '../../hooks/useRouteEvent';
 import { sailorFullName } from '../../utils/sailorName';
 
 /** What to do next while comparing, by how many boats are picked. */
-const compareInstruction = (picked: number): string => {
-  if (picked === 0) return 'Click two boats to compare them.';
-  if (picked === 1) return 'Now click a second boat.';
+const compareInstruction = (picked: number, inFleets: boolean): string => {
+  const where = inFleets ? ' of the same fleet' : '';
+  if (picked === 0) return `Click two boats${where} to compare them.`;
+  if (picked === 1) return `Now click a second boat${where}.`;
   return 'The comparison is under the table. Click another boat to change it.';
 };
 
@@ -248,7 +249,7 @@ function LeaderboardContent({
           >
             <i className="fa fa-right-left" aria-hidden="true" />
             <p>
-              {compareInstruction(selectedBoatIds.length)} Press{' '}
+              {compareInstruction(selectedBoatIds.length, hasFinalData)} Press{' '}
               <strong>Exit Compare</strong> when you are done.
             </p>
           </div>

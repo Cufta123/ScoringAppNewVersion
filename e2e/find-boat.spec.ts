@@ -115,7 +115,9 @@ test('a boat is found in the entries and in the results', async () => {
   await window.getByRole('button', { name: 'Compare' }).click();
   await rows.nth(0).click();
   await rows.nth(2).click();
-  await expect(window.getByText(/^Status: (NOT )?TIED/)).toBeVisible();
+  // The answer is under 24 rows, and comes into sight by itself.
+  const answer = window.getByText(/^Status: (NOT )?TIED/);
+  await expect(answer).toBeInViewport({ ratio: 1 });
 
   // The button at the foot of a long card opens the scoring view at its top.
   await window.getByRole('button', { name: 'Scoring', exact: true }).click();
@@ -153,6 +155,14 @@ test('a boat is found in the entries and in the results', async () => {
   await window.reload();
   const fleets = window.getByRole('heading', { name: /^(Gold|Silver) Fleet$/ });
   await expect(fleets).toHaveCount(2);
+  await window.getByRole('button', { name: 'Compare' }).click();
+  await expect(
+    window.getByText('Click two boats of the same fleet to compare them.'),
+  ).toBeVisible();
+  await rows.nth(0).click();
+  await rows.nth(1).click();
+  await expect(answer).toBeInViewport({ ratio: 1 });
+  await window.getByRole('button', { name: 'Exit Compare' }).click();
   await box.fill('saric');
   await expect(rows).toHaveCount(1);
   await expect(fleets).toHaveCount(1);
