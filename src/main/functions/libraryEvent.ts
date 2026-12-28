@@ -6,6 +6,7 @@
  */
 import {
   eventStatus,
+  withdrawnBoats,
   type EventState,
   type FinalSeriesStatus,
   type Offer,
@@ -93,6 +94,7 @@ export default function readEventStatus(eventId: number): EventStatusView {
       score: action(heat.score),
       undoRace: action(heat.undoRace),
     })),
+    withdrawn: withdrawnBoats(state).map(Number),
     next: nextStep,
     createRound: action(status.createRound),
     undoRound: action(status.undoRound),

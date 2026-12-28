@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import FinishOrderList from './FinishOrderList';
 import RestoredEntryNotice from './RestoredEntryNotice';
 import TakenBackNotice from './TakenBackNotice';
+import WithdrawnNotice from './WithdrawnNotice';
 import type { ScoringProgress } from '../../utils/finishEntry';
 import type {
   ScoringHeat,
@@ -206,6 +207,12 @@ export default function FinishOrderPanel({
             boats={scoring.draft.offer.boatNumbers.length}
             onTake={scoring.draft.takeOffer}
             onRefuse={scoring.draft.refuseOffer}
+          />
+        )}
+        {!scoring.draft.offer && scoring.withdrawn.length > 0 && (
+          <WithdrawnNotice
+            boats={scoring.withdrawn}
+            onScore={scoring.scoreWithdrawn}
           />
         )}
 

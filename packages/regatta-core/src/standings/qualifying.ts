@@ -246,7 +246,7 @@ export function qualifyingTieBreak(state: EventState) {
  * to the start can get. A later DNC, or redress for a race she was not in,
  * does not bring her back.
  */
-function hasWithdrawn(scores: readonly Score[]): boolean {
+export function hasWithdrawn(scores: readonly Score[]): boolean {
   const away = new Set(['DNC', 'DPI', ...REDRESS_CODES] as string[]);
   return scores.reduce((out, { code, place }) => {
     if (code === 'WTH') return true;

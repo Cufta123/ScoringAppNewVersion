@@ -113,6 +113,7 @@ export default function useScoringInput({
       : null;
   // The other heats of the round, for "Sail 45 is in Heat B1".
   const heats = useQuery(queries.heatList(eventId));
+  const status = useQuery(queries.eventStatus(eventId));
   const validBoats = useMemo<SailNumber[]>(() => {
     const boats = boatsQuery.data ?? [];
     const keys = entryKeysFor(boats);
@@ -311,6 +312,15 @@ export default function useScoringInput({
     );
     if (sure) edit((state) => setPenaltyForRest(state, rest, penalty));
   };
+  /** Withdrawn in an earlier race, and not entered in this one yet. */
+  const withdrawn = boatsNotEntered(
+    heat.boats
+      .filter(({ boat_id }) => status.data?.withdrawn.includes(boat_id))
+      .map(entryKeyOf),
+    entry,
+  );
+  const scoreWithdrawn = () =>
+    edit((state) => setPenaltyForRest(state, withdrawn, 'WTH'));
   const toggleBoatTie = useCallback(
     (boatNumber: SailNumber, index: number) =>
       edit((state) => toggleTie(state, boatNumber, index)),
@@ -400,6 +410,8 @@ export default function useScoringInput({
     moveBoat,
     changePenalty,
     penaltyForRest,
+    withdrawn,
+    scoreWithdrawn,
     toggleBoatTie,
     retryFetch,
     submit,

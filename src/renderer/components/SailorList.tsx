@@ -161,7 +161,8 @@ function SailorList({
           {/* Not a problem, so not an amber warning: one quiet line. */}
           {!canRemove && (
             <span className="sailor-list-closed">
-              Entries are closed: a race has been scored.
+              Entries are closed: a race has been scored. A boat that goes home
+              is scored WTH (withdrawn) in her next race.
             </span>
           )}
         </h2>

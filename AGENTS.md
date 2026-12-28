@@ -239,7 +239,9 @@ raced, renamed or without one of its boats since is not brought back. It knows
 its boats by id, so one whose sail number was corrected keeps her place. The heat's card
 says "Not submitted: 12 of 20 boats" (`useKeptOrders`). "Same penalty for all…" under the
 boat table codes every boat not scored yet, after a question that names them
-(`RestOfHeat`). The same file has the finish order of a race that was taken
+(`RestOfHeat`). A boat whose last result is WTH (`withdrawn` of
+`readEventStatus`, regatta-core's `withdrawnBoats`) is offered as WTH in every race
+after (`WithdrawnNotice`); nothing is filled in by itself. The same file has the finish order of a race that was taken
 back (`main/functions/takenBackRaces.ts`: Undo on a heat, "Undo last change",
 "Go back to here"). That one is only offered ("Bring the order back"), never
 filled in, and nothing in keeping it can fail the undo.

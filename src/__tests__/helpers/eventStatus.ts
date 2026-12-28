@@ -43,6 +43,7 @@ export function eventStatusView(
     series: 'entries',
     round: null,
     heats: [],
+    withdrawn: [],
     next: { kind: 'createHeats' },
     createRound: refused('Create the heats first.'),
     undoRound: refused('Create the heats first.'),

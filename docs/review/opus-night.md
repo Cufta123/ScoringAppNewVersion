@@ -548,3 +548,16 @@ Starting the app twice brings the open window to the front.
   changes under the scoring screen says that what was typed is kept.
 - **Test:** `finishDrafts.test.ts`, `takenBackRaces.integration.test.ts`,
   `e2e/finish-draft.spec.ts` ("going back and forward").
+
+## N38. A boat that goes home
+
+- **Found by walking through day two:** on the Entries page the officer finds no
+  "remove" (rightly, a race is scored) and nothing about what to do instead. And
+  a withdrawn boat stays in her heats, so WTH had to be picked from the list of
+  codes for her in every race to the end of the event.
+- **Now:** the Entries page says "A boat that goes home is scored WTH (withdrawn)
+  in her next race". From then on the scoring screen names her: "Withdrawn: 101.
+  Score her WTH again", one press. Nothing is filled in by itself, and a boat
+  that sails again is no longer named. Who has withdrawn is regatta-core's rule
+  of the fleet split (SHRS 4.2).
+- **Test:** `withdrawn.ui.test.tsx`, regatta-core `final-fleet-plan.test.ts`.

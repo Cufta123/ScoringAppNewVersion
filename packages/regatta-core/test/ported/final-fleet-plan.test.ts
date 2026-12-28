@@ -7,6 +7,7 @@
  * order (R6, decided-rules.test.ts), one heat has no Final Series
  * (event.test.ts).
  */
+import { withdrawnBoats } from '../../src';
 import type { Decision, EventState, Settings } from '../../src';
 import { boats, refusal, sheet, stateOf } from './helpers';
 
@@ -90,6 +91,30 @@ describe('SHRS 4.2: withdrawn boats', () => {
 
   it('SHRS 4.2: DNC after a WTH leaves her withdrawn', () => {
     expect(cameBack('b1:DNC')[1]).toEqual(['b3', 'b1']);
+  });
+
+  it('says who has withdrawn now, in a round being sailed and in a final too', () => {
+    const log = [
+      ...boats(4),
+      { type: 'heatsCreated' as const, heatCount: 2 },
+      sheet('A1', 1, 'b1', 'b4'),
+      sheet('B1', 1, 'b2', 'b3:WTH'),
+    ];
+    expect(withdrawnBoats(stateOf(log))).toEqual(['b3']);
+    const second = [
+      ...log,
+      { type: 'roundCreated' as const }, // A2 = b1, b3; B2 = b2, b4
+      sheet('A2', 1, 'b1:WTH', 'b3:DNC'),
+    ];
+    expect(withdrawnBoats(stateOf(second)).sort()).toEqual(['b1', 'b3']);
+    const final = [
+      ...second,
+      sheet('B2', 1, 'b4', 'b2'),
+      { type: 'finalSeriesStarted' as const },
+      sheet('Gold', 1, 'b4', 'b2:WTH'),
+      sheet('Silver', 1, 'b1', 'b3:WTH'),
+    ];
+    expect(withdrawnBoats(stateOf(final)).sort()).toEqual(['b2', 'b3']);
   });
 
   it('SHRS 4.1 / 4.2: when every boat has withdrawn they still get fleets', () => {

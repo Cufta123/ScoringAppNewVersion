@@ -19,7 +19,7 @@ import {
   raceKey,
   type EventState,
 } from '../event/state';
-import { plainA8, qualifyingStandings } from './qualifying';
+import { hasWithdrawn, plainA8, qualifyingStandings } from './qualifying';
 import { fleetVerdict, multiHeatVerdict } from './ties';
 import {
   kept,
@@ -204,4 +204,26 @@ export function overallTieBreak(state: EventState) {
   );
   return (a: BoatId, b: BoatId) =>
     overallCompare(entries.get(a)!, entries.get(b)!);
+}
+
+/**
+ * The boats withdrawn from the event as it is now (WTH, SHRS 5.3): their last
+ * result in either series, a round still being sailed included, is one.
+ */
+export function withdrawnBoats(state: EventState): BoatId[] {
+  const { standings, pending } = qualifyingStandings(state);
+  const finals = new Map(
+    finalStandings(state)
+      .flatMap((fleet) => fleet.standings)
+      .map(({ boat, scores }) => [boat, scores]),
+  );
+  return standings
+    .filter(({ boat, scores }) =>
+      hasWithdrawn([
+        ...scores,
+        ...(pending[boat] ?? []),
+        ...(finals.get(boat) ?? []),
+      ]),
+    )
+    .map(({ boat }) => boat);
 }

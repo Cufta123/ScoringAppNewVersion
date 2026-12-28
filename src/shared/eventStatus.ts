@@ -44,6 +44,8 @@ export interface EventStatusView {
   round: number | null;
   /** That round's heats, or the final fleets, in order. */
   heats: StatusHeat[];
+  /** Boats whose last result is WTH (withdrawn from the event). */
+  withdrawn: number[];
   next: StatusNextStep;
   createRound: StatusAction;
   undoRound: StatusAction;

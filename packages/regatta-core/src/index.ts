@@ -104,6 +104,7 @@ export {
   finalStandings,
   overallStandings,
   overallTieBreak,
+  withdrawnBoats,
 } from './standings/final';
 export type { FleetStandings, OverallStanding } from './standings/final';
 export type { Score, Standing } from './standings/series';
