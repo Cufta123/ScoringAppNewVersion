@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import HeatComponent from '../../components/HeatComponent';
 import ScoringInputComponent from '../../components/ScoringInputComponent';
@@ -57,6 +57,13 @@ function HeatRacePage() {
     selectedHeat,
     closeScoring,
   ]);
+
+  // The heats and the scoring view each start at their top. "Score this heat"
+  // is at the foot of a long card: the view opened halfway down, with the
+  // heat's name out of sight.
+  useLayoutEffect(() => {
+    document.documentElement.scrollTop = 0;
+  }, [isScoring]);
 
   if (!event) {
     return <LoadingState label="Loading event…" />;

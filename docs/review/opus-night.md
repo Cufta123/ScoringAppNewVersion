@@ -561,3 +561,12 @@ Starting the app twice brings the open window to the front.
   that sails again is no longer named. Who has withdrawn is regatta-core's rule
   of the fleet split (SHRS 4.2).
 - **Test:** `withdrawn.ui.test.tsx`, regatta-core `final-fleet-plan.test.ts`.
+
+## N39. "Score this heat" opened the scoring view halfway down
+
+- **Found on the screenshots of N38:** the button is at the foot of the heat's
+  card. With 12 boats or more the page was scrolled to reach it, and the scoring
+  view opened just as far down: the name of the heat, the race and "Back to
+  Heats" were out of sight.
+- **Now:** the scoring view, and the heats after it, open at their top.
+- **Test:** `e2e/find-boat.spec.ts`. It fails without the fix.

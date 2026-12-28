@@ -117,6 +117,18 @@ test('a boat is found in the entries and in the results', async () => {
   await rows.nth(2).click();
   await expect(window.getByText(/^Status: (NOT )?TIED/)).toBeVisible();
 
+  // The button at the foot of a long card opens the scoring view at its top.
+  await window.getByRole('button', { name: 'Scoring', exact: true }).click();
+  await window
+    .locator('.heat-column[aria-label="Final Silver"]')
+    .getByRole('button', { name: /^Score/ })
+    .click();
+  await expect(
+    window.getByRole('button', { name: 'Back to Heats' }),
+  ).toBeInViewport({ ratio: 1 });
+  await expect(window.getByLabel('Add sail numbers manually')).toBeFocused();
+  await window.getByRole('button', { name: 'Leaderboard' }).click();
+
   // In the final fleets: hers only.
   await window.evaluate(async (eventName) => {
     const { eventDB, heatRaceDB } = (window as any).electron.sqlite;
