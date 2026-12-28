@@ -12,6 +12,7 @@ import {
   setReportEventContext,
 } from '../utils/problemReport';
 import eventPath from '../utils/eventPath';
+import { setLeaveGuard } from '../utils/backButton';
 import type { EventRow } from '../types';
 
 /** The three screens of an event, in the order a regatta uses them. */
@@ -76,6 +77,11 @@ function Navbar({
 
   const go = (action: () => void) =>
     guardNavigation ? guardNavigation(action) : action();
+  // The mouse's back button leaves the page the same way.
+  useEffect(() => {
+    setLeaveGuard(guardNavigation);
+    return () => setLeaveGuard(null);
+  }, [guardNavigation]);
   const closeHistory = useCallback(() => setHistoryOpen(false), []);
 
   // A problem report from this page is about this page's event.

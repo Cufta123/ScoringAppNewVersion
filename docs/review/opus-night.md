@@ -689,3 +689,16 @@ tab and the message about edit mode, which a reload clears.
   numbers, the first one included. The box with a boat's place keeps its own.
 - **Test:** `e2e/scoring.spec.ts` ("typed after a click"). It fails without the
   fix.
+
+## N49. The mouse's back button threw unsaved edits away
+
+- **Found with the "back" button many mice have at the thumb:** while results were
+  being edited it went to the page before, and the edits were gone without a
+  question. A half-filled sailor dialog closed the same way. Every button of the
+  app asks first; this one went past them.
+- **Now:** it asks what the top bar asks ("You have unsaved leaderboard changes"),
+  and does nothing while a dialog is open. With nothing unsaved it goes back as
+  before. Only the left button closes a dialog by a press beside it.
+- **Test:** `e2e/leaderboard-edit-advanced.spec.ts` ("the mouse's back button").
+  It fails without the fix. Pressed here through the browser's own test
+  interface on a Mac; not tried with a real mouse on Windows.

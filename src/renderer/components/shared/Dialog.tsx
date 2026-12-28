@@ -82,6 +82,8 @@ export default function Dialog({
         // Where the press began counts: selecting a text in the dialog and
         // letting go beside it is a click on the overlay, and closes nothing.
         if (event.target !== event.currentTarget) return;
+        // The left button only, not the back button of the mouse.
+        if (event.button !== 0) return;
         // Nor does a slow second click on the button that opened the dialog
         // ("the button does nothing").
         if (event.timeStamp - openedAt < SAME_PRESS_MS) return;

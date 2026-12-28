@@ -21,6 +21,7 @@ import UsbCopyWatch from './components/UsbCopyWatch';
 import ErrorBoundary from './components/ErrorBoundary';
 import { createQueryClient } from './api/queryClient';
 import { ignoreSecondClick, watchDoubleClicks } from './utils/doubleClick';
+import { rememberPage, watchBackButton } from './utils/backButton';
 import {
   reportError,
   reportWarning,
@@ -29,10 +30,13 @@ import {
 
 const BACKUP_TOAST = 'automatic-backup-status';
 
-/** A double click that opened a page presses nothing on that page. */
+/** What every page change does, wherever it came from. */
 function PageChange() {
-  const { pathname } = useLocation();
+  const { key, pathname } = useLocation();
+  // A double click that opened a page presses nothing on that page.
   useLayoutEffect(ignoreSecondClick, [pathname]);
+  useLayoutEffect(watchBackButton, []);
+  useLayoutEffect(rememberPage, [key]);
   return null;
 }
 

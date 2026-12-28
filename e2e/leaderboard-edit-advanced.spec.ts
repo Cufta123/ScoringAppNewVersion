@@ -139,6 +139,57 @@ test.afterAll(async () => {
   await closeApp(app);
 });
 
+test("the mouse's back button asks before edits are thrown away", async () => {
+  const session = await window.context().newCDPSession(window);
+  const mouseBack = async () => {
+    for (const type of ['mousePressed', 'mouseReleased'] as const) {
+      // eslint-disable-next-line no-await-in-loop
+      await session.send('Input.dispatchMouseEvent', {
+        type,
+        x: 300,
+        y: 120,
+        button: 'back',
+        buttons: 8,
+        clickCount: 1,
+      });
+    }
+  };
+  const sections = window.getByRole('navigation', { name: 'Event sections' });
+  await sections.getByRole('button', { name: 'Entries' }).click();
+
+  // A sailor being edited: the dialog stays, with what is typed in it.
+  await window.getByRole('button', { name: /^Edit .*Alice/ }).click();
+  const club = window.getByRole('dialog').getByLabel('Club');
+  await club.fill('Half typed');
+  await mouseBack();
+  await window.waitForTimeout(300);
+  await expect(club).toHaveValue('Half typed');
+  await window.keyboard.press('Escape');
+  await window.getByRole('button', { name: 'Discard changes' }).click();
+
+  // Results being edited: the question of the top bar.
+  await sections.getByRole('button', { name: 'Leaderboard' }).click();
+  await window.getByRole('button', { name: 'Edit Results' }).click();
+  const status = window.getByLabel('Race 1 status').first();
+  await status.selectOption('DSQ');
+  await mouseBack();
+  const question = window.getByRole('dialog', { name: 'Unsaved changes' });
+  await question.getByRole('button', { name: 'Cancel' }).click();
+  await expect(status).toHaveValue('DSQ');
+
+  // Agreed to: the page before. Nothing unsaved there: back goes back at once.
+  await mouseBack();
+  await question.getByRole('button', { name: 'Leave and discard' }).click();
+  await expect(sections.locator('[aria-current="page"]')).toHaveText('Entries');
+  await sections.getByRole('button', { name: 'Leaderboard' }).click();
+  await expect(
+    window.getByRole('button', { name: 'Edit Results' }),
+  ).toBeVisible();
+  await mouseBack();
+  await expect(sections.locator('[aria-current="page"]')).toHaveText('Entries');
+  await sections.getByRole('button', { name: 'Leaderboard' }).click();
+});
+
 test('the worst race is discarded (parenthesised) and excluded from the net', async () => {
   await openLeaderboard();
 

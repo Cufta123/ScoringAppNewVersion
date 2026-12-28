@@ -1370,7 +1370,8 @@ For most feature/fix requests, do this in order:
   overlay, the title bar and, through `hooks/useDialogFocus`, initial focus,
   the Tab trap, Escape (newest dialog only) and focus restore. A double click
   on a button is one press everywhere, and does nothing to what the first click
-  brought under the pointer (page, scoring view, dialog): `utils/doubleClick.ts`. A yes/no
+  brought under the pointer (page, scoring view, dialog): `utils/doubleClick.ts`. The mouse's back
+  button asks what the top bar's `guardNavigation` asks (`utils/backButton.ts`). A yes/no
   question is an `AppModal` / `confirmAction`.
   A form that shows its problems under the fields is `useFormFields` with
   `shared/FormField` around each control; every form ends in a
