@@ -206,7 +206,22 @@ test('a wrong step in the finish order is taken back, and brought back', async (
     BrowserWindow.getAllWindows()[0].setContentSize(1024, 600);
   });
   await window.waitForTimeout(300);
-  expect(await said.evaluate((p) => p.scrollWidth - p.clientWidth)).toBe(0);
+  // Not cut, and the rows below stay where they are, also where wide letters
+  // leave it too little room for one line.
+  const measure = (width: string) =>
+    said.evaluate((p: HTMLElement, room) => {
+      p.style.maxWidth = room;
+      return {
+        cut: p.scrollWidth > p.clientWidth || p.scrollHeight > p.clientHeight,
+        words: p.offsetHeight,
+        row: p.parentElement!.offsetHeight,
+      };
+    }, width);
+  const narrow = await measure('130px');
+  const wide = await measure('');
+  expect([wide.cut, narrow.cut]).toEqual([false, false]);
+  expect(narrow.words).toBeGreaterThan(wide.words);
+  expect(narrow.row).toBe(wide.row);
   await app.evaluate(({ BrowserWindow }, [width, height]) => {
     BrowserWindow.getAllWindows()[0].setContentSize(width, height);
   }, size);
@@ -251,7 +266,9 @@ test('a button in the finish order works for a hand that shakes', async () => {
   }
   // The pointer moves a little between pressing and letting go.
   const press = async (name: string) => {
-    const box = (await window.getByRole('button', { name }).boundingBox())!;
+    const button = window.getByRole('button', { name });
+    await button.scrollIntoViewIfNeeded();
+    const box = (await button.boundingBox())!;
     const x = box.x + box.width / 2;
     const y = box.y + box.height / 2;
     await window.mouse.move(x, y);

@@ -85,6 +85,21 @@ export async function launchApp(
     dialog.accept().catch(() => {});
   });
   await window.waitForLoadState('domcontentloaded');
+  if (process.env.CI) {
+    // Shown, the app opens maximised: the tests then depended on the screen of
+    // the machine. The size it has in a local run instead.
+    await expect
+      .poll(() =>
+        app.evaluate(({ BrowserWindow }) => {
+          const [shown] = BrowserWindow.getAllWindows();
+          if (!shown?.isVisible()) return false;
+          shown.unmaximize();
+          shown.setSize(1024, 728);
+          return true;
+        }),
+      )
+      .toBe(true);
+  }
   return { app, window };
 }
 

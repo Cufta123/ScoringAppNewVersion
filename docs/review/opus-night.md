@@ -852,3 +852,11 @@ of 1366 x 700, 1024 x 600 and 683 x 467 (large letters).
   96 of 96 drags were right, also with the window slowed six times. So it is
   rare at most.
 - **Now** the drop reads where the mouse is. Test: `FinishOrderList.drag.test.jsx`.
+
+## N58. The last step in words is not cut on wide letters
+
+- **Found** on GitHub's Linux machine: "Undone: sail 101 removed." lost its end
+  where the letters are wider than on a Mac or on Windows.
+- **Now** it takes a second line. The line it stands in is always high enough for
+  two, so the finish order below does not move. Test in `scoring.spec.ts`.
+- On GitHub the tests now run in a window of the same size as here.
