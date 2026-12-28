@@ -14,9 +14,9 @@ interface DialogProps {
   /** The title bar, when it holds more than the title. */
   header?: React.ReactNode;
   /** What has the focus first; the first control unless given. */
-  initialFocusRef?: React.RefObject<HTMLElement>;
+  initialFocusRef?: React.RefObject<HTMLElement | null>;
   /** The dialog's box, for a caller that looks something up in it. */
-  dialogRef?: React.RefObject<HTMLDivElement>;
+  dialogRef?: React.RefObject<HTMLDivElement | null>;
   /** The `dialog-body` and the `dialog-foot`. */
   children: React.ReactNode;
 }

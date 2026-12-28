@@ -61,9 +61,9 @@ export function refocusIfLost(
  * on every render; it never re-runs the effect or takes focus again.
  */
 export default function useDialogFocus(
-  dialogRef: RefObject<HTMLElement>,
+  dialogRef: RefObject<HTMLElement | null>,
   onClose: () => void,
-  initialFocusRef?: RefObject<HTMLElement>,
+  initialFocusRef?: RefObject<HTMLElement | null>,
 ): void {
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;

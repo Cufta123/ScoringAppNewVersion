@@ -14,7 +14,14 @@ interface FormFieldProps<Field extends string> {
    * (type, options, length). Its id, name, value, change and problem are
    * filled in here.
    */
-  children: React.ReactElement;
+  children: React.ReactElement<
+    React.AriaAttributes & {
+      id?: string;
+      name?: string;
+      value?: string;
+      onChange?: ReturnType<FormFields<Field>['set']>;
+    }
+  >;
 }
 
 /** A label, its control and, right under it, the problem with what is typed. */

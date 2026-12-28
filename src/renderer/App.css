@@ -23,6 +23,8 @@
 }
 
 :root {
+  /* Icons are as wide as their picture (Font Awesome 7 pads them all). */
+  --fa-width: auto;
   --navy: #0f2d4a;
   --navy-light: #1b3a5c;
   --ocean: #1a6fbf;
@@ -2752,7 +2754,7 @@ button.submit-scores-btn.is-unavailable:hover {
    Toast messages sometimes carry numbered, multi-line instructions
    ("1) … 2) … 3) …"). Preserve those line breaks so a slower reader sees real
    steps instead of one run-on sentence. */
-.Toastify__toast-body {
+.Toastify__toast {
   white-space: pre-line;
 }
 
@@ -2796,6 +2798,12 @@ button.submit-scores-btn.is-unavailable:hover {
   font-variant-numeric: tabular-nums;
 }
 /* Title as a bold first line, the explanation under it. */
+/* The close button lies over the message's top right corner. */
+.toast-message {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-right: var(--space-5);
+}
 .toast-message .toast-title {
   display: block;
   font-weight: 700;
@@ -2808,6 +2816,7 @@ button.submit-scores-btn.is-unavailable:hover {
 }
 .Toastify__toast {
   pointer-events: auto;
+  width: 100%;
   --toastify-icon-color-success: var(--teal);
   --toastify-icon-color-info: var(--ocean);
   --toastify-icon-color-warning: var(--amber-strong);
