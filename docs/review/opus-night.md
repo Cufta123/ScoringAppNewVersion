@@ -909,3 +909,9 @@ The form to add a boat filled the screen; one boat of the list was in sight. Now
 the form is on the left and stays there, the list is on the right: 11 boats in
 sight at 1366x768. Under 1100 px wide they are one under the other, as before.
 Test: `entries-beside-form.spec.ts`.
+
+## N62. Compare: the answer in sight (28 Dec 2026)
+
+The answer opened under the whole table, below the screen. Now it is beside the
+table; under 1100 px wide it lies on the lower third of the screen, and the boats
+picked at the top of the table stay in sight. Test: `compare-in-sight.spec.ts`.

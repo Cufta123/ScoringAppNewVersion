@@ -30,6 +30,7 @@ Since the build of 5 November 2026 (1.0.0). Not published yet. Croatian first, E
 - Novi izgled: čitljivija slova i brojevi, više brodova na ekranu, broj jedra
   uvijek prvi. Gumbi i oznake više ne izgledaju isto.
 - Popis prijavljenih stoji uz obrazac za prijavu: vidi se svaki upisani brod.
+- Usporedba dvaju brodova otvara se uz tablicu, a ne ispod nje.
 
 **Treba znati**
 
@@ -65,6 +66,7 @@ Since the build of 5 November 2026 (1.0.0). Not published yet. Croatian first, E
 - A new look: letters and figures that are easier to read, more boats on the
   screen, the sail number always first. Buttons and labels no longer look alike.
 - The list of entries stands beside the form: you see each boat you add.
+- The comparison of two boats opens beside the table, not under it.
 
 **Good to know**
 

@@ -1589,7 +1589,43 @@ th.sortable .fa-sort {
   }
 }
 
-/* ── Compare panel ───────────────────────────────────────── */
+/* ── Compare panel ─────────────────────────────────────────
+   Beside the table, in sight whichever boats are clicked (under it, the answer
+   was below the screen). In a narrow window it lies on the lower part of the
+   screen instead. */
+.compare-panel.is-shown {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  max-height: 36vh;
+  margin-top: var(--space-3);
+  overflow-y: auto;
+}
+.lb-section:has(> .compare-panel.is-shown) {
+  overflow: visible;
+}
+@media (min-width: 1100px) {
+  .lb-section:has(> .compare-panel.is-shown) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 400px;
+    align-items: start;
+    gap: 0 var(--space-4);
+  }
+  .lb-section > .race-in-progress-note {
+    grid-column: 1 / -1;
+  }
+  .compare-panel.is-shown {
+    top: var(--space-3);
+    bottom: auto;
+    max-height: calc(100vh - 2 * var(--space-3));
+    margin-top: 0;
+  }
+}
+.compare-status > div {
+  flex: 1;
+  min-width: 0;
+}
+
 .compare-hint {
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);

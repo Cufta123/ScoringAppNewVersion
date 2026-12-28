@@ -35,7 +35,7 @@ const compareInstruction = (picked: number, inFleets: boolean): string => {
   const where = inFleets ? ' of the same fleet' : '';
   if (picked === 0) return `Click two boats${where} to compare them.`;
   if (picked === 1) return `Now click a second boat${where}.`;
-  return 'The comparison is under the table. Click another boat to change it.';
+  return 'Click another boat to change the comparison.';
 };
 
 interface LeaderboardContentProps {
@@ -255,8 +255,8 @@ function LeaderboardContent({
 
         <ConversionNotice eventId={eventId} />
 
-        {/* Said as soon as Compare is on (the panel's own hint is under the
-            table, below the screen in a 30-boat event). */}
+        {/* Said as soon as Compare is on (on a narrow screen the panel comes
+            with the first two boats). */}
         {compareMode && (
           <div
             className="notice notice--compact compare-instruction"

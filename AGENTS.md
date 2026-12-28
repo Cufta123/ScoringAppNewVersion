@@ -1297,6 +1297,9 @@ For most feature/fix requests, do this in order:
   (`.entries-layout`), so who enters sixty boats sees each arrive; one under
   the other in a narrower window and while the rows of a file are looked over.
   The list shows its count; it no longer collapses.
+- **Comparing two boats** shows the answer beside the table (`.compare-panel`,
+  sticky), in a window under 1100px on the lower third of the screen: never
+  under the table, where nobody saw it.
 - **Leaderboard toolbar** (`leaderboard/LeaderboardToolbar`, classes in
   LeaderboardPage.css, no inline styles): viewing has Edit results, Compare,
   Export… (secondary); once the Final Series has started, Edit final and Edit
