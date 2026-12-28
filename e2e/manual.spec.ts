@@ -6,7 +6,13 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { test, expect, type Locator, type Page } from '@playwright/test';
+import {
+  test,
+  expect,
+  type ElectronApplication,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 import { launchApp, closeApp, openEvent } from './helpers';
 
 const WRITE = process.env.MANUAL_PICTURES === '1';
@@ -183,6 +189,17 @@ ${taken
 export type PictureName = keyof typeof PICTURES;
 `;
 
+/** Windows keeps the size of a maximised window. */
+const resize = (app: ElectronApplication, width: number, height: number) =>
+  app.evaluate(
+    ({ BrowserWindow }, size) => {
+      const [shown] = BrowserWindow.getAllWindows();
+      shown.unmaximize();
+      shown.setContentSize(size.width, size.height);
+    },
+    { width, height },
+  );
+
 const EVENT = 'Kvarner Cup 2027';
 const BOATS = [
   ['Ivan', 'Horvat', 7, 'CRO', 'JK Opatija'],
@@ -293,9 +310,7 @@ test('the pictures of the manual show what its steps say', async () => {
   };
 
   try {
-    await app.evaluate(({ BrowserWindow }) =>
-      BrowserWindow.getAllWindows()[0].setContentSize(1024, 800),
-    );
+    await resize(app, 1024, 800);
     await seed(window);
     await window.reload();
     await window.addStyleTag({
@@ -645,9 +660,7 @@ test('Help opens the manual at this screen, with its pictures', async () => {
         .evaluate((picture) => (picture as HTMLImageElement).naturalWidth);
     await expect.poll(wide).toBeGreaterThan(500);
     // The largest text on a small laptop: the contents are one line then.
-    await app.evaluate(({ BrowserWindow }) =>
-      BrowserWindow.getAllWindows()[0].setContentSize(771, 540),
-    );
+    await resize(app, 771, 540);
     await manual.getByLabel('Contents').last().selectOption('codes');
     await expect(manual.getByText('Did not finish')).toBeInViewport();
     await window.keyboard.press('Escape');
