@@ -128,7 +128,11 @@ export default function useScoringSession({
     return () => window.removeEventListener('beforeunload', handler);
   }, [isScoring, hasUnsavedEntry]);
 
-  const submitScores = async (placeNumbers: ScoredBoat[]) => {
+  /** `raceCode`: the race as the screen and the paper name it ("Q5"). */
+  const submitScores = async (
+    placeNumbers: ScoredBoat[],
+    raceCode: string | null,
+  ) => {
     if (!selectedHeat || !event) return;
     // Resolves true only when the scores are actually persisted, so a
     // concurrent exit attempt can wait on the real result.
@@ -188,7 +192,9 @@ export default function useScoringSession({
       setSelectedHeat({ ...selectedHeat, raceNumber: result.raceNumber });
       reportSuccess(
         'Race saved',
-        `Race scores for "${selectedHeat.heat_name}" were saved.`,
+        [selectedHeat.heat_name, raceCode && `race ${raceCode}`]
+          .filter(Boolean)
+          .join(', '),
       );
       return true;
     };

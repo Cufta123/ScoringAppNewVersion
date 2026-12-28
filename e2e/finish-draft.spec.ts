@@ -67,6 +67,8 @@ test('a finish order typed in when the app is killed is there again', async () =
   await type(window, '102');
   await window.getByRole('button', { name: /Submit Scores/i }).click();
   await expect(window.getByText('Race saved')).toBeVisible();
+  // Which one: with one heat every race of the day is "Heat A1".
+  await expect(window.getByText('Heat A1, race Q1')).toBeVisible();
   await score(window);
   await expect(places(window)).toHaveCount(0);
 

@@ -145,7 +145,7 @@ function HeatRacePage() {
                 eventId={event.event_id}
                 heat={selectedHeat}
                 raceCode={raceCode}
-                onSubmit={scoring.submitScores}
+                onSubmit={(places) => scoring.submitScores(places, raceCode)}
                 onDirtyChange={scoring.setHasUnsavedEntry}
               />
             )}

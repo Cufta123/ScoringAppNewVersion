@@ -616,3 +616,16 @@ Starting the app twice brings the open window to the front.
 steps): no error of the app. The differences it reported were a search text or
 an open tab that a reload clears, and one refused request of its own (23 boats
 in one heat).
+
+## N43. "Race saved" did not say which race
+
+- **Found by walking through an event sailed as one fleet:** after every race the
+  message was the same, `Race scores for "Heat A1" were saved.` Whoever scores
+  race 5 and wonders whether race 4 went in could not tell.
+- **Now:** "Race saved. Heat A1, race Q5", named as on the screen and on paper.
+- **Test:** `e2e/finish-draft.spec.ts`.
+
+**Checked in the same walk, nothing to change:** a boat moved to another heat,
+the question before Recreate Heats, the same heats again after it, a boat entered
+after the heats were made, the heat list for race 6 of one fleet, and discards and
+ties after 5 races.
