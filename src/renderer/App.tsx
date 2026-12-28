@@ -20,7 +20,7 @@ import RecoveredNotice from './components/RecoveredNotice';
 import UsbCopyWatch from './components/UsbCopyWatch';
 import ErrorBoundary from './components/ErrorBoundary';
 import { createQueryClient } from './api/queryClient';
-import { ignoreSecondClick } from './utils/doubleClick';
+import { ignoreSecondClick, watchDoubleClicks } from './utils/doubleClick';
 import {
   reportError,
   reportWarning,
@@ -40,6 +40,8 @@ function App() {
   // The one cache of what the main process answered (api/queryClient.ts);
   // writes invalidate what they touched (api/writes.ts).
   const [queryClient] = useState(createQueryClient);
+
+  useEffect(watchDoubleClicks, []);
 
   useEffect(() => {
     // Anything no screen caught itself. The reason (or, for a fault in the

@@ -24,3 +24,19 @@ export const ignoreSecondClick = (): void => {
     document.removeEventListener('click', ignore, true);
   }, SAME_PRESS_MS);
 };
+
+/**
+ * The whole app: a double click on a button is one press. The second one
+ * switched "Compare" or the Help menu straight off again, or pressed the button
+ * that had come to the same spot (another boat's ✕). Returns the way to stop.
+ */
+export const watchDoubleClicks = (): (() => void) => {
+  const onePress = (event: MouseEvent) => {
+    if (event.detail < 2) return;
+    if (!(event.target as Element).closest('button, summary')) return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  document.addEventListener('click', onePress, true);
+  return () => document.removeEventListener('click', onePress, true);
+};

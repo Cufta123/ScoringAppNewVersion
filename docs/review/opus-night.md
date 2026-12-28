@@ -650,3 +650,14 @@ ties after 5 races.
   `utils/doubleClick.ts`, used by the dialogs of N44 too.
 - **Test:** `e2e/scoring.spec.ts` ("a double click on Score enters no boat"). It
   fails without the fix.
+
+## N46. A double click switched things on and straight off again
+
+- **Found by double-clicking the buttons of the Leaderboard, the history and the
+  Help menu:** "Compare", "Show earlier rounds", "Details" and "Help" opened and
+  closed at once, so they seemed not to work. A double click on "Cancel Editing"
+  also switched Compare on, which had come to the same spot.
+- **Now:** one rule for the whole app (`watchDoubleClicks`): a double click on a
+  button is one press. The separate handling of N41 and N42 is gone, their tests
+  stay. Clicks more than half a second apart still count one by one.
+- **Test:** `e2e/find-boat.spec.ts` ("Compare" and "Cancel Editing").

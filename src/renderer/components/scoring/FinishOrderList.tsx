@@ -45,16 +45,6 @@ const levelWith = (
   return boatNumbers.slice(first, index);
 };
 
-/**
- * One double click is one press here: after the first click another boat is
- * under the pointer, and the second one removed her too, or moved the boat
- * just moved back to where she was.
- */
-const ignoreSecondClick = (event: React.MouseEvent) => {
-  if (event.detail < 2 || !(event.target as Element).closest('button')) return;
-  event.stopPropagation();
-};
-
 interface FinishOrderListProps {
   boatNumbers: SailNumber[];
   penalties: Record<string, string>;
@@ -136,7 +126,6 @@ export default function FinishOrderList({
   return (
     <ul
       className="finish-list"
-      onClickCapture={ignoreSecondClick}
       onDragOver={(e) => {
         e.preventDefault();
         // Allow dropping at the very end of the list (after the last item).

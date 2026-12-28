@@ -66,31 +66,25 @@ export default function Dialog({
   const ownRef = useRef<HTMLDivElement>(null);
   const ref = dialogRef ?? ownRef;
   useDialogFocus(ref, onClose, initialFocusRef);
-  // The first click answered and closed the dialog; the second must not press
-  // something on the page behind.
-  useEffect(() => ignoreSecondClick, []);
-  // Many people double-click every button. The second click is not an answer:
-  // it closed the question beside it ("the button does nothing"), or pressed
-  // what the dialog happened to have at that spot.
+  // The second click of the double click that opened the dialog, or answered
+  // and closed it, presses nothing in it or on the page behind.
+  useEffect(() => {
+    ignoreSecondClick();
+    return ignoreSecondClick;
+  }, []);
   const [openedAt] = useState(() => performance.now());
-  const isSamePress = (event: React.MouseEvent) =>
-    event.timeStamp - openedAt < SAME_PRESS_MS;
-  const ignoreDoubleClick = (event: React.MouseEvent) => {
-    if (event.detail < 2 || !isSamePress(event)) return;
-    event.preventDefault();
-    event.stopPropagation();
-  };
 
   return (
     <div
       className="feedback-modal-overlay"
       role="presentation"
-      onMouseDownCapture={ignoreDoubleClick}
-      onClickCapture={ignoreDoubleClick}
       onMouseDown={(event) => {
         // Where the press began counts: selecting a text in the dialog and
         // letting go beside it is a click on the overlay, and closes nothing.
-        if (event.target !== event.currentTarget || isSamePress(event)) return;
+        if (event.target !== event.currentTarget) return;
+        // Nor does a slow second click on the button that opened the dialog
+        // ("the button does nothing").
+        if (event.timeStamp - openedAt < SAME_PRESS_MS) return;
         onBackdrop();
       }}
     >

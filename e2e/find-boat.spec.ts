@@ -76,7 +76,10 @@ test('a boat is found in the entries and in the results', async () => {
   ).toBeVisible();
 
   // Two boats to compare: the one picked stays while the other is looked for.
-  await window.getByRole('button', { name: 'Compare' }).click();
+  // (Double-clicked, as many people do: it stays on.)
+  // Later than the moment after a page opens, which has a rule of its own.
+  await window.waitForTimeout(700);
+  await window.getByRole('button', { name: 'Compare' }).dblclick();
   await box.fill('37');
   await rows.click();
   await box.fill('horvat3');
@@ -96,7 +99,14 @@ test('a boat is found in the entries and in the results', async () => {
   ).toBeVisible();
   await saric.selectOption('FINISHED');
   await expect(window.getByText('Nothing is changed yet.')).toBeVisible();
-  await window.getByRole('button', { name: 'Cancel Editing' }).click();
+  // Nor does a double click press Compare, which comes to the same spot.
+  await window.getByRole('button', { name: 'Cancel Editing' }).dblclick();
+  await expect(
+    window.getByRole('button', { name: 'Edit Results' }),
+  ).toBeVisible();
+  await expect(
+    window.getByRole('button', { name: 'Exit Compare' }),
+  ).toHaveCount(0);
 
   // The fleets are made, no final race yet: the qualifying places are shown,
   // explained and compared ("why is she in Gold and not me?").

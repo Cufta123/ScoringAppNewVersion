@@ -165,6 +165,8 @@ test('a double click in the finish order is one press, on one boat', async () =>
   const sails = window.locator('.finish-list .finish-sail');
   await expect(sails).toHaveText(['Sail #101', 'Sail #102', 'Sail #103']);
 
+  // Later than the moment after a page opens, which has a rule of its own.
+  await window.waitForTimeout(700);
   await window.getByRole('button', { name: 'Move sail 103 up' }).dblclick();
   await expect(sails).toHaveText(['Sail #101', 'Sail #103', 'Sail #102']);
   await window
