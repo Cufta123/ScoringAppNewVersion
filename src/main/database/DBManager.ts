@@ -15,6 +15,7 @@ import {
   writeBackup,
 } from './backup';
 import openDatabase from './openDatabase';
+import { isPractice, numberApart, setPractice } from './practice';
 import { DB_FILE, resolveDataDir, resolveDevDataDir } from './dataLocation';
 
 /**
@@ -127,18 +128,25 @@ const openOrStop = () => {
 };
 const opened = openOrStop();
 
-export const { db } = opened;
+/** The data file: what is on this computer. */
+const saved = opened.db;
+/**
+ * The database the app works on: the data file, or the practice regatta of the
+ * tutorial (practice.ts). Read it where it is used, never keep it.
+ */
+// eslint-disable-next-line import/no-mutable-exports -- every reader sees the change
+export let db = saved;
 /** Set when the data file was damaged or gone and a safety copy was opened. */
 export const { recovered } = opened;
 
 try {
-  const result = migrate(db, {
+  const result = migrate(saved, {
     beforeMigrating: (from, to) => {
       // Only an existing database with real data needs protecting; a fresh
       // install has nothing to lose.
-      if (from > 0 || hasUserData(db)) {
+      if (from > 0 || hasUserData(saved)) {
         const file = writeBackup(
-          db,
+          saved,
           backupDirFor(dbPath),
           `pre-migration-v${from}-to-v${to}`,
         );
@@ -158,4 +166,37 @@ try {
 }
 
 // Rolling safety copies while the app runs; main.ts starts and stops them.
-export const autoBackup = createAutoBackup(db, dbPath);
+export const autoBackup = createAutoBackup(saved, dbPath);
+
+/** Back to the data file; the practice regatta is gone. */
+export function closePractice(): void {
+  if (!isPractice()) return;
+  const practiceDb = db;
+  db = saved;
+  setPractice(false);
+  practiceDb.close();
+}
+
+/** Work on a new, empty database in memory until `closePractice`. */
+export function openPractice(): void {
+  closePractice();
+  const practiceDb = new Database(':memory:');
+  migrate(practiceDb);
+  numberApart(practiceDb);
+  db = practiceDb;
+  setPractice(true);
+}
+
+/**
+ * Do this on the data file, also during a practice: the copy on the USB stick
+ * goes on. `work` must not wait for anything.
+ */
+export function onSavedData<T>(work: () => T): T {
+  const now = db;
+  db = saved;
+  try {
+    return work();
+  } finally {
+    db = now;
+  }
+}

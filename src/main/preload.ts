@@ -93,6 +93,7 @@ const SQLITE_CHANNELS = {
   recoveredDB: ['takeRecoveredData'],
   finishDraftDB: ['readFinishDraft', 'keepFinishDraft'],
   textSizeDB: ['readTextSize', 'setTextSize'],
+  practiceDB: ['startPractice', 'endPractice'],
 } as const satisfies ChannelNamesByGroup;
 
 type Listed<G extends IpcGroup> = (typeof SQLITE_CHANNELS)[G][number];

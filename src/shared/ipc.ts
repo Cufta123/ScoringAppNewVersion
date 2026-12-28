@@ -308,6 +308,17 @@ interface TextSizeChannels {
   setTextSize(size: TextSizeId): void;
 }
 
+/** The practice regatta of the tutorial (main/ipcHandlers/PracticeHandler). */
+interface PracticeChannels {
+  /**
+   * From here on the app works on a database of its own, in memory, with one
+   * event ready to practise on. A practice already running is thrown away.
+   */
+  startPractice(): { eventId: number; eventName: string };
+  /** Back to the events on this computer. */
+  endPractice(): void;
+}
+
 /** The copy of every event on a USB stick (main/ipcHandlers/UsbCopyHandler). */
 interface UsbCopyChannels {
   readUsbCopyStatus(): UsbCopyStatus;
@@ -332,6 +343,7 @@ export interface IpcContract {
   recoveredDB: RecoveredChannels;
   finishDraftDB: FinishDraftChannels;
   textSizeDB: TextSizeChannels;
+  practiceDB: PracticeChannels;
 }
 
 export type IpcGroup = keyof IpcContract;
@@ -347,7 +359,8 @@ interface IpcChannels
     UsbCopyChannels,
     RecoveredChannels,
     FinishDraftChannels,
-    TextSizeChannels {}
+    TextSizeChannels,
+    PracticeChannels {}
 
 export type IpcChannel = keyof IpcChannels;
 

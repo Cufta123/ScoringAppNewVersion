@@ -116,6 +116,16 @@ export const readingMs = (title: string, body = '', least = 5000): number => {
   return Math.max(least, 2000 + words * 400);
 };
 
+/** The one message that is about the computer, not about what is on screen. */
+export const BACKUP_TOAST = 'automatic-backup-status';
+
+/** The events on screen are others now: what was said about them goes. */
+export const dismissReports = (): void => {
+  document.querySelectorAll('.Toastify__toast').forEach(({ id }) => {
+    if (id && id !== BACKUP_TOAST) toast.dismiss(id);
+  });
+};
+
 /**
  * Show a toast with a bold title and the explanation under it. An identical
  * toast that is still on screen is refreshed instead of stacked.

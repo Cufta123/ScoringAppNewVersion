@@ -19,16 +19,16 @@ import ProblemReportHost from './components/ProblemReportHost';
 import RecoveredNotice from './components/RecoveredNotice';
 import UsbCopyWatch from './components/UsbCopyWatch';
 import ErrorBoundary from './components/ErrorBoundary';
+import Tutorial from './tutorial/Tutorial';
 import { createQueryClient } from './api/queryClient';
 import { ignoreSecondClick, watchDoubleClicks } from './utils/doubleClick';
 import { rememberPage, watchBackButton } from './utils/backButton';
 import {
+  BACKUP_TOAST,
   reportError,
   reportWarning,
   toastPosition,
 } from './utils/userFeedback';
-
-const BACKUP_TOAST = 'automatic-backup-status';
 
 /**
  * By hand: the address after the # is the page (HashRouter), so following the
@@ -129,18 +129,20 @@ function App() {
           Skip to main content
         </a>
         <ErrorBoundary>
-          <Routes>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/event/:name" element={<EventPage />} />
-            <Route
-              path="/event/:eventName/heat-race"
-              element={<HeatRacePage />}
-            />
-            <Route
-              path="/event/:eventName/leaderboard"
-              element={<LeaderboardPage />}
-            />
-          </Routes>
+          <Tutorial>
+            <Routes>
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/event/:name" element={<EventPage />} />
+              <Route
+                path="/event/:eventName/heat-race"
+                element={<HeatRacePage />}
+              />
+              <Route
+                path="/event/:eventName/leaderboard"
+                element={<LeaderboardPage />}
+              />
+            </Routes>
+          </Tutorial>
         </ErrorBoundary>
         <ToastContainer
           // Default placement; each toast sets its own (userFeedback

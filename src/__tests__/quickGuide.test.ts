@@ -1,31 +1,15 @@
 /** @jest-environment node */
 /** The one-page guide names the app's real buttons, in both languages alike. */
-import fs from 'fs';
-import path from 'path';
 import { QUICK_GUIDE, buildQuickGuide } from '../renderer/exports/quickGuide';
+import { buttonsIn, isOnAScreen } from './helpers/screenWords';
 
-const RENDERER = path.join(__dirname, '..', 'renderer');
-
-/** Every screen's source on one line, without the screens that quote names. */
-const screens = (fs.readdirSync(RENDERER, { recursive: true }) as string[])
-  .filter((file) => file.endsWith('.tsx') && !/HelpModal|QuickGuide/.test(file))
-  .map((file) => fs.readFileSync(path.join(RENDERER, file), 'utf8'))
-  .join('\n')
-  .replace(/^\s*(\/\/|\*|\/\*).*$/gm, '')
-  .replace(/\s+/g, ' ');
-
-const buttonsOf = (steps: string[]) =>
-  steps.flatMap((step) => [...step.matchAll(/\[(.+?)\]/g)].map((m) => m[1]));
+const buttonsOf = (steps: string[]) => steps.flatMap(buttonsIn);
 const allSteps = (language: 'en' | 'hr') =>
   QUICK_GUIDE[language].sections.map((section) => section.steps);
 
 it.each([...new Set(buttonsOf(allSteps('en').flat()))])(
   'the app has a button "%s"',
-  (name) => {
-    // As the text of an element, or as a label in a string.
-    const text = name.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
-    expect(screens).toMatch(new RegExp(`[>'"}] ?${text} ?[<'"]`));
-  },
+  (name) => expect(isOnAScreen(name)).toBe(true),
 );
 
 it('says the same in both languages: the same buttons, step by step', () => {

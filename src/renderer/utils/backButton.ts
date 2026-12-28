@@ -27,6 +27,12 @@ export const setLeaveGuard = (next: Guard | null): void => {
   guard = next;
 };
 
+/** Leave the page as the top bar does: with its question, if it has one. */
+export const leavePage = (go: () => void): void => {
+  if (guard) guard(go);
+  else go();
+};
+
 /** Another page is on screen. */
 export const rememberPage = (): void => {
   shownIndex = historyIndex();

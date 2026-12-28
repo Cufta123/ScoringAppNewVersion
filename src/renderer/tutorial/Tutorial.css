@@ -1,0 +1,171 @@
+/* ── The tutorial's strip and the frame around what to press ──────────── */
+
+/* The app ends where the strip begins: the page can be scrolled clear of it,
+   and dialogs and messages are above it (App.css, --tutorial-height). */
+#root {
+  padding-bottom: var(--tutorial-height, 0px);
+}
+/* Fixed beside the list, the form's own button would lie under the strip. */
+body:has(.tutorial-bar) .entries-layout .entries-add {
+  position: static !important;
+}
+/* What Tab goes to, or the tutorial shows, stops above it too. */
+html {
+  scroll-padding-bottom: calc(var(--tutorial-height, 0px) + var(--space-2));
+}
+/* The strip says what was done; the same message over the page lay on the
+   buttons of the next step. Hidden like this, its time still runs out. */
+body:has(.tutorial-bar) .Toastify__toast--success {
+  visibility: hidden;
+  pointer-events: none;
+}
+body:has(.tutorial-bar) .Toastify__toast--success .Toastify__close-button {
+  visibility: hidden;
+}
+
+.tutorial-bar {
+  position: fixed;
+  inset: auto 0 0;
+  /* Over the dialogs (2000) and the frame. */
+  z-index: 2100;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-5);
+  /* As high as the usual step, so the page above does not jump with each. */
+  min-height: 150px;
+  padding: var(--space-3) var(--space-5);
+  background: var(--navy);
+  color: #fff;
+  border-top: 4px solid var(--amber);
+}
+
+.tutorial-place {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+.tutorial-name {
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+.tutorial-place progress {
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border: none;
+}
+.tutorial-place progress::-webkit-progress-bar {
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: var(--radius-pill);
+}
+.tutorial-place progress::-webkit-progress-value {
+  background: var(--amber);
+  border-radius: var(--radius-pill);
+}
+
+.tutorial-step h2 {
+  margin: 0;
+  color: #fff;
+  font-size: var(--text-lg);
+}
+.tutorial-step p {
+  margin: var(--space-1) 0 0;
+  max-width: 80ch;
+  color: #fff;
+  line-height: 1.5;
+}
+.tutorial-step .tutorial-done {
+  margin: 0 0 var(--space-1);
+  color: #9be8d2; /* 11:1 on --navy */
+  font-weight: 600;
+}
+
+.tutorial-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  min-width: 170px;
+}
+.tutorial-quiet {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.tutorial-quiet button {
+  min-height: var(--control-h-sm);
+  padding: 0 var(--space-2);
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: #fff;
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  white-space: nowrap;
+}
+.tutorial-quiet button:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+.tutorial-bar button:focus-visible {
+  outline-color: #fff;
+}
+
+.tutorial-spotlight {
+  position: fixed;
+  z-index: 2050;
+  pointer-events: none;
+  border: 4px solid var(--amber);
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 200vmax rgba(10, 24, 38, 0.18);
+}
+
+@media (max-width: 900px) {
+  .tutorial-bar {
+    gap: var(--space-3);
+    min-height: 0;
+    padding: var(--space-2) var(--space-3);
+  }
+  .tutorial-step p {
+    line-height: 1.35;
+  }
+}
+
+/* ── Words of the tutorial and the manual ──────────────────────────────── */
+
+.guide-button {
+  padding: 1px 7px;
+  background: #fff;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--navy);
+  font-size: 0.93em;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.guide-language {
+  display: inline-flex;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.guide-language button {
+  min-height: 30px;
+  padding: 0 var(--space-2);
+  background: #fff;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--navy);
+  font-size: var(--text-sm);
+}
+.guide-language button[aria-pressed='true'] {
+  background: var(--ocean);
+  color: #fff;
+}
+.welcome-dialog .guide-language {
+  margin-top: var(--space-4);
+}

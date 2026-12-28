@@ -45,6 +45,21 @@ function freshDatabasePath(): string {
 }
 
 /**
+ * The first start on a computer offers the tutorial, and every test is one.
+ * The offer is drawn together with the empty list of events.
+ */
+async function dismissWelcome(window: Page): Promise<void> {
+  await window
+    .getByRole('button', { name: /Import\s+from backup…/ })
+    .or(window.getByRole('alert'))
+    .or(window.getByRole('dialog'))
+    .first()
+    .waitFor();
+  const later = window.getByRole('button', { name: 'Not now' });
+  if (await later.isVisible()) await later.click();
+}
+
+/**
  * Launch the real Electron app in production mode and return the first window.
  *
  * Unsaved scoring entries and unsaved leaderboard edits both arm a native
@@ -60,6 +75,7 @@ function freshDatabasePath(): string {
  */
 export async function launchApp(
   extraEnv: Record<string, string> = {},
+  { keepWelcome = false }: { keepWelcome?: boolean } = {},
 ): Promise<LaunchedApp> {
   const dbFile = extraEnv.SCORING_APP_DB_PATH ?? freshDatabasePath();
   const app = await electron.launch({
@@ -85,6 +101,7 @@ export async function launchApp(
     dialog.accept().catch(() => {});
   });
   await window.waitForLoadState('domcontentloaded');
+  if (!keepWelcome) await dismissWelcome(window);
   if (process.env.CI) {
     // Shown, the app opens maximised: the tests then depended on the screen of
     // the machine. The size it has in a local run instead.

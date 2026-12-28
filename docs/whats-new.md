@@ -20,6 +20,9 @@ Since the build of 5 November 2026 (1.0.0). Not published yet. Croatian first, E
 
 **Novo**
 
+- Vježba za početnike: kod prvog otvaranja aplikacija ponudi malu izmišljenu
+  regatu i korak po korak pokaže što se pritišće, na hrvatskom ili engleskom.
+  Prava natjecanja pritom ostaju netaknuta. Kasnije je u izborniku Help.
 - Brod se može prijaviti i kad su utrke već počele. Aplikacija pita koliko
   bodova dobiva za propuštene utrke.
 - Uvoz prijava iz Excel tablice kluba, s njezinim naslovima stupaca.
@@ -57,6 +60,9 @@ Since the build of 5 November 2026 (1.0.0). Not published yet. Croatian first, E
 
 **New**
 
+- A tutorial: on the first start the app offers a small practice regatta and
+  shows step by step what to press, in English or Croatian. Real events are not
+  touched. Later it is in the Help menu.
 - A boat can be entered after racing has started. The app asks what she scores
   in the races she missed.
 - Entries are imported from a club's own Excel list, with its own headings.

@@ -2,6 +2,7 @@ import { dialog } from 'electron';
 import fs from 'fs';
 import path from 'path';
 import handle from './handle';
+import { refuseInPractice } from '../functions/practiceEvent';
 import { logError } from '../errorLog';
 import {
   lastBackupFolder,
@@ -106,6 +107,7 @@ handle('restoreEventSnapshotFromFile', async (_event, event_id) => {
  */
 let askedAbout: string[] = [];
 handle('importEventSnapshotFromFile', async (_event, file) => {
+  refuseInPractice();
   // Only a file the user was just asked about: the window names no others.
   const asked = file !== undefined && askedAbout.includes(file);
   askedAbout = [];

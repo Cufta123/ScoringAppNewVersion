@@ -47,6 +47,7 @@ describe('preload / handler contract', () => {
     require('../main/ipcHandlers/TextSizeHandler');
     require('../main/ipcHandlers/RecoveredDataHandler');
     require('../main/ipcHandlers/UsbCopyHandler');
+    require('../main/ipcHandlers/PracticeHandler');
   });
 
   const exposedChannels = () => {
@@ -63,6 +64,7 @@ describe('preload / handler contract', () => {
       'exportDB',
       'finishDraftDB',
       'heatRaceDB',
+      'practiceDB',
       'problemReportDB',
       'recoveredDB',
       'sailorDB',

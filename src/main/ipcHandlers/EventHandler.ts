@@ -15,6 +15,8 @@ import isAcceptableLogo from '../functions/exportLogo';
 import { enterBoat, questionForBoat } from '../functions/sailorEntry';
 import { readEntryStatus } from '../functions/lateEntry';
 import { applyToEvent } from '../functions/libraryWrite';
+import createEvent from '../functions/createEvent';
+import { refuseInPractice } from '../functions/practiceEvent';
 import { freeEventName } from '../functions/eventSnapshot';
 import type {
   DeletedEventRow,
@@ -126,42 +128,14 @@ handle('saveEventExportLogo', async (event, raw_event_id, logo) => {
 
 handle(
   'insertEvent',
-  async (
-    event,
-    event_name,
-    event_location,
-    start_date,
-    end_date,
-    shrs_qualifying_assignment_mode = 'progressive',
-    shrs_discard_profile_qualifying = 'standard',
-    shrs_discard_profile_final = 'standard',
-    shrs_heat_overflow_policy = 'auto-increase',
-  ) => {
-    return retryWhenBusy(() =>
-      db.transaction(() => {
-        const result = db
-          .prepare(
-            `INSERT INTO Events (event_name, event_location, start_date, end_date, shrs_version)
-             VALUES (?, ?, ?, ?, '2026-1')`,
-          )
-          .run(event_name, event_location, start_date, end_date);
-        const eventId = Number(result.lastInsertRowid);
-        // The scoring settings are the event's first decision; the Events
-        // columns are their projection (written by projectEvent), never
-        // the source.
-        applyToEvent(eventId, {
-          decide: () => [
-            settingsDecision(
-              shrs_qualifying_assignment_mode,
-              shrs_discard_profile_qualifying,
-              shrs_discard_profile_final,
-              shrs_heat_overflow_policy,
-            ),
-          ],
-        });
-        return { lastInsertRowid: eventId };
-      })(),
-    );
+  async (event, name, location, startDate, endDate, ...settings) => {
+    refuseInPractice();
+    return retryWhenBusy(() => ({
+      lastInsertRowid: createEvent(
+        { name, location, startDate, endDate },
+        settings,
+      ),
+    }));
   },
 );
 

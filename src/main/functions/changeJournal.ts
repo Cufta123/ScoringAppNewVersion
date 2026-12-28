@@ -100,6 +100,8 @@ export function settleUnfinishedCalls(): number | null {
 interface CallMark {
   changeId: number;
   decisionMark: number;
+  /** The database it began on: starting or ending a practice changes it. */
+  data: typeof db;
 }
 
 /**
@@ -114,10 +116,13 @@ const ungrouped: (CallMark & { channel: string; upTo: number })[] = [];
  * still here when the app stops is settled at the next start.
  */
 function groupFinishedCalls(): void {
-  while (ungrouped.length > 0) {
-    const { changeId, channel, decisionMark, upTo } = ungrouped[0];
+  // Those of the data file wait while a practice runs.
+  let at = ungrouped.findIndex(({ data }) => data === db);
+  while (at >= 0) {
+    const { changeId, channel, decisionMark, upTo } = ungrouped[at];
     tagChanges(changeId, channel, decisionMark, upTo);
-    ungrouped.shift();
+    ungrouped.splice(at, 1);
+    at = ungrouped.findIndex(({ data }) => data === db);
   }
 }
 
@@ -137,10 +142,15 @@ export const journalObserver = {
     } catch {
       // Logged when it first failed (handle.ts); tried again after this call.
     }
-    return { changeId: lastChangeId(), decisionMark: newCallMark() };
+    return {
+      changeId: lastChangeId(),
+      decisionMark: newCallMark(),
+      data: db,
+    };
   },
   run: <T>(mark: CallMark, work: () => T): T => inCall(mark.decisionMark, work),
   after: (mark: CallMark, channel: string) => {
+    if (mark.data !== db) return;
     ungrouped.push({ ...mark, channel, upTo: lastChangeId() });
     groupFinishedCalls();
   },

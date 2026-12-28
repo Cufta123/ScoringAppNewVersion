@@ -103,7 +103,7 @@
   --lb-name-w: 210px;
   --lb-sail-w: 92px;
   --lb-race-w: 84px;
-  max-height: calc(100vh - 96px);
+  max-height: calc(100vh - 96px - var(--tutorial-height, 0px));
   overflow: auto;
   /* Keyboard focus / scrollIntoView must not park a cell under the sticky
      columns or the sticky heading row. */

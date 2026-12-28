@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import TextSizeChoice from './TextSizeChoice';
 
 interface HelpMenuProps {
+  onStartTutorial: () => void;
   onOpenHelp: () => void;
   onOpenQuickGuide: () => void;
   onOpenUsbCopy: () => void;
@@ -9,13 +10,14 @@ interface HelpMenuProps {
 }
 
 /**
- * The navbar's Help button: a small menu with the help and glossary, the
+ * The navbar's Help button: a small menu with the tutorial, the help and glossary, the
  * quick guide to print, the copy on a USB stick, "Report a problem" and the
  * text size. Opens on
  * click, Enter or Space; arrow keys move, Escape closes and returns focus to
  * the button, a click outside or Tab closes it.
  */
 function HelpMenu({
+  onStartTutorial,
   onOpenHelp,
   onOpenQuickGuide,
   onOpenUsbCopy,
@@ -107,6 +109,21 @@ function HelpMenu({
           tabIndex={-1}
           onKeyDown={onMenuKeyDown}
         >
+          <button
+            type="button"
+            role="menuitem"
+            className="help-menu-item"
+            tabIndex={-1}
+            onClick={() => choose(onStartTutorial)}
+          >
+            <i className="fa fa-graduation-cap" aria-hidden="true" />
+            <span>
+              <span className="help-menu-item-title">Tutorial</span>
+              <span className="help-menu-item-note">
+                Learn the app on a small practice regatta
+              </span>
+            </span>
+          </button>
           <button
             type="button"
             role="menuitem"

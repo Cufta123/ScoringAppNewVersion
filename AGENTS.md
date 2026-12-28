@@ -47,6 +47,7 @@ Use this document first. Only search the repo when this file does not answer the
     - `SnapshotHandler.ts` — event snapshot export / restore (file dialogs)
   - `src/main/ipcHandlers/ProblemReportHandler.ts` — Help > Report a problem
     (see "Problem reports" in §10)
+  - `src/main/ipcHandlers/PracticeHandler.ts` — the tutorial's practice regatta
   - `src/main/ipcHandlers/ExportHandler.ts` — saving and printing the exported
     documents (see "Exported documents" in §10)
 - **The scoring rules live in `packages/regatta-core`** (SHRS 2026-1 + RRS
@@ -1476,6 +1477,22 @@ For most feature/fix requests, do this in order:
   `recordStep`.
   `UI_TOUR=1 npx playwright test e2e/ui-tour.spec.ts` seeds a 30-boat event
   and saves a screenshot of every screen (to `e2e-ui-tour/`) for review.
+- **The tutorial** (`renderer/tutorial/`, Help > Tutorial, offered once on a
+  computer with no event, `WelcomeDialog`): the user runs a practice regatta on the
+  real screens. `Tutorial` wraps the routes; `TutorialBar` is a strip along the
+  bottom (the page, dialogs and toasts end above it: `--tutorial-height`, so new
+  things fixed to the window's bottom must use it); `Spotlight` frames what to
+  press. `steps.ts` is the content: per step the text in both languages, the way
+  through it (`acts`, found by the words on the screen, `screen.ts`; also what "Do it
+  for me" presses) and when it is over (`deeds`: an IPC channel in the practice's
+  history, or `isDone`). Change it with the flow it shows; `e2e/tutorial.spec.ts`
+  goes through it all (`TUTORIAL_SHOTS=<folder>` saves a picture of each step).
+  **Practice data**: `startPractice` / `endPractice` put a database in memory in
+  place of `db` (`openPractice` in `DBManager.ts`), so read `db` where it is used,
+  never keep it in a constant. What must go on with the data file meanwhile uses
+  `onSavedData` (the USB copy) or was given it at the start (backups). Reloading the
+  window ends the practice. In e2e `launchApp` presses "Not now";
+  `{ keepWelcome: true }` leaves the offer open.
 - **The quick guide** (`exports/quickGuide.ts`, Help > Quick guide to print…,
   `QuickGuideDialog`): one A4 page in English or Croatian. It must stay one
   page (`e2e/quick-guide.spec.ts` counts the PDF's), and a `[name]` in its text

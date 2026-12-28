@@ -13,6 +13,7 @@ import {
   setReportEventContext,
 } from '../utils/problemReport';
 import eventPath from '../utils/eventPath';
+import { requestTutorial } from '../tutorial/request';
 import { setLeaveGuard } from '../utils/backButton';
 import type { EventRow } from '../types';
 
@@ -160,6 +161,7 @@ function Navbar({
           </button>
         )}
         <HelpMenu
+          onStartTutorial={() => go(requestTutorial)}
           onOpenHelp={() => setHelpOpen(true)}
           onOpenQuickGuide={() => setGuideOpen(true)}
           onOpenUsbCopy={() => setUsbOpen(true)}

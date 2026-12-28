@@ -1002,3 +1002,24 @@ The visual tour at 788x540, what the Largest text leaves of a small laptop:
   15 to 17 px of the page, on a Mac nothing, and "Export…" still fell into a second
   row, as did the buttons of Entries. Narrower buttons, and on a Mac the
   test now runs in a page as narrow as theirs.
+
+## N71. A tutorial on a practice regatta (28 Dec 2026)
+
+Asked for: on the first start the app should teach itself, with a sample race.
+
+- **On the real screens, not pictures of them.** A strip along the bottom says one
+  thing to do; a frame shows where; the step is over when it was done. Sixteen steps:
+  add, correct and remove a boat, make the heat, type a finish order, a DNF, submit,
+  the standings, correct a result, take it back, print.
+- **Nobody gets stuck:** "Do it for me" presses the buttons of a step slowly, "Take me
+  back" returns from another page, "End tutorial" is always there.
+- English or Croatian, chosen in the first dialog and changed at any time.
+- **Nothing real is touched.** The practice has a database of its own, in memory
+  (`main/database/practice.ts`): its sailors never come up among the boats on file,
+  and the safety copies and the USB stick go on with the real data. Its rows are
+  numbered from a thousand million up, so a call that crosses from one to the other
+  finds nothing instead of the wrong event.
+- A new event or an import is refused in it: it would be gone at the end.
+- Offered once, and only while the computer has no event. Then: Help > Tutorial.
+- Found by its test: at 1024 px the page could not be scrolled clear of the strip
+  (the page's height was fixed), and "Sailor details saved" lay on the next button.

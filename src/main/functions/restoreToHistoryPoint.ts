@@ -1,5 +1,6 @@
 import { db, dbPath } from '../database/DBManager';
 import { backupDirFor, writeBackup } from '../database/backup';
+import { isPractice } from '../database/practice';
 import { lastChangeId, markTakenBack, tagChanges } from './changeJournal';
 import { recordBoatInEvents, restoreDetails } from './entryDetails';
 import { DETAIL_TABLES } from '../../shared/history/revert';
@@ -183,6 +184,8 @@ function invert(change: JournalRow) {
 function backupFirst() {
   // The tests' in-memory database (their DBManager mock) has no file.
   if (!dbPath) return null;
+  // The practice regatta is not worth a file among the safety copies.
+  if (isPractice()) return null;
   return writeBackup(db, backupDirFor(dbPath), 'before-going-back');
 }
 

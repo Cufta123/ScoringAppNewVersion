@@ -17,7 +17,8 @@ import './ipcHandlers/RecoveredDataHandler';
 import textSize from './ipcHandlers/TextSizeHandler';
 import usbCopy from './ipcHandlers/UsbCopyHandler';
 import { setCallObserver } from './ipcHandlers/handle';
-import { autoBackup, dbPath } from './database/DBManager';
+import './ipcHandlers/PracticeHandler';
+import { autoBackup, closePractice, dbPath } from './database/DBManager';
 import {
   journalObserver,
   settleUnfinishedCalls,
@@ -277,6 +278,11 @@ const createWindow = async () => {
     if (mainWindow) textSize().apply(mainWindow.webContents);
   };
   mainWindow.webContents.on('did-navigate-in-page', drawInTextSize);
+  // A window that starts anew knows nothing of a practice: it opens the
+  // events of this computer.
+  mainWindow.webContents.on('did-start-navigation', (details) => {
+    if (details.isMainFrame && !details.isSameDocument) closePractice();
+  });
   mainWindow.webContents.on('did-finish-load', () => {
     drawInTextSize();
     if (!backupStatus.ok) {

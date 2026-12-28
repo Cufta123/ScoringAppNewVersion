@@ -49,13 +49,16 @@ function readFile(file: string): Map<string, FinishDraft> {
   }
 }
 
-export default function createFinishDrafts(file: string): FinishDrafts {
-  const drafts = readFile(file);
+/** `file` null: only while the app is open (the practice regatta). */
+export default function createFinishDrafts(file: string | null): FinishDrafts {
+  const drafts = file ? readFile(file) : new Map<string, FinishDraft>();
   let writing: Promise<void> | null = null;
   let next: Promise<void> | null = null;
 
-  const write = () =>
-    writeWhole(file, JSON.stringify(Object.fromEntries(drafts)));
+  const write = async () => {
+    if (file)
+      await writeWhole(file, JSON.stringify(Object.fromEntries(drafts)));
+  };
 
   /** One write at a time; changes made during one go out together after it. */
   const save = (): Promise<void> => {

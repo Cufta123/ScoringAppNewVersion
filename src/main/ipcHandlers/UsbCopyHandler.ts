@@ -2,7 +2,7 @@
 import path from 'path';
 import { BrowserWindow, dialog } from 'electron';
 import handle from './handle';
-import { db, dbPath } from '../database/DBManager';
+import { db, dbPath, onSavedData } from '../database/DBManager';
 import { totalChanges } from '../database/backup';
 import { logError } from '../errorLog';
 import { buildEventSnapshot } from '../functions/eventSnapshot';
@@ -16,16 +16,18 @@ export default function usbCopy(): UsbCopy {
     settingsFile: path.join(path.dirname(dbPath), 'usb-copy.json'),
     dbPath,
     listEvents: () =>
-      (
-        db
-          .prepare(
-            `SELECT event_id, event_name FROM Events
-             WHERE deleted_at IS NULL ORDER BY event_id DESC`,
-          )
-          .all() as { event_id: number; event_name: string }[]
-      ).map((row) => ({ eventId: row.event_id, name: row.event_name })),
-    buildFile: buildEventSnapshot,
-    changeCount: () => totalChanges(db),
+      onSavedData(() =>
+        (
+          db
+            .prepare(
+              `SELECT event_id, event_name FROM Events
+               WHERE deleted_at IS NULL ORDER BY event_id DESC`,
+            )
+            .all() as { event_id: number; event_name: string }[]
+        ).map((row) => ({ eventId: row.event_id, name: row.event_name })),
+      ),
+    buildFile: (eventId) => onSavedData(() => buildEventSnapshot(eventId)),
+    changeCount: () => onSavedData(() => totalChanges(db)),
     onError: (error) => logError('copy on the USB stick', error),
   });
   return copy;
