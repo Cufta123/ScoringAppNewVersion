@@ -924,6 +924,10 @@ Tooling notes:
 - npm 11.6 drops parts of `package-lock.json` meant for other systems, and
   `npm ci` on GitHub then refuses it. `projectSetup.test.ts` finds that; repair
   with `npx npm@11.21.3 install --package-lock-only --ignore-scripts`.
+- The version is in `package.json` and `release/app/package.json` (and their lock
+  files). It went from 4.6.0 back to 1.0.0 once, and is 5.0.0 since 28 Dec 2026:
+  always upwards. A release keeps the files of older versions beside the new
+  ones, so remove those by hand.
 - Font Awesome 7 pads every icon; `--fa-width: auto` in App.css undoes it.
 - A **pre-commit hook** (husky + lint-staged) runs `eslint --fix` on staged
   JS/TS and `prettier --write` on staged json/css/md. It blocks commits on lint

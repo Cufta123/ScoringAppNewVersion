@@ -1,7 +1,7 @@
 {
   "name": "iom-regatta-manager",
   "productName": "IOM Regatta Manager",
-  "version": "1.0.0",
+  "version": "5.0.0",
   "description": "Scoring and running IOM radio-sailing regattas (SHRS heat racing)",
   "license": "MIT",
   "author": {

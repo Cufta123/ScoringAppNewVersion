@@ -1,6 +1,6 @@
-# What is new since the build of 5 November 2026
+# What is new in version 5.0.0
 
-Not published yet. Croatian first, English below.
+Since the build of 5 November 2026 (1.0.0). Not published yet. Croatian first, English below.
 
 ## Hrvatski
 

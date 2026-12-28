@@ -93,3 +93,8 @@ it('the lock file is whole for every system (npm 11.6 drops parts of it)', () =>
   // Then: npx npm@11.21.3 install --package-lock-only --ignore-scripts
   expect(missing).toEqual([]);
 });
+
+it('both manifests have the same version, never below the 4.6.0 once published', () => {
+  expect(appManifest.version).toBe(manifest.version);
+  expect(Number(manifest.version.split('.')[0])).toBeGreaterThanOrEqual(5);
+});

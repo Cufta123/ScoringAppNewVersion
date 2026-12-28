@@ -1,6 +1,6 @@
 {
   "name": "iom-regatta-manager",
-  "version": "1.0.0",
+  "version": "5.0.0",
   "description": "IOM Regatta Manager: scoring and running IOM radio-sailing regattas (SHRS heat racing)",
   "keywords": [
     "sailing",
