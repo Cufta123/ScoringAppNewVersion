@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import Dialog from '../shared/Dialog';
 import PreviewFrame from './PreviewFrame';
 import {
@@ -9,6 +9,9 @@ import {
 } from '../../exports/exportActions';
 import type { Orientation } from '../../exports/types';
 import './ExportDialog.css';
+
+/** For other programs, not for people: behind "More formats". */
+const RARE_FORMATS: ReadonlySet<ExportFormat> = new Set(['csv', 'txt', 'md']);
 
 /** The document as it is now and what can be done with it. */
 interface DocumentOutput {
@@ -50,6 +53,10 @@ export default function ExportDialog({
   notice = null,
 }: ExportDialogProps) {
   const { previewHtml, orientation, busy, saved, onExport, onPrint } = output;
+  const [allFormats, setAllFormats] = useState(false);
+  const shown = formats.filter(
+    (format) => allFormats || !RARE_FORMATS.has(format),
+  );
 
   return (
     <Dialog
@@ -91,7 +98,7 @@ export default function ExportDialog({
         )}
         <div className="export-dialog-buttons">
           <span className="export-dialog-save-label">Save as</span>
-          {formats.map((format) => (
+          {shown.map((format) => (
             <button
               key={format}
               type="button"
@@ -103,6 +110,16 @@ export default function ExportDialog({
               {FORMAT_LABELS[format]}
             </button>
           ))}
+          {formats.some((format) => RARE_FORMATS.has(format)) && (
+            <button
+              type="button"
+              className="btn-ghost"
+              aria-expanded={allFormats}
+              onClick={() => setAllFormats((all) => !all)}
+            >
+              {allFormats ? 'Fewer formats' : 'More formats'}
+            </button>
+          )}
           <button
             type="button"
             className="btn-outline"

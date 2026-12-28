@@ -948,3 +948,8 @@ picked at the top of the table stay in sight. Test: `compare-in-sight.spec.ts`.
   below moved from under the pointer. It is now in the Place column ("Missing", the
   word the message uses) and the rows keep their height.
 - "Number of heats" did not stand at the left edge of the page.
+
+## N66. Export: four buttons instead of seven (28 Dec 2026)
+
+CSV, Text and Markdown are for other programs; they stood beside PDF and Print as
+if they were as good a choice. They are behind "More formats" now.

@@ -147,16 +147,18 @@ describe('export dialogs', () => {
       expect(
         screen.getByTitle('Document preview').getAttribute('sandbox'),
       ).not.toMatch(/allow-scripts/);
-      for (const name of [
-        'Save as PDF',
-        'Save as Excel',
-        'Save as HTML',
-        'Save as CSV',
-        'Save as Text',
-        'Save as Markdown',
-      ]) {
+      for (const name of ['Save as PDF', 'Save as Excel', 'Save as HTML']) {
         expect(screen.getByRole('button', { name })).toBeEnabled();
       }
+      // The formats for other programs are one click further.
+      const rare = ['Save as CSV', 'Save as Text', 'Save as Markdown'];
+      rare.forEach((name) =>
+        expect(screen.queryByRole('button', { name })).toBeNull(),
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'More formats' }));
+      rare.forEach((name) =>
+        expect(screen.getByRole('button', { name })).toBeEnabled(),
+      );
       expect(screen.getByRole('button', { name: /Print/ })).toBeEnabled();
     });
 
@@ -299,6 +301,7 @@ describe('export dialogs', () => {
       expect([...xlsx.data.slice(0, 2)]).toEqual([80, 75]); // a zip: "PK"
 
       await idle('Save as PDF');
+      fireEvent.click(screen.getByRole('button', { name: 'More formats' }));
       fireEvent.click(screen.getByRole('button', { name: 'Save as CSV' }));
       await waitFor(() =>
         expect(exportDB.exportDocumentFile).toHaveBeenCalledTimes(2),

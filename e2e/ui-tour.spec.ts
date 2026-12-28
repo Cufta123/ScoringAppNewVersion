@@ -300,6 +300,9 @@ async function saveExport(format: string, name: string) {
   fs.readdirSync(EXPORT_TMP).forEach((file) =>
     fs.rmSync(path.join(EXPORT_TMP, file), { force: true }),
   );
+  const more = exportDialog().getByRole('button', { name: 'More formats' });
+  if (['CSV', 'Text', 'Markdown'].includes(format) && (await more.count()))
+    await more.click();
   await exportDialog()
     .getByRole('button', { name: `Save as ${format}` })
     .click();
