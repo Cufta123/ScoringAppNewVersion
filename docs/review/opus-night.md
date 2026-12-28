@@ -830,7 +830,7 @@ of 1366 x 700, 1024 x 600 and 683 x 467 (large letters).
   places in the qualifying, all among boats with equal totals (the tie rule was
   corrected in November). Overall places are the same.
 - **Tests that knew only a Mac:** three GUI tests failed on Linux, where letters
-  are wider. The app was right in all three; the tests now measure.
+  are wider, and three on Windows. The app was right in all six.
 - **The open question on a 5.7 circle (R6) hardly matters.** In 6400 simulated
   qualifying series of 30 to 80 boats and 6 to 10 races the other way changed no
   place. With 20 boats and 4 races it did in 4 of 3000.
@@ -840,12 +840,15 @@ of 1366 x 700, 1024 x 600 and 683 x 467 (large letters).
   2, 1, 6, 5 are 3rd to 6th, 2 before 6 only for her lower number. The other way:
   2 and 6 share 3rd, 1 and 5 share 5th.
 
-## N57. A boat dragged in the finish order landed one place too high on a slow laptop
+## N57. A boat let go before the screen caught up with the mouse
 
-- **Found** by the tests on GitHub's Linux machine, which is slow: the same drag
-  moved the boat to the place before, or not at all.
-- **Why:** the drop read the place from the last screen drawn. A slow laptop
-  draws behind the mouse, so a boat let go quickly landed where the line had been
-  a moment ago. The finish order was then wrong, and nothing said so.
-- **Now** the drop reads where the mouse is. Test: `FinishOrderList.drag.test.jsx`
-  (two of its three tests failed before).
+- **Found** by reading the code while a drag test failed on GitHub's Linux
+  machine. The failures themselves were the test's own (higher rows; Playwright
+  scrolls a small window in the middle of a drag).
+- **What was wrong:** the drop read the place from the last screen drawn, not from
+  the mouse. If the screen was behind, the boat landed at the place before, or
+  did not move, and nothing said so.
+- **How sure:** two component tests show it. In the running app I did not see it:
+  96 of 96 drags were right, also with the window slowed six times. So it is
+  rare at most.
+- **Now** the drop reads where the mouse is. Test: `FinishOrderList.drag.test.jsx`.

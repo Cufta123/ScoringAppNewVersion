@@ -135,6 +135,9 @@ test('a dragged boat lands where the line is', async () => {
       text.replace('Sail #', ''),
     );
 
+  // All of the list on the screen first: in a small window Playwright scrolls
+  // to the row in the middle of the drag, and the drag never starts.
+  await rows.nth(1).evaluate((row) => row.scrollIntoView({ block: 'center' }));
   // A row is as high as the letters of this computer make it.
   const { height } = (await rows.nth(2).boundingBox())!;
   const lower = { x: 80, y: Math.round(height * 0.8) };
