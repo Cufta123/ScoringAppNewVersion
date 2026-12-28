@@ -93,10 +93,15 @@ export default function usePractice(eventId: number, steps: TutorialStep[]) {
     since.current = { step: at.reached, action: newest };
   }
 
+  /**
+   * On from this step, once: on a slow computer it is seen to be done more than
+   * once before the next step is drawn, and steps were left out.
+   */
   const next = () =>
-    setAt(({ shown, reached }) => {
-      const to = Math.min(shown + 1, steps.length - 1);
-      return { shown: to, reached: Math.max(reached, to) };
+    setAt((was) => {
+      if (was.shown !== at.shown) return was;
+      const to = Math.min(was.shown + 1, steps.length - 1);
+      return { shown: to, reached: Math.max(was.reached, to) };
     });
   const back = () =>
     setAt(({ shown, reached }) => ({ shown: Math.max(0, shown - 1), reached }));
@@ -119,8 +124,8 @@ export default function usePractice(eventId: number, steps: TutorialStep[]) {
       setLit(litBy(step, now));
     }
   };
-  const latest = useRef({ look, step, now, shown: at.shown });
-  latest.current = { look, step, now, shown: at.shown };
+  const latest = useRef({ look, next, step, now, shown: at.shown });
+  latest.current = { look, next, step, now, shown: at.shown };
   useEffect(() => {
     latest.current.look();
     const timer = setInterval(() => latest.current.look(), LOOK_EVERY_MS);
@@ -150,7 +155,7 @@ export default function usePractice(eventId: number, steps: TutorialStep[]) {
     }
     if (gone.current) return;
     // Nobody is left standing in a step that cannot be done any more.
-    if (!isOver()) next();
+    if (!isOver()) latest.current.next();
     setHelping(false);
   };
 

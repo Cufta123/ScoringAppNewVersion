@@ -1087,3 +1087,10 @@ Asked for: the language of the app can be chosen.
     laptop, in English too. The flag gives way there while boats can be moved.
 - Not covered: the little calendar of a date field and the system's own windows for
   opening and saving a file speak the computer's language.
+
+## N76. The tutorial left a step out on a slow computer (28 Dec 2026)
+
+Seen on GitHub's slow Windows machine: from step 11 straight to 13. The tutorial looks
+five times a second whether a step is done. When the next page took longer than that to
+draw, the same step was found done twice and two steps were taken. It now goes on from
+a step only once (`usePractice.test.tsx` fails without the fix).
