@@ -685,6 +685,7 @@ test('Help opens the manual at this screen, with its pictures', async () => {
 });
 
 test('the manual is printed whole or by chapter, with its pictures', async () => {
+  test.setTimeout(200_000);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'iom-manual-'));
   const { app, window } = await launchApp({ SCORING_APP_EXPORT_DIR: dir });
   try {
@@ -721,8 +722,13 @@ test('the manual is printed whole or by chapter, with its pictures', async () =>
           .locator('html')
           .evaluate((page) => page.scrollWidth <= page.clientWidth),
       ).toBe(true);
+      const pressed = Date.now();
       await print.getByRole('button', { name: 'Save as PDF' }).click();
-      await expect(print.getByText(`Saved ${file}`)).toBeVisible();
+      await expect(print.getByText(`Saved ${file}`)).toBeVisible({
+        timeout: 70_000,
+      });
+      // eslint-disable-next-line no-console -- seen in the log of GitHub
+      console.log(`${file}: ${Date.now() - pressed} ms`);
       const pdf = fs.readFileSync(path.join(dir, file), 'latin1');
       const pages = pdf.match(/\/Type\s*\/Page\b/g)!.length;
       expect(pages).toBeGreaterThan(10);

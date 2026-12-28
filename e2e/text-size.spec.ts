@@ -85,15 +85,21 @@ test('in the smallest page a boat takes one line while racing, and the buttons o
   // As wide as the Largest text leaves of a small laptop's screen.
   const name = uniqueName('Small');
   const { app, window } = await launchApp();
-  // On Windows and Linux the scroll bar takes 15 to 17 px of it, on a Mac none.
-  await app.evaluate(
-    ({ BrowserWindow }, width) => {
-      const [shown] = BrowserWindow.getAllWindows();
-      shown.unmaximize();
-      shown.setContentSize(width, 540);
-    },
-    process.platform === 'darwin' ? 771 : 788,
-  );
+  // Without the scroll bar: 15 to 17 px on Windows and Linux, and on a Mac
+  // with a mouse; none on a Mac without one.
+  const bar = await window.evaluate(() => {
+    const box = document.createElement('div');
+    box.style.cssText = 'position: absolute; width: 99px; overflow-y: scroll';
+    document.body.append(box);
+    const width = box.offsetWidth - box.clientWidth;
+    box.remove();
+    return width;
+  });
+  await app.evaluate(({ BrowserWindow }, width) => {
+    const [shown] = BrowserWindow.getAllWindows();
+    shown.unmaximize();
+    shown.setContentSize(width, 540);
+  }, 771 + bar);
   await createEvent(window, name);
   await window.evaluate(async () => {
     const { eventDB, sailorDB, heatRaceDB } = (window as any).electron.sqlite;
