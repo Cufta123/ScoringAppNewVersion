@@ -49,7 +49,7 @@ async function scoreHeatInOrder(): Promise<void> {
     .getByRole('button', { name: /^Score (race|this heat)/ })
     .click();
   await expect(
-    window.getByRole('button', { name: /Submit Scores/i }),
+    window.getByRole('button', { name: /Submit scores/i }),
   ).toBeVisible();
 
   const sailCells = window.locator(
@@ -59,7 +59,7 @@ async function scoreHeatInOrder(): Promise<void> {
   for (let i = 0; i < count; i += 1) {
     await sailCells.nth(i).click();
   }
-  await window.getByRole('button', { name: /Submit Scores/i }).click();
+  await window.getByRole('button', { name: /Submit scores/i }).click();
   await expect(
     window.locator('.heat-column[aria-label="Heat A1"]'),
   ).toBeVisible();
@@ -102,7 +102,7 @@ function netCell(rowName: RegExp) {
 
 // Cancel out of edit mode, accepting the discard prompt if one is shown.
 async function cancelEditing(): Promise<void> {
-  await window.getByRole('button', { name: 'Cancel Editing' }).click();
+  await window.getByRole('button', { name: 'Cancel editing' }).click();
   const dialogConfirm = window
     .getByRole('dialog')
     .getByRole('button', { name: 'Discard' });
@@ -110,7 +110,7 @@ async function cancelEditing(): Promise<void> {
     await dialogConfirm.click();
   }
   await expect(
-    window.getByRole('button', { name: 'Edit Results' }),
+    window.getByRole('button', { name: 'Edit results' }),
   ).toBeVisible();
 }
 
@@ -166,7 +166,7 @@ test("the mouse's back button asks before edits are thrown away", async () => {
 
   // Results being edited: the question of the top bar.
   await sections.getByRole('button', { name: 'Leaderboard' }).click();
-  await window.getByRole('button', { name: 'Edit Results' }).click();
+  await window.getByRole('button', { name: 'Edit results' }).click();
   const status = window.getByLabel('Race 1 status').first();
   await status.selectOption('DSQ');
   await mouseBack();
@@ -180,7 +180,7 @@ test("the mouse's back button asks before edits are thrown away", async () => {
   await expect(sections.locator('[aria-current="page"]')).toHaveText('Entries');
   await sections.getByRole('button', { name: 'Leaderboard' }).click();
   await expect(
-    window.getByRole('button', { name: 'Edit Results' }),
+    window.getByRole('button', { name: 'Edit results' }),
   ).toBeVisible();
   await mouseBack();
   await expect(sections.locator('[aria-current="page"]')).toHaveText('Entries');
@@ -200,7 +200,7 @@ test('the worst race is discarded (parenthesised) and excluded from the net', as
 
 test('a new place moves the boat; the boat on that place makes room', async () => {
   await openLeaderboard();
-  await window.getByRole('button', { name: 'Edit Results' }).click();
+  await window.getByRole('button', { name: 'Edit results' }).click();
 
   // Bob to 1st in Race 1, where Alice sits: Alice moves to 2nd. Never two
   // boats on one place.
@@ -226,7 +226,7 @@ test('a new place moves the boat; the boat on that place makes room', async () =
 
 test('one wrong correction is undone, and the others stay', async () => {
   await openLeaderboard();
-  await window.getByRole('button', { name: 'Edit Results' }).click();
+  await window.getByRole('button', { name: 'Edit results' }).click();
   const cell = (name: RegExp, race: number) =>
     window
       .getByRole('row', { name })
@@ -272,15 +272,15 @@ test('one wrong correction is undone, and the others stay', async () => {
   await undo.click();
   await expect(window.getByText('Nothing is changed yet.')).toBeVisible();
   await expect.poll(nets).toEqual(untouched);
-  await window.getByRole('button', { name: 'Cancel Editing' }).click();
+  await window.getByRole('button', { name: 'Cancel editing' }).click();
   await expect(
-    window.getByRole('button', { name: 'Edit Results' }),
+    window.getByRole('button', { name: 'Edit results' }),
   ).toBeVisible();
 });
 
 test('a move past several boats shifts each of them one place', async () => {
   await openLeaderboard();
-  await window.getByRole('button', { name: 'Edit Results' }).click();
+  await window.getByRole('button', { name: 'Edit results' }).click();
 
   // Move Dan to 1st in Race 2; the boats it passes each shift down one place.
   await window
@@ -306,7 +306,7 @@ test('a move past several boats shifts each of them one place', async () => {
 
 test('a ZFP keeps the place but scores penalty points (Total ≠ Net) and persists', async () => {
   await openLeaderboard();
-  await window.getByRole('button', { name: 'Edit Results' }).click();
+  await window.getByRole('button', { name: 'Edit results' }).click();
 
   // ZFP on Bob's Race 1: keeps finishing place 2, but scores 20% of the 4-boat
   // heat = +1 ⇒ 3 points. Bob normally scores 2,2,2,2; with the penalty it is
@@ -330,9 +330,9 @@ test('a ZFP keeps the place but scores penalty points (Total ≠ Net) and persis
   await expect(netCell(/Bob/)).toHaveText('6');
 
   // Save and confirm the same values persist through the backend recompute.
-  await window.getByRole('button', { name: 'Save Changes' }).click();
+  await window.getByRole('button', { name: 'Save changes' }).click();
   await expect(
-    window.getByRole('button', { name: 'Edit Results' }),
+    window.getByRole('button', { name: 'Edit results' }),
   ).toBeVisible();
 
   // The ZFP race (3 pts) is Bob's worst, so it is the discarded one and renders

@@ -26,16 +26,16 @@ describe('EventForm: pressing Create twice creates one event', () => {
     const onEventCreated = jest.fn();
 
     render(<EventForm onEventCreated={onEventCreated} />);
-    fireEvent.change(screen.getByLabelText('Event Name'), {
+    fireEvent.change(screen.getByLabelText('Event name'), {
       target: { value: 'Euro 2026' },
     });
     fireEvent.change(screen.getByLabelText('Location'), {
       target: { value: 'Split' },
     });
-    fireEvent.change(screen.getByLabelText('Start Date'), {
+    fireEvent.change(screen.getByLabelText('Start date'), {
       target: { value: '2026-05-10' },
     });
-    fireEvent.change(screen.getByLabelText('End Date'), {
+    fireEvent.change(screen.getByLabelText('End date'), {
       target: { value: '2026-05-12' },
     });
 
@@ -58,7 +58,7 @@ describe('EventForm: a name nobody could open the event by', () => {
     const readAllEvents = jest.fn().mockResolvedValue([]);
     window.electron = { sqlite: { eventDB: { readAllEvents, insertEvent } } };
     render(<EventForm />);
-    fireEvent.change(screen.getByLabelText('Event Name'), {
+    fireEvent.change(screen.getByLabelText('Event name'), {
       target: { value: name },
     });
     fireEvent.submit(

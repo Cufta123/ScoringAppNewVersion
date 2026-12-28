@@ -34,7 +34,7 @@ async function enterFreshScoring(): Promise<void> {
     .getByRole('button', { name: /^Score (race|this heat)/ })
     .click();
   await expect(
-    window.getByRole('button', { name: /Submit Scores/i }),
+    window.getByRole('button', { name: /Submit scores/i }),
   ).toBeVisible();
 }
 
@@ -65,7 +65,7 @@ test('submit is guarded until every boat is scored, with live progress', async (
   // Submitting early is blocked with a helpful message. The button is only
   // aria-disabled (still clickable), so force the click to exercise the guard.
   await window
-    .getByRole('button', { name: /Submit Scores/i })
+    .getByRole('button', { name: /Submit scores/i })
     .click({ force: true });
   await expect(
     window.getByText(/Some boats are not scored yet/i),
@@ -367,7 +367,7 @@ test('submitting a complete race records it and the entries say so', async () =>
   await window.getByRole('row', { name: /101/ }).click();
   await window.getByRole('row', { name: /102/ }).click();
   await window.getByRole('row', { name: /103/ }).click();
-  await window.getByRole('button', { name: /Submit Scores/i }).click();
+  await window.getByRole('button', { name: /Submit scores/i }).click();
 
   // Back on the heat list, Race 1 is recorded: the one fleet's card now
   // speaks about the race being sailed (race 2) and offers to undo race 1.
@@ -385,7 +385,7 @@ test('submitting a complete race records it and the entries say so', async () =>
   await expect(
     window.getByRole('button', { name: 'Add a late boat…' }),
   ).toBeVisible();
-  await expect(window.getByRole('button', { name: 'Add Sailor' })).toBeHidden();
+  await expect(window.getByRole('button', { name: 'Add sailor' })).toBeHidden();
   await expect(window.getByLabel('Remove boat 101 from event')).toBeHidden();
 });
 
@@ -402,7 +402,7 @@ test('the message about the saved race is not in the way of undoing it', async (
   await window.getByRole('row', { name: /101/ }).click();
   await window.getByRole('row', { name: /102/ }).click();
   await window.getByRole('row', { name: /103/ }).click();
-  await window.getByRole('button', { name: /Submit Scores/i }).click();
+  await window.getByRole('button', { name: /Submit scores/i }).click();
   const saved = window.getByText('Race saved', { exact: true });
   await expect(saved).toBeVisible();
 
@@ -472,7 +472,7 @@ test('the boat list fits a small laptop: headings apart, missing boats two lines
   expect(Math.max(...(await heights()))).toBeLessThanOrEqual(
     process.platform === 'linux' ? 56 : 45,
   );
-  await window.getByRole('button', { name: /Submit Scores/i }).click();
+  await window.getByRole('button', { name: /Submit scores/i }).click();
   await expect(window.getByText('Not scored', { exact: true })).toHaveCount(3);
   expect(Math.max(...(await heights()))).toBeLessThanOrEqual(56);
 });

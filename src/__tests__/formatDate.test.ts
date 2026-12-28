@@ -27,7 +27,7 @@ describe('formatEventDate: one human date format on screen', () => {
 
   it('builds the event range used in the list and the page header', () => {
     expect(formatEventDateRange('2026-06-01', '2026-06-03')).toBe(
-      '01.06.2026 → 03.06.2026',
+      '01.06.2026 – 03.06.2026',
     );
   });
 });

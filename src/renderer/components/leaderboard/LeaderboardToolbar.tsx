@@ -21,9 +21,9 @@ interface LeaderboardToolbarProps {
 }
 
 /**
- * The leaderboard's section title and actions. Viewing: Edit Results (Edit
- * Final and Edit Qualifying once the Final Series has started), Compare and Export…, all secondary. Editing: only Cancel Editing and the
- * green Save Changes (Compare and Export read the saved results, so they
+ * The leaderboard's section title and actions. Viewing: Edit results (Edit
+ * final and Edit qualifying once the Final Series has started), Compare and Export…, all secondary. Editing: only Cancel editing and the
+ * green Save changes (Compare and Export read the saved results, so they
  * are hidden until the edit is saved or cancelled, not shown greyed out).
  */
 function LeaderboardToolbar({
@@ -53,7 +53,7 @@ function LeaderboardToolbar({
               disabled={saving}
             >
               <i className="fa fa-xmark" aria-hidden="true" />
-              Cancel Editing
+              Cancel editing
             </button>
             <button
               type="button"
@@ -66,7 +66,7 @@ function LeaderboardToolbar({
                 className={`fa ${saving ? 'fa-spinner fa-spin' : 'fa-save'}`}
                 aria-hidden="true"
               />
-              {saving ? 'Saving…' : 'Save Changes'}
+              {saving ? 'Saving…' : 'Save changes'}
             </button>
           </>
         ) : (
@@ -84,7 +84,7 @@ function LeaderboardToolbar({
               }
             >
               <i className="fa fa-pen-to-square" aria-hidden="true" />
-              {finalSeriesStarted ? 'Edit Final' : 'Edit Results'}
+              {finalSeriesStarted ? 'Edit final' : 'Edit results'}
             </button>
             {finalSeriesStarted && (
               <button
@@ -94,7 +94,7 @@ function LeaderboardToolbar({
                 title="Correct a qualifying race, for example after a protest. The fleets stay as they are."
               >
                 <i className="fa fa-pen-to-square" aria-hidden="true" />
-                Edit Qualifying
+                Edit qualifying
               </button>
             )}
             <button
@@ -107,7 +107,7 @@ function LeaderboardToolbar({
                 className={`fa ${compareMode ? 'fa-xmark' : 'fa-right-left'}`}
                 aria-hidden="true"
               />
-              {compareMode ? 'Exit Compare' : 'Compare'}
+              {compareMode ? 'Exit compare' : 'Compare'}
             </button>
             <button type="button" className="btn-outline" onClick={onExport}>
               <i className="fa fa-file-export" aria-hidden="true" />

@@ -241,7 +241,7 @@ export async function answerConfirm(
 }
 
 /**
- * Leave the scoring view via "Back to Heats", discarding an unsubmitted finish
+ * Leave the scoring view via "Back to heats", discarding an unsubmitted finish
  * order if the app asks.
  *
  * Entering a finish order and then leaving without submitting is guarded by
@@ -252,7 +252,7 @@ export async function answerConfirm(
  */
 export async function leaveScoring(window: Page): Promise<void> {
   await dismissToasts(window);
-  const back = window.getByRole('button', { name: /Back to Heats/i });
+  const back = window.getByRole('button', { name: /Back to heats/i });
   if (!(await back.count())) return;
   await back.first().click();
   await answerConfirm(window, /^Discard$/, {
@@ -262,7 +262,7 @@ export async function leaveScoring(window: Page): Promise<void> {
   // re-selects a heat, so `Heat A1` resolves to the heat card rather than the
   // scoring panel title.
   await expect(
-    window.getByRole('button', { name: /Submit Scores/i }),
+    window.getByRole('button', { name: /Submit scores/i }),
   ).toHaveCount(0);
 }
 
@@ -270,7 +270,7 @@ export async function leaveScoring(window: Page): Promise<void> {
 export async function gotoHome(window: Page): Promise<void> {
   await dismissToasts(window);
   await window.getByRole('button', { name: 'Go to home page' }).click();
-  // The brand button is guarded the same way "Back to Heats" is.
+  // The brand button is guarded the same way "Back to heats" is.
   await answerConfirm(window, /^Discard$/, {
     title: /Finish order not submitted/i,
   });
@@ -286,7 +286,7 @@ export async function gotoHome(window: Page): Promise<void> {
 export async function openCreateForm(window: Page): Promise<void> {
   const newEvent = window.getByRole('button', { name: 'New event' });
   if (await newEvent.isVisible()) await newEvent.click();
-  await expect(window.getByLabel('Event Name')).toBeVisible();
+  await expect(window.getByLabel('Event name')).toBeVisible();
 }
 
 export interface EventDates {
@@ -306,11 +306,11 @@ export async function createEvent(
   }: EventDates = {},
 ): Promise<void> {
   await openCreateForm(window);
-  await window.getByLabel('Event Name').fill(name);
+  await window.getByLabel('Event name').fill(name);
   await window.getByLabel('Location').fill(location);
-  await window.getByLabel('Start Date').fill(start);
-  await window.getByLabel('End Date').fill(end);
-  await window.getByRole('button', { name: /Create Event/i }).click();
+  await window.getByLabel('Start date').fill(start);
+  await window.getByLabel('End date').fill(end);
+  await window.getByRole('button', { name: /Create event/i }).click();
   // The new event appears in the events list once refreshEvents resolves.
   await expect(window.getByText(name)).toBeVisible();
 }
@@ -333,19 +333,19 @@ export async function addSailor(
   window: Page,
   { name, surname, sail, country = 'CRO' }: SailorInput,
 ): Promise<void> {
-  await window.getByLabel('First Name').fill(name);
+  await window.getByLabel('First name').fill(name);
   await window.getByLabel('Surname').fill(surname);
   await window.getByLabel('Subgroup').selectOption('L');
-  await window.getByLabel('Sail Number').fill(sail);
+  await window.getByLabel('Sail number').fill(sail);
   await window.getByLabel('Country').selectOption(country);
-  await window.getByLabel('Boat Model').fill('ILCA');
+  await window.getByLabel('Boat model').fill('ILCA');
   await window.getByLabel('Club').fill('Test YC');
   // The club Autosuggest dropdown can overlay the submit button, so it must be
   // dismissed before clicking. Blur the field rather than pressing Escape:
   // react-autosuggest reverts the input value to empty on Escape, which left
   // the required Club field blank and silently blocked form submission.
   await window.getByLabel('Club').blur();
-  await window.getByRole('button', { name: 'Add Sailor' }).click();
+  await window.getByRole('button', { name: 'Add sailor' }).click();
   // Exact match: a unique event name can contain the sail digits as a substring.
   await expect(window.getByText(sail, { exact: true })).toBeVisible();
 }
@@ -356,7 +356,7 @@ export async function addSailor(
  */
 export async function createHeats(window: Page, count: number): Promise<void> {
   await window.getByLabel('Number of heats').selectOption(String(count));
-  await window.getByRole('button', { name: 'Create Heats' }).click();
+  await window.getByRole('button', { name: 'Create heats' }).click();
   const confirmExtra = window.getByRole('button', {
     name: `Create ${count} heats`,
     exact: true,

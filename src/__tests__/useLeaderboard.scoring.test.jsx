@@ -1190,7 +1190,7 @@ describe('useLeaderboard scoring/edit flow', () => {
     ).not.toHaveBeenCalled();
     expect(result.current.editMode).toBe(true);
 
-    // Cancel Editing shows the results as they are now.
+    // Cancel editing shows the results as they are now.
     await act(async () => {
       await result.current.toggleEditMode();
     });

@@ -27,10 +27,10 @@ const toolbar = (props) => {
 describe('LeaderboardToolbar', () => {
   it('has one edit button until the Final Series starts', () => {
     const { onToggleEdit } = toolbar();
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Results' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit results' }));
     expect(onToggleEdit).toHaveBeenCalledTimes(1);
     expect(
-      screen.queryByRole('button', { name: 'Edit Qualifying' }),
+      screen.queryByRole('button', { name: 'Edit qualifying' }),
     ).toBeNull();
   });
 
@@ -40,8 +40,8 @@ describe('LeaderboardToolbar', () => {
       finalSeriesStarted: true,
       editDisabled: true,
     });
-    expect(screen.getByRole('button', { name: 'Edit Final' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Qualifying' }));
+    expect(screen.getByRole('button', { name: 'Edit final' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit qualifying' }));
     expect(onEditQualifying).toHaveBeenCalledTimes(1);
   });
 });

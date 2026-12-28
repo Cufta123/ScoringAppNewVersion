@@ -860,3 +860,30 @@ of 1366 x 700, 1024 x 600 and 683 x 467 (large letters).
 - **Now** it takes a second line. The line it stands in is always high enough for
   two, so the finish order below does not move. Test in `scoring.spec.ts`.
 - On GitHub the tests now run in a window of the same size as here.
+
+## N59. A new look (28 Dec 2026)
+
+Asked for by the owner: easier to understand, and professional. Every screen was
+photographed before and after, at 1366x768 and at 1024x728.
+
+| Screen, 1366x768            | Before             | After               |
+| --------------------------- | ------------------ | ------------------- |
+| Leaderboard, boats in sight | 9                  | 11                  |
+| Entries, boats in sight     | 7                  | 8                   |
+| Three heats of 10           | 9 rows, no buttons | whole, with buttons |
+| Scoring, a heat of 10       | the 10th cut       | whole               |
+
+- **The app's icon** was still the one of the template the project began with (an
+  atom). Now a boat, also in the top bar.
+- **Buttons and labels looked the same** ("Qualifying" beside "Show earlier
+  rounds"). Now a rectangle can be pressed and a pill cannot.
+- **The sail number is first** on the scoring screen; it was the third column.
+- **The heat was named three times** on the scoring screen; now once.
+- **Editing results:** Undo has its place at the right end; it floated in the
+  middle of the box.
+- **Going back:** the question is as high as its words; it was mostly empty.
+- **One name for one thing:** "First Name" / "First name", "Sail №" / "Sail #",
+  "Skipper" / "Sailor" were mixed. The help and the printed guide follow.
+- **Letters:** IBM Plex Sans, in the app. It was another font on each computer.
+- The settings of an event ("Progressive | Final fleets max 20") are no longer on
+  the first page; they are in the event's Edit form.

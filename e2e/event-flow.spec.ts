@@ -30,11 +30,11 @@ test.afterAll(async () => {
 test('create event, score a race, and see it on the leaderboard', async () => {
   // ── Create the event ──────────────────────────────────────────────────────
   await openCreateForm(window);
-  await window.getByLabel('Event Name').fill(EVENT_NAME);
+  await window.getByLabel('Event name').fill(EVENT_NAME);
   await window.getByLabel('Location').fill('Test Marina');
-  await window.getByLabel('Start Date').fill('2026-06-01');
-  await window.getByLabel('End Date').fill('2026-06-02');
-  await window.getByRole('button', { name: /Create Event/i }).click();
+  await window.getByLabel('Start date').fill('2026-06-01');
+  await window.getByLabel('End date').fill('2026-06-02');
+  await window.getByRole('button', { name: /Create event/i }).click();
 
   // ── Open it ───────────────────────────────────────────────────────────────
   await window.getByText(EVENT_NAME).click();
@@ -57,7 +57,7 @@ test('create event, score a race, and see it on the leaderboard', async () => {
   // ── Go to scoring, build a single heat with both boats ────────────────────
   await window.getByRole('button', { name: /Go to Scoring/i }).click();
   await window.getByLabel('Number of heats').selectOption('1');
-  await window.getByRole('button', { name: 'Create Heats' }).click();
+  await window.getByRole('button', { name: 'Create heats' }).click();
   await expect(
     window.locator('.heat-column[aria-label="Heat A1"]'),
   ).toBeVisible();
@@ -71,7 +71,7 @@ test('create event, score a race, and see it on the leaderboard', async () => {
   // Click both boat rows to add them to the finish order, then submit.
   await window.getByRole('row', { name: /101/ }).click();
   await window.getByRole('row', { name: /102/ }).click();
-  const submit = window.getByRole('button', { name: /Submit Scores/i });
+  const submit = window.getByRole('button', { name: /Submit scores/i });
   await expect(submit).toBeEnabled();
   await submit.click();
 

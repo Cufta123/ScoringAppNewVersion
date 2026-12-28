@@ -246,32 +246,28 @@ function EventPage() {
       <Navbar event={event} section="entries" />
 
       <main id="main-content" className="page-wrapper" tabIndex={-1}>
-        {/* The next step once the entries are in (the navbar has every
-            section; this is the one a race officer looks for here). */}
-        <EventHeader
-          event={event}
-          actions={
+        <EventHeader event={event} />
+
+        {/* Where the racing stands (the heats are on the Scoring page) and the
+            next step once the entries are in: the navbar has every section,
+            this is the one a race officer looks for here. */}
+        <HeatsSummary
+          eventId={event.event_id}
+          action={
             <button
               type="button"
               className="btn-success"
               onClick={handleHeatRaceClick}
             >
-              <i className="fa fa-flag-checkered" aria-hidden="true" />
               Go to Scoring
             </button>
           }
         />
 
-        {/* Where the racing stands; the heats are on the Scoring page. */}
-        <HeatsSummary eventId={event.event_id} />
-
         {lateEntryDialog}
         {showAdd && (
           <div className="section-block">
-            <h2>
-              <i className="fa fa-user-plus" aria-hidden="true" />
-              {racingStarted ? 'Add a late boat' : 'Add Sailors'}
-            </h2>
+            <h2>{racingStarted ? 'Add a late boat' : 'Add sailors'}</h2>
             {racingStarted && (
               <p className="tab-panel-note">
                 Racing has started. When you press Add, the app asks what the
@@ -347,7 +343,7 @@ function EventPage() {
                           : undefined
                       }
                     >
-                      <i className="fa fa-plus" aria-hidden="true" /> Add Boats
+                      <i className="fa fa-plus" aria-hidden="true" /> Add boats
                     </button>
                   </form>
                 </>

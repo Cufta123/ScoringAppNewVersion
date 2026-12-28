@@ -37,7 +37,7 @@ export default function useScoringSession({
   const [selectedHeat, setSelectedHeat] = useState<ScoringHeat | null>(null);
   const [isScoring, setIsScoring] = useState(false);
   // True while the scoring view holds an entered-but-not-yet-submitted finish
-  // order. Guards "Back to Heats" so a misclick can't silently leave it behind.
+  // order. Guards "Back to heats" so a misclick can't silently leave it behind.
   const [hasUnsavedEntry, setHasUnsavedEntry] = useState(false);
   // Holds the in-flight submit so an exit path can await its REAL outcome
   // instead of guessing. Null whenever no submit is pending.
@@ -103,7 +103,7 @@ export default function useScoringSession({
 
   // Navigate away from the scoring view, confirming first if there is unsaved
   // work. Every navigation from the Navbar goes through it, so every exit —
-  // not just "Back to Heats" — is protected.
+  // not just "Back to heats" — is protected.
   const guardedNavigate = async (navigateAway: () => void) => {
     if (!(await confirmLeaving())) return;
     setHasUnsavedEntry(false);

@@ -72,7 +72,7 @@ function FinalFleetTable({
   const scrollBox = useRef<HTMLDivElement>(null);
 
   // The final races come after all the qualifying ones, which cannot be edited
-  // here: on a small screen "Edit Final" opened no field in sight. Bring F1
+  // here: on a small screen "Edit final" opened no field in sight. Bring F1
   // next to the sticky columns, sideways only.
   useLayoutEffect(() => {
     const box = scrollBox.current;
@@ -127,7 +127,7 @@ function FinalFleetTable({
               checked={showTotals}
               onChange={(e) => setShowTotals(e.target.checked)}
             />
-            Show Totals
+            Show totals
           </label>
         </div>
 

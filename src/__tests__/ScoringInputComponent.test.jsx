@@ -65,7 +65,17 @@ describe('ScoringInputComponent', () => {
       />,
     );
 
-    expect(screen.getByText('Heat A1 — Boats')).toBeInTheDocument();
+    // The sail number first: a boat is looked up by it.
+    const headings = screen.getAllByRole('columnheader');
+    expect(headings.map((heading) => heading.textContent)).toEqual([
+      'Sail #',
+      'Sailor',
+      'Country',
+      'Place',
+      'Penalty',
+    ]);
+    const cells = screen.getAllByRole('row')[1].querySelectorAll('td');
+    expect(cells[0]).toHaveTextContent(/^101$/);
     expect(screen.getByText('Ana Test')).toBeInTheDocument();
     expect(screen.getByText('Ivo Test')).toBeInTheDocument();
 
@@ -119,7 +129,7 @@ describe('ScoringInputComponent', () => {
       expect(screen.getByText('Sail #CRO 12')).toBeInTheDocument();
       expect(screen.getByText('Sail #ITA 12')).toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Submit Scores' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Submit scores' }));
       await waitFor(() =>
         expect(onSubmit).toHaveBeenCalledWith([
           { boatNumber: 'CRO 12', place: 1, status: 'FINISHED' },
@@ -145,7 +155,7 @@ describe('ScoringInputComponent', () => {
     await waitFor(() => expect(readBoatsByHeat).toHaveBeenCalled());
 
     fireEvent.click(screen.getByText('Ana Test'));
-    fireEvent.click(screen.getByRole('button', { name: 'Submit Scores' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit scores' }));
 
     expect(onSubmit).toHaveBeenCalledWith([
       {
@@ -191,7 +201,7 @@ describe('ScoringInputComponent', () => {
           name: 'Sail 102 tied with the boat above',
         }),
       );
-      fireEvent.click(screen.getByRole('button', { name: 'Submit Scores' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Submit scores' }));
 
       // Both tie for 1st; the next boat takes 3rd (RRS A7).
       expect(onSubmit).toHaveBeenCalledWith([
@@ -266,7 +276,7 @@ describe('ScoringInputComponent', () => {
       });
       fireEvent.click(tieBtn);
       fireEvent.click(tieBtn);
-      fireEvent.click(screen.getByRole('button', { name: 'Submit Scores' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Submit scores' }));
 
       expect(onSubmit).toHaveBeenCalledWith([
         { boatNumber: '101', place: 1, status: 'FINISHED' },
@@ -295,7 +305,7 @@ describe('ScoringInputComponent', () => {
       fireEvent.change(screen.getByLabelText('Penalty for sail 102'), {
         target: { value: 'DNF' },
       });
-      fireEvent.click(screen.getByRole('button', { name: 'Submit Scores' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Submit scores' }));
 
       expect(onSubmit).toHaveBeenCalledWith([
         { boatNumber: '101', place: 1, status: 'FINISHED' },
@@ -318,7 +328,7 @@ describe('ScoringInputComponent', () => {
       fireEvent.change(screen.getByLabelText('Penalty for sail 102'), {
         target: { value: 'DNF' },
       });
-      fireEvent.click(screen.getByRole('button', { name: 'Submit Scores' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Submit scores' }));
 
       // 103 must NOT silently rebind to 101: it is now alone in 2nd.
       expect(onSubmit).toHaveBeenCalledWith([
@@ -341,7 +351,7 @@ describe('ScoringInputComponent', () => {
       fireEvent.change(screen.getByLabelText('Penalty for sail 102'), {
         target: { value: 'ZFP' },
       });
-      fireEvent.click(screen.getByRole('button', { name: 'Submit Scores' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Submit scores' }));
 
       expect(onSubmit).toHaveBeenCalledWith([
         { boatNumber: '101', place: 1, status: 'FINISHED' },
@@ -370,7 +380,7 @@ describe('ScoringInputComponent', () => {
       fireEvent.click(
         screen.getByRole('button', { name: 'Move sail 103 down' }),
       );
-      fireEvent.click(screen.getByRole('button', { name: 'Submit Scores' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Submit scores' }));
 
       expect(onSubmit).toHaveBeenCalledWith([
         { boatNumber: '101', place: 1, status: 'FINISHED' },
@@ -402,7 +412,7 @@ describe('ScoringInputComponent', () => {
       fireEvent.dragOver(items[1]);
       fireEvent.drop(items[1]);
 
-      fireEvent.click(screen.getByRole('button', { name: 'Submit Scores' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Submit scores' }));
 
       expect(onSubmit).toHaveBeenCalledWith([
         { boatNumber: '101', place: 1, status: 'FINISHED' },
@@ -438,7 +448,7 @@ describe('ScoringInputComponent', () => {
       expect(container.querySelectorAll('.drop-indicator')).toHaveLength(1);
       fireEvent.drop(on);
       expect(container.querySelectorAll('.drop-indicator')).toHaveLength(0);
-      fireEvent.click(screen.getByRole('button', { name: 'Submit Scores' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Submit scores' }));
 
       expect(
         onSubmit.mock.calls[0][0].map((b) => b.boatNumber.slice(-1)).join(''),
@@ -465,7 +475,7 @@ describe('ScoringInputComponent', () => {
       Object.defineProperty(over, 'clientY', { value: 135 });
       fireEvent(items[2], over);
       fireEvent.drop(items[2]);
-      fireEvent.click(screen.getByRole('button', { name: 'Submit Scores' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Submit scores' }));
       expect(onSubmit.mock.calls[0][0].map((b) => b.boatNumber)).toEqual([
         '102',
         '103',
@@ -491,7 +501,7 @@ describe('ScoringInputComponent', () => {
     fireEvent.change(screen.getByLabelText('Penalty for sail 101'), {
       target: { value: 'DNC' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Submit Scores' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit scores' }));
 
     expect(onSubmit).toHaveBeenCalledWith([
       {
@@ -520,7 +530,7 @@ describe('ScoringInputComponent', () => {
     fireEvent.change(screen.getByLabelText('Penalty for sail 101'), {
       target: { value: 'ZFP' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Submit Scores' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit scores' }));
 
     expect(onSubmit).toHaveBeenCalledWith([
       {
@@ -546,7 +556,7 @@ describe('ScoringInputComponent', () => {
     await waitFor(() => expect(readBoatsByHeat).toHaveBeenCalled());
 
     fireEvent.click(screen.getByText('Ana Test'));
-    fireEvent.click(screen.getByRole('button', { name: 'Submit Scores' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit scores' }));
 
     expect(onSubmit).not.toHaveBeenCalled();
     expect(reportWarning).toHaveBeenCalledWith(
@@ -580,7 +590,7 @@ describe('ScoringInputComponent', () => {
       fireEvent.click(screen.getByText('Ana Test'));
       expect(screen.queryByText('Not scored')).not.toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Submit Scores' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Submit scores' }));
 
       expect(screen.getAllByText('Not scored')).toHaveLength(2);
       expect(rowOf('Ivo Test')).toHaveClass('is-missing');
@@ -590,7 +600,7 @@ describe('ScoringInputComponent', () => {
 
     it('keeps the toast short: the boats and one instruction', async () => {
       await setup();
-      fireEvent.click(screen.getByRole('button', { name: 'Submit Scores' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Submit scores' }));
       const [message, title] = reportWarning.mock.calls[0];
       expect(title).toBe('Some boats are not scored yet');
       expect(message.split('\n')).toHaveLength(2);
@@ -599,7 +609,7 @@ describe('ScoringInputComponent', () => {
 
     it('clears the mark of a boat as soon as it gets a place or a penalty', async () => {
       await setup();
-      fireEvent.click(screen.getByRole('button', { name: 'Submit Scores' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Submit scores' }));
       expect(screen.getAllByText('Not scored')).toHaveLength(3);
 
       fireEvent.click(screen.getByText('Ana Test'));
@@ -619,10 +629,10 @@ describe('ScoringInputComponent', () => {
       try {
         await setup();
         fireEvent.click(screen.getByText('Ana Test'));
-        fireEvent.click(screen.getByRole('button', { name: 'Submit Scores' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Submit scores' }));
         expect(scrollIntoView).toHaveBeenCalledTimes(1);
         expect(scrollIntoView.mock.instances[0]).toBe(rowOf('Ivo Test'));
-        fireEvent.click(screen.getByRole('button', { name: 'Submit Scores' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Submit scores' }));
         expect(scrollIntoView).toHaveBeenCalledTimes(2);
       } finally {
         delete window.HTMLElement.prototype.scrollIntoView;
@@ -692,7 +702,7 @@ describe('ScoringInputComponent', () => {
       screen.getByRole('button', { name: 'Remove sail 101 from finish order' }),
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Submit Scores' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit scores' }));
 
     expect(onSubmit).not.toHaveBeenCalled();
     expect(reportWarning).toHaveBeenCalled();
@@ -746,7 +756,7 @@ describe('ScoringInputComponent', () => {
     fireEvent.click(screen.getByText('Ivo Test'));
 
     fireEvent.click(screen.getByRole('button', { name: 'Move sail 102 up' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Submit Scores' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit scores' }));
 
     expect(onSubmit).toHaveBeenCalledWith([
       {
@@ -784,7 +794,7 @@ describe('ScoringInputComponent', () => {
     fireEvent.change(placeInput, { target: { value: '1' } });
     fireEvent.blur(placeInput);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Submit Scores' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit scores' }));
 
     expect(onSubmit).toHaveBeenCalledWith([
       { boatNumber: '102', place: 1, status: 'FINISHED' },
@@ -815,7 +825,6 @@ describe('ScoringInputComponent', () => {
     await waitFor(() => expect(readBoatsByHeat).toHaveBeenCalledWith(22));
 
     expect(screen.queryByText('Sail #101')).not.toBeInTheDocument();
-    expect(screen.getByText('Heat B1 — Boats')).toBeInTheDocument();
   });
 
   it('reports fetch error when boats cannot be loaded', async () => {
@@ -900,7 +909,7 @@ describe('ScoringInputComponent', () => {
       target: { value: 'DNS' },
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Submit Scores' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit scores' }));
 
     expect(onSubmit).toHaveBeenCalledWith([
       {

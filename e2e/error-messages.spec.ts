@@ -23,11 +23,11 @@ test('a refusal says why, in plain words, and is in the error log', async () => 
     await createEvent(window, name);
     await openEvent(window, name);
 
-    // The only boat is taken out behind the screen's back, so Create Heats
+    // The only boat is taken out behind the screen's back, so Create heats
     // is still offered and the main process refuses it.
     await addSailor(window, { name: 'Ana', surname: 'Anić', sail: '101' });
     await window.getByRole('button', { name: /Go to Scoring/i }).click();
-    await window.getByRole('button', { name: 'Create Heats' }).waitFor();
+    await window.getByRole('button', { name: 'Create heats' }).waitFor();
     await window.evaluate(async (eventName) => {
       const { eventDB } = (window as any).electron.sqlite;
       const events = await eventDB.readAllEvents();
@@ -37,7 +37,7 @@ test('a refusal says why, in plain words, and is in the error log', async () => 
       const [boat] = await eventDB.readBoatsByEvent(id);
       await eventDB.removeBoatFromEvent(boat.boat_id, id);
     }, name);
-    await window.getByRole('button', { name: 'Create Heats' }).click();
+    await window.getByRole('button', { name: 'Create heats' }).click();
     const toast = window.locator('.Toastify__toast').filter({
       hasText: /No boats are registered for this event yet/,
     });

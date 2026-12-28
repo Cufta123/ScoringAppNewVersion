@@ -70,7 +70,7 @@ describe('HeatComponent heat-count default', () => {
 
   const heatSelect = () => screen.getByLabelText(/number of heats/i);
 
-  it('with nobody entered points to the entries, not to Create Heats', async () => {
+  it('with nobody entered points to the entries, not to Create heats', async () => {
     const onGoToEntries = jest.fn();
     setup(0, [], { onGoToEntries });
     fireEvent.click(
@@ -80,7 +80,7 @@ describe('HeatComponent heat-count default', () => {
     expect(screen.getByText(/No boats are entered yet/)).toBeInTheDocument();
     expect(screen.queryByText(/No heats yet/)).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: /Create Heats/ }),
+      screen.queryByRole('button', { name: /Create heats/ }),
     ).not.toBeInTheDocument();
   });
 
@@ -123,7 +123,7 @@ describe('HeatComponent heat-count default', () => {
   });
 
   it('defaults to the current split once heats exist', async () => {
-    // For "Recreate Heats" the useful default is the split the event is on
+    // For "Recreate heats" the useful default is the split the event is on
     // now, not a change nobody asked for. Three heats for twelve boats is not
     // what a fresh event would pick, which is what makes this distinguishable
     // from the entry-count default.

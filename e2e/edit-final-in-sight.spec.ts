@@ -9,15 +9,15 @@ import {
 
 /**
  * The final races stand to the right of all the qualifying races. On a small
- * laptop "Edit Final" has to bring the fields that can be typed in into sight.
+ * laptop "Edit final" has to bring the fields that can be typed in into sight.
  */
-test('Edit Final shows the first final race on a small screen', async () => {
+test('Edit final shows the first final race on a small screen', async () => {
   const { app, window } = await launchApp();
   try {
     await app.evaluate(({ BrowserWindow }) =>
       BrowserWindow.getAllWindows()[0].setContentSize(1024, 640),
     );
-    const name = uniqueName('Edit Final E2E');
+    const name = uniqueName('Edit final E2E');
     await createEvent(window, name);
     await window.evaluate(async (eventName) => {
       const api = (window as any).electron.sqlite;
@@ -67,7 +67,7 @@ test('Edit Final shows the first final race on a small screen', async () => {
     await window.reload();
     await openEvent(window, name);
     await window.getByRole('button', { name: 'Leaderboard' }).click();
-    await window.getByRole('button', { name: 'Edit Final' }).click();
+    await window.getByRole('button', { name: 'Edit final' }).click();
 
     const tables = window.locator('.leaderboard-scroll');
     await expect(tables.locator('tbody input').first()).toBeAttached();

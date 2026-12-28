@@ -31,7 +31,7 @@ const startScoring = async (window: Page, heat: string) => {
     .getByRole('button', { name: /^Score (race|this heat)/ })
     .click();
   await expect(
-    window.getByRole('button', { name: /Submit Scores/i }),
+    window.getByRole('button', { name: /Submit scores/i }),
   ).toBeVisible();
 };
 const typeSails = async (window: Page, sails: string) => {
@@ -42,7 +42,7 @@ const typeSails = async (window: Page, sails: string) => {
 const score = async (window: Page, heat: string, sails: string) => {
   await startScoring(window, heat);
   await typeSails(window, sails);
-  await window.getByRole('button', { name: /Submit Scores/i }).click();
+  await window.getByRole('button', { name: /Submit scores/i }).click();
   await expect(window.getByText('Race saved')).toBeVisible();
 };
 const sailsIn = async (window: Page, heat: string) => {
@@ -63,13 +63,13 @@ const addLate = async (window: Page, sail: string, open = true) => {
   if (open) {
     await window.getByRole('button', { name: 'Add a late boat…' }).click();
   }
-  await window.getByLabel('First Name').fill('Late');
+  await window.getByLabel('First name').fill('Late');
   await window.getByLabel('Surname').fill(`Boat${sail}`);
   await window.getByLabel('Club').fill('JK Opatija');
-  await window.getByLabel('Sail Number').fill(sail);
+  await window.getByLabel('Sail number').fill(sail);
   await window.getByLabel('Country').selectOption('CRO');
   await window.getByLabel('Subgroup').selectOption({ index: 1 });
-  await window.getByRole('button', { name: 'Add Sailor' }).click();
+  await window.getByRole('button', { name: 'Add sailor' }).click();
 };
 const question = (window: Page) =>
   window.getByRole('dialog', { name: /entered after the start of racing/ });
@@ -86,7 +86,7 @@ const line = async (window: Page, sail: string) => {
   await section(window, 'Leaderboard');
   // (A heat's card has a row with her number too.)
   await expect(
-    window.getByRole('button', { name: 'Edit Results' }),
+    window.getByRole('button', { name: 'Edit results' }),
   ).toBeVisible();
   const row = window.getByRole('row', { name: new RegExp(`\\b${sail}\\b`) });
   await expect(row).toBeVisible();
@@ -137,7 +137,7 @@ test('one fleet: a boat comes while race 3 is being entered', async () => {
   await question(window).getByRole('button', { name: 'Cancel' }).click();
   await expect(window.locator('.sailor-list-count')).toHaveText('4');
   // Then with the answer; the form is as it was.
-  await window.getByRole('button', { name: 'Add Sailor' }).click();
+  await window.getByRole('button', { name: 'Add sailor' }).click();
   await expect(question(window).getByLabel(/^DNC: 6 points/)).toBeChecked();
   await answer(window, '145');
   await expect(window.getByText('She sails from race 3 on.')).toBeVisible();
@@ -149,7 +149,7 @@ test('one fleet: a boat comes while race 3 is being entered', async () => {
   await expect(window.locator('.finish-item')).toHaveCount(2);
   await typeSails(window, '145 102 103');
   await expect(window.locator('.finish-item')).toHaveCount(5);
-  await window.getByRole('button', { name: /Submit Scores/i }).click();
+  await window.getByRole('button', { name: /Submit scores/i }).click();
   await expect(window.getByText('Race saved')).toBeVisible();
 
   expect(await line(window, '145')).toEqual([
@@ -278,7 +278,7 @@ test('a boat that sailed the last race but was not on the list', async () => {
   await window.getByRole('button', { name: 'Bring the order back' }).click();
   await expect(window.locator('.finish-item')).toHaveCount(3);
   await typeSails(window, '145');
-  await window.getByRole('button', { name: /Submit Scores/i }).click();
+  await window.getByRole('button', { name: /Submit scores/i }).click();
   await expect(window.getByText('Race saved')).toBeVisible();
   expect((await line(window, '145')).slice(2)).toEqual(['DNC 5', '4']);
   expect((await line(window, '103')).slice(2)).toEqual(['3', '1']);
@@ -295,7 +295,7 @@ test('the heats are published and nothing is scored: she joins one as they are',
   await section(window, 'Entries');
   await addSailor(window, { name: 'Late', surname: 'Boat', sail: '145' });
   await section(window, 'Scoring');
-  await expect(window.getByText(/Recreate Heats/).first()).toBeVisible();
+  await expect(window.getByText(/Recreate heats/).first()).toBeVisible();
   await window.getByRole('button', { name: 'Add to heat' }).click();
   await expect(window.getByText(/is not in any heat/)).toBeHidden();
   // The other boats have not moved; she is in the smaller heat.

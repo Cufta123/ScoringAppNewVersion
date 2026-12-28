@@ -74,7 +74,7 @@ it('asks, names the boats and gives them all the penalty', async () => {
   fireEvent.change(rest(), { target: { value: 'DNF' } });
   expect(await screen.findByText('Every boat is scored.')).toBeInTheDocument();
   expect(rest()).toBeDisabled();
-  fireEvent.click(screen.getByRole('button', { name: 'Submit Scores' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Submit scores' }));
   await waitFor(() => expect(onSubmit).toHaveBeenCalled());
   const sent = onSubmit.mock.calls[0][0];
   expect(

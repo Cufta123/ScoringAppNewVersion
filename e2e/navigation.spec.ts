@@ -64,7 +64,7 @@ test('deep navigation: event → scoring → back via the Entries section', asyn
     .click();
   await expect(window.getByRole('heading', { name: eventName })).toBeVisible();
   await expect(
-    window.getByRole('heading', { name: 'Add Sailors' }),
+    window.getByRole('heading', { name: 'Add sailors' }),
   ).toBeVisible();
 });
 

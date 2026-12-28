@@ -1,5 +1,11 @@
 /* HeatRacePage.css */
 
+/* The heats lie on the page itself: a card around the cards only took width
+   and drew a second frame. */
+.heats-section {
+  margin-bottom: var(--space-4);
+}
+
 /* As many 330px+ columns as fit; a short last row keeps the card size. */
 .heats-container {
   display: grid;
@@ -9,10 +15,9 @@
 
 .heat-column {
   background: var(--surface);
-  border: 2px solid var(--border);
-  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
   padding: var(--space-3);
-  box-shadow: var(--shadow-sm);
   /* The Score / Undo row sits at the bottom of every card of a row. */
   display: flex;
   flex-direction: column;

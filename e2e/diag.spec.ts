@@ -24,14 +24,14 @@ test('full advanced-settings -> 7 rounds -> final series', async () => {
       .getByRole('button', { name: /^Score (race|this heat)/ })
       .click();
     await expect(
-      window.getByRole('button', { name: /Submit Scores/i }),
+      window.getByRole('button', { name: /Submit scores/i }),
     ).toBeVisible();
     const sailCells = window.locator(
       '.scoring-table tbody tr .scoring-sail-cell',
     );
     const n = await sailCells.count();
     for (let i = 0; i < n; i++) await sailCells.nth(i).click();
-    await window.getByRole('button', { name: /Submit Scores/i }).click();
+    await window.getByRole('button', { name: /Submit scores/i }).click();
     await expect(
       window.locator(`.heat-column[aria-label="${label}"]`),
     ).toBeVisible();
@@ -40,20 +40,20 @@ test('full advanced-settings -> 7 rounds -> final series', async () => {
   // ── advanced event ──
   const name = uniqueName('Big SHRS');
   await openCreateForm(window);
-  await window.getByLabel('Event Name').fill(name);
+  await window.getByLabel('Event name').fill(name);
   await window.getByLabel('Location').fill('Rules Bay');
-  await window.getByLabel('Start Date').fill('2026-06-01');
-  await window.getByLabel('End Date').fill('2026-06-10');
+  await window.getByLabel('Start date').fill('2026-06-01');
+  await window.getByLabel('End date').fill('2026-06-10');
   await window.getByLabel(/Advanced SHRS options/i).check();
   await window
-    .getByLabel('Qualifying Assignment Mode')
+    .getByLabel('Qualifying assignment mode')
     .selectOption('pre-assigned');
   await window
     .getByLabel('Final fleets over 20 boats')
     .selectOption('confirm-allow-oversize');
-  await window.getByLabel('Qualifying Discards').selectOption('custom');
+  await window.getByLabel('Qualifying discards').selectOption('custom');
   await window.getByPlaceholder('e.g. 4,8,16,24').fill('3,6,9');
-  await window.getByRole('button', { name: /Create Event/i }).click();
+  await window.getByRole('button', { name: /Create event/i }).click();
   await expect(window.getByText(name)).toBeVisible();
 
   await openEvent(window, name);
@@ -73,7 +73,7 @@ test('full advanced-settings -> 7 rounds -> final series', async () => {
   for (let r = 1; r <= 7; r++) {
     if (r > 1) {
       await dismissToasts(window);
-      await window.getByRole('button', { name: /^Create Round \d+/ }).click();
+      await window.getByRole('button', { name: /^Create round \d+/ }).click();
       await window
         .getByRole('dialog')
         .getByRole('button', { name: 'Create heats' })

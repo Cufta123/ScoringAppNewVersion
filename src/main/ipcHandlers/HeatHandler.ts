@@ -156,7 +156,7 @@ handle('createInitialHeatsAtomic', async (_event, raw_event_id, num_heats) => {
 });
 
 /**
- * "Recreate Heats": throw the current split away and draw a new one. One
+ * "Recreate heats": throw the current split away and draw a new one. One
  * handler, one regatta-core decision (a new first round replaces the heats;
  * refused once racing has started), one transaction: a refusal keeps the
  * old heats.

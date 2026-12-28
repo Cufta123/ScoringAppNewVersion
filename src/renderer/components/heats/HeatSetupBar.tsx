@@ -9,9 +9,9 @@ interface HeatSetupBarProps {
 }
 
 /**
- * Number-of-heats choice and Create / Recreate Heats, shown in the round bar
- * while heats can be set up. Before there are heats, Create Heats is the
- * screen's next step and green; once there are, Recreate Heats (it throws
+ * Number-of-heats choice and Create / Recreate heats, shown in the round bar
+ * while heats can be set up. Before there are heats, Create heats is the
+ * screen's next step and green; once there are, Recreate heats (it throws
  * the draw away) is a secondary button at the far end of the bar.
  */
 export default function HeatSetupBar({
@@ -51,7 +51,7 @@ export default function HeatSetupBar({
           className={`fa ${heatsCreated ? 'fa-rotate' : 'fa-layer-group'}`}
           aria-hidden="true"
         />
-        {heatsCreated ? 'Recreate Heats' : 'Create Heats'}
+        {heatsCreated ? 'Recreate heats' : 'Create heats'}
       </button>
     </div>
   );

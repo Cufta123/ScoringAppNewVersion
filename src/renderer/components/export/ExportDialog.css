@@ -36,7 +36,7 @@
 .export-preview-sheet {
   margin: 0 auto;
   background: #fff;
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-btn);
   overflow: hidden;
 }
 

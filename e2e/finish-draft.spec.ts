@@ -19,7 +19,7 @@ const score = async (window: Page) => {
     .getByRole('button', { name: /^Score (race|this heat)/ })
     .click();
   await expect(
-    window.getByRole('button', { name: /Submit Scores/i }),
+    window.getByRole('button', { name: /Submit scores/i }),
   ).toBeVisible();
 };
 const type = async (window: Page, sails: string) => {
@@ -64,7 +64,7 @@ test('a finish order typed in when the app is killed is there again', async () =
 
   // Submitted: the next race starts empty.
   await type(window, '102');
-  await window.getByRole('button', { name: /Submit Scores/i }).click();
+  await window.getByRole('button', { name: /Submit scores/i }).click();
   await expect(window.getByText('Race saved')).toBeVisible();
   // Which one: with one heat every race of the day is "Heat A1".
   await expect(window.getByText('Heat A1, race Q1')).toBeVisible();
@@ -72,7 +72,7 @@ test('a finish order typed in when the app is killed is there again', async () =
   await expect(places(window)).toHaveCount(0);
 
   // Taken back to correct it: the order is offered, not filled in.
-  await window.getByRole('button', { name: /Back to Heats/i }).click();
+  await window.getByRole('button', { name: /Back to heats/i }).click();
   await window
     .locator('.heat-column[aria-label="Heat A1"]')
     .getByRole('button', { name: /^Undo/ })
@@ -85,12 +85,12 @@ test('a finish order typed in when the app is killed is there again', async () =
   await window.getByRole('button', { name: 'Bring the order back' }).click();
   await expect(places(window)).toHaveCount(3);
   await expect(places(window).first()).toContainText('103');
-  await window.getByRole('button', { name: /Submit Scores/i }).click();
+  await window.getByRole('button', { name: /Submit scores/i }).click();
   await score(window);
 
   // Thrown away: it does not come back.
   await type(window, '101');
-  await window.getByRole('button', { name: /Back to Heats/i }).click();
+  await window.getByRole('button', { name: /Back to heats/i }).click();
   await window.getByRole('button', { name: 'Discard' }).click();
   await score(window);
   await expect(places(window)).toHaveCount(0);
@@ -136,7 +136,7 @@ test('a wrong sail number is corrected in the middle of a finish order', async (
   await expect(places(window).nth(0)).toContainText('103');
   await expect(places(window).nth(1)).toContainText('111');
   await type(window, '102');
-  await window.getByRole('button', { name: /Submit Scores/i }).click();
+  await window.getByRole('button', { name: /Submit scores/i }).click();
   await expect(window.getByText('Race saved')).toBeVisible();
   await expect(waits).toBeHidden();
   await closeApp(app);

@@ -61,7 +61,7 @@ function EventForm({ onEventCreated = null }: EventFormProps) {
         icon="fa-plus-circle"
         busyLabel="Creating…"
       >
-        Create Event
+        Create event
       </SubmitButton>
     </form>
   );

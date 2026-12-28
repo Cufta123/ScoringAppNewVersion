@@ -54,12 +54,12 @@ beforeEach(() => {
 const type = (label, value) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const submit = () =>
-  fireEvent.submit(screen.getByLabelText('Event Name').closest('form'));
+  fireEvent.submit(screen.getByLabelText('Event name').closest('form'));
 const fill = () => {
-  type('Event Name', ' Winter Cup ');
+  type('Event name', ' Winter Cup ');
   type('Location', ' Pula ');
-  type('Start Date', '2026-12-01');
-  type('End Date', '2026-12-03');
+  type('Start date', '2026-12-01');
+  type('End date', '2026-12-03');
 };
 
 const FORMS = [
@@ -112,7 +112,7 @@ describe.each(FORMS)('%s an event', (_name, open, save, args, taken) => {
   });
 
   it('refuses an end before the start', async () => {
-    type('End Date', '2026-11-30');
+    type('End date', '2026-11-30');
     submit();
     await waitFor(() =>
       expect(reportInfo).toHaveBeenCalledWith(
@@ -124,7 +124,7 @@ describe.each(FORMS)('%s an event', (_name, open, save, args, taken) => {
   });
 
   it('refuses the name of another event, however it is written', async () => {
-    type('Event Name', ' autumn CUP');
+    type('Event name', ' autumn CUP');
     submit();
     await waitFor(() =>
       expect(reportInfo).toHaveBeenCalledWith(
@@ -137,7 +137,7 @@ describe.each(FORMS)('%s an event', (_name, open, save, args, taken) => {
 
   it('refuses a list of discards that is none', async () => {
     fireEvent.click(screen.getByLabelText('Advanced SHRS options'));
-    type(/^Qualifying Discards/, 'custom');
+    type(/^Qualifying discards/, 'custom');
     fireEvent.change(screen.getByDisplayValue(/^4, ?8/), {
       target: { value: '4, 2' },
     });
@@ -174,7 +174,7 @@ describe('editing', () => {
     submit();
     await waitFor(() => expect(eventDB.updateEvent).toHaveBeenCalled());
     await waitFor(() =>
-      expect(screen.queryByLabelText('Event Name')).not.toBeInTheDocument(),
+      expect(screen.queryByLabelText('Event name')).not.toBeInTheDocument(),
     );
   });
 
@@ -185,19 +185,19 @@ describe('editing', () => {
     type('Location', 'Opatija');
     fireEvent.click(screen.getByLabelText('Edit event'));
     await waitFor(() => expect(confirmAction).toHaveBeenCalledTimes(1));
-    expect(screen.getByLabelText('Event Name')).toHaveValue('Spring Cup');
+    expect(screen.getByLabelText('Event name')).toHaveValue('Spring Cup');
 
     confirmAction.mockResolvedValue(true);
     fireEvent.click(screen.getByLabelText('Edit event'));
     await waitFor(() =>
-      expect(screen.getByLabelText('Event Name')).toHaveValue('Autumn Cup'),
+      expect(screen.getByLabelText('Event name')).toHaveValue('Autumn Cup'),
     );
     // Its own options are shown, and count as nothing changed.
     expect(screen.getByLabelText('Advanced SHRS options')).toBeChecked();
     confirmAction.mockClear();
     fireEvent.click(screen.getByLabelText('Edit event'));
     await waitFor(() =>
-      expect(screen.getByLabelText('Event Name')).toHaveValue('Spring Cup'),
+      expect(screen.getByLabelText('Event name')).toHaveValue('Spring Cup'),
     );
     expect(confirmAction).not.toHaveBeenCalled();
   });
@@ -206,13 +206,13 @@ describe('editing', () => {
     confirmAction.mockResolvedValue(false);
     openList();
     fireEvent.click(screen.getAllByLabelText('Edit event')[1]);
-    type(/^Qualifying Discards/, 'never');
+    type(/^Qualifying discards/, 'never');
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(confirmAction).toHaveBeenCalledTimes(1));
-    type(/^Qualifying Discards/, 'standard');
+    type(/^Qualifying discards/, 'standard');
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     await waitFor(() =>
-      expect(screen.queryByLabelText('Event Name')).not.toBeInTheDocument(),
+      expect(screen.queryByLabelText('Event name')).not.toBeInTheDocument(),
     );
     expect(confirmAction).toHaveBeenCalledTimes(1);
   });

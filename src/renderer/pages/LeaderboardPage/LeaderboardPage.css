@@ -46,18 +46,17 @@
 
 /* ── One series or fleet: a colour band, then the table ───────
    As on the printed sheet: the fleet's colour is a band with its name above
-   the table, the heading row is navy, Net is green. The band colours are the
+   the table, the heading row is pale, Net is green. The band colours are the
    darkened ones (white text >= 5:1 on each). */
 .lb-section {
   margin-bottom: var(--space-4);
 }
 
 .lb-frame {
-  border: 2px solid var(--lb-accent, var(--border-strong));
+  border: 1px solid var(--lb-accent, var(--border-strong));
   border-radius: var(--radius);
   overflow: hidden;
   background: var(--surface);
-  box-shadow: var(--shadow-xs);
 }
 
 .lb-band {
@@ -112,8 +111,8 @@
 
 .lb-table {
   min-width: 100%;
+  border: 0;
   border-radius: 0;
-  box-shadow: none;
 }
 
 .lb-table th,
@@ -139,10 +138,9 @@
   padding: 0;
 }
 
-/* Race headings: plain navy, white text (14:1), a line between columns. (A
-   15% white layer used to lighten them to about 4:1.) */
+/* Race headings: a line between columns. */
 .lb-table th.lb-race {
-  border-left: 1px solid rgba(255, 255, 255, 0.3);
+  border-left: 1px solid var(--border);
 }
 /* A race both compared boats sailed. */
 .lb-table th.lb-race.is-shared {
@@ -161,14 +159,15 @@
   cursor: help;
 }
 .lb-table th.lb-total {
-  border-left: 1px solid rgba(255, 255, 255, 0.3);
+  border-left: 1px solid var(--border);
 }
 /* Net: white on --teal, 5.3:1. */
 .lb-table th.lb-net {
   background: var(--teal);
+  color: #fff;
 }
 .lb-table th.lb-subtotal {
-  background: var(--navy-light);
+  background: var(--ocean-pale-hover);
   cursor: default;
 }
 
@@ -244,7 +243,7 @@
      the row's stripe colour (--row-bg) plus its selection tint (--row-tint),
      both set inline by leaderboardRowStyle. Hover adds the same blue tint the
      other cells get, as a layer on top of the opaque colour.
-   - Header cells are navy (opaque) and sit above the scrolling header cells
+   - Header cells are opaque and sit above the scrolling header cells
      (the table's th z-index 2) and body cells. */
 .lb-col-rank,
 .lb-col-name,
@@ -321,12 +320,10 @@ td.lb-col-sail {
 }
 
 /* ── A round still being sailed (SHRS 1.1) ───────────────────
-   Heading: full white on navy, italic, a dashed edge (it was 75% white on a
-   lightened colour). Cells: hatched, italic. */
+   Heading: italic, a dashed edge. Cells: hatched, italic. */
 .lb-table th.race-in-progress {
   font-style: italic;
-  color: #fff;
-  border-left: 2px dashed rgba(255, 255, 255, 0.75);
+  border-left: 2px dashed var(--border-strong);
 }
 
 .lb-table td.race-in-progress {
@@ -350,6 +347,30 @@ td.lb-col-sail {
 .edit-mode-banner {
   margin: 0 0 var(--space-3);
 }
+/* The words on the left, the last step and its Undo at the right end, the
+   changes so far under both. */
+.edit-mode-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: row-reverse;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-5);
+  min-width: 0;
+}
+.edit-mode-text {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+.edit-mode-body > .last-step {
+  flex: 0 1 400px;
+}
+.edit-mode-body > .last-step p {
+  text-align: right;
+}
+.edit-mode-body > :not(.edit-mode-text, .last-step) {
+  flex-basis: 100%;
+}
 .edit-mode-banner summary {
   display: inline;
   color: var(--ocean-hover);
@@ -369,8 +390,12 @@ td.lb-col-sail {
   margin-top: var(--space-1);
 }
 /* What the edit has changed so far, one line for each race. */
-.edit-mode-changes {
+.notice .edit-mode-changes {
+  margin: 0;
   font-weight: 700;
+}
+.notice .edit-mode-changes li {
+  list-style: none;
 }
 .edit-mode-banner-error {
   margin-top: var(--space-1);
@@ -409,7 +434,7 @@ td.lb-col-sail {
   width: 50px;
   min-height: var(--control-h-sm);
   padding: 2px var(--space-1);
-  border: 2px solid var(--border-strong);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--text);
@@ -417,12 +442,10 @@ td.lb-col-sail {
   font-weight: 700;
   text-align: center;
   font-variant-numeric: tabular-nums;
-  box-shadow: none;
 }
 /* The points of a cell whose code fixes them (DNS, DSQ, RDG1 …): solid muted
    text on the pale fill, 6:1. Never faded with opacity (it was 45%, 2.8:1). */
 .race-cell-input:disabled {
-  border-style: dashed;
   border-color: var(--border);
   background: var(--bg-subtle);
   color: var(--text-muted);
@@ -446,13 +469,13 @@ select.race-cell-status {
      code in every menu: 40% of the time to open an 80-boat table for editing. */
   contain: size;
   min-height: var(--control-h-sm);
-  padding: 2px 2px 2px var(--space-1);
-  border: 2px solid var(--border-strong);
+  padding: 2px 20px 2px 6px;
+  background-position: right 5px center;
+  background-size: 10px;
   border-radius: var(--radius-sm);
   color: var(--navy);
   font-size: var(--text-sm);
-  font-weight: 700;
-  box-shadow: none;
+  font-weight: 600;
 }
 select.race-cell-status.is-code {
   color: var(--danger);

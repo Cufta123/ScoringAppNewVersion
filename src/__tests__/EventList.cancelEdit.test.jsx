@@ -50,14 +50,14 @@ describe('EventList: Cancel on the inline event edit', () => {
   it('closes the form without asking when nothing was changed', async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     await waitFor(() =>
-      expect(screen.queryByLabelText(/Event Name/)).not.toBeInTheDocument(),
+      expect(screen.queryByLabelText(/Event name/)).not.toBeInTheDocument(),
     );
     expect(confirmAction).not.toHaveBeenCalled();
   });
 
   it('asks when something was changed, and keeps the form on "keep editing"', async () => {
     confirmAction.mockResolvedValue(false);
-    fireEvent.change(screen.getByLabelText(/Event Name/), {
+    fireEvent.change(screen.getByLabelText(/Event name/), {
       target: { value: 'Spring Cup 2' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -71,17 +71,17 @@ describe('EventList: Cancel on the inline event edit', () => {
         cancelLabel: 'Keep editing',
       }),
     );
-    expect(screen.getByLabelText(/Event Name/)).toHaveValue('Spring Cup 2');
+    expect(screen.getByLabelText(/Event name/)).toHaveValue('Spring Cup 2');
   });
 
   it('closes the form when the changes are discarded', async () => {
     confirmAction.mockResolvedValue(true);
-    fireEvent.change(screen.getByLabelText(/Event Name/), {
+    fireEvent.change(screen.getByLabelText(/Event name/), {
       target: { value: 'Spring Cup 2' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     await waitFor(() =>
-      expect(screen.queryByLabelText(/Event Name/)).not.toBeInTheDocument(),
+      expect(screen.queryByLabelText(/Event name/)).not.toBeInTheDocument(),
     );
   });
 });
@@ -98,7 +98,7 @@ describe('EventList: Delete on another event while one is being edited', () => {
       </MemoryRouter>,
     );
     fireEvent.click(screen.getAllByLabelText('Edit event')[0]);
-    fireEvent.change(screen.getByLabelText(/Event Name/), {
+    fireEvent.change(screen.getByLabelText(/Event name/), {
       target: { value: 'Spring Cup 2' },
     });
     // Only the other row has the button while this one is a form.
@@ -110,7 +110,7 @@ describe('EventList: Delete on another event while one is being edited', () => {
         expect.anything(),
       ),
     );
-    expect(screen.getByLabelText(/Event Name/)).toHaveValue('Spring Cup 2');
+    expect(screen.getByLabelText(/Event name/)).toHaveValue('Spring Cup 2');
   });
 });
 
@@ -123,7 +123,7 @@ describe('EventList: renaming an event to nothing', () => {
       </MemoryRouter>,
     );
     fireEvent.click(screen.getByLabelText('Edit event'));
-    const box = screen.getByLabelText(/Event Name/);
+    const box = screen.getByLabelText(/Event name/);
     fireEvent.change(box, { target: { value: '  ' } });
     fireEvent.submit(box.closest('form'));
     await waitFor(() =>
@@ -132,6 +132,6 @@ describe('EventList: renaming an event to nothing', () => {
         'Check the event name',
       ),
     );
-    expect(screen.getByLabelText(/Event Name/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Event name/)).toBeInTheDocument();
   });
 });

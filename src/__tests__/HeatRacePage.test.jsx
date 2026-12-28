@@ -284,7 +284,7 @@ describe('HeatRacePage', () => {
       );
 
       // While the save is pending the exit is blocked outright.
-      const backButton = screen.getByRole('button', { name: /Back to Heats/ });
+      const backButton = screen.getByRole('button', { name: /Back to heats/ });
       expect(backButton).toBeDisabled();
 
       // The write starts once the mutation runs (a microtask later).

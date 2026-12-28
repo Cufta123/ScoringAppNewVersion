@@ -1,5 +1,5 @@
 /** @jest-environment node */
-// "Recreate Heats" throws the current heats away and seeds them again from
+// "Recreate heats" throws the current heats away and seeds them again from
 // scratch. That is two steps, and the destructive one runs first, so if the
 // second step is rejected the event must not be left with no heats at all.
 //

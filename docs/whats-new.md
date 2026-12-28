@@ -27,6 +27,8 @@ Since the build of 5 November 2026 (1.0.0). Not published yet. Croatian first, E
 - Veći tekst (izbornik Help) i kratke upute za ispis na jednoj stranici.
 - Rezultati kvalifikacija mogu se ispraviti i nakon početka finala.
 - Dvostruki klik više ne napravi istu stvar dvaput.
+- Novi izgled: čitljivija slova i brojevi, više brodova na ekranu, broj jedra
+  uvijek prvi. Gumbi i oznake više ne izgledaju isto.
 
 **Treba znati**
 
@@ -59,6 +61,8 @@ Since the build of 5 November 2026 (1.0.0). Not published yet. Croatian first, E
 - Larger text (Help menu) and a one-page quick guide to print.
 - Qualifying results can be corrected after the Final Series has started.
 - A double click no longer does the same thing twice.
+- A new look: letters and figures that are easier to read, more boats on the
+  screen, the sail number always first. Buttons and labels no longer look alike.
 
 **Good to know**
 

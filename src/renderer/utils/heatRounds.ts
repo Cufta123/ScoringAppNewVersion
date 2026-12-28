@@ -5,7 +5,7 @@ export const SCORE_ANYWAY = 'Score anyway';
 export const raceAgainWarning = (heatName: string, racesDone: number): string =>
   `Warning: "${heatName}" has already completed Race ${racesDone}.\n\n` +
   `According to SHRS 3.2 the boats should be divided into new heats before racing again.\n\n` +
-  `Press "${SCORE_ANYWAY}" to score Race ${racesDone + 1} in this heat all the same, or "Cancel" to go back and use "Create Round" at the top of the heats.`;
+  `Press "${SCORE_ANYWAY}" to score Race ${racesDone + 1} in this heat all the same, or "Cancel" to go back and use "Create round" at the top of the heats.`;
 
 export const unmatchedSailsMessage = (
   heatName: string,

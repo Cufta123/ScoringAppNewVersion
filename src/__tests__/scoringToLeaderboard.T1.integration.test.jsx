@@ -239,7 +239,7 @@ describe('T1 integration: scoring flow to leaderboard display', () => {
       target: { value: 'T1' },
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Submit Scores' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit scores' }));
 
     await waitFor(() => {
       expect(

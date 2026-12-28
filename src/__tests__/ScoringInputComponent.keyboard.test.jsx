@@ -107,7 +107,7 @@ describe('scoring screen keyboard path', () => {
   it('names the shortcut in the Submit button title', async () => {
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Submit Scores' }).title,
+        screen.getByRole('button', { name: 'Submit scores' }).title,
       ).toMatch(/(Ctrl|Cmd)\+Enter/),
     );
   });

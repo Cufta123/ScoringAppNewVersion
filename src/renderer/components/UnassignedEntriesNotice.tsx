@@ -25,7 +25,7 @@ interface UnassignedEntriesNoticeProps {
 /**
  * Warns when an entered boat is in no heat of the current qualifying round:
  * entered after the heats were built. Before the first race the fix is
- * "Recreate Heats", or a heat as they are when they are published already;
+ * "Recreate heats", or a heat as they are when they are published already;
  * after it, any heat she can still sail in (smallest first, SHRS 2.2), else
  * the next round takes her.
  */
@@ -81,7 +81,7 @@ export default function UnassignedEntriesNotice({
   if (!raceHappened) {
     guidance = (
       <>
-        Press <strong>Recreate Heats</strong> to divide the fleet again with{' '}
+        Press <strong>Recreate heats</strong> to divide the fleet again with{' '}
         {them} included. If the heats are published already, add {them} to one
         of them here instead: the other boats then stay where they are.
       </>

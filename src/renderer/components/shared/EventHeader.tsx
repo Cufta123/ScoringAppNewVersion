@@ -13,7 +13,8 @@ interface EventHeaderProps {
 
 /**
  * The top of every event page (Entries, Scoring, Leaderboard): the event's
- * name, where and when, and the page's own action. Which page is open is
+ * name, where and when in one line (the work below needs the height), and the
+ * page's own action. Which page is open is
  * the Navbar's highlighted section, so there are no breadcrumbs; the three
  * pages used to have three different headers.
  */
@@ -27,7 +28,7 @@ export default function EventHeader({
     <header className="event-header">
       <div className="event-header-info">
         <h1>{event.event_name}</h1>
-        <p>{[where, when].filter(Boolean).join(' · ')}</p>
+        <p>{[where, when].filter(Boolean).join(', ')}</p>
       </div>
       {actions && <div className="event-header-actions">{actions}</div>}
     </header>

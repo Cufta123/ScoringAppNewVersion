@@ -25,7 +25,7 @@ jest.mock('../renderer/utils/userFeedback', () => ({
   reportWarning: (...args) => reportWarningMock(...args),
 }));
 
-// "Recreate Heats" used to be deleteHeatsByEvent followed by
+// "Recreate heats" used to be deleteHeatsByEvent followed by
 // createInitialHeatsAtomic. The destructive call ran first and the two were
 // not atomic, so a rejected create left the event with no heats at all — and
 // because the create step reports its own validation failures and returns

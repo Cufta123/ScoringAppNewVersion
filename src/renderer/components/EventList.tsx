@@ -16,10 +16,6 @@ import eventPath from '../utils/eventPath';
 import EventFields from './EventFields';
 import SubmitButton from './shared/SubmitButton';
 import confirmDiscard from '../utils/confirmDiscard';
-import {
-  getAssignmentLabel,
-  getOverflowPolicyLabel,
-} from '../utils/discardProfileForm';
 
 interface EventListProps {
   events: EventRow[];
@@ -157,23 +153,13 @@ export default function EventList({ events }: EventListProps) {
                 onClick={() => handleEventClick(event)}
               >
                 <span className="event-item-text">
-                  <span className="event-item-title">
-                    {event.event_name}
-                    <span className="event-item-location">
-                      &mdash; {event.event_location}
-                    </span>
-                  </span>
+                  <span className="event-item-title">{event.event_name}</span>
                   <span className="event-item-meta">
+                    {event.event_location},{' '}
                     {formatEventDateRange(event.start_date, event.end_date)}
-                    {' · '}
-                    {getAssignmentLabel(event)}
-                    {' | '}
-                    {getOverflowPolicyLabel(event)}
                   </span>
                 </span>
-                <span className="event-item-open">
-                  Open <i className="fa fa-arrow-right" aria-hidden="true" />
-                </span>
+                <span className="event-item-open">Open</span>
               </button>
 
               <button

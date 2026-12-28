@@ -57,10 +57,7 @@ describe('LandingPage', () => {
   it('shows onboarding and create form when there are no events', async () => {
     renderLandingPage();
 
-    expect(
-      screen.getByText('Sailing event management & race scoring'),
-    ).toBeInTheDocument();
-    expect(await screen.findByText('Create a New Event')).toBeInTheDocument();
+    expect(await screen.findByText('New event')).toBeInTheDocument();
     expect(screen.getByText('Event Form Mock')).toBeInTheDocument();
 
     expect(await screen.findByText('How it works')).toBeInTheDocument();

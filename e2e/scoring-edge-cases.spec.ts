@@ -41,7 +41,7 @@ async function enterFreshScoring(): Promise<void> {
     .getByRole('button', { name: /^Score (race|this heat)/ })
     .click();
   await expect(
-    window.getByRole('button', { name: /Submit Scores/i }),
+    window.getByRole('button', { name: /Submit scores/i }),
   ).toBeVisible();
 }
 
@@ -73,7 +73,7 @@ test('partial scoring is blocked and names the boats still missing', async () =>
 
   // Submitting now is blocked; the message must name the unscored boats.
   await window
-    .getByRole('button', { name: /Submit Scores/i })
+    .getByRole('button', { name: /Submit scores/i })
     .click({ force: true });
   const stillMissing = window.getByText(/Still missing/i);
   await expect(stillMissing).toBeVisible();

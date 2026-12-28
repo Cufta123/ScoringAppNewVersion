@@ -142,7 +142,7 @@ describe('the round bar', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('a round sailed: Create Round, refused with the library’s reason', async () => {
+  it('a round sailed: Create round, refused with the library’s reason', async () => {
     setup(
       [row(1, 'Heat A1'), row(2, 'Heat B1')],
       { 1: 2, 2: 1 },
@@ -160,7 +160,7 @@ describe('the round bar', () => {
     );
 
     const create = await screen.findByRole('button', {
-      name: /Create Round 2/,
+      name: /Create round 2/,
     });
     expect(create).toBeDisabled();
     expect(create).toHaveAttribute(
@@ -174,7 +174,7 @@ describe('the round bar', () => {
     ).toBeNull();
   });
 
-  it('a round sailed: Create Round and Start Final Series both offered', async () => {
+  it('a round sailed: Create round and Start Final Series both offered', async () => {
     setup(
       [row(1, 'Heat A1'), row(2, 'Heat B1')],
       { 1: 1, 2: 1 },
@@ -192,7 +192,7 @@ describe('the round bar', () => {
     );
 
     expect(
-      await screen.findByRole('button', { name: /Create Round 2/ }),
+      await screen.findByRole('button', { name: /Create round 2/ }),
     ).toBeEnabled();
     expect(
       screen.getByRole('button', { name: /Start Final Series/ }),
@@ -258,7 +258,7 @@ describe('the round bar', () => {
     expect(
       within(card('Final Gold')).getByRole('button', { name: /Score race 3/ }),
     ).toBeEnabled();
-    ['Undo round', 'Start Final Series', 'Create Round'].forEach((name) =>
+    ['Undo round', 'Start Final Series', 'Create round'].forEach((name) =>
       expect(
         screen.queryByRole('button', { name: new RegExp(name) }),
       ).toBeNull(),

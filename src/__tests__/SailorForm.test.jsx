@@ -90,7 +90,7 @@ const fillForm = ({
   club = 'YC Split',
   sail = '1234',
 } = {}) => {
-  fireEvent.change(screen.getByLabelText('First Name'), {
+  fireEvent.change(screen.getByLabelText('First name'), {
     target: { value: first },
   });
   fireEvent.change(screen.getByLabelText('Surname'), {
@@ -99,13 +99,13 @@ const fillForm = ({
   fireEvent.change(screen.getByLabelText('Subgroup'), {
     target: { value: 'M' },
   });
-  fireEvent.change(screen.getByLabelText('Sail Number'), {
+  fireEvent.change(screen.getByLabelText('Sail number'), {
     target: { value: sail },
   });
   fireEvent.change(screen.getByLabelText('Country'), {
     target: { value: 'CRO' },
   });
-  fireEvent.change(screen.getByLabelText('Boat Model'), {
+  fireEvent.change(screen.getByLabelText('Boat model'), {
     target: { value: 'IOM' },
   });
   fireEvent.change(screen.getByLabelText('Club'), {
@@ -166,7 +166,7 @@ describe('SailorForm', () => {
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
       expect(enterSailorInEvent).toHaveBeenCalledTimes(1);
       expect(reportSuccess).not.toHaveBeenCalled();
-      expect(screen.getByLabelText('Sail Number')).toHaveValue('1234');
+      expect(screen.getByLabelText('Sail number')).toHaveValue('1234');
       expect(
         await screen.findByRole('button', { name: /add sailor/i }),
       ).toBeEnabled();

@@ -310,7 +310,7 @@ describe('EventPage', () => {
         eventDB.associateBoatWithEvent.mock.calls.filter(([, , late]) => late),
       ).toEqual([[1, 1, { heatId: null, missed: { kind: 'RDG1' } }]]);
       expect(
-        screen.getByRole('button', { name: /Add Boats/ }),
+        screen.getByRole('button', { name: /Add boats/ }),
       ).not.toBeDisabled();
     });
 

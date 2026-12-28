@@ -38,16 +38,16 @@ describe('EventForm advanced discard thresholds', () => {
   });
 
   const fillRequiredCreateFields = () => {
-    fireEvent.change(screen.getByLabelText('Event Name'), {
+    fireEvent.change(screen.getByLabelText('Event name'), {
       target: { value: 'Spring Regatta 2026' },
     });
     fireEvent.change(screen.getByLabelText('Location'), {
       target: { value: 'Split' },
     });
-    fireEvent.change(screen.getByLabelText('Start Date'), {
+    fireEvent.change(screen.getByLabelText('Start date'), {
       target: { value: '2026-05-10' },
     });
-    fireEvent.change(screen.getByLabelText('End Date'), {
+    fireEvent.change(screen.getByLabelText('End date'), {
       target: { value: '2026-05-12' },
     });
   };
@@ -57,15 +57,15 @@ describe('EventForm advanced discard thresholds', () => {
 
     expect(screen.getByLabelText('Advanced SHRS options')).toBeInTheDocument();
     expect(
-      screen.queryByLabelText('Qualifying Assignment Mode'),
+      screen.queryByLabelText('Qualifying assignment mode'),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByLabelText('Final fleets over 20 boats'),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByLabelText('Qualifying Discards'),
+      screen.queryByLabelText('Qualifying discards'),
     ).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Finals Discards')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Finals discards')).not.toBeInTheDocument();
   });
 
   it('blocks submit when custom qualifying threshold list is invalid', async () => {

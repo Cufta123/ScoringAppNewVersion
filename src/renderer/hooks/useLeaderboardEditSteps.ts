@@ -22,7 +22,7 @@ const NONE: { past: Step[]; undone: Step[] } = { past: [], undone: [] };
 
 /**
  * The corrections made since the edit began, so that a wrong one is taken back
- * alone, without Cancel Editing and all the others with it. `onShow` is told
+ * alone, without Cancel editing and all the others with it. `onShow` is told
  * the rows to show once a moment is back.
  */
 export default function useLeaderboardEditSteps(

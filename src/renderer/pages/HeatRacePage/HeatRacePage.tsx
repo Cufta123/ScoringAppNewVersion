@@ -98,7 +98,7 @@ function HeatRacePage() {
         <EventHeader event={event} />
 
         {/* The way back to the entries is the navbar's Entries section; the
-            scoring view keeps its own "Back to Heats". */}
+            scoring view keeps its own "Back to heats". */}
         {!isScoring ? (
           <HeatComponent
             event={event}
@@ -126,11 +126,8 @@ function HeatRacePage() {
                 aria-busy={scoring.isSubmitting}
               >
                 <i className="fa fa-arrow-left" aria-hidden="true" /> Back to
-                Heats
+                heats
               </button>
-              <span className="pill scoring-context-phase">
-                {finalSeriesStarted ? 'Final Series' : 'Qualifying Series'}
-              </span>
               {selectedHeat && (
                 <span className="scoring-context-heat" role="status">
                   {selectedHeat.heat_name}
@@ -142,12 +139,14 @@ function HeatRacePage() {
                   )}
                 </span>
               )}
+              <span className="pill scoring-context-phase">
+                {finalSeriesStarted ? 'Final Series' : 'Qualifying Series'}
+              </span>
             </div>
             {selectedHeat && (
               <ScoringInputComponent
                 eventId={event.event_id}
                 heat={selectedHeat}
-                raceCode={raceCode}
                 onSubmit={(places) => scoring.submitScores(places, raceCode)}
                 onDirtyChange={scoring.setHasUnsavedEntry}
               />

@@ -141,7 +141,7 @@ Use this document first. Only search the repo when this file does not answer the
   outside edit mode and its draft inside. If the saved standings change while
   editing and not by our own Save (an undo / go-back), the draft stays,
   `editIsStaleRef` is set with a "Results changed" warning, and Save is refused
-  until Cancel Editing. An unchanged re-read (structural sharing keeps the same
+  until Cancel editing. An unchanged re-read (structural sharing keeps the same
   rows) does not count. The standings change only once all their reads are back
   (no qualifying rows next to final fleets of before). The scoring page closes
   the scoring view if the heat list read again says its heat is gone or was
@@ -1031,7 +1031,7 @@ For most feature/fix requests, do this in order:
 - Returning `false` from preload methods is converted to thrown errors by wrapper.
 - App uses hash routing, so route handling assumptions must match `HashRouter`.
 - Destructive work belongs in ONE handler, not a renderer sequence. "Recreate
-  Heats" was a delete-heats call then `createInitialHeatsAtomic`; the
+  heats" was a delete-heats call then `createInitialHeatsAtomic`; the
   destructive half ran first, so a rejected create left the event with no heats.
   `recreateInitialHeatsAtomic` is one handler: the new draw is one
   regatta-core decision (`heatsCreated`) applied through `applyToEvent` in one
@@ -1256,9 +1256,10 @@ For most feature/fix requests, do this in order:
   History and the Help menu (`HelpMenu.tsx`: help and glossary, Report a
   problem). Pages with unsaved work pass `guardNavigation`, and every
   navigation from the bar runs through it. A page's own next step is a button
-  in the page (the event page's green "Go to Scoring"), not in the bar.
+  in the page (the entries page's green "Go to Scoring", at the end of the
+  `HeatsSummary` line), not in the bar.
 - **Every event page starts with `shared/EventHeader`** (the event's name,
-  where · when, and the page's own action on the right) inside
+  where and when, all in one line: the tables need the height) inside
   `.page-wrapper` (one width, 1400px, for all three, so switching sections
   does not move the content). There are no breadcrumbs: the Navbar's
   highlighted section says where you are, its brand goes home.
@@ -1287,16 +1288,16 @@ For most feature/fix requests, do this in order:
   a file has been moved or deleted since; not the window's localStorage). A restore invalidates everything (§3) and the
   pages, this dialog's history included, read it again. Starting the Final Series still offers to save a file first.
   Importing a backup as a NEW event is on the landing page.
-- **Entries page adding** is one block, "Add Sailors", with three tabs: One
+- **Entries page adding** is one block, "Add sailors", with three tabs: One
   sailor, Boats on file (boats from earlier events), CSV file. Once a race is
   scored it is behind "Add a late boat…" on the list, without the CSV file. The
   list below shows its count; it no longer collapses.
 - **Leaderboard toolbar** (`leaderboard/LeaderboardToolbar`, classes in
-  LeaderboardPage.css, no inline styles): viewing has Edit Results, Compare,
-  Export… (secondary); once the Final Series has started, Edit Final and Edit
-  Qualifying instead of Edit Results (a qualifying race can still be corrected;
-  the fleets stay, SHRS 4.1); editing has only Cancel Editing and the green Save
-  Changes (Compare and Export read saved results, so they are hidden).
+  LeaderboardPage.css, no inline styles): viewing has Edit results, Compare,
+  Export… (secondary); once the Final Series has started, Edit final and Edit
+  qualifying instead of Edit results (a qualifying race can still be corrected;
+  the fleets stay, SHRS 4.1); editing has only Cancel editing and the green Save
+  changes (Compare and Export read saved results, so they are hidden).
   Between the split and the first final race the page shows, explains and
   compares the qualifying standings (SHRS 1.5), under a notice that says so.
 - **One visual system** (App.css, top; Nov 2026, `docs/review/fable-ui.md`).
@@ -1305,14 +1306,24 @@ For most feature/fix requests, do this in order:
     `--text-xs…xl`, `--control-h` 44 / `--control-h-sm` 36, `--row-h` 44 /
     `--row-h-compact` 36, the four radii. Every font size, gap and radius in
     the stylesheets is a token.
+  - Shape carries meaning: a rounded rectangle (`--radius`) can be pressed, a
+    pill (`.pill`, a solid tint with no edge) only says how something stands.
+    They looked the same until 28 Dec 2026. No icons beside headings.
+  - Words: sentence case everywhere ("Edit results"); only names keep capitals
+    (Final Series, Gold Fleet, the pages Entries / Scoring / Leaderboard). One
+    word for one thing: Sail #, Sailor. The sail number comes first in every
+    table a boat is looked up in.
+  - Type: IBM Plex Sans from `src/renderer/fonts` (OFL), the same on every
+    computer. A font with a slashed 0 was tried and refused: beside an 8 it is
+    harder to read. Printed sheets keep their own font.
   - Buttons, one meaning each: no class or `btn-outline` = secondary (white,
-    2px blue edge; a button with no class is never a solid colour);
+    dark edge, blue words; a button with no class is never a solid colour);
     `btn-success` = primary, green, the ONE next step of a screen or dialog;
     `btn-ghost` = quiet, pale blue, only on white (cards, rows, dialogs);
     `btn-danger` = only the confirming button of a destructive dialog;
     `btn-sm` = 36px, in rows and cards. Close and Cancel are never green.
     Row icons are `icon-action-btn` (+ `btn-icon-danger` for delete).
-  - Tables: `data-table` (navy heading row, 44px rows, zebra, `--border`
+  - Tables: `data-table` (pale heading row, the top bar is the only dark one; 44px rows, zebra, `--border`
     row lines) and `data-table--compact` (36px: heat cards, dialogs). The
     leaderboard is `data-table lb-table` inside `.lb-frame` with the fleet's
     colour as a band above it (`.lb-band`), as on the printed sheet;
@@ -1331,7 +1342,7 @@ For most feature/fix requests, do this in order:
     `reportSuccess(title, body?)` for something done (green tick; the title
     names what happened, never "Success"), `reportInfo` for a neutral notice.
 - **A disabled button of any kind** (btn-success, btn-outline, …) is solid
-  pale with dark text and a dashed grey edge (App.css, after `.btn-ghost`);
+  pale with dark text, a pale edge and no shadow (App.css, after `.btn-ghost`);
   a variant must not keep its colour when disabled.
 - **The landing page** is one column: "Events" with Import from backup… and
   New event on the right, then the events. The create form opens from New
@@ -1342,10 +1353,10 @@ For most feature/fix requests, do this in order:
 - **The Scoring page's round bar** (`heats/RoundBar`): "Qualifying · Round 4
   · 1 of 3 heats scored" and ONE green button for the next step (Score the
   first heat still to sail; once a round of several heats is complete,
-  Create Round N; in one fleet or the Final Series, the fleet that is
+  Create round N; in one fleet or the Final Series, the fleet that is
   behind). On the right, apart from it and all secondary: Number of heats +
-  Recreate Heats (while heats can be set up; before there are heats, Create
-  Heats is the green button and Export heats is hidden), Export heats, Undo
+  Recreate heats (while heats can be set up; before there are heats, Create
+  heats is the green button and Export heats is hidden), Export heats, Undo
   round (rounds built from results only) and Start Final Series. Each heat
   card of the round being sailed has its own Score / Undo (no
   select-then-act step): "Score this heat" / "Undo this heat" in a
@@ -1444,7 +1455,7 @@ For most feature/fix requests, do this in order:
   submits the race (the Submit button's title says so). A digit typed anywhere there goes to the sail-number
   box, and a press on a button of a draggable row is never a drag. Every change of the finish order being
   entered is a step with a label (`utils/entrySteps.ts`, `edit(label, change)`
-  in `useScoringInput`), so Undo and Ctrl+Z take it back. Edit Results has the
+  in `useScoringInput`), so Undo and Ctrl+Z take it back. Edit results has the
   same (`useLeaderboardEditSteps`): a new kind of edit there must call
   `recordStep`.
   `UI_TOUR=1 npx playwright test e2e/ui-tour.spec.ts` seeds a 30-boat event

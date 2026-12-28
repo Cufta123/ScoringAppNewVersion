@@ -1066,7 +1066,7 @@ async function richEdit(rand, result, noHeat = () => false, previewed = true) {
 
 /**
  * Random edits; a change the rules refuse is thrown away with the whole
- * draft (Cancel Editing), as the race officer would. Returns the refusals.
+ * draft (Cancel editing), as the race officer would. Returns the refusals.
  */
 async function editAndSave(seed, rand, result, noHeat) {
   reportWarning.mockClear();

@@ -76,7 +76,7 @@ describe('SailorList sorting', () => {
     };
   });
 
-  it('sorts the Sail № column numerically, not lexicographically', async () => {
+  it('sorts the Sail # column numerically, not lexicographically', async () => {
     render(
       <SailorList
         sailors={sailors}
@@ -90,13 +90,13 @@ describe('SailorList sorting', () => {
       expect(screen.getAllByRole('row').length).toBe(sailors.length + 1);
     });
 
-    fireEvent.click(screen.getByText('Sail №'));
+    fireEvent.click(screen.getByText('Sail #'));
 
     // Lexicographic order would be 10, 100, 9 — numeric must be 9, 10, 100.
     expect(sailNumbersInOrder()).toEqual(['9', '10', '100']);
 
     // Toggling to descending reverses it.
-    fireEvent.click(screen.getByText('Sail №'));
+    fireEvent.click(screen.getByText('Sail #'));
     expect(sailNumbersInOrder()).toEqual(['100', '10', '9']);
   });
 });

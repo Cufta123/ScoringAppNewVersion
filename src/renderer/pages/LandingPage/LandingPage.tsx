@@ -41,10 +41,7 @@ function LandingPage() {
       <main id="main-content" className="landing-page" tabIndex={-1}>
         {/* ── Page header: the events, and the two ways to add one ─── */}
         <header className="landing-header">
-          <div>
-            <h1>Events</h1>
-            <p>Sailing event management &amp; race scoring</p>
-          </div>
+          <h1>Events</h1>
           {Array.isArray(events) && (
             <div className="landing-header-actions">
               <button
@@ -95,10 +92,7 @@ function LandingPage() {
             aria-labelledby="create-event-title"
           >
             <div className="landing-card-head">
-              <h2 id="create-event-title">
-                <i className="fa fa-plus-circle" aria-hidden="true" />
-                Create a New Event
-              </h2>
+              <h2 id="create-event-title">New event</h2>
               {creating && (
                 <button
                   type="button"
@@ -131,10 +125,7 @@ function LandingPage() {
         {/* ── How it works — onboarding, shown only before the first event ─── */}
         {isFirstRun && (
           <div className="landing-card" aria-label="How it works">
-            <h2>
-              <i className="fa fa-map-signs" aria-hidden="true" />
-              How it works
-            </h2>
+            <h2>How it works</h2>
             <ol className="landing-steps">
               <li>
                 <strong>Create an event</strong> above with its name, place and

@@ -17,7 +17,6 @@ const PENALTY_OPTIONS = FINISH_ENTRY_PENALTY_CODES.map((value) => ({
 }));
 
 interface BoatPickerPanelProps {
-  heatName: string;
   boats: ScoringBoat[];
   entryKeyOf: (boat: ScoringBoat) => string;
   /** The finish order, to show who is already in it. */
@@ -41,7 +40,6 @@ interface BoatPickerPanelProps {
 
 /** Left panel: the heat's boats; click one or pick a penalty to score it. */
 export default function BoatPickerPanel({
-  heatName,
   boats,
   entryKeyOf,
   boatNumbers,
@@ -70,7 +68,7 @@ export default function BoatPickerPanel({
   }, [missingToken]);
   return (
     <div className="scoring-panel">
-      <h2 className="scoring-panel-title">{heatName} — Boats</h2>
+      <h2 className="scoring-panel-title">Boats</h2>
       {fetchError && (
         <div role="alert" className="notice notice--danger">
           <i className="fa fa-circle-exclamation" aria-hidden="true" />
@@ -98,9 +96,10 @@ export default function BoatPickerPanel({
             <table className="data-table scoring-table">
               <thead>
                 <tr>
+                  {/* First, as on the printed sheet: she is looked up by it. */}
+                  <th scope="col">Sail #</th>
                   <th scope="col">Sailor</th>
                   <th scope="col">Country</th>
-                  <th scope="col">Sail #</th>
                   <th scope="col" className="scoring-place-cell">
                     Place
                   </th>
@@ -140,6 +139,7 @@ export default function BoatPickerPanel({
                       className={`${isAdded ? 'is-added' : ''}${invalid ? ' is-invalid' : ''}${missing ? ' is-missing' : ''}`}
                       title={title}
                     >
+                      <td className="scoring-sail-cell">{boat.sail_number}</td>
                       <td>
                         {sailorFullName(boat)}
                         {/* The check is always there (hidden until added) so
@@ -161,7 +161,6 @@ export default function BoatPickerPanel({
                         )}
                       </td>
                       <td>{boat.country}</td>
-                      <td className="scoring-sail-cell">{boat.sail_number}</td>
                       <td
                         className={`scoring-place-cell${isAdded ? ' is-added' : ''}`}
                       >

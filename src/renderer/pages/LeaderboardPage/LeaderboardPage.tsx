@@ -254,7 +254,7 @@ function LeaderboardContent({
             <i className="fa fa-right-left" aria-hidden="true" />
             <p>
               {compareInstruction(selectedBoatIds.length, hasFinalData)} Press{' '}
-              <strong>Exit Compare</strong> when you are done.
+              <strong>Exit compare</strong> when you are done.
             </p>
           </div>
         )}
@@ -263,23 +263,13 @@ function LeaderboardContent({
             sits behind "How editing works" and does not push the table down. */}
         {editMode && (
           <div
-            className="notice notice--ok notice--compact edit-mode-banner"
+            className="notice notice--compact edit-mode-banner"
             role="status"
           >
             <i className="fa fa-pen-to-square" aria-hidden="true" />
-            <div>
-              <strong>Editing:</strong> type a place or pick a code. Nothing is
-              saved until you press <strong>Save Changes</strong>.{' '}
-              <details>
-                <summary>How editing works</summary>
-                Type a new place to move the boat there: the other boats in that
-                race move up or down to make room. Pick a code such as DNF or
-                DSQ beside it: the boats behind move up one place. Two boats
-                that finished together: pick “Level with the boat ahead” for the
-                second one. Redress (RDG) changes no other boat. What you see is
-                what is saved. <strong>Undo</strong> takes back the last edit
-                only; <strong>Cancel Editing</strong> throws all of them away.
-              </details>
+            <div className="edit-mode-body">
+              {/* At the right end, under Save changes: the button never moves
+                  while the words on the left grow. */}
               <LastStep
                 last={editSteps.lastStep}
                 undone={editSteps.undoneStep}
@@ -287,6 +277,21 @@ function LeaderboardContent({
                 onRedo={editSteps.redo}
                 inStatus
               />
+              <div className="edit-mode-text">
+                <strong>Editing:</strong> type a place or pick a code. Nothing
+                is saved until you press <strong>Save changes</strong>.{' '}
+                <details>
+                  <summary>How editing works</summary>
+                  Type a new place to move the boat there: the other boats in
+                  that race move up or down to make room. Pick a code such as
+                  DNF or DSQ beside it: the boats behind move up one place. Two
+                  boats that finished together: pick “Level with the boat ahead”
+                  for the second one. Redress (RDG) changes no other boat. What
+                  you see is what is saved. <strong>Undo</strong> takes back the
+                  last edit only; <strong>Cancel editing</strong> throws all of
+                  them away.
+                </details>
+              </div>
               {/* Always one line at least, so the first change does not move
                   the table under the pointer. */}
               <ul className="edit-mode-changes">

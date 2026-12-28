@@ -19,7 +19,7 @@ interface RoundBarProps {
   displayLastHeats?: boolean;
   onToggleDisplayMode?: () => void;
   /**
-   * Number of heats and Create / Recreate Heats, while heats can still be
+   * Number of heats and Create / Recreate heats, while heats can still be
    * set up. Before there are heats it is the next step (left, green); after,
    * it sits with the other round actions on the right.
    */
@@ -48,7 +48,7 @@ export function roundSummary(status: EventStatusView): string | null {
 /**
  * The top of the heats: where the series stands, then its one next step (the
  * green button, on the left) and, apart from it on the right, the less
- * frequent round actions, all secondary: Recreate Heats, Export heats…, Undo
+ * frequent round actions, all secondary: Recreate heats, Export heats…, Undo
  * round and Start Final Series (which ends the qualifying series, so it is
  * not the green button's neighbour).
  * What is offered, and whether it may be done, is the status's
@@ -82,10 +82,7 @@ export default function RoundBar({
   return (
     <div className="round-bar">
       <div className="round-bar-status">
-        <h2>
-          <i className="fa fa-flag" aria-hidden="true" />
-          Heats
-        </h2>
+        <h2>Heats</h2>
         {status && summary && (
           <p role="status">
             <span className="pill round-bar-phase">
@@ -135,7 +132,7 @@ export default function RoundBar({
               }
             >
               <i className="fa fa-shuffle" aria-hidden="true" />
-              Create Round {next.round}
+              Create round {next.round}
             </button>
           )}
         {/* No heats yet: creating them is the next step. */}

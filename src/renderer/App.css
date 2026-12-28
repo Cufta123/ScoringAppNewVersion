@@ -5,6 +5,7 @@
  * One visual system (docs/review/fable-ui.md, section 2):
  *  - spacing:  --space-1 … --space-6 (4, 8, 12, 16, 24, 32px)
  *  - type:     --text-xs … --text-xl
+ *  - shape:    a rounded rectangle can be pressed; a .pill only says something
  *  - buttons:  primary (btn-success), secondary (no class / btn-outline),
  *              quiet (btn-ghost), danger (btn-danger); btn-sm for rows
  *  - tables:   .data-table (and --compact)
@@ -49,14 +50,17 @@
   /* A race both compared boats sailed (leaderboard, Compare). */
   --shared: #ffe680;
   --shared-light: #fff4bf;
-  --bg: #f0f6fc;
-  --bg-subtle: #e4eef8;
+  --bg: #edf2f6;
+  --bg-subtle: #e1e9f0;
   --surface: #ffffff;
-  --surface-2: #f8fbff;
+  --surface-2: #f6f9fb;
+  /* Heading row of a table: --navy on it is 11:1. */
+  --table-head: #dce6ef;
   /* Contrast is set for outdoor use: a cheap laptop screen in sunshine
      washes out pale greys, so borders and secondary text stay dark. */
-  --border: #a9c3da;
-  --border-strong: #6b93b8;
+  --border: #b4c4d3;
+  /* The edge of what can be pressed or typed in: 4:1 on white. */
+  --border-strong: #64819c;
   --text: #0d1f2d;
   --text-secondary: #213a52;
   --text-muted: #3d5670;
@@ -69,13 +73,12 @@
   --space-5: 24px;
   --space-6: 32px;
 
-  /* Type scale (the root is 17px). Weights: 400, 600, 700; 800 for the page
-     title only. */
+  /* Type scale (the root is 17px). Weights: 400, 600, 700. */
   --text-xs: 0.8rem; /* 13.6px: rule tags only */
   --text-sm: 0.9rem; /* 15.3px: buttons, table headings, hints */
   --text-md: 1rem; /* 17px: body, inputs, table cells */
   --text-lg: 1.2rem; /* section and dialog titles */
-  --text-xl: 1.9rem; /* page title */
+  --text-xl: 1.6rem; /* page title */
 
   /* Heights of controls and table rows. */
   --control-h: 44px;
@@ -84,14 +87,15 @@
   --row-h-compact: 36px;
 
   --radius-sm: 6px;
-  --radius: 12px;
-  --radius-lg: 18px;
+  --radius: 8px;
+  --radius-lg: 12px;
   --radius-pill: 999px;
-  --shadow-xs: 0 1px 3px rgba(15, 45, 74, 0.06);
-  --shadow-sm: 0 2px 8px rgba(15, 45, 74, 0.1);
-  --shadow-md: 0 4px 18px rgba(15, 45, 74, 0.13);
-  --shadow-btn-green: 0 2px 8px rgba(11, 122, 99, 0.3);
-  --shadow-btn-red: 0 2px 8px rgba(200, 53, 42, 0.3);
+  /* Three heights: a button on the page, a menu, a dialog. */
+  --shadow-btn: 0 1px 2px rgba(15, 45, 74, 0.16);
+  --shadow-md: 0 6px 20px rgba(15, 45, 74, 0.2);
+  --shadow-lg: 0 16px 48px rgba(10, 24, 38, 0.35);
+  /* The arrow of every menu, dark enough to see and off the edge. */
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%230f2d4a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E");
   --focus-ring: 0 0 0 3px rgba(26, 111, 191, 0.15);
   --invalid-ring: 0 0 0 3px rgba(200, 53, 42, 0.14);
 }
@@ -128,12 +132,7 @@ html {
 }
 
 body {
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
+  font-family: 'IBM Plex Sans', system-ui, 'Segoe UI', sans-serif;
   font-size: var(--text-md);
   line-height: 1.5;
   color: var(--text);
@@ -146,9 +145,10 @@ body {
 /* ── Typography ───────────────────────────────────────────── */
 h1 {
   font-size: var(--text-xl);
-  font-weight: 800;
+  font-weight: 700;
+  line-height: 1.2;
   color: var(--navy);
-  letter-spacing: -0.5px;
+  letter-spacing: -0.01em;
   margin-bottom: 0.3rem;
 }
 h2 {
@@ -156,7 +156,6 @@ h2 {
   font-weight: 700;
   color: var(--navy-light);
   margin: 0 0 0.6rem;
-  letter-spacing: -0.2px;
 }
 h3 {
   font-size: var(--text-md);
@@ -178,8 +177,8 @@ h4 > .fa {
 
 /* ── Buttons ──────────────────────────────────────────────────
    One set, each with one meaning:
-     button              SECONDARY: white, 2px blue edge. A button with no
-                         class is this, never a solid colour.
+     button              SECONDARY: white, a dark edge, blue words. A button
+                         with no class is this, never a solid colour.
      .btn-outline        the same, named (page-level actions).
      .btn-success        PRIMARY, green: the one next step of a screen or
                          dialog.
@@ -199,10 +198,9 @@ button {
   padding: var(--space-1) var(--space-4);
   font-family: inherit;
   font-size: var(--text-sm);
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  border: 2px solid var(--ocean);
-  border-radius: var(--radius-pill);
+  font-weight: 600;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
   cursor: pointer;
   white-space: nowrap;
   transition:
@@ -212,18 +210,22 @@ button {
   background: var(--surface);
   /* --ocean-hover on white: 7.0:1. */
   color: var(--ocean-hover);
-  box-shadow: none;
+  box-shadow: var(--shadow-btn);
 }
 button:hover {
   background: var(--ocean-light);
-  border-color: var(--ocean-hover);
+  border-color: var(--ocean);
+}
+/* The press is seen at once, also where the answer takes a moment. */
+button:active:not(:disabled) {
+  box-shadow: none;
+  transform: translateY(1px);
 }
 
 button.btn-success {
   background: var(--teal);
   border-color: var(--teal);
   color: #fff;
-  box-shadow: var(--shadow-btn-green);
 }
 button.btn-success:hover {
   background: var(--teal-hover);
@@ -234,7 +236,6 @@ button.btn-danger {
   background: var(--danger);
   border-color: var(--danger);
   color: #fff;
-  box-shadow: var(--shadow-btn-red);
 }
 button.btn-danger:hover {
   background: var(--danger-hover);
@@ -246,15 +247,16 @@ button.btn-ghost {
   border-color: var(--ocean-light);
   /* --ocean-hover: 6.3:1 on the pale blue. */
   color: var(--ocean-hover);
+  box-shadow: none;
 }
 button.btn-ghost:hover {
   background: var(--ocean-pale-hover);
   border-color: var(--ocean-pale-hover);
 }
 
-/* A disabled button of any kind looks the same: solid pale, dark text
-   (--text-muted on --bg-subtle, ~6:1) and a dashed grey edge, so it is never
-   mistaken for a live one and never keeps its colour (a disabled green button
+/* A disabled button of any kind looks the same: flat and grey, no dark edge
+   and no shadow, its words still dark (--text-muted on --bg-subtle, 6:1), so it
+   is never mistaken for a live one and never keeps its colour (a disabled green button
    with muted text was ~1.6:1, unreadable in sunlight). No opacity. */
 button:disabled,
 button.btn-success:disabled,
@@ -264,8 +266,7 @@ button.btn-ghost:disabled {
   cursor: not-allowed;
   background: var(--bg-subtle);
   color: var(--text-muted);
-  border-style: dashed;
-  border-color: var(--border-strong);
+  border-color: var(--border);
   box-shadow: none;
 }
 
@@ -295,14 +296,24 @@ textarea {
   padding: var(--space-2) var(--space-3);
   font-size: var(--text-md);
   font-family: inherit;
-  border: 2px solid var(--border-strong);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
   transition:
     border-color 0.18s,
     box-shadow 0.18s;
-  box-shadow: var(--shadow-xs);
+}
+/* The system's own arrow sat on the edge of the box and was hard to see. The
+   list that opens is still the system's. */
+select {
+  appearance: none;
+  padding-right: 34px;
+  background-image: var(--chevron);
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  text-overflow: ellipsis;
+  cursor: pointer;
 }
 input:focus,
 select:focus,
@@ -352,15 +363,15 @@ input[type='radio']:focus {
 label {
   display: block;
   font-size: var(--text-md);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-secondary);
   margin-bottom: var(--space-1);
 }
 
 /* ── Tables: one style ────────────────────────────────────────
-   .data-table: navy heading row, white bold --text-sm; 44px rows; zebra in
-   --surface-2; row lines in --border (the old --bg-subtle line was too faint
-   outdoors); tabular figures. Numbers are centred with .num.
+   .data-table: pale heading row, dark bold --text-sm (the top bar is the only
+   dark one on a screen); 44px rows; zebra in --surface-2; row lines in --border
+   (the old --bg-subtle line was too faint outdoors); tabular figures. Numbers are centred with .num.
    .data-table--compact: 36px rows, for heat cards and dialogs. */
 table {
   width: 100%;
@@ -370,11 +381,8 @@ table {
 }
 .data-table {
   background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: var(--shadow-sm);
-}
-.data-table thead {
-  color: #fff;
 }
 .data-table th {
   position: sticky;
@@ -382,11 +390,11 @@ table {
   z-index: 2;
   height: var(--row-h);
   padding: var(--space-1) var(--space-4);
-  background: var(--navy);
-  color: #fff;
+  border-bottom: 1px solid var(--border-strong);
+  background: var(--table-head);
+  color: var(--navy);
   font-size: var(--text-sm);
-  font-weight: 700;
-  letter-spacing: 0.01em;
+  font-weight: 600;
   text-align: left;
   white-space: nowrap;
 }
@@ -410,24 +418,22 @@ table {
   background-color: var(--ocean-light);
 }
 .data-table th:first-child {
-  border-top-left-radius: var(--radius);
+  border-top-left-radius: calc(var(--radius) - 1px);
 }
 .data-table th:last-child {
-  border-top-right-radius: var(--radius);
+  border-top-right-radius: calc(var(--radius) - 1px);
 }
 .data-table tbody tr:last-child td {
   border-bottom: none;
 }
 .data-table tbody tr:last-child td:first-child {
-  border-bottom-left-radius: var(--radius);
+  border-bottom-left-radius: calc(var(--radius) - 1px);
 }
 .data-table tbody tr:last-child td:last-child {
-  border-bottom-right-radius: var(--radius);
+  border-bottom-right-radius: calc(var(--radius) - 1px);
 }
 
 .data-table--compact {
-  box-shadow: none;
-  border: 1px solid var(--border);
   border-radius: var(--radius-sm);
 }
 .data-table--compact th,
@@ -459,7 +465,6 @@ table {
 .section-block {
   background: var(--surface);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
   padding: var(--space-5);
   margin-bottom: var(--space-4);
   border: 1px solid var(--border);
@@ -468,7 +473,7 @@ table {
 .section-block h2 {
   padding-bottom: var(--space-3);
   margin-bottom: var(--space-4);
-  border-bottom: 2px solid var(--bg-subtle);
+  border-bottom: 1px solid var(--border);
 }
 
 /* ── Notices: one look, one tone per meaning ──────────────────
@@ -481,8 +486,8 @@ table {
   gap: var(--space-3);
   margin: var(--space-3) 0;
   padding: var(--space-3) var(--space-4);
-  border: 2px solid var(--ocean);
-  border-left-width: 6px;
+  border: 1px solid var(--ocean);
+  border-left-width: 5px;
   border-radius: var(--radius-sm);
   background: var(--ocean-light);
   color: var(--text);
@@ -540,42 +545,39 @@ table {
   margin-top: var(--space-2);
 }
 
-/* ── Pills: one shape, the same four tones ──────────────────── */
+/* ── Pills: one shape, the same four tones ────────────────────
+   A pill says how something stands and is never pressed: a solid tint with no
+   edge, so it does not look like the button beside it. Its words are 7:1 and
+   more on the tint. */
 .pill {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding: 1px var(--space-3);
-  border: 2px solid var(--border);
+  padding: 2px var(--space-3);
   border-radius: var(--radius-pill);
-  background: var(--ocean-light);
-  /* --navy on --ocean-light: 12:1. */
+  background: #d5e4f2;
   color: var(--navy);
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.5;
   white-space: nowrap;
   vertical-align: middle;
 }
 .pill--ok {
-  border-color: var(--teal);
-  background: var(--teal-light);
+  background: #c9ebe0;
   color: var(--teal-strong);
 }
 .pill--warn {
-  border-color: var(--amber);
-  background: var(--amber-light);
-  color: var(--amber-strong);
+  background: #ffdfae;
+  color: #6b3a00;
 }
 .pill--danger {
-  border-color: var(--danger);
-  background: var(--danger-light);
+  background: #fbd6d1;
   color: var(--danger-hover);
 }
 /* The smallest text in the app: rule references such as "SHRS 5.4". */
 .pill--tag {
   padding: 0 var(--space-2);
-  border-width: 1px;
   font-size: var(--text-xs);
 }
 
@@ -585,21 +587,32 @@ table {
 .page-wrapper {
   max-width: 1400px;
   margin: 0 auto;
-  padding: var(--space-2) var(--space-5) var(--space-6);
+  padding: 0 var(--space-5) var(--space-6);
 }
 
-/* ── Event header (every event page) ─────────────────────── */
+/* ── Event header (every event page) ─────────────────────────
+   One line: the name, then where and when. On a 768px screen the two lines
+   it used to take cost a boat and a half of every table. */
 .event-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--space-3) var(--space-5);
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-3);
+}
+
+.event-header-info {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  min-width: 0;
 }
 
 .event-header-info h1 {
-  margin-bottom: 2px;
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .event-header-info p {
@@ -620,7 +633,6 @@ table {
   border: 1px solid var(--border);
   background: var(--surface);
   border-radius: var(--radius);
-  box-shadow: var(--shadow-sm);
   padding: var(--space-5);
 }
 
@@ -751,8 +763,9 @@ button.event-list-item {
   gap: var(--space-4);
   padding: var(--space-2) var(--space-3);
   background: transparent;
-  border: 2px solid transparent;
+  border: 1px solid transparent;
   border-radius: var(--radius);
+  box-shadow: none;
   text-align: left;
   font-size: var(--text-md);
   font-weight: 400;
@@ -777,15 +790,9 @@ button.event-list-item:hover {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.event-list-item .event-item-location {
-  margin-left: var(--space-2);
-  color: var(--text-secondary);
-  font-size: var(--text-md);
-  font-weight: 400;
-}
 .event-list-item .event-item-meta {
   color: var(--text-secondary);
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   overflow-wrap: anywhere;
 }
 /* "Open", drawn as the secondary button it stands for. */
@@ -796,12 +803,13 @@ button.event-list-item:hover {
   gap: var(--space-2);
   min-height: var(--control-h-sm);
   padding: 2px var(--space-4);
-  border: 2px solid var(--ocean);
-  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--ocean-hover);
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: 600;
+  box-shadow: var(--shadow-btn);
 }
 
 /* ── Tab toggle (sliding pill) ───────────────────────────── */
@@ -809,7 +817,7 @@ button.event-list-item:hover {
   position: relative;
   display: inline-flex;
   background: var(--bg-subtle);
-  border: 2px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 3px;
   gap: 0;
@@ -825,7 +833,7 @@ button.event-list-item:hover {
   height: calc(100% - 6px);
   background: var(--surface);
   border-radius: var(--radius-sm);
-  box-shadow: 0 1px 5px rgba(15, 45, 74, 0.16);
+  box-shadow: var(--shadow-btn);
   transition:
     transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
     opacity 0.2s ease;
@@ -843,6 +851,7 @@ button.event-list-item:hover {
   border: none;
   border-radius: var(--radius-sm);
   background: transparent;
+  box-shadow: none;
   color: var(--text-muted);
   transition: color 0.22s ease;
 }
@@ -975,7 +984,8 @@ label .late-entry-hint {
 
 button.icon-action-btn {
   background: transparent;
-  border: 2px solid transparent;
+  box-shadow: none;
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
   min-width: var(--control-h);
   min-height: var(--control-h);
@@ -1011,13 +1021,12 @@ th.sortable {
 }
 
 th.sortable:hover {
-  background: var(--navy-light);
+  background: var(--ocean-pale-hover);
 }
 
-/* Which way a sorted column runs; the unsorted ones show a quieter mark
-   (#9fb6cc on --navy: 6.7:1). */
+/* Which way a sorted column runs; the unsorted ones show a quieter mark. */
 th.sortable .fa-sort {
-  color: #9fb6cc;
+  color: var(--border-strong);
 }
 
 /* The entry list: flag and code on one line. */
@@ -1052,7 +1061,7 @@ th.sortable .fa-sort {
   right: 0;
   z-index: 1000;
   background: var(--surface);
-  border: 2px solid var(--border-strong);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   box-shadow: var(--shadow-md);
   max-height: 220px;
@@ -1078,16 +1087,16 @@ th.sortable .fa-sort {
 }
 
 /* ── "Boats on file" search (react-select) ────────────────────
-   Dressed as every other field: 2px --border-strong, --radius, 44px. */
+   Dressed as every other field: --border-strong, --radius, 44px. */
 .boat-select {
   width: 100%;
   max-width: 560px;
 }
 .boat-select .boat-select__control {
   min-height: var(--control-h);
-  border: 2px solid var(--border-strong);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius);
-  box-shadow: var(--shadow-xs);
+  box-shadow: none;
   font-size: var(--text-md);
 }
 .boat-select .boat-select__control:hover {
@@ -1097,6 +1106,12 @@ th.sortable .fa-sort {
 .boat-select .boat-select__control--is-focused:hover {
   border-color: var(--ocean);
   box-shadow: var(--focus-ring);
+}
+.boat-select .boat-select__indicator {
+  color: var(--navy);
+}
+.boat-select .boat-select__indicator-separator {
+  display: none;
 }
 .boat-select .boat-select__placeholder {
   color: var(--text-muted);
@@ -1118,7 +1133,7 @@ th.sortable .fa-sort {
   font-weight: 600;
 }
 .boat-select .boat-select__menu {
-  border: 2px solid var(--border-strong);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   box-shadow: var(--shadow-md);
   overflow: hidden;
@@ -1198,7 +1213,7 @@ th.sortable .fa-sort {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-lg);
 }
 .dialog--form {
   width: min(680px, 96vw);
@@ -1672,9 +1687,9 @@ th.sortable .fa-sort {
   background: var(--teal-light);
 }
 
+/* This rule left them level and the next one is asked: no error, so not red. */
 .compare-step-unresolved {
-  border-left-color: var(--danger);
-  background: var(--danger-light);
+  border-left-color: var(--border-strong);
 }
 
 .compare-step-neutral {
@@ -1832,11 +1847,10 @@ th.sortable .fa-sort {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 64px;
+  min-height: 60px;
   padding: var(--space-2) var(--space-5);
   background: var(--navy);
-  margin-bottom: var(--space-5);
-  box-shadow: 0 2px 12px rgba(15, 45, 74, 0.25);
+  margin-bottom: var(--space-4);
 }
 
 /* The bar's own buttons only: the History and Help dialogs are rendered
@@ -1846,6 +1860,7 @@ button.app-navbar-section,
 button.app-navbar-tool,
 button.help-menu-item {
   border: none;
+  box-shadow: none;
 }
 
 button.app-navbar-brand:focus-visible,
@@ -1859,13 +1874,17 @@ button.app-navbar-brand {
   color: #fff;
   font-weight: 700;
   font-size: var(--text-lg);
-  letter-spacing: -0.2px;
   display: flex;
   align-items: center;
   gap: var(--space-2);
   padding: 0 var(--space-1);
   min-width: 0;
   margin-right: var(--space-3);
+}
+.app-mark {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
 }
 button.app-navbar-brand:hover {
   background: none;
@@ -1963,20 +1982,16 @@ button.usb-copy-tool.is-problem {
   align-items: center;
   gap: var(--space-3);
   margin-bottom: var(--space-4);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-
-.heats-summary > .fa {
-  color: var(--ocean);
-  font-size: var(--text-lg);
+  border-radius: var(--radius-lg);
 }
 
 .heats-summary p {
   display: flex;
   flex-wrap: wrap;
+  flex: 1;
   gap: var(--space-1) var(--space-3);
   margin: 0;
   color: var(--text);
@@ -2071,8 +2086,10 @@ button.help-menu-item:focus-visible {
   outline-offset: -2px;
 }
 button.help-menu-item > .fa {
+  /* One column, however wide the picture: the words start in one line. */
+  flex: 0 0 20px;
   margin-top: 3px;
-  width: 18px;
+  text-align: center;
   color: var(--ocean);
 }
 
@@ -2107,7 +2124,7 @@ button.text-size-option {
   padding: var(--space-1) var(--space-2);
   background: transparent;
   color: var(--ocean);
-  border: 2px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
 }
@@ -2170,11 +2187,7 @@ small.form-locked-note {
 }
 
 .inline-edit-form {
-  margin: var(--space-2) 0;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: var(--space-4);
+  padding: var(--space-4) var(--space-3);
 }
 
 .muted-note {
@@ -2184,7 +2197,7 @@ small.form-locked-note {
 }
 
 /* ── Heats section ───────────────────────────────────────── */
-/* Number of heats and Create / Recreate Heats, inside the round bar. */
+/* Number of heats and Create / Recreate heats, inside the round bar. */
 .heat-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -2234,10 +2247,15 @@ small.form-locked-note {
   margin-bottom: var(--space-4);
 }
 
-.section-block .round-bar-status h2 {
-  margin: 0 0 var(--space-1);
-  padding: 0;
-  border: none;
+.round-bar-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  min-height: var(--control-h-sm);
+}
+.round-bar-status h2 {
+  margin: 0;
 }
 
 .round-bar-status p {
@@ -2311,7 +2329,6 @@ small.form-locked-note {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow: hidden;
-  box-shadow: var(--shadow-xs);
 }
 
 /* One code for every boat not scored yet, under the boat table. */
@@ -2333,26 +2350,26 @@ small.form-locked-note {
    place cell changes from "—" to a number (the table used to jitter on every
    click). */
 .scoring-table {
+  border: 0;
   border-radius: 0;
-  box-shadow: none;
   table-layout: fixed;
 }
 
-/* Widths for the half-window panel at 1024px (about 470px; 590px at 1280px):
-   "Country" and "Sail #" must fit their header, the penalty select needs room
+/* Sail number, name, country, place, penalty. Widths for the half-window panel
+   at 1024px (about 470px; 590px at 1280px): "Country" and "Sail #" must fit their header, the penalty select needs room
    for its code, and the name wraps rather than the row growing. */
 .scoring-table th:nth-child(1),
 .scoring-table td:nth-child(1) {
-  width: 32%;
-  overflow-wrap: anywhere;
+  width: 15%;
 }
 .scoring-table th:nth-child(2),
 .scoring-table td:nth-child(2) {
-  width: 16%;
+  width: 32%;
+  overflow-wrap: anywhere;
 }
 .scoring-table th:nth-child(3),
 .scoring-table td:nth-child(3) {
-  width: 14%;
+  width: 16%;
 }
 .scoring-table th:nth-child(4),
 .scoring-table td:nth-child(4) {
@@ -2360,7 +2377,7 @@ small.form-locked-note {
 }
 .scoring-table th:nth-child(5),
 .scoring-table td:nth-child(5) {
-  width: 26%;
+  width: 25%;
 }
 
 .scoring-table th {
@@ -2409,6 +2426,11 @@ small.form-locked-note {
 .scoring-table tbody tr.is-missing td:first-child {
   box-shadow: inset 4px 0 0 var(--amber-strong);
 }
+/* On the amber row the pale tint was lost: solid, white words (7:1). */
+.scoring-table tr.is-missing .pill--warn {
+  background: var(--amber-strong);
+  color: #fff;
+}
 /* Rows that can be used from the keyboard show where the focus is. */
 tr[tabindex]:focus-visible {
   /* !important: a selected leaderboard row sets its own outline inline. */
@@ -2441,8 +2463,10 @@ tr[tabindex]:focus-visible {
   color: var(--teal-hover);
 }
 
-.scoring-sail-cell {
+.scoring-table td.scoring-sail-cell {
+  font-size: var(--text-lg);
   font-weight: 700;
+  color: var(--navy);
 }
 
 /* Fills its fixed-width column instead of growing to the longest option
@@ -2451,10 +2475,10 @@ select.penalty-select {
   width: 100%;
   max-width: 100%;
   min-height: var(--control-h-sm);
-  padding: 2px var(--space-2);
+  padding: 2px 26px 2px var(--space-2);
+  background-position: right 8px center;
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
-  box-shadow: none;
 }
 
 /* How many boats still have to be scored: the one number that says whether
@@ -2464,7 +2488,7 @@ select.penalty-select {
   align-items: baseline;
   flex-wrap: wrap;
   gap: 0 var(--space-2);
-  margin: 0;
+  margin: 0 auto 0 0;
   font-size: var(--text-md);
   font-weight: 600;
   color: var(--text-secondary);
@@ -2575,7 +2599,6 @@ select.penalty-select {
   font-size: var(--text-md);
   font-variant-numeric: tabular-nums;
   border-radius: var(--radius-sm);
-  box-shadow: none;
 }
 
 .finish-label {
@@ -2611,6 +2634,7 @@ button.finish-remove-btn {
   background: var(--surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
+  box-shadow: none;
   color: var(--navy);
   font-size: var(--text-md);
   line-height: 1;
@@ -2627,8 +2651,8 @@ button.finish-remove-btn:hover {
 
 button.finish-move-btn:disabled,
 button.finish-tie-btn:disabled {
-  background: var(--surface);
-  border: 1px dashed var(--border);
+  background: var(--bg-subtle);
+  border-color: var(--border);
   color: var(--text-muted);
   cursor: not-allowed;
 }
@@ -2706,7 +2730,10 @@ button.finish-remove-btn:hover {
   flex-direction: column;
   gap: var(--space-2);
   background: var(--bg);
-  padding: var(--space-2) 0;
+  padding: 0 0 var(--space-2);
+}
+.finish-actionbar .scoring-panel-title {
+  margin: 0;
 }
 
 .finish-actionbar-row {
@@ -2723,13 +2750,12 @@ button.submit-scores-btn {
 
 /* "Unavailable" look while not all boats are scored. The button stays
    clickable on purpose so the click still names what is missing — only the
-   appearance is disabled. Dashed edge: "not ready yet" without a pale fill
-   that is nearly the page colour in sunlight. */
+   appearance is disabled. */
 button.submit-scores-btn.is-unavailable,
 button.submit-scores-btn.is-unavailable:hover {
-  background: var(--surface);
+  background: var(--bg-subtle);
   color: var(--text-muted);
-  border: 2px dashed var(--text-muted);
+  border-color: var(--border-strong);
   box-shadow: none;
   cursor: not-allowed;
 }
@@ -2749,7 +2775,6 @@ button.submit-scores-btn.is-unavailable:hover {
   .scoring-panel-right {
     display: contents;
   }
-  .scoring-panel-right > .scoring-panel-title,
   .finish-actionbar {
     order: -1;
   }
@@ -2770,7 +2795,7 @@ button.submit-scores-btn.is-unavailable:hover {
    RIGHT on the scoring screen, see below), narrow (360px, under 30% of a
    1280px window). Every screen puts its controls on the right or across the
    middle of a row: the leaderboard's result inputs, the row actions (Edit,
-   Remove, Undo) and the sticky Submit Scores bar are right of the sail number
+   Remove, Undo) and the sticky Submit scores bar are right of the sail number
    and name, while the left edge is the rank, sail number and name, which are
    only read. The top holds the navbar and the page toolbars, and bottom-right
    (tried first) sat over the result inputs and the row buttons. A warning
@@ -2830,8 +2855,10 @@ button.submit-scores-btn.is-unavailable:hover {
   --toastify-color-progress-info: var(--ocean);
   --toastify-color-progress-warning: var(--amber);
   --toastify-color-progress-error: var(--danger);
-  border: 2px solid var(--border-strong);
-  border-left-width: 8px;
+  border: 1px solid var(--border-strong);
+  border-left-width: 6px;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
   color: var(--text);
   font-size: var(--text-md);
   line-height: 1.45;
@@ -2853,6 +2880,10 @@ button.submit-scores-btn.is-unavailable:hover {
 }
 .Toastify__toast--info {
   border-color: var(--ocean);
+}
+.Toastify__toast-icon {
+  align-self: flex-start;
+  margin-top: 2px;
 }
 .Toastify__close-button {
   color: var(--text);
@@ -3141,7 +3172,11 @@ button.score-explain-btn:focus-visible {
   margin-top: var(--space-3);
 }
 
-/* The question before going back: it takes the place of the list. */
+/* The question before going back: it takes the place of the list, and only the
+   height it needs. */
+.history-modal:has(.history-question) {
+  height: auto;
+}
 .history-question {
   display: flex;
   flex-direction: column;
@@ -3281,11 +3316,10 @@ button.score-explain-btn:focus-visible {
 select.heat-move-select {
   width: 86px;
   min-height: 30px;
-  padding: 0 var(--space-1);
-  border-width: 1px;
+  padding: 0 22px 0 var(--space-2);
+  background-position: right 6px center;
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
-  box-shadow: none;
 }
 
 /* ── Entries: late boats and the CSV import ───────────────── */
@@ -3299,7 +3333,7 @@ select.heat-move-select {
 .unassigned-list select {
   width: auto;
   min-height: var(--control-h-sm);
-  padding: 2px var(--space-2);
+  padding: 2px 34px 2px var(--space-2);
   border-radius: var(--radius-sm);
 }
 

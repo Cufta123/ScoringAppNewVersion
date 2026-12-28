@@ -14,11 +14,14 @@ export const formatEventDate = (value: string | null | undefined): string => {
   return `${day}.${month}.${year}`;
 };
 
-/** "01.06.2026 → 03.06.2026" for the event list and the event page header. */
+/** "01.06.2026 – 03.06.2026", as on the printed sheets, for the event list and the event page header. */
 export const formatEventDateRange = (
   start: string | null | undefined,
   end: string | null | undefined,
-): string => `${formatEventDate(start)} → ${formatEventDate(end)}`;
+): string =>
+  start === end
+    ? formatEventDate(start)
+    : `${formatEventDate(start)} – ${formatEventDate(end)}`;
 
 const two = (value: number): string => String(value).padStart(2, '0');
 

@@ -125,7 +125,7 @@ export default function useRoundActions({ event }: Options) {
 
     const confirmed = await confirmAction(
       `Undo the last scored race in "${heat.heat_name}"?\n\nThis deletes that race's scores. You can bring them back in Undo / History.`,
-      'Undo Last Race',
+      'Undo last race',
       { confirmLabel: 'Undo race', confirmClassName: 'btn-danger' },
     );
     if (!confirmed) return;

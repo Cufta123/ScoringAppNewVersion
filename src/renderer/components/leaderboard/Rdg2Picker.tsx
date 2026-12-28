@@ -20,7 +20,7 @@ interface Rdg2PickerProps {
  * The races to average for an RDG2 redress, asked in a dialog of the standard
  * layout: its title says for which boat and race, the races are tick boxes
  * in columns, and it ends with Cancel and the green "Use these races". (It
- * used to be a small pop-up beside the cell, which covered Save Changes and
+ * used to be a small pop-up beside the cell, which covered Save changes and
  * did not say whose redress it was.)
  *
  * SHRS 5.6: "averages shall be calculated separately for each of the Qualifying

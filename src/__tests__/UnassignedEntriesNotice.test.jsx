@@ -95,12 +95,12 @@ describe('UnassignedEntriesNotice', () => {
     );
   });
 
-  it('before the first race: Recreate Heats, or a heat as they are', async () => {
+  it('before the first race: Recreate heats, or a heat as they are', async () => {
     renderNotice({
       raceHappened: false,
       heats: heats.map((heat) => ({ ...heat, raceNumber: 0 })),
     });
-    expect(await screen.findByText(/Recreate Heats/)).toBeInTheDocument();
+    expect(await screen.findByText(/Recreate heats/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Add to heat' }));
     await waitFor(() =>
       expect(api.heatRaceDB.insertHeatBoat).toHaveBeenCalledWith(10, 5),

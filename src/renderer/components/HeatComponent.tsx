@@ -122,7 +122,7 @@ function HeatComponent({
   );
 
   return (
-    <div className="section-block">
+    <div className="heats-section">
       <AppModal
         open={finalSeries.confirmOpen}
         title="Start Final Series?"
@@ -257,7 +257,7 @@ function HeatComponent({
             <i className="fa fa-circle-info" aria-hidden="true" />
             <p>
               No heats yet. Choose the number of heats above and press{' '}
-              <strong>Create Heats</strong> — boats will be divided
+              <strong>Create heats</strong> — boats will be divided
               automatically based on country and sail number.
             </p>
           </div>

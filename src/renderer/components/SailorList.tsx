@@ -11,7 +11,7 @@ import SailorEditDialog from './SailorEditDialog';
 import isLookedFor from '../utils/findBoat';
 import { sailorFullName } from '../utils/sailorName';
 
-// Numeric-aware, case-insensitive comparison so "Sail №" sorts 9, 10, 100
+// Numeric-aware, case-insensitive comparison so "Sail #" sorts 9, 10, 100
 // (sail numbers are stored as TEXT) instead of lexicographically.
 const collator = new Intl.Collator(undefined, {
   numeric: true,
@@ -158,8 +158,7 @@ function SailorList({
     <div>
       <div className="sailor-list-header">
         <h2>
-          <i className="fa fa-users" aria-hidden="true" />
-          Registered Boats &amp; Sailors
+          Entries
           {sailors.length > 0 && (
             <span className="pill sailor-list-count">{sailors.length}</span>
           )}
@@ -178,7 +177,7 @@ function SailorList({
         <div className="notice">
           <i className="fa fa-circle-info" aria-hidden="true" />
           <p>
-            No sailors registered yet. Use <strong>Add Sailors</strong> above to
+            No sailors registered yet. Use <strong>Add sailors</strong> above to
             add them one by one, or import a whole list from an Excel or CSV
             file.
           </p>
@@ -204,7 +203,7 @@ function SailorList({
               />
               <SortTh
                 col="sail_number"
-                label="Sail №"
+                label="Sail #"
                 sortCriteria={sortCriteria}
                 sortDirection={sortDirection}
                 onSort={handleSort}
@@ -218,7 +217,7 @@ function SailorList({
               />
               <SortTh
                 col="name"
-                label="Skipper"
+                label="Sailor"
                 sortCriteria={sortCriteria}
                 sortDirection={sortDirection}
                 onSort={handleSort}

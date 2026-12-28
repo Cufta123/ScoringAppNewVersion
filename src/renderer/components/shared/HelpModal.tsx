@@ -81,15 +81,15 @@ function HelpModal({ onClose }: HelpModalProps) {
           <ul>
             <li>
               <strong>A wrong result:</strong> on the leaderboard press{' '}
-              <em>Edit Results</em>, type the right place or pick the code, then{' '}
-              <em>Save Changes</em>. What you see is what is saved. During the
-              final series press <em>Edit Final</em> or <em>Edit Qualifying</em>
+              <em>Edit results</em>, type the right place or pick the code, then{' '}
+              <em>Save changes</em>. What you see is what is saved. During the
+              final series press <em>Edit final</em> or <em>Edit qualifying</em>
               .
             </li>
             <li>
               <strong>Two boats finished level:</strong> while scoring press{' '}
               <em>Tie with above</em> on the second one. Later, in{' '}
-              <em>Edit Results</em>, pick <em>Level with the boat ahead</em> in
+              <em>Edit results</em>, pick <em>Level with the boat ahead</em> in
               her menu.
             </li>
             <li>

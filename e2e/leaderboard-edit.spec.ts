@@ -50,7 +50,7 @@ async function scoreHeatInOrder(): Promise<void> {
     .getByRole('button', { name: /^Score (race|this heat)/ })
     .click();
   await expect(
-    window.getByRole('button', { name: /Submit Scores/i }),
+    window.getByRole('button', { name: /Submit scores/i }),
   ).toBeVisible();
 
   // The left table lists boats in roster order (101..104); click top to bottom.
@@ -61,7 +61,7 @@ async function scoreHeatInOrder(): Promise<void> {
   for (let i = 0; i < count; i += 1) {
     await sailCells.nth(i).click();
   }
-  await window.getByRole('button', { name: /Submit Scores/i }).click();
+  await window.getByRole('button', { name: /Submit scores/i }).click();
   await expect(
     window.locator('.heat-column[aria-label="Heat A1"]'),
   ).toBeVisible();
@@ -137,28 +137,28 @@ test('entering edit mode reveals per-race inputs and the save controls', async (
   // No inputs in read mode.
   await expect(window.getByLabel('Race 1 value')).toHaveCount(0);
 
-  await window.getByRole('button', { name: 'Edit Results' }).click();
+  await window.getByRole('button', { name: 'Edit results' }).click();
 
   // Edit chrome appears: numeric inputs, status selects, Save + cancel controls.
   await expect(window.getByLabel('Race 1 value').first()).toBeVisible();
   await expect(window.getByLabel('Race 1 status').first()).toBeVisible();
   await expect(
-    window.getByRole('button', { name: 'Save Changes' }),
+    window.getByRole('button', { name: 'Save changes' }),
   ).toBeVisible();
   await expect(
-    window.getByRole('button', { name: 'Cancel Editing' }),
+    window.getByRole('button', { name: 'Cancel editing' }),
   ).toBeVisible();
 
   // Leave cleanly (no changes ⇒ no discard prompt).
-  await window.getByRole('button', { name: 'Cancel Editing' }).click();
+  await window.getByRole('button', { name: 'Cancel editing' }).click();
   await expect(
-    window.getByRole('button', { name: 'Edit Results' }),
+    window.getByRole('button', { name: 'Edit results' }),
   ).toBeVisible();
 });
 
 test('a penalty edit updates the live total and Cancel discards it', async () => {
   await openLeaderboard();
-  await window.getByRole('button', { name: 'Edit Results' }).click();
+  await window.getByRole('button', { name: 'Edit results' }).click();
 
   // Apply DNS to Cara's first race. Heat has 4 boats ⇒ DNS scores 4+1 = 5, so
   // Cara's live net rises from 9 to 5+3+3 = 11.
@@ -171,7 +171,7 @@ test('a penalty edit updates the live total and Cancel discards it', async () =>
   await expect(netCell(/Cara/)).toHaveText('11');
 
   // Cancel editing ⇒ discard confirmation ⇒ the edit is thrown away.
-  await window.getByRole('button', { name: 'Cancel Editing' }).click();
+  await window.getByRole('button', { name: 'Cancel editing' }).click();
   await expect(
     window.getByRole('heading', { name: /Discard changes/i }),
   ).toBeVisible();
@@ -179,7 +179,7 @@ test('a penalty edit updates the live total and Cancel discards it', async () =>
 
   // Back in read mode, Cara is unchanged: no DNS, net still 9.
   await expect(
-    window.getByRole('button', { name: 'Edit Results' }),
+    window.getByRole('button', { name: 'Edit results' }),
   ).toBeVisible();
   await expect(
     window.getByRole('row', { name: /Cara/ }).getByText('DNS'),
@@ -189,7 +189,7 @@ test('a penalty edit updates the live total and Cancel discards it', async () =>
 
 test('two boats that finished together share the points, and can be parted', async () => {
   await openLeaderboard();
-  await window.getByRole('button', { name: 'Edit Results' }).click();
+  await window.getByRole('button', { name: 'Edit results' }).click();
   const menu = window
     .getByRole('row', { name: /Cara/ })
     .getByLabel('Race 1 status');
@@ -212,15 +212,15 @@ test('two boats that finished together share the points, and can be parted', asy
   await menu.selectOption({ label: 'Finish' });
   await expect(netCell(/Cara/)).toHaveText('9');
   await expect(netCell(/Bob/)).toHaveText('6');
-  await window.getByRole('button', { name: 'Cancel Editing' }).click();
+  await window.getByRole('button', { name: 'Cancel editing' }).click();
   await expect(
-    window.getByRole('button', { name: 'Edit Results' }),
+    window.getByRole('button', { name: 'Edit results' }),
   ).toBeVisible();
 });
 
 test('numeric and penalty edits persist through Save and recompute', async () => {
   await openLeaderboard();
-  await window.getByRole('button', { name: 'Edit Results' }).click();
+  await window.getByRole('button', { name: 'Edit results' }).click();
 
   // Numeric edit on Bob's Race 3. A place past the last boat is refused,
   // not corrected: 9 in a 4-boat race stays in red with the allowed range,
@@ -264,9 +264,9 @@ test('numeric and penalty edits persist through Save and recompute', async () =>
   await expect(netCell(/Dan/)).toHaveText('10');
 
   // Save writes what the screen shows: no duplicate place to ask about.
-  await window.getByRole('button', { name: 'Save Changes' }).click();
+  await window.getByRole('button', { name: 'Save changes' }).click();
   await expect(
-    window.getByRole('button', { name: 'Edit Results' }),
+    window.getByRole('button', { name: 'Edit results' }),
   ).toBeVisible();
   await expect(window.getByRole('dialog')).toHaveCount(0);
 
@@ -283,7 +283,7 @@ test('numeric and penalty edits persist through Save and recompute', async () =>
 
 test('leaving the page with unsaved edits is guarded', async () => {
   await openLeaderboard();
-  await window.getByRole('button', { name: 'Edit Results' }).click();
+  await window.getByRole('button', { name: 'Edit results' }).click();
 
   // Make an unsaved change.
   await window
@@ -303,13 +303,13 @@ test('leaving the page with unsaved edits is guarded', async () => {
     .getByRole('button', { name: 'Cancel' })
     .click();
   await expect(
-    window.getByRole('button', { name: 'Save Changes' }),
+    window.getByRole('button', { name: 'Save changes' }),
   ).toBeVisible();
 
   // Discard the pending edit so the app can close without a beforeunload prompt.
-  await window.getByRole('button', { name: 'Cancel Editing' }).click();
+  await window.getByRole('button', { name: 'Cancel editing' }).click();
   await answerConfirm(window, 'Discard', { title: /Discard changes/i });
   await expect(
-    window.getByRole('button', { name: 'Edit Results' }),
+    window.getByRole('button', { name: 'Edit results' }),
   ).toBeVisible();
 });

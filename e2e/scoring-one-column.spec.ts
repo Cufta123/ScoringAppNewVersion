@@ -51,12 +51,12 @@ test('in one column (Largest text on a small screen) the box to type in stays in
   await expect(window.locator('.finish-item').last()).toBeInViewport();
   await expect(box).toBeInViewport({ ratio: 1 });
   // The boat left out is shown, not hidden under the pinned box.
-  await window.getByRole('button', { name: /Submit Scores/i }).click();
+  await window.getByRole('button', { name: /Submit scores/i }).click();
   const missing = window.locator('.scoring-table tr.is-missing');
   await expect(missing).toBeInViewport({ ratio: 1 });
   await missing.getByText('100').click();
   await expect(window.getByText(/All 6 scored/)).toBeVisible();
-  await window.getByRole('button', { name: /Submit Scores/i }).click();
+  await window.getByRole('button', { name: /Submit scores/i }).click();
   await expect(window.getByText('Race saved')).toBeVisible();
   await closeApp(app);
 });

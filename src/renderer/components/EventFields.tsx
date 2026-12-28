@@ -10,7 +10,7 @@ interface EventFieldsProps {
 const FIELDS = [
   {
     field: 'name',
-    label: 'Event Name',
+    label: 'Event name',
     type: 'text',
     placeholder: 'e.g. Spring Regatta 2026',
   },
@@ -20,8 +20,8 @@ const FIELDS = [
     type: 'text',
     placeholder: 'e.g. Marina Bay',
   },
-  { field: 'start', label: 'Start Date', type: 'date' },
-  { field: 'end', label: 'End Date', type: 'date' },
+  { field: 'start', label: 'Start date', type: 'date' },
+  { field: 'end', label: 'End date', type: 'date' },
 ] as const;
 
 /** The fields of an event, of the create form and of the edit form. */

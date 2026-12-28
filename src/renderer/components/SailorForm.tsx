@@ -213,7 +213,7 @@ function SailorForm({ eventId }: SailorFormProps) {
               club, sail number, country, subgroup, boat model. */}
         <div className="sailor-form-grid">
           <div className="sailor-form-field">
-            <label htmlFor="sf-name">First Name</label>
+            <label htmlFor="sf-name">First name</label>
             <input
               id="sf-name"
               ref={nameInputRef}
@@ -266,7 +266,7 @@ function SailorForm({ eventId }: SailorFormProps) {
             />
           </div>
           <div className="sailor-form-field sailor-form-field--quarter">
-            <label htmlFor="sf-sail">Sail Number</label>
+            <label htmlFor="sf-sail">Sail number</label>
             <input
               id="sf-sail"
               type="text"
@@ -313,7 +313,7 @@ function SailorForm({ eventId }: SailorFormProps) {
             </select>
           </div>
           <div className="sailor-form-field sailor-form-field--quarter">
-            <label htmlFor="sf-model">Boat Model</label>
+            <label htmlFor="sf-model">Boat model</label>
             <input
               id="sf-model"
               type="text"
@@ -325,7 +325,7 @@ function SailorForm({ eventId }: SailorFormProps) {
         </div>
         <div className="sailor-form-actions">
           <SubmitButton busy={submitting} icon="fa-plus">
-            Add Sailor
+            Add sailor
           </SubmitButton>
         </div>
       </form>

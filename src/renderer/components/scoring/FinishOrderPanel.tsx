@@ -7,10 +7,7 @@ import WithdrawnNotice from './WithdrawnNotice';
 import LastStep from '../shared/LastStep';
 import useUndoKey from '../../hooks/useUndoKey';
 import type { ScoringProgress } from '../../utils/finishEntry';
-import type {
-  ScoringHeat,
-  ScoringInputState,
-} from '../../hooks/useScoringInput';
+import type { ScoringInputState } from '../../hooks/useScoringInput';
 
 /** The shortcut that submits the race from anywhere on the scoring screen. */
 const SUBMIT_SHORTCUT =
@@ -56,6 +53,7 @@ function SubmitBar({
   }
   return (
     <div className="finish-actionbar-row">
+      <h2 className="scoring-panel-title">Finish order</h2>
       {/* The count of boats still to score is the one number that says
           whether the race can be submitted, so it is large. */}
       <p
@@ -85,7 +83,7 @@ function SubmitBar({
         }
         onClick={onSubmit}
       >
-        {submitting ? 'Saving…' : 'Submit Scores'}
+        {submitting ? 'Saving…' : 'Submit scores'}
       </button>
     </div>
   );
@@ -160,18 +158,11 @@ function AddSailRow({ onAdd }: { onAdd: (text: string) => void }) {
 }
 
 interface FinishOrderPanelProps {
-  heat: ScoringHeat;
   scoring: ScoringInputState;
-  /** The race being scored, as the paper names it ("Q4", "F2"). */
-  raceCode?: string | null;
 }
 
 /** Right panel: progress + submit, the sail-number field and the finish order. */
-export default function FinishOrderPanel({
-  heat,
-  scoring,
-  raceCode = null,
-}: FinishOrderPanelProps) {
+export default function FinishOrderPanel({ scoring }: FinishOrderPanelProps) {
   const invalidCount = scoring.invalidBoatNumbers.length;
 
   // Ctrl/Cmd+Enter submits from anywhere on the screen, so a whole race can be
@@ -196,11 +187,6 @@ export default function FinishOrderPanel({
 
   return (
     <div className="scoring-panel scoring-panel-right">
-      <h2 className="scoring-panel-title">
-        Finish order · {heat.heat_name}
-        {raceCode ? ` · race ${raceCode}` : ''}
-      </h2>
-
       {/* Pinned while the page scrolls: the count and Submit, the typing box
           (so the officer never scrolls back up to type) and what the last
           entry could not use. */}

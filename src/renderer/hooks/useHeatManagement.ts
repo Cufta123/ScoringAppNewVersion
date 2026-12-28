@@ -52,7 +52,7 @@ export default function useHeatManagement({
   // default to 5 whatever the entry list said, so a club event of a dozen boats
   // got five heats of two or three unless someone thought to change it. The
   // shown count is the user's choice if they made one, else the split the
-  // heats are already on (the useful default for "Recreate Heats"), else the
+  // heats are already on (the useful default for "Recreate heats"), else the
   // fewest heats the entry list allows. A choice is never overwritten.
   const [chosenHeatCount, setChosenHeatCount] = useState<number | null>(null);
 

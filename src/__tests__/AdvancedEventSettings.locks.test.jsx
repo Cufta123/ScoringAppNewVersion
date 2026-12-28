@@ -8,7 +8,6 @@ import AdvancedEventSettings from '../renderer/components/AdvancedEventSettings'
 import {
   getDiscardExamples,
   getDiscardSummary,
-  getOverflowPolicyLabel,
 } from '../renderer/utils/discardProfileForm';
 
 const baseEvent = {
@@ -37,7 +36,7 @@ function Harness({ event }) {
   return <AdvancedEventSettings idPrefix="t" settings={settings} />;
 }
 
-const assignment = () => screen.getByLabelText(/Qualifying Assignment Mode/);
+const assignment = () => screen.getByLabelText(/Qualifying assignment mode/);
 const overflow = () => screen.getByLabelText(/Final fleets over 20 boats/);
 
 describe('advanced settings fixed once their series has begun', () => {
@@ -72,12 +71,6 @@ describe('advanced settings fixed once their series has begun', () => {
     expect(
       screen.getByText(/Used only when the Final Series is split/),
     ).toBeVisible();
-    expect(
-      getOverflowPolicyLabel({
-        ...baseEvent,
-        shrs_heat_overflow_policy: 'confirm-allow-oversize',
-      }),
-    ).toBe('Final fleets over 20 if confirmed');
   });
 });
 

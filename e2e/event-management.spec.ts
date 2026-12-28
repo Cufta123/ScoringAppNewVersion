@@ -60,11 +60,11 @@ test('duplicate event name is rejected (case-insensitive)', async () => {
 
   // Re-create with a different case — the name-keyed route must stay unique.
   await openCreateForm(window);
-  await window.getByLabel('Event Name').fill(name.toUpperCase());
+  await window.getByLabel('Event name').fill(name.toUpperCase());
   await window.getByLabel('Location').fill('Somewhere');
-  await window.getByLabel('Start Date').fill('2026-07-01');
-  await window.getByLabel('End Date').fill('2026-07-02');
-  await window.getByRole('button', { name: /Create Event/i }).click();
+  await window.getByLabel('Start date').fill('2026-07-01');
+  await window.getByLabel('End date').fill('2026-07-02');
+  await window.getByRole('button', { name: /Create event/i }).click();
 
   await expect(window.getByText(/already exists/i)).toBeVisible();
   // Only the original event exists — the uppercase variant was not added.
@@ -74,10 +74,10 @@ test('duplicate event name is rejected (case-insensitive)', async () => {
 });
 
 test('end-date input is constrained to the start date (no end-before-start)', async () => {
-  await window.getByLabel('Start Date').fill('2026-08-10');
-  // The End Date field guards against earlier dates via a `min` attribute that
+  await window.getByLabel('Start date').fill('2026-08-10');
+  // The End date field guards against earlier dates via a `min` attribute that
   // tracks the chosen start date.
-  await expect(window.getByLabel('End Date')).toHaveAttribute(
+  await expect(window.getByLabel('End date')).toHaveAttribute(
     'min',
     '2026-08-10',
   );
@@ -85,7 +85,7 @@ test('end-date input is constrained to the start date (no end-before-start)', as
 
 test('advanced custom discard thresholds reject non-increasing input', async () => {
   await window.getByLabel(/Advanced SHRS options/i).check();
-  await window.getByLabel('Qualifying Discards').selectOption('custom');
+  await window.getByLabel('Qualifying discards').selectOption('custom');
 
   const thresholdInput = window.getByPlaceholder('e.g. 4,8,16,24');
   // The validation message renders in the dedicated `.form-error` element
@@ -106,11 +106,11 @@ test('advanced custom discard thresholds reject non-increasing input', async () 
 });
 
 test('advanced options are hidden until the toggle is enabled', async () => {
-  await expect(window.getByLabel('Qualifying Discards')).toHaveCount(0);
+  await expect(window.getByLabel('Qualifying discards')).toHaveCount(0);
   await window.getByLabel(/Advanced SHRS options/i).check();
-  await expect(window.getByLabel('Qualifying Discards')).toBeVisible();
+  await expect(window.getByLabel('Qualifying discards')).toBeVisible();
   await window.getByLabel(/Advanced SHRS options/i).uncheck();
-  await expect(window.getByLabel('Qualifying Discards')).toHaveCount(0);
+  await expect(window.getByLabel('Qualifying discards')).toHaveCount(0);
 });
 
 test('renaming an event onto another existing name is rejected', async () => {
@@ -123,10 +123,10 @@ test('renaming an event onto another existing name is rejected', async () => {
   const secondRow = window.locator('.event-row', { hasText: second }).first();
   await secondRow.getByRole('button', { name: 'Edit event' }).click();
 
-  // Scope to the inline edit form — the create form also has an "Event Name"
+  // Scope to the inline edit form — the create form also has an "Event name"
   // field and sits after it in the DOM.
   const editForm = window.locator('.inline-edit-form');
-  await editForm.getByLabel('Event Name').fill(first);
+  await editForm.getByLabel('Event name').fill(first);
   await editForm.getByRole('button', { name: /^Save$/ }).click();
 
   await expect(

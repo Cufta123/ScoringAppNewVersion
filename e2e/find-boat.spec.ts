@@ -85,10 +85,10 @@ test('a boat is found in the entries and in the results', async () => {
   await box.fill('horvat3');
   await rowOf('Horvat3').first().click();
   await expect(rowOf('Šarić')).toHaveCount(1);
-  await window.getByRole('button', { name: 'Exit Compare' }).click();
+  await window.getByRole('button', { name: 'Exit compare' }).click();
 
   // Every boat is in sight while editing.
-  await window.getByRole('button', { name: 'Edit Results' }).click();
+  await window.getByRole('button', { name: 'Edit results' }).click();
   await expect(box).toBeHidden();
   await expect(rows).toHaveCount(24);
   await expect(window.getByText('Nothing is changed yet.')).toBeVisible();
@@ -100,12 +100,12 @@ test('a boat is found in the entries and in the results', async () => {
   await saric.selectOption('FINISHED');
   await expect(window.getByText('Nothing is changed yet.')).toBeVisible();
   // Nor does a double click press Compare, which comes to the same spot.
-  await window.getByRole('button', { name: 'Cancel Editing' }).dblclick();
+  await window.getByRole('button', { name: 'Cancel editing' }).dblclick();
   await expect(
-    window.getByRole('button', { name: 'Edit Results' }),
+    window.getByRole('button', { name: 'Edit results' }),
   ).toBeVisible();
   await expect(
-    window.getByRole('button', { name: 'Exit Compare' }),
+    window.getByRole('button', { name: 'Exit compare' }),
   ).toHaveCount(0);
 
   // The fleets are made, no final race yet: the qualifying places are shown,
@@ -136,7 +136,7 @@ test('a boat is found in the entries and in the results', async () => {
     .getByRole('button', { name: /^Score/ })
     .click();
   await expect(
-    window.getByRole('button', { name: 'Back to Heats' }),
+    window.getByRole('button', { name: 'Back to heats' }),
   ).toBeInViewport({ ratio: 1 });
   await expect(window.getByLabel('Add sail numbers manually')).toBeFocused();
   await window.getByRole('button', { name: 'Leaderboard' }).click();
@@ -172,7 +172,7 @@ test('a boat is found in the entries and in the results', async () => {
   await rows.nth(0).click();
   await rows.nth(1).click();
   await expect(answer).toBeInViewport({ ratio: 1 });
-  await window.getByRole('button', { name: 'Exit Compare' }).click();
+  await window.getByRole('button', { name: 'Exit compare' }).click();
   await box.fill('saric');
   await expect(rows).toHaveCount(1);
   await expect(fleets).toHaveCount(1);

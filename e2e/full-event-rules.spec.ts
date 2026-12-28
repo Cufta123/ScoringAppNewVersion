@@ -55,7 +55,7 @@ async function scoreHeat(label: string): Promise<void> {
     .getByRole('button', { name: /^Score (race|this heat)/ })
     .click();
   await expect(
-    window.getByRole('button', { name: /Submit Scores/i }),
+    window.getByRole('button', { name: /Submit scores/i }),
   ).toBeVisible();
 
   const sailCells = window.locator(
@@ -66,7 +66,7 @@ async function scoreHeat(label: string): Promise<void> {
     await sailCells.nth(i).click();
   }
 
-  await window.getByRole('button', { name: /Submit Scores/i }).click();
+  await window.getByRole('button', { name: /Submit scores/i }).click();
   // Back on the heat list, the heat card for this round is visible again.
   await expect(
     window.locator(`.heat-column[aria-label="${label}"]`),
@@ -84,26 +84,35 @@ test.afterAll(async () => {
 test('advanced settings drive scoring and a 7-race series reaches the final series', async () => {
   // ── Create an event with non-default advanced settings ────────────────────
   await openCreateForm(window);
-  await window.getByLabel('Event Name').fill(EVENT_NAME);
+  await window.getByLabel('Event name').fill(EVENT_NAME);
   await window.getByLabel('Location').fill('Rules Bay');
-  await window.getByLabel('Start Date').fill('2026-06-01');
-  await window.getByLabel('End Date').fill('2026-06-10');
+  await window.getByLabel('Start date').fill('2026-06-01');
+  await window.getByLabel('End date').fill('2026-06-10');
   await window.getByLabel(/Advanced SHRS options/i).check();
   await window
-    .getByLabel('Qualifying Assignment Mode')
+    .getByLabel('Qualifying assignment mode')
     .selectOption('pre-assigned');
   await window
     .getByLabel('Final fleets over 20 boats')
     .selectOption('confirm-allow-oversize');
-  await window.getByLabel('Qualifying Discards').selectOption('custom');
+  await window.getByLabel('Qualifying discards').selectOption('custom');
   await window.getByPlaceholder('e.g. 4,8,16,24').fill('3,6,9');
-  await window.getByRole('button', { name: /Create Event/i }).click();
+  await window.getByRole('button', { name: /Create event/i }).click();
   await expect(window.getByText(EVENT_NAME)).toBeVisible();
 
-  // The settings must persist and be reflected on the event row.
+  // The settings must persist: they are there when the event is edited.
   const eventRow = window.locator('.event-row', { hasText: EVENT_NAME });
-  await expect(eventRow).toContainText('Pre-Assignments');
-  await expect(eventRow).toContainText('Final fleets over 20 if confirmed');
+  await eventRow.getByRole('button', { name: 'Edit event' }).click();
+  const advanced = window.getByLabel(/Advanced SHRS options/i);
+  if (!(await advanced.isChecked())) await advanced.check();
+  await expect(window.getByLabel('Qualifying assignment mode')).toHaveValue(
+    'pre-assigned',
+  );
+  await expect(window.getByLabel('Final fleets over 20 boats')).toHaveValue(
+    'confirm-allow-oversize',
+  );
+  await expect(window.getByPlaceholder('e.g. 4,8,16,24')).toHaveValue('3,6,9');
+  await window.getByRole('button', { name: 'Cancel' }).click();
 
   // ── Register 8 boats spanning 2 heats ─────────────────────────────────────
   await openEvent(window, EVENT_NAME);
@@ -126,7 +135,7 @@ test('advanced settings drive scoring and a 7-race series reaches the final seri
   for (let round = 1; round <= ROUNDS; round += 1) {
     if (round > 1) {
       await dismissToasts(window);
-      await window.getByRole('button', { name: /^Create Round \d+/ }).click();
+      await window.getByRole('button', { name: /^Create round \d+/ }).click();
       await window
         .getByRole('dialog')
         .getByRole('button', { name: 'Create heats' })
@@ -216,9 +225,9 @@ test('advanced settings drive scoring and a 7-race series reaches the final seri
     .getByRole('button', { name: 'Leaderboard' })
     .click();
   await expect(
-    window.getByRole('button', { name: 'Edit Final', exact: true }),
+    window.getByRole('button', { name: 'Edit final', exact: true }),
   ).toBeDisabled();
-  await window.getByRole('button', { name: 'Edit Qualifying' }).click();
+  await window.getByRole('button', { name: 'Edit qualifying' }).click();
   await expect(window.locator('.edit-mode-banner')).toContainText(
     'no boat moves to another fleet',
   );
@@ -230,9 +239,9 @@ test('advanced settings drive scoring and a 7-race series reaches the final seri
   if (process.env.E2E_SHOT) {
     await window.screenshot({ path: process.env.E2E_SHOT });
   }
-  await window.getByRole('button', { name: 'Save Changes' }).click();
+  await window.getByRole('button', { name: 'Save changes' }).click();
   await expect(
-    window.getByRole('button', { name: 'Edit Qualifying' }),
+    window.getByRole('button', { name: 'Edit qualifying' }),
   ).toBeVisible();
   await expect(
     window.locator('.leaderboard tbody').getByText('DSQ').first(),

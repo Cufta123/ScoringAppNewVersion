@@ -15,7 +15,6 @@ import {
   normalizeDiscardConfigString,
 } from '../../shared/discardProfile';
 import type { DiscardConfig } from '../../shared/discardProfile';
-import type { EventRow } from '../types';
 import plural from '../../shared/plural';
 
 interface DiscardModeAndConfig {
@@ -199,13 +198,3 @@ export const getDiscardExamples = (
     })
     .join(' | ');
 };
-
-export const getAssignmentLabel = (event: EventRow): string =>
-  event.shrs_qualifying_assignment_mode === 'pre-assigned'
-    ? 'Pre-Assignments'
-    : 'Progressive';
-
-export const getOverflowPolicyLabel = (event: EventRow): string =>
-  event.shrs_heat_overflow_policy === 'confirm-allow-oversize'
-    ? 'Final fleets over 20 if confirmed'
-    : 'Final fleets max 20';

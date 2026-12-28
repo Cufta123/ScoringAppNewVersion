@@ -454,10 +454,10 @@ test('tour', async () => {
 
   // No heats yet, then creating them.
   await window.getByRole('button', { name: /Go to Scoring/i }).click();
-  await window.getByRole('button', { name: 'Create Heats' }).waitFor();
+  await window.getByRole('button', { name: 'Create heats' }).waitFor();
   await snapExtra('heats-empty');
   await window.getByLabel('Number of heats').selectOption(String(HEATS));
-  await window.getByRole('button', { name: 'Create Heats' }).click();
+  await window.getByRole('button', { name: 'Create heats' }).click();
   await snapExtra('heats-after-create-click');
   await window
     .getByRole('button', { name: `Create ${HEATS} heats` })
@@ -561,7 +561,7 @@ test('tour', async () => {
     .nth((await cards.count()) - 1)
     .getByRole('button', { name: /^Score (race|this heat)/ })
     .click();
-  await window.getByRole('button', { name: /Submit Scores/i }).waitFor();
+  await window.getByRole('button', { name: /Submit scores/i }).waitFor();
   await snap('scoring-empty');
   const sails = window.locator('.scoring-table tbody tr .scoring-sail-cell');
   for (let i = 0; i < 4; i += 1) {
@@ -569,7 +569,7 @@ test('tour', async () => {
   }
   await snap('scoring-partial');
   await snap('scoring-partial-full', true);
-  await window.getByRole('button', { name: /Submit Scores/i }).click();
+  await window.getByRole('button', { name: /Submit scores/i }).click();
   await window.waitForTimeout(400);
   await snap('scoring-submit-incomplete');
   await dismissToasts(window);
@@ -583,7 +583,7 @@ test('tour', async () => {
       .catch(() => {});
   }
   await window
-    .getByRole('button', { name: /Back to Heats/i })
+    .getByRole('button', { name: /Back to heats/i })
     .click()
     .catch(() => {});
   const discard = window.getByRole('dialog');
@@ -630,7 +630,7 @@ test('tour', async () => {
   await compareRows.nth(1).click();
   await snapExtra('compare-two');
   await snapExtra('compare-two-full', true);
-  await window.getByRole('button', { name: 'Exit Compare' }).click();
+  await window.getByRole('button', { name: 'Exit compare' }).click();
 
   await window.getByRole('button', { name: 'Export…', exact: true }).click();
   await dialogOpened();
@@ -641,7 +641,7 @@ test('tour', async () => {
   await snapExtra('export-results-after-save');
   await closeExportDialog();
 
-  await window.getByRole('button', { name: 'Edit Results' }).click();
+  await window.getByRole('button', { name: 'Edit results' }).click();
   await snap('leaderboard-edit');
   if (EXTRA_ROUNDS > 0) {
     await scrollTables(true);
@@ -654,13 +654,13 @@ test('tour', async () => {
   const v = window.getByLabel('Race 1 value').first();
   await v.fill('15');
   await snap('leaderboard-edit-15');
-  await window.getByRole('button', { name: /Save Changes/i }).click();
+  await window.getByRole('button', { name: /Save changes/i }).click();
   await snap('leaderboard-edit-save-invalid');
   await dismissToasts(window);
   await v.fill('2');
   await window.getByLabel('Race 1 status').nth(3).selectOption('DSQ');
   await snap('leaderboard-edit-valid');
-  await window.getByRole('button', { name: /Save Changes/i }).click();
+  await window.getByRole('button', { name: /Save changes/i }).click();
   await window.waitForTimeout(400);
   await snap('leaderboard-save-dialog');
   await window.waitForTimeout(600);
@@ -811,14 +811,14 @@ test('tour', async () => {
   await saveExport('PDF', 'sample-results-hr.pdf');
   await closeExportDialog();
 
-  await window.getByRole('button', { name: 'Edit Final' }).click();
+  await window.getByRole('button', { name: 'Edit final' }).click();
   await snap('final-leaderboard-edit');
   if (EXTRA_ROUNDS > 0) {
     await scrollTables(true);
     await snap('final-leaderboard-edit-scrolled-right');
     await scrollTables(false);
   }
-  await window.getByRole('button', { name: 'Cancel Editing' }).click();
+  await window.getByRole('button', { name: 'Cancel editing' }).click();
   await window
     .getByRole('button', { name: /Discard|Leave/ })
     .click({ timeout: 1500 })
@@ -834,7 +834,7 @@ test('tour', async () => {
     .first()
     .getByRole('button', { name: /^Score (race|this heat)/ })
     .click();
-  await window.getByRole('button', { name: /Submit Scores/i }).waitFor();
+  await window.getByRole('button', { name: /Submit scores/i }).waitFor();
   await snapBig('scoring-20-empty');
   // Twelve boats typed, two of the numbers not in the heat.
   const typing = window.getByLabel('Add sail numbers manually');

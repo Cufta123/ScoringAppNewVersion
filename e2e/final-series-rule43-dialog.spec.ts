@@ -59,7 +59,7 @@ async function scoreHeat(label: string): Promise<void> {
     .getByRole('button', { name: /^Score (race|this heat)/ })
     .click();
   await expect(
-    window.getByRole('button', { name: /Submit Scores/i }),
+    window.getByRole('button', { name: /Submit scores/i }),
   ).toBeVisible();
 
   const sailCells = window.locator(
@@ -70,7 +70,7 @@ async function scoreHeat(label: string): Promise<void> {
     await sailCells.nth(i).click();
   }
 
-  await window.getByRole('button', { name: /Submit Scores/i }).click();
+  await window.getByRole('button', { name: /Submit scores/i }).click();
   await expect(
     window.locator(`.heat-column[aria-label="${label}"]`),
   ).toBeVisible();
@@ -80,7 +80,7 @@ async function scoreHeat(label: string): Promise<void> {
 // of qualifying heats. Confirms the dialog and waits for the new round's cards.
 async function createNextRoundOfHeats(round: number): Promise<void> {
   await dismissToasts(window);
-  await window.getByRole('button', { name: /^Create Round \d+/ }).click();
+  await window.getByRole('button', { name: /^Create round \d+/ }).click();
   await window
     .getByRole('dialog')
     .getByRole('button', { name: 'Create heats' })

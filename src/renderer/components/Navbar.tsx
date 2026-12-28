@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import AppMark from './shared/AppMark';
 import HelpModal from './shared/HelpModal';
 import HelpMenu from './HelpMenu';
 import QuickGuideDialog from './export/QuickGuideDialog';
@@ -97,7 +98,7 @@ function Navbar({
         onClick={() => go(() => navigate('/'))}
         aria-label="Go to home page"
       >
-        <i className="fa fa-anchor" aria-hidden="true" />
+        <AppMark />
         <span className="app-navbar-brand-name">IOM Regatta Manager</span>
       </button>
 

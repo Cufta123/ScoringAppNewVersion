@@ -47,7 +47,7 @@ jest.mock(
             disabled={rowActionsDisabled}
             onClick={onCreateRound}
           >
-            Create Round 2
+            Create round 2
           </button>
           <button
             type="button"
@@ -171,7 +171,7 @@ describe('HeatRacePage round-level actions', () => {
 
   it.each([
     ['Undo round', 'undoLatestHeatRedistribution'],
-    ['Create Round 2', 'createNewHeatsBasedOnLeaderboard'],
+    ['Create round 2', 'createNewHeatsBasedOnLeaderboard'],
   ])(
     'runs %s once however many times it is clicked',
     async (label, channel) => {
@@ -195,7 +195,7 @@ describe('HeatRacePage round-level actions', () => {
   it('disables both round actions while one is running', async () => {
     renderPage();
     const undo = await findButton('Undo round');
-    const create = await findButton('Create Round 2');
+    const create = await findButton('Create round 2');
 
     fireEvent.click(undo);
 
@@ -291,7 +291,7 @@ describe('HeatRacePage round-level actions', () => {
 
   it.each([
     ['Undo round', 'undoRound', 'undoLatestHeatRedistribution'],
-    ['Create Round 2', 'createRound', 'createNewHeatsBasedOnLeaderboard'],
+    ['Create round 2', 'createRound', 'createNewHeatsBasedOnLeaderboard'],
   ])(
     '%s: says the status’s reason instead of asking',
     async (label, action, channel) => {

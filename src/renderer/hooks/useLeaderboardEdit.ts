@@ -185,7 +185,7 @@ export default function useLeaderboardEdit(
     editIsStaleRef.current = true;
     resetPreview();
     reportWarning(
-      'The results were changed in the history while you were editing. Press Cancel Editing to see them, then edit again.',
+      'The results were changed in the history while you were editing. Press Cancel editing to see them, then edit again.',
       'Results changed',
       { ofPage: true },
     );
@@ -566,7 +566,7 @@ export default function useLeaderboardEdit(
     if (savingRef.current) return;
     if (editIsStaleRef.current) {
       reportWarning(
-        'Nothing was saved: the results were changed in the history while you were editing. Press Cancel Editing to see them, then edit again.',
+        'Nothing was saved: the results were changed in the history while you were editing. Press Cancel editing to see them, then edit again.',
         'Results changed',
       );
       return;

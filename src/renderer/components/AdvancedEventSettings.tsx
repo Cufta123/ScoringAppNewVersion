@@ -76,7 +76,7 @@ export default function AdvancedEventSettings({
     <div className="form-grid-2">
       <div>
         <label htmlFor={`${idPrefix}-assignment`}>
-          Qualifying Assignment Mode
+          Qualifying assignment mode
           <select
             id={`${idPrefix}-assignment`}
             value={settings.assignmentMode}
@@ -127,13 +127,13 @@ export default function AdvancedEventSettings({
       </div>
       <DiscardField
         id={`${idPrefix}-qual-discard`}
-        label="Qualifying Discards"
+        label="Qualifying discards"
         series={settings.qualifying}
         lockedNote="Locked after first qualifying race."
       />
       <DiscardField
         id={`${idPrefix}-final-discard`}
-        label="Finals Discards"
+        label="Finals discards"
         series={settings.final}
         lockedNote="Locked after first final race."
       />
