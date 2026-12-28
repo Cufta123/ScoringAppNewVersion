@@ -62,7 +62,7 @@ const sailNumbersInOrder = () =>
   screen
     .getAllByRole('row')
     .slice(1) // drop the header row
-    .map((row) => within(row).getAllByRole('cell')[1].textContent);
+    .map((row) => within(row).getAllByRole('cell')[0].textContent);
 
 describe('SailorList sorting', () => {
   beforeEach(() => {
@@ -90,13 +90,31 @@ describe('SailorList sorting', () => {
       expect(screen.getAllByRole('row').length).toBe(sailors.length + 1);
     });
 
-    fireEvent.click(screen.getByText('Sail #'));
-
-    // Lexicographic order would be 10, 100, 9 — numeric must be 9, 10, 100.
+    // The order it opens in. Lexicographic order would be 10, 100, 9 — numeric must be 9, 10, 100.
     expect(sailNumbersInOrder()).toEqual(['9', '10', '100']);
 
     // Toggling to descending reverses it.
-    fireEvent.click(screen.getByText('Sail #'));
+    fireEvent.click(screen.getByRole('button', { name: 'Sail #' }));
     expect(sailNumbersInOrder()).toEqual(['100', '10', '9']);
+    expect(
+      screen.getByRole('columnheader', { name: 'Sail #' }),
+    ).toHaveAttribute('aria-sort', 'descending');
+  });
+
+  it('sorts the Sailor column by surname, boats of one surname by sail', async () => {
+    const [first, second, third] = sailors;
+    render(
+      <SailorList
+        sailors={[
+          { ...first, name: 'Ana', surname: 'Zorić' },
+          { ...second, name: 'Zoran', surname: 'Anić' },
+          { ...third, name: 'Bob', surname: 'Zorić' },
+        ]}
+        onRemoveBoat={jest.fn()}
+        onRefreshSailors={jest.fn()}
+      />,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Sailor' }));
+    expect(sailNumbersInOrder()).toEqual(['9', '10', '100']);
   });
 });

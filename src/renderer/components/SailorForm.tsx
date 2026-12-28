@@ -8,7 +8,6 @@ import {
   reportInfo,
   reportWarning,
   getErrorMessage,
-  reportSuccess,
 } from '../utils/userFeedback';
 
 import SubmitButton from './shared/SubmitButton';
@@ -36,6 +35,8 @@ function SailorForm({ eventId }: SailorFormProps) {
   const [sailNumber, setSailNumber] = useState('');
   const [model, setModel] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  /** What was added last, said beside the button until the next one. */
+  const [added, setAdded] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<ClubRow[]>([]);
   const nameInputRef = React.useRef<HTMLInputElement>(null);
 
@@ -90,6 +91,7 @@ function SailorForm({ eventId }: SailorFormProps) {
     }
 
     setSubmitting(true);
+    setAdded(null);
     try {
       // One call: club, sailor, boat and entry are written together or not
       // at all (main/functions/sailorEntry.ts). It writes nothing when the
@@ -172,7 +174,12 @@ function SailorForm({ eventId }: SailorFormProps) {
       // away without reaching for the mouse.
       nameInputRef.current?.focus();
 
-      reportSuccess('Sailor and boat added', lateMessage);
+      const who = registered ?? `${firstName} ${lastName}`;
+      setAdded(
+        [`${entry.country} ${entry.sailNumber} ${who} added.`, lateMessage]
+          .filter(Boolean)
+          .join(' '),
+      );
     } catch (error) {
       reportError('Could not add the sailor and boat.', error);
     } finally {
@@ -327,6 +334,16 @@ function SailorForm({ eventId }: SailorFormProps) {
           <SubmitButton busy={submitting} icon="fa-plus">
             Add sailor
           </SubmitButton>
+          {/* Not a message at the foot of the screen: that lay on the button
+              when the form is on the left. It stays until the next one, so the
+              last boat of the pile of entry forms is always known. */}
+          <span role="status" className="sailor-form-added">
+            {added && (
+              <>
+                <i className="fa fa-check" aria-hidden="true" /> {added}
+              </>
+            )}
+          </span>
         </div>
       </form>
     </div>

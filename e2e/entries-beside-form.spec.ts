@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import {
+  addSailor,
   launchApp,
   closeApp,
   createEvent,
@@ -60,6 +61,12 @@ test('while boats are entered the list stands beside the form', async () => {
     .toBeLessThan(2);
   const boats = window.locator('.entries-list tbody tr');
   await expect(boats.nth(6)).toBeInViewport({ ratio: 1 });
+  // What was added is said beside the button, and nothing lies on it.
+  await addSailor(window, { name: 'Zoran', surname: 'Anić', sail: '205' });
+  await expect(window.getByText('CRO 205 Zoran Anić added.')).toBeInViewport({
+    ratio: 1,
+  });
+  await expect(window.locator('.Toastify__toast')).toHaveCount(0);
   // Down the list the form is still there.
   await boats.last().scrollIntoViewIfNeeded();
   await expect(

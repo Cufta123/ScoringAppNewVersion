@@ -144,12 +144,11 @@ describe('SailorForm', () => {
       ).toBeInTheDocument();
       expect(enterSailorInEvent).toHaveBeenCalledTimes(1);
       fireEvent.click(screen.getByRole('button', { name: 'Add CRO 1234' }));
-      await waitFor(() =>
-        expect(reportSuccess).toHaveBeenCalledWith(
-          'Sailor and boat added',
-          'She sails from race 4 on.',
+      expect(
+        await screen.findByText(
+          'CRO 1234 Ivan Horvat added. She sails from race 4 on.',
         ),
-      );
+      ).toBeInTheDocument();
       expect(enterSailorInEvent).toHaveBeenLastCalledWith(
         expect.objectContaining({ sailNumber: '1234' }),
         99,
@@ -188,7 +187,7 @@ describe('SailorForm', () => {
         await screen.findByText(/Ana Kovač missed 3 races/),
       ).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Add CRO 1234' }));
-      await waitFor(() => expect(reportSuccess).toHaveBeenCalled());
+      expect(await screen.findByText(/added\./)).toBeInTheDocument();
       expect(enterSailorInEvent).toHaveBeenLastCalledWith(
         expect.anything(),
         99,
@@ -205,12 +204,9 @@ describe('SailorForm', () => {
     const entriesReread = watchLists(queryClient);
     fillForm();
 
-    await waitFor(() =>
-      expect(reportSuccess).toHaveBeenCalledWith(
-        'Sailor and boat added',
-        undefined,
-      ),
-    );
+    expect(
+      await screen.findByText('CRO 1234 Ivan Horvat added.'),
+    ).toBeInTheDocument();
     expect(entriesReread()).toBe(true);
     expect(enterSailorInEvent).toHaveBeenCalledTimes(1);
     expect(enterSailorInEvent).toHaveBeenCalledWith(
@@ -224,10 +220,6 @@ describe('SailorForm', () => {
         categoryId: 4,
       },
       99,
-    );
-    expect(reportSuccess).toHaveBeenCalledWith(
-      'Sailor and boat added',
-      undefined,
     );
   });
 
@@ -244,12 +236,10 @@ describe('SailorForm', () => {
     const entriesReread = watchLists(queryClient);
     fillForm();
 
-    await waitFor(() =>
-      expect(reportSuccess).toHaveBeenCalledWith(
-        'Sailor and boat added',
-        undefined,
-      ),
-    );
+    // Under the name she is scored with, not the one typed.
+    expect(
+      await screen.findByText('CRO 1234 Ana Kovač added.'),
+    ).toBeInTheDocument();
     expect(entriesReread()).toBe(true);
     expect(confirmAction.mock.calls[0][0]).toMatch(
       /already registered to Ana Kovač/,

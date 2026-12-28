@@ -1296,7 +1296,8 @@ For most feature/fix requests, do this in order:
   form is on the left and the list on the right from 1100px on
   (`.entries-layout`), so who enters sixty boats sees each arrive; one under
   the other in a narrower window and while the rows of a file are looked over.
-  The list shows its count; it no longer collapses.
+  The list has the columns of the heats (Sail #, Sailor, Country, ...), opens
+  by sail number and sorts Sailor by surname. It shows its count; it no longer collapses.
 - **Comparing two boats** shows the answer beside the table (`.compare-panel`,
   sticky), in a window under 1100px on the lower third of the screen: never
   under the table, where nobody saw it.
@@ -1401,7 +1402,9 @@ For most feature/fix requests, do this in order:
   (white on `--teal` 5.3, on `--danger` 5.3; compute, do not eyeball). Do not
   reintroduce pale greys, small uppercase labels, half-transparent
   (`opacity`) disabled buttons, or top toasts. Toasts are 360px wide and
-  bottom-LEFT on every screen except the scoring screen (`/heat-race`), where
+  bottom-LEFT on every screen except the scoring screen (`/heat-race`) and
+  Entries while its form is open (the form is on the left, its button at the
+  foot; what was added is said beside that button, not in a toast), where
   they are bottom-RIGHT: elsewhere result inputs and row buttons are right of
   the sail number and name, so the left covers only names and ranks (top and
   bottom-right covered the inputs); on the scoring screen the boat table fills

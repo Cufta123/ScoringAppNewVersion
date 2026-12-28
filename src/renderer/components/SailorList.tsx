@@ -18,6 +18,16 @@ const collator = new Intl.Collator(undefined, {
   sensitivity: 'base',
 });
 
+/** The order of the heats and the scoring table: a boat is looked up by sail. */
+const COLUMNS = [
+  ['sail_number', 'Sail #'],
+  ['surname', 'Sailor'],
+  ['country', 'Country'],
+  ['club', 'Club'],
+  ['model', 'Model'],
+  ['category', 'Subgroup'],
+] as const;
+
 type SortDirection = 'asc' | 'desc';
 
 interface SortThProps {
@@ -36,15 +46,22 @@ function SortTh({
   onSort,
 }: SortThProps) {
   return (
-    <th scope="col" className="sortable" onClick={() => onSort(col)}>
-      {label}{' '}
-      {sortCriteria === col ? (
+    <th
+      scope="col"
+      className="sortable"
+      aria-sort={
+        sortCriteria === col
+          ? (`${sortDirection}ending` as 'ascending' | 'descending')
+          : undefined
+      }
+    >
+      <button type="button" className="sort-btn" onClick={() => onSort(col)}>
+        {label}
         <i
-          className={`fa fa-sort-${sortDirection === 'asc' ? 'up' : 'down'}`}
+          className={`fa fa-sort${sortCriteria === col ? `-${sortDirection === 'asc' ? 'up' : 'down'}` : ''}`}
+          aria-hidden="true"
         />
-      ) : (
-        <i className="fa fa-sort" />
-      )}
+      </button>
     </th>
   );
 }
@@ -90,7 +107,7 @@ function SailorList({
   headerActions = null,
   loading = false,
 }: SailorListProps) {
-  const [sortCriteria, setSortCriteria] = useState('name');
+  const [sortCriteria, setSortCriteria] = useState('sail_number');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
   const [typed, setTyped] = useState('');
   const [editingSailorId, setEditingSailorId] = useState<number | null>(null);
@@ -123,7 +140,9 @@ function SailorList({
         collator.compare(
           String(sortValue(a) ?? ''),
           String(sortValue(b) ?? ''),
-        ) * dir,
+        ) * dir ||
+        // Two of the same country, club or surname.
+        collator.compare(String(a.sail_number), String(b.sail_number)),
     );
   }, [sailors, sortCriteria, sortDirection]);
 
@@ -194,48 +213,16 @@ function SailorList({
         <table className="data-table">
           <thead>
             <tr>
-              <SortTh
-                col="country"
-                label="Country"
-                sortCriteria={sortCriteria}
-                sortDirection={sortDirection}
-                onSort={handleSort}
-              />
-              <SortTh
-                col="sail_number"
-                label="Sail #"
-                sortCriteria={sortCriteria}
-                sortDirection={sortDirection}
-                onSort={handleSort}
-              />
-              <SortTh
-                col="model"
-                label="Model"
-                sortCriteria={sortCriteria}
-                sortDirection={sortDirection}
-                onSort={handleSort}
-              />
-              <SortTh
-                col="name"
-                label="Sailor"
-                sortCriteria={sortCriteria}
-                sortDirection={sortDirection}
-                onSort={handleSort}
-              />
-              <SortTh
-                col="club"
-                label="Club"
-                sortCriteria={sortCriteria}
-                sortDirection={sortDirection}
-                onSort={handleSort}
-              />
-              <SortTh
-                col="category"
-                label="Subgroup"
-                sortCriteria={sortCriteria}
-                sortDirection={sortDirection}
-                onSort={handleSort}
-              />
+              {COLUMNS.map(([col, label]) => (
+                <SortTh
+                  key={col}
+                  col={col}
+                  label={label}
+                  sortCriteria={sortCriteria}
+                  sortDirection={sortDirection}
+                  onSort={handleSort}
+                />
+              ))}
               <th scope="col">Actions</th>
             </tr>
           </thead>
@@ -247,16 +234,16 @@ function SailorList({
                   editingSailorId === sailor.boat_id ? 'row-editing' : undefined
                 }
               >
+                <td className="entry-sail">{sailor.sail_number}</td>
+                <td>{sailorFullName(sailor)}</td>
                 <td>
                   <div className="entry-country">
                     <Flag code={getFlagCode(sailor.country)} />
                     <span>{sailor.country}</span>
                   </div>
                 </td>
-                <td className="entry-sail">{sailor.sail_number}</td>
-                <td>{sailor.model}</td>
-                <td>{sailorFullName(sailor)}</td>
                 <td>{sailor.club}</td>
+                <td>{sailor.model}</td>
                 <td>{toSubgroupLabel(sailor.category) || sailor.category}</td>
                 <td>
                   <div className="icon-container">

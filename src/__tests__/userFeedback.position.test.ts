@@ -29,6 +29,14 @@ describe('toast placement per screen', () => {
     expect(toastPosition()).toBe(expected);
   });
 
+  it('stays off the form while boats are entered', () => {
+    window.location.hash = '#/event/E';
+    document.body.innerHTML = '<div class="entries-layout is-adding"></div>';
+    expect(toastPosition()).toBe('bottom-right');
+    document.body.innerHTML = '<div class="entries-layout"></div>';
+    expect(toastPosition()).toBe('bottom-left');
+  });
+
   it('every toast carries the position of the screen it is shown on', () => {
     window.location.hash = '#/event/E/heat-race';
     reportWarning('Not all boats are scored', 'Please check', { inline: true });

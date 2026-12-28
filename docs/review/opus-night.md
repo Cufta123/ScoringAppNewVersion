@@ -953,3 +953,15 @@ picked at the top of the table stay in sight. Test: `compare-in-sight.spec.ts`.
 
 CSV, Text and Markdown are for other programs; they stood beside PDF and Print as
 if they were as good a choice. They are behind "More formats" now.
+
+## N67. Entries: what was added, and the order of the list (28 Dec 2026)
+
+- **A mistake of N61:** with the form on the left, "Sailor and boat added" came up
+  on top of the "Add sailor" button, for each boat. What was added is now said
+  beside the button ("CRO 205 Zoran Anić added.") and stays until the next one;
+  other messages come at the right while boats are entered.
+- **"Sailor" sorted by first name.** Now by surname, as the printed list; boats of
+  one surname, club or country by sail number.
+- The list opens by sail number, with the columns in the order of the heats and the
+  scoring screen. It began with the country.
+- The headings that sort can be reached with Tab.

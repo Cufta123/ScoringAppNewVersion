@@ -94,12 +94,14 @@ export const toastKey = (kind: ToastKind, title: string, body = ''): string =>
  * (`/heat-race`): its boat table runs down the left and, with boats missing,
  * is longer than the finish-order column on the right, so a left toast would
  * cover exactly the amber "Missing" rows the judge must click next. The
- * right column's lower area is free. Read from the route at the moment the
+ * right column's lower area is free. The same while boats are entered: the
+ * form is on the left, with its button at the foot. Read from the page at the moment the
  * toast is shown, so no call site has to know.
  */
 export const toastPosition = (): ToastPosition =>
   typeof window !== 'undefined' &&
-  /\/heat-race(?:[/?]|$)/.test(window.location?.hash ?? '')
+  (/\/heat-race(?:[/?]|$)/.test(window.location?.hash ?? '') ||
+    document.querySelector('.entries-layout.is-adding') !== null)
     ? 'bottom-right'
     : 'bottom-left';
 

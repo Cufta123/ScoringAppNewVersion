@@ -281,8 +281,7 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 a:focus-visible,
-[role='button']:focus-visible,
-th.sortable:focus-visible {
+[role='button']:focus-visible {
   outline: 3px solid var(--ocean);
   outline-offset: 2px;
 }
@@ -1033,13 +1032,24 @@ button.icon-action-btn.btn-icon-danger:hover {
 }
 
 /* ── Sortable table headers ───────────────────────────────── */
-th.sortable {
-  cursor: pointer;
-  user-select: none;
+/* The whole heading is pressed, by mouse or keyboard, and looks like the others. */
+button.sort-btn {
+  justify-content: flex-start;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--row-h);
+  margin: calc(-1 * var(--space-1)) 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
 }
-
-th.sortable:hover {
-  background: var(--ocean-pale-hover);
+button.sort-btn:hover {
+  background: transparent;
+  color: var(--ocean-hover);
 }
 
 /* Which way a sorted column runs; the unsorted ones show a quieter mark. */
@@ -1200,7 +1210,18 @@ th.sortable .fa-sort {
 }
 
 .sailor-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  /* Two lines are kept for what was added, so nothing moves when it comes. */
+  min-height: calc(var(--control-h) + 1.6em);
+  align-content: flex-start;
   margin-top: var(--space-4);
+}
+.sailor-form-added {
+  color: var(--teal-strong);
+  font-weight: 600;
 }
 
 /* ── Dialogs: one layout ──────────────────────────────────────
