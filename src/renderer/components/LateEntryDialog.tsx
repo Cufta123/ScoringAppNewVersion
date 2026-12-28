@@ -125,7 +125,8 @@ export default function LateEntryDialog({
       <p>
         No heat of round {round} is left for her. She sails{' '}
         <strong>from round {(round ?? 0) + 1}</strong>: the app puts her in its
-        smallest heat when you create it.
+        smallest heat when you create it. If you start the Final Series instead,
+        she sails in that.
       </p>
     );
   }

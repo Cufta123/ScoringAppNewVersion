@@ -458,6 +458,8 @@ stage: no error, no message from the console, no broken page.
 
 ## Open question for the owner: a boat forgotten until after the first race
 
+**Decided on 28 Dec 2026: she can be entered, and the screen asks. See N53.**
+
 Nothing was changed here.
 
 - **The case:** race 1 is scored, and then it turns out that a boat is not in the
@@ -747,3 +749,34 @@ five events of 8 boats and 5 races, undone one by one: after each undo every
 place, code, total and net was what it had been before that edit, at the end
 nothing was changed, and bringing all of them back gave the last state again.
 Six runs of random clicking after it, 65 seconds each: no error of the app.
+
+## N53. A boat can be entered after racing has started (owner's decision, 28 Dec 2026)
+
+- **Before:** the first scored race closed the entries. A boat that came on the
+  second day could not be entered at all without undoing everything.
+- **Now:** on the Entries page there is "Add a late boat…". The app asks what the
+  boat scores in the races it missed: DNC (the rule, and the choice if one is not
+  sure), average points or typed points (both only by the protest committee). It
+  says which heat the boat sails in and from which race. If a heat gets larger, it
+  says that DNF, DNC and the like now score one more for everybody (SHRS 5.2).
+  Nothing is written before the answer, and Cancel leaves the form as typed.
+- **Between two rounds** no heat is left for the boat: the next round puts it in
+  its smallest heat, or the Final Series in a fleet, and the app says where.
+- **A boat added by mistake** can be removed until it has raced. The entry is one
+  step in Undo / History.
+- **Closed** once the Final Series has started, with the reason on the page.
+- **Also:** in an event with one fleet, a boat left without a heat could never be
+  given one after the first race. The notice on the Scoring page now offers it.
+- **The limit:** a boat cannot be added to a race already scored. If it did sail
+  the last race and was only not on the list, that race is undone, the boat added,
+  and the race scored again (its finish order can be brought back). The question
+  says so.
+- **Test:** `late-entry-plan.test.ts` (regatta-core),
+  `lateEntry.integration.test.ts`, the random sessions (`chaos`, `timeTravel`,
+  `differential`), `LateEntryDialog.test.jsx`, and `e2e/late-entry.spec.ts`: the
+  whole way through the real app in five situations.
+
+**Checked after N53:** six runs of random clicking, 55 seconds each, that kept
+entering late boats: no error of the app, and the entry list grew by exactly one
+with each answer and by none with Cancel. The question was looked at on windows
+of 1366 x 700, 1024 x 600 and 683 x 467 (large letters).

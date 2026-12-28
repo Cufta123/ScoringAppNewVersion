@@ -3,7 +3,13 @@
 import '@testing-library/jest-dom';
 import React from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { fireEvent, render, screen, waitFor } from './helpers/renderWithQuery';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from './helpers/renderWithQuery';
 import EventPage from '../renderer/pages/EventPage/EventPage';
 
 jest.mock(
@@ -296,7 +302,7 @@ describe('EventPage', () => {
       await waitFor(() =>
         expect(reportSuccess).toHaveBeenCalledWith(
           'Boat added',
-          'CRO 1: She gets a heat when you create round 2.',
+          'CRO 1: She gets a heat when you create round 2, or start the Final Series.',
         ),
       );
       // (The heats' own read is not mocked here.)
@@ -310,6 +316,28 @@ describe('EventPage', () => {
       expect(
         screen.getByRole('button', { name: /Add Boats/ }),
       ).not.toBeDisabled();
+    });
+
+    it('the form is open and the event goes on to the Final Series: it is gone', async () => {
+      const { eventDB } = window.electron.sqlite;
+      const { queryClient } = renderEventPage({
+        pathname: '/event/Test Event',
+        state: { event },
+      });
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Add a late boat…' }),
+      );
+      expect(screen.getByText('Sailor Form Mock')).toBeInTheDocument();
+      // As "Bring everything back" in Undo / History does.
+      eventDB.readEntryStatus.mockResolvedValue({
+        racingStarted: true,
+        closed:
+          'The Final Series has started, so no more boats can be entered.',
+        sailed: [1, 2],
+      });
+      await act(() => queryClient.invalidateQueries());
+      expect(await screen.findByText(/Entries are closed/)).toBeInTheDocument();
+      expect(screen.queryByText('Sailor Form Mock')).toBeNull();
     });
 
     it('the Final Series has started: closed, and why', async () => {

@@ -24,7 +24,7 @@ export function lateEntryMessage(
       : `She sails in ${heat.heat_name}.`;
   }
   if (noRoom) return 'She has no heat until the Final Series.';
-  return `She gets a heat when you create round ${(round ?? 0) + 1}.`;
+  return `She gets a heat when you create round ${(round ?? 0) + 1}, or start the Final Series.`;
 }
 
 /**
@@ -51,7 +51,6 @@ export default function useLateEntryQuestion() {
   );
   const dialog = asked && (
     <LateEntryDialog
-      key={asked.boat}
       boat={asked.boat}
       sailor={asked.sailor}
       question={asked.question}

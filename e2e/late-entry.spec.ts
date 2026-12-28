@@ -229,7 +229,7 @@ test('three heats: a heat still to sail, a wrong entry, and the next round', asy
   await question(window).getByLabel('Points', { exact: true }).fill('2,5');
   await answer(window, '145');
   await expect(
-    window.getByText('She gets a heat when you create round 2.'),
+    window.getByText(/She gets a heat when you create round 2/),
   ).toBeVisible();
 
   await section(window, 'Scoring');
@@ -304,5 +304,22 @@ test('the heats are published and nothing is scored: she joins one as they are',
   // The other boats have not moved; she is in the smaller heat.
   expect(await sailsIn(window, 'Heat A1')).toEqual(heatA);
   expect(await sailsIn(window, 'Heat B1')).toEqual([...heatB, '145']);
+  await closeApp(app);
+});
+
+test('one fleet: a boat that was left without a heat joins it after a race', async () => {
+  const { app, window } = await launchApp();
+  await setUp(window, 3, 1);
+  await section(window, 'Entries');
+  await addSailor(window, { name: 'Late', surname: 'Boat', sail: '145' });
+  // The notice is not heeded, and race 1 is sailed without her.
+  await section(window, 'Scoring');
+  await expect(window.getByText(/is not in any heat/)).toBeVisible();
+  await score(window, 'Heat A1', '101 102 103');
+  await expect(window.getByText(/from the next race on/)).toBeVisible();
+  await window.getByRole('button', { name: 'Add to heat' }).click();
+  await expect(window.getByText(/is not in any heat/)).toBeHidden();
+  await score(window, 'Heat A1', '145 101 102 103');
+  expect((await line(window, '145')).slice(2)).toEqual(['DNC 5', '1']);
   await closeApp(app);
 });

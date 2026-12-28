@@ -897,7 +897,7 @@ button.event-list-item:hover {
 /* Why the list cannot change any more: said quietly, it is not a problem. */
 /* A boat entered after a race: what she scores, and her heat. */
 .late-entry-dialog .dialog-body > * + * {
-  margin-top: var(--space-4);
+  margin-top: var(--space-3);
 }
 .late-entry-missed {
   border: 0;
@@ -916,7 +916,7 @@ button.event-list-item:hover {
   align-items: flex-start;
   gap: var(--space-3);
   margin-bottom: var(--space-2);
-  padding: var(--space-3);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   cursor: pointer;

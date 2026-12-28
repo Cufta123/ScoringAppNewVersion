@@ -93,7 +93,7 @@ export default function UnassignedEntriesNotice({
   } else if (oneFleet) {
     guidance = `The heat has ${MAX_HEAT_SIZE} boats, the most the rules allow (SHRS 2.3).`;
   } else {
-    guidance = `No heat of this round is left for ${them}. When you create the next round, the app puts ${them} in its smallest heat. Races missed are scored DNC (RRS A5.1).`;
+    guidance = `No heat of this round is left for ${them}. When you create the next round, the app puts ${them} in its smallest heat; if you start the Final Series instead, in a fleet of it. Races missed are scored DNC (RRS A5.1).`;
   }
 
   return (

@@ -1013,7 +1013,7 @@ For most feature/fix requests, do this in order:
   `recreateInitialHeatsAtomic` is one handler: the new draw is one
   regatta-core decision (`heatsCreated`) applied through `applyToEvent` in one
   transaction, so a refusal keeps the old heats.
-- Renderer `raceHappened`-style state can be stale — never let it be the only
+- Renderer state such as `racingStarted` can be stale — never let it be the only
   guard on a destructive channel. `removeBoatFromEvent` and
   `recreateInitialHeatsAtomic` re-check server-side.
 - Dead channels were removed (`insertHeat`, `insertRace`, `insertScore`,
@@ -1077,9 +1077,31 @@ For most feature/fix requests, do this in order:
   verdicts before they ask.
 - Undo deletes a race's `RaceAssignmentSnapshots` rows INSIDE its transaction,
   before the race (FKs enforced, no cascade).
-- Late entries: a boat entered after heats exist is in no heat. The heats view
-  shows `UnassignedEntriesNotice`; `insertHeatBoat` only accepts an entered
-  boat into a current-round qualifying heat that has not raced.
+- **Late entries** (owner, 28 Dec 2026: a boat may be entered after racing has
+  started, and the screen asks what she scores). Entries close when the Final
+  Series starts, not at the first race.
+  - The rules are in regatta-core (`event/lateEntry.ts`: `lateEntryPlan`,
+    `lateEntryDecisions`, `newRoundDecisions`). `enterSailorInEvent` and
+    `associateBoatWithEvent` write NOTHING once a race is scored and answer
+    `{status: 'racingStarted', lateEntry}`; the renderer asks
+    (`useLateEntryQuestion`, `LateEntryDialog`) and calls again with the choice.
+    Do not decide any of it in the renderer.
+  - The races she missed: DNC (RRS A5.1, the default), or redress the protest
+    committee gave, average (RDG1) or typed points (RDG3). The dialog says when
+    she makes the largest heat larger, as DNF, DNC… then score one more for
+    every boat, in the races sailed too (SHRS 5.2).
+  - Her heat: one of the round that has not raced, the smallest suggested; the
+    heat of a single fleet, raced or not; else none, and creating the next round
+    puts her in its smallest heat (`lateEntries` in its result, told in a
+    toast), as the Final Series puts her in a fleet. Never a 21st boat (SHRS 2.3).
+  - `readEntryStatus` tells the Entries page whether racing has started, why
+    entries are closed, and which boats have raced: only the others can be
+    removed.
+  - A boat entered between the draw and the first race is in no heat. The heats
+    view shows `UnassignedEntriesNotice`, which offers the same heats
+    (`insertHeatBoat`).
+  - A boat cannot be added to a race already scored. If she did sail it, that
+    race is undone, she is added, and it is scored again.
 - Sailor/boat edits intentionally apply everywhere, past events included
   (one record per sailor/boat). Do not add per-event entry snapshots. They ARE
   in the history of every event the boat is (or was) entered in, and go back
@@ -1243,8 +1265,9 @@ For most feature/fix requests, do this in order:
   pages, this dialog's history included, read it again. Starting the Final Series still offers to save a file first.
   Importing a backup as a NEW event is on the landing page.
 - **Entries page adding** is one block, "Add Sailors", with three tabs: One
-  sailor, Boats on file (boats from earlier events), CSV file. The list
-  below shows its count; it no longer collapses.
+  sailor, Boats on file (boats from earlier events), CSV file. Once a race is
+  scored it is behind "Add a late boat…" on the list, without the CSV file. The
+  list below shows its count; it no longer collapses.
 - **Leaderboard toolbar** (`leaderboard/LeaderboardToolbar`, classes in
   LeaderboardPage.css, no inline styles): viewing has Edit Results, Compare,
   Export… (secondary); once the Final Series has started, Edit Final and Edit
