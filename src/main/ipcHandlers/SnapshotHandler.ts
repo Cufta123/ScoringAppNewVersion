@@ -1,8 +1,13 @@
 import { dialog } from 'electron';
 import fs from 'fs';
+import path from 'path';
 import handle from './handle';
 import { logError } from '../errorLog';
-import { listBackupFiles, recordBackupFile } from '../functions/backupFiles';
+import {
+  lastBackupFolder,
+  listBackupFiles,
+  recordBackupFile,
+} from '../functions/backupFiles';
 import {
   buildEventSnapshot,
   importEventSnapshot,
@@ -32,14 +37,23 @@ const readBackupFile = (filePath: string): PickedFile => {
   }
 };
 
+/** The folder of the file last opened here, if it is still there. */
+let openedFrom: string | null = null;
+
 /** The backup file the user picks, parsed; null when they cancel. */
 const pickBackupFile = async (title: string): Promise<PickedFile | null> => {
+  // Electron opens the Downloads folder unless told otherwise; the file is
+  // more likely where the last one was, on the stick.
+  const folder =
+    openedFrom && fs.existsSync(openedFrom) ? openedFrom : lastBackupFolder();
   const openResult = await dialog.showOpenDialog({
     title,
+    ...(folder ? { defaultPath: folder } : {}),
     properties: ['openFile'],
     filters: [{ name: 'JSON files', extensions: ['json'] }],
   });
   if (openResult.canceled || openResult.filePaths.length === 0) return null;
+  openedFrom = path.dirname(openResult.filePaths[0]);
   return readBackupFile(openResult.filePaths[0]);
 };
 

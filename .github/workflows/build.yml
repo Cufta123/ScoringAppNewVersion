@@ -30,8 +30,7 @@ jobs:
           cache: npm
 
       - name: Install Dependencies
-        # Tests never load the native better-sqlite3 build, so skip the
-        # postinstall rebuild for Electron.
+        # Tests never load better-sqlite3, so skip its install (postinstall).
         run: npm ci --ignore-scripts
 
       - name: Typecheck (tsc --noEmit)
@@ -49,9 +48,7 @@ jobs:
       # Don't let one OS failing cancel the other one.
       fail-fast: false
       matrix:
-        # Pin Windows to 2022: the windows-latest image ships Visual Studio 18
-        # (2026), which the bundled node-gyp can't detect ("unknown version
-        # undefined"), breaking the better-sqlite3 native rebuild.
+        # Pinned so that an image change does not change the released app.
         os: [macos-latest, windows-2022]
 
     steps:
@@ -65,8 +62,7 @@ jobs:
           cache: npm
 
       - name: Install Dependencies
-        # postinstall runs `electron-builder install-app-deps`, which rebuilds
-        # native modules (better-sqlite3) for the bundled Electron version.
+        # postinstall installs release/app's better-sqlite3 (ready binaries).
         run: npm install
 
       - name: Typecheck (tsc --noEmit)
@@ -110,7 +106,7 @@ jobs:
           cache: npm
 
       - name: Install Dependencies
-        # postinstall rebuilds better-sqlite3 against the bundled Electron.
+        # postinstall installs release/app's better-sqlite3 (ready binaries).
         run: npm install
 
       - name: 'Build (electron-vite: main, preload, renderer)'

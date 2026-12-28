@@ -136,7 +136,7 @@ const isDebug =
 
 if (isDebug) {
   // eslint-disable-next-line global-require
-  require('electron-debug')();
+  require('electron-debug').default();
 }
 
 // Content-Security-Policy applied to every renderer response. The renderer only

@@ -9,6 +9,6 @@
   },
   "main": "./dist/main/main.js",
   "dependencies": {
-    "better-sqlite3": "^12.11.1"
+    "better-sqlite3": "^13.2.0"
   }
 }

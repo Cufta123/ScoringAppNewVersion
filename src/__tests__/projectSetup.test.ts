@@ -29,8 +29,6 @@ it('every package the source imports is declared', () => {
     ...Object.keys(appManifest.dependencies),
     ...builtinModules,
     'regatta-core',
-    // Installed with other packages; to be declared at the next update.
-    'source-map-support',
   ]);
   const imports = /(?:from|import|require\(|import\()\s*'([^'.\s][^'\s]*)'/g;
   const missing = sourceFiles('src').flatMap((file) =>

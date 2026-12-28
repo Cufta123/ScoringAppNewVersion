@@ -870,9 +870,13 @@ Event locking was removed entirely (June 2026):
 
 Run from repo root.
 
-- Install deps: `npm install` (its `postinstall`, `electron-builder
-install-app-deps`, installs `release/app`'s native `better-sqlite3` and
-  rebuilds it for Electron)
+- Install deps: `npm install` (its `postinstall` installs `release/app`'s
+  `better-sqlite3`; since version 13 it brings a ready binary for every system
+  that works with any Electron, so nothing is compiled (`--ignore-scripts`: npm would run node-gyp for it) and Visual Studio is not
+  needed; `npmRebuild` is off for the same reason: a compiled copy would be
+  loaded before the ready ones, also in a package for another processor).
+  Electron itself is downloaded at its first start, or by
+  `npx install-electron --no`
 - Dev app: `npm start` = `electron-vite dev --watch`: renderer from the Vite
   dev server on port 1212 (`PORT=…` for another; a busy port is refused)
   with hot reload; main and preload built to `out/` (git-ignored) and
@@ -906,9 +910,8 @@ install-app-deps`, installs `release/app`'s native `better-sqlite3` and
 - Unit tests: `npm run test:unit` (`jest.unit.config.ts`: every test of
   `src/__tests__` and `packages/*/test`; no build needed)
 
-If native module issues occur after dependency changes:
-
-- `npm run rebuild`
+If the native module gives trouble: delete `release/app/node_modules` and run
+`npm install` again.
 
 Tooling notes:
 

@@ -35,6 +35,17 @@ export function listBackupFiles(eventId: number): BackupFileEntry[] {
   }));
 }
 
+/** Where the last backup was saved, if that folder is there now. */
+export function lastBackupFolder(): string | null {
+  const last = db
+    .prepare(
+      'SELECT file_path FROM BackupFiles ORDER BY backup_id DESC LIMIT 1',
+    )
+    .get() as { file_path: string } | undefined;
+  const folder = last ? path.dirname(last.file_path) : null;
+  return folder && fs.existsSync(folder) ? folder : null;
+}
+
 /** An event's list goes with it (foreign keys, no cascade). */
 export function deleteBackupFiles(eventId: number) {
   db.prepare('DELETE FROM BackupFiles WHERE event_id = ?').run(eventId);

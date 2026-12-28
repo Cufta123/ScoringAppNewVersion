@@ -130,3 +130,37 @@ describe('opening a backup file', () => {
     );
   });
 });
+
+it('the file to open is looked for where the last one was, while that is there', async () => {
+  const opened = () =>
+    jest.mocked(dialog.showOpenDialog).mock.lastCall?.at(-1) as {
+      defaultPath?: string;
+    };
+  const canceled = { canceled: true, filePaths: [] };
+  jest.mocked(dialog.showOpenDialog).mockResolvedValue(canceled);
+  await call('importEventSnapshotFromFile');
+  expect(opened()).not.toHaveProperty('defaultPath');
+
+  // Where it was saved…
+  await save();
+  await call('importEventSnapshotFromFile');
+  expect(opened().defaultPath).toBe(folder);
+
+  // …or opened from, once one was.
+  const stick = fs.mkdtempSync(path.join(os.tmpdir(), 'iom-stick-'));
+  const copy = path.join(stick, 'copy.json');
+  fs.writeFileSync(copy, 'not a backup');
+  jest
+    .mocked(dialog.showOpenDialog)
+    .mockResolvedValueOnce({ canceled: false, filePaths: [copy] });
+  await expect(call('importEventSnapshotFromFile')).rejects.toThrow(
+    /not a whole/,
+  );
+  await call('importEventSnapshotFromFile');
+  expect(opened().defaultPath).toBe(stick);
+
+  // The stick is out.
+  fs.rmSync(stick, { recursive: true });
+  await call('importEventSnapshotFromFile');
+  expect(opened().defaultPath).toBe(folder);
+});
