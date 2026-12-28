@@ -814,3 +814,28 @@ of 1366 x 700, 1024 x 600 and 683 x 467 (large letters).
   borders around regatta-core are kept word for word. **TypeScript 6**: 7 is out,
   but the test and lint tools do not take it yet.
 - **Not possible:** `exceljs` has had no new version for two years.
+
+## N56. Dress rehearsal, the old versions, and the tests on Windows
+
+- **A whole regatta through the screen**, the window slowed six times (not the
+  database): 79
+  boats from an Excel list, 5 rounds in 4 heats, a boat entered late, 4 final
+  fleets with 2 races. On the way: an unknown number, a number twice, a forgotten
+  boat, the app killed in the middle of a race, back 13 changes and forward again.
+  All 395 places typed in the qualifying are on the leaderboard as typed. Nothing
+  took longer than a second.
+- **Events of the published builds** (1.0.0 of 5 November, 4.6.0 of 29 October),
+  made with those builds and opened with this one: from 1.0.0 every place and
+  total is the same. From 4.6.0 every total is the same; 13 of 44 boats changed
+  places in the qualifying, all among boats with equal totals (the tie rule was
+  corrected in November). Overall places are the same.
+- **Tests that knew only a Mac:** three GUI tests failed on Linux, where letters
+  are wider. The app was right in all three; the tests now measure.
+- **The open question on a 5.7 circle (R6) hardly matters.** In 6400 simulated
+  qualifying series of 30 to 80 boats and 6 to 10 races the other way changed no
+  place. With 20 boats and 4 races it did in 4 of 3000.
+- **The smallest example:** 6 boats, 2 heats, 2 races. Heat A1: 4, 5, 2. B1: 3,
+  1, 6. A2: 4, 2, 1. B2: 3, 6, 5. Boats 1, 2, 5 and 6 all have 5 points, and
+  beat each other in a circle (5 beats 2, 2 beats 1, 1 beats 6, 6 beats 5). Now:
+  2, 1, 6, 5 are 3rd to 6th, 2 before 6 only for her lower number. The other way:
+  2 and 6 share 3rd, 1 and 5 share 5th.

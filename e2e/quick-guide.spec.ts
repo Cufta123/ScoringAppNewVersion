@@ -23,12 +23,12 @@ test('the quick guide opens from Help and is one page in both languages', async 
     ]) {
       await window.getByLabel('Language of the guide').selectOption(language);
       await expect(sheet.getByRole('heading', { level: 1 })).toHaveText(title);
-      // Room to spare, for a computer with wider letters.
+      // Room to spare, for a computer with wider letters (Linux: 946 px).
       const height = await sheet.locator('body').evaluate((body) => {
         const { top } = body.firstElementChild!.getBoundingClientRect();
         return body.lastElementChild!.getBoundingClientRect().bottom - top;
       });
-      expect(height).toBeLessThan(PAGE_PX * 0.93);
+      expect(height).toBeLessThan(PAGE_PX * 0.95);
 
       await window.getByRole('button', { name: 'Save as PDF' }).click();
       await expect(window.getByText(`Saved ${file}`)).toBeVisible();

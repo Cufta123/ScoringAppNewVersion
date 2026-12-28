@@ -137,7 +137,10 @@ test('a score with points is shown whole in a narrow race column', async () => {
     .locator('table.results')
     .first()
     .evaluate((table) => {
-      // As narrow as the columns of a sheet of sixteen races.
+      // As narrow as the columns of a sheet of sixteen races, which never has
+      // the large letters of a short one.
+      table.classList.remove('large');
+      (table as HTMLElement).style.fontSize = '';
       const cells = [
         ...table.querySelectorAll<HTMLElement>('tbody tr:first-child td.r'),
       ];

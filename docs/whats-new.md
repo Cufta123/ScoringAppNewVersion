@@ -1,0 +1,67 @@
+# What is new since the build of 5 November 2026
+
+Not published yet. Croatian first, English below.
+
+## Hrvatski
+
+**Ništa se ne gubi**
+
+- Predana utrka ostaje spremljena i ako nestane struje.
+- Dopola upisan poredak vrati se nakon pada ili gašenja aplikacije.
+- Ako se datoteka s podacima ošteti, aplikacija sama otvori zadnju ispravnu
+  kopiju i to kaže.
+- Sva natjecanja mogu se sama kopirati na USB stick.
+
+**Lakše vraćanje**
+
+- Svaki korak u poretku može se poništiti i vratiti.
+- Jedna kriva ispravka u rezultatima može se poništiti bez gubitka ostalih.
+- Utrka koja je poništena ne mora se ponovno tipkati.
+
+**Novo**
+
+- Brod se može prijaviti i kad su utrke već počele. Aplikacija pita koliko
+  bodova dobiva za propuštene utrke.
+- Uvoz prijava iz Excel tablice kluba, s njezinim naslovima stupaca.
+- Traženje broda u prijavama, rezultatima i povijesti.
+- Veći tekst (izbornik Help) i kratke upute za ispis na jednoj stranici.
+- Rezultati kvalifikacija mogu se ispraviti i nakon početka finala.
+- Dvostruki klik više ne napravi istu stvar dvaput.
+
+**Treba znati**
+
+- Na Macu treba macOS 13 ili noviji.
+- Natjecanja iz starijih verzija otvaraju se normalno. Kod natjecanja iz
+  verzije 4.6.0 brodovi s jednakim zbrojem mogu zamijeniti mjesta, jer je
+  pravilo za izjednačene ispravljeno.
+
+## English
+
+**Nothing gets lost**
+
+- A submitted race stays saved through a power cut.
+- A half-typed finish order comes back after a crash.
+- If the data file is damaged, the app opens the newest good copy and says so.
+- All events can be copied to a USB stick by themselves.
+
+**Easier to go back**
+
+- Every step of a finish order can be undone and brought back.
+- One wrong correction of the results can be undone without losing the others.
+- A race taken back does not have to be typed again.
+
+**New**
+
+- A boat can be entered after racing has started. The app asks what she scores
+  in the races she missed.
+- Entries are imported from a club's own Excel list, with its own headings.
+- Find a boat in the entries, the results and the history.
+- Larger text (Help menu) and a one-page quick guide to print.
+- Qualifying results can be corrected after the Final Series has started.
+- A double click no longer does the same thing twice.
+
+**Good to know**
+
+- On a Mac it needs macOS 13 or newer.
+- Events from older versions open as before. In events from version 4.6.0,
+  boats with equal totals can change places, because the tie rule was corrected.

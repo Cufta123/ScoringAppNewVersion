@@ -135,6 +135,10 @@ test('a dragged boat lands where the line is', async () => {
       text.replace('Sail #', ''),
     );
 
+  // A row is as high as the letters of this computer make it.
+  const { height } = (await rows.nth(2).boundingBox())!;
+  const lower = { x: 80, y: Math.round(height * 0.8) };
+
   // Down, to the upper half of the last row: between the other two.
   const grip = { sourcePosition: { x: 80, y: 8 } };
   await rows
@@ -143,9 +147,7 @@ test('a dragged boat lands where the line is', async () => {
   expect(await order()).toEqual(['102', '101', '103']);
 
   // Down, to its lower half: last.
-  await rows
-    .nth(0)
-    .dragTo(rows.nth(2), { ...grip, targetPosition: { x: 80, y: 40 } });
+  await rows.nth(0).dragTo(rows.nth(2), { ...grip, targetPosition: lower });
   expect(await order()).toEqual(['101', '103', '102']);
 
   // Up, to the upper half of the first row: first.
