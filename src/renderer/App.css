@@ -818,6 +818,18 @@ button.event-list-item:hover {
   box-shadow: var(--shadow-btn);
 }
 
+.event-item-open.is-next {
+  border-color: var(--teal);
+  background: var(--teal);
+  color: #fff;
+}
+.event-item-title .pill {
+  margin-left: var(--space-3);
+}
+.inline-edit-form h2 {
+  margin: 0 0 var(--space-3);
+}
+
 /* ── Tab toggle (sliding pill) ───────────────────────────── */
 .tab-toggle {
   position: relative;
@@ -2296,8 +2308,9 @@ small.form-locked-note {
   gap: var(--space-2) var(--space-4);
   min-height: var(--control-h-sm);
 }
-.round-bar-status h2 {
-  margin: 0;
+/* No heats yet: nothing to say, and no gap in front of the buttons. */
+.round-bar-status:empty {
+  display: none;
 }
 
 .round-bar-status p {
@@ -2403,7 +2416,7 @@ small.form-locked-note {
    for its code, and the name wraps rather than the row growing. */
 .scoring-table th:nth-child(1),
 .scoring-table td:nth-child(1) {
-  width: 15%;
+  width: 14%;
 }
 .scoring-table th:nth-child(2),
 .scoring-table td:nth-child(2) {
@@ -2412,11 +2425,11 @@ small.form-locked-note {
 }
 .scoring-table th:nth-child(3),
 .scoring-table td:nth-child(3) {
-  width: 16%;
+  width: 15%;
 }
 .scoring-table th:nth-child(4),
 .scoring-table td:nth-child(4) {
-  width: 12%;
+  width: 14%;
 }
 .scoring-table th:nth-child(5),
 .scoring-table td:nth-child(5) {
@@ -2469,10 +2482,12 @@ small.form-locked-note {
 .scoring-table tbody tr.is-missing td:first-child {
   box-shadow: inset 4px 0 0 var(--amber-strong);
 }
-/* On the amber row the pale tint was lost: solid, white words (7:1). */
-.scoring-table tr.is-missing .pill--warn {
-  background: var(--amber-strong);
-  color: #fff;
+/* The row is the amber label: the word needs no pill, which the narrow column
+   would cut. */
+.scoring-table tr.is-missing td.scoring-place-cell {
+  padding-inline: 0;
+  color: var(--amber-strong);
+  font-size: var(--text-sm);
 }
 /* Rows that can be used from the keyboard show where the focus is. */
 tr[tabindex]:focus-visible {
@@ -2857,7 +2872,7 @@ button.submit-scores-btn.is-unavailable:hover {
 }
 /* Scoring screen only (userFeedback.toastPosition): there the boat table fills
    the left, and with boats missing it is taller than the finish-order column,
-   so a left toast covers the amber "Not scored" rows the judge must click.
+   so a left toast covers the amber "Missing" rows the judge must click.
    The right column's lower area is free (its Submit bar is at the top). */
 .Toastify__toast-container--bottom-right {
   bottom: var(--space-3);

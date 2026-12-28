@@ -6,6 +6,7 @@ import DeletedEvents from '../../components/DeletedEvents';
 import Navbar from '../../components/Navbar';
 import UsbCopyRow from '../../components/UsbCopyRow';
 import useEventImport from '../../hooks/useEventImport';
+import isOnToday from '../../utils/isOnToday';
 import './LandingPage.css';
 import { queries, useReportQueryError } from '../../api/queries';
 
@@ -57,7 +58,12 @@ function LandingPage() {
               {hasEvents && !creating && (
                 <button
                   type="button"
-                  className="btn-success"
+                  // While an event is being sailed, opening it is the next step.
+                  className={
+                    events.some((event) => isOnToday(event))
+                      ? 'btn-outline'
+                      : 'btn-success'
+                  }
                   onClick={() => setCreating(true)}
                 >
                   <i className="fa fa-plus" aria-hidden="true" /> New event

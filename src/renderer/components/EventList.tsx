@@ -13,6 +13,7 @@ import type { EventRow } from '../types';
 import useEventFields from '../hooks/useEventFields';
 import { formatEventDateRange } from '../utils/formatDate';
 import eventPath from '../utils/eventPath';
+import isOnToday from '../utils/isOnToday';
 import EventFields from './EventFields';
 import SubmitButton from './shared/SubmitButton';
 import confirmDiscard from '../utils/confirmDiscard';
@@ -119,13 +120,21 @@ export default function EventList({ events }: EventListProps) {
     }
   };
 
+  // On a race day the event being sailed is the one opened: first, and green.
+  const onToday = events.filter((event) => isOnToday(event));
+  const ordered = [
+    ...onToday,
+    ...events.filter((event) => !onToday.includes(event)),
+  ];
+
   return (
     <div className="event-list-stack">
-      {events.map((event) => (
+      {ordered.map((event) => (
         <div key={event.event_id}>
           {editingId === event.event_id ? (
             /* ── Inline edit form ─── */
             <form onSubmit={handleEditSubmit} className="inline-edit-form">
+              <h2>Edit event</h2>
               <EventFields idPrefix={`edit-${event.event_id}`} event={edited} />
 
               <div className="flex gap-2">
@@ -153,13 +162,22 @@ export default function EventList({ events }: EventListProps) {
                 onClick={() => handleEventClick(event)}
               >
                 <span className="event-item-text">
-                  <span className="event-item-title">{event.event_name}</span>
+                  <span className="event-item-title">
+                    {event.event_name}
+                    {onToday.includes(event) && (
+                      <span className="pill pill--ok">Today</span>
+                    )}
+                  </span>
                   <span className="event-item-meta">
                     {event.event_location},{' '}
                     {formatEventDateRange(event.start_date, event.end_date)}
                   </span>
                 </span>
-                <span className="event-item-open">Open</span>
+                <span
+                  className={`event-item-open${onToday.includes(event) ? ' is-next' : ''}`}
+                >
+                  Open
+                </span>
               </button>
 
               <button

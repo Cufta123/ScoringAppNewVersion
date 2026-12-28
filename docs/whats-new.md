@@ -29,6 +29,7 @@ Since the build of 5 November 2026 (1.0.0). Not published yet. Croatian first, E
 - Dvostruki klik više ne napravi istu stvar dvaput.
 - Novi izgled: čitljivija slova i brojevi, više brodova na ekranu, broj jedra
   uvijek prvi. Gumbi i oznake više ne izgledaju isto.
+- Natjecanje koje se jedri danas prvo je na popisu, sa zelenim gumbom.
 - Popis prijavljenih stoji uz obrazac za prijavu: vidi se svaki upisani brod.
 - Usporedba dvaju brodova otvara se uz tablicu, a ne ispod nje.
 
@@ -65,6 +66,7 @@ Since the build of 5 November 2026 (1.0.0). Not published yet. Croatian first, E
 - A double click no longer does the same thing twice.
 - A new look: letters and figures that are easier to read, more boats on the
   screen, the sail number always first. Buttons and labels no longer look alike.
+- The event sailed today is first on the list, with a green button.
 - The list of entries stands beside the form: you see each boat you add.
 - The comparison of two boats opens beside the table, not under it.
 

@@ -588,11 +588,11 @@ describe('ScoringInputComponent', () => {
     it('marks them in the boat table with a text badge, and nothing before', async () => {
       await setup();
       fireEvent.click(screen.getByText('Ana Test'));
-      expect(screen.queryByText('Not scored')).not.toBeInTheDocument();
+      expect(screen.queryByText('Missing')).not.toBeInTheDocument();
 
       fireEvent.click(screen.getByRole('button', { name: 'Submit scores' }));
 
-      expect(screen.getAllByText('Not scored')).toHaveLength(2);
+      expect(screen.getAllByText('Missing')).toHaveLength(2);
       expect(rowOf('Ivo Test')).toHaveClass('is-missing');
       expect(rowOf('Eva Test')).toHaveClass('is-missing');
       expect(rowOf('Ana Test')).not.toHaveClass('is-missing');
@@ -610,17 +610,17 @@ describe('ScoringInputComponent', () => {
     it('clears the mark of a boat as soon as it gets a place or a penalty', async () => {
       await setup();
       fireEvent.click(screen.getByRole('button', { name: 'Submit scores' }));
-      expect(screen.getAllByText('Not scored')).toHaveLength(3);
+      expect(screen.getAllByText('Missing')).toHaveLength(3);
 
       fireEvent.click(screen.getByText('Ana Test'));
       expect(rowOf('Ana Test')).not.toHaveClass('is-missing');
-      expect(screen.getAllByText('Not scored')).toHaveLength(2);
+      expect(screen.getAllByText('Missing')).toHaveLength(2);
 
       fireEvent.change(screen.getByLabelText('Penalty for sail 102'), {
         target: { value: 'DNS' },
       });
       expect(rowOf('Ivo Test')).not.toHaveClass('is-missing');
-      expect(screen.getAllByText('Not scored')).toHaveLength(1);
+      expect(screen.getAllByText('Missing')).toHaveLength(1);
     });
 
     it('scrolls the first missing boat into view on every failed submit', async () => {

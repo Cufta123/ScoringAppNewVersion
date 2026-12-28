@@ -937,3 +937,14 @@ picked at the top of the table stay in sight. Test: `compare-in-sight.spec.ts`.
   History does that now. The backup is a button in the one question.
 - In a question with a red button ("Discard") it stood between the other two. It is
   now at the left end, away from the green one.
+
+## N65. The first page on a race day, and small things (28 Dec 2026)
+
+- The event being sailed today is first on the list, says "Today" and has the green
+  "Open". Until now an event planned for next year could stand above it, and the
+  green button was "New event".
+- Editing an event now says "Edit event" above the form.
+- **Submit with boats missing:** the badge made every such row higher, so the rows
+  below moved from under the pointer. It is now in the Place column ("Missing", the
+  word the message uses) and the rows keep their height.
+- "Number of heats" did not stand at the left edge of the page.

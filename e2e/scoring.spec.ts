@@ -473,6 +473,6 @@ test('the boat list fits a small laptop: headings apart, missing boats two lines
     process.platform === 'linux' ? 56 : 45,
   );
   await window.getByRole('button', { name: /Submit scores/i }).click();
-  await expect(window.getByText('Not scored', { exact: true })).toHaveCount(3);
+  await expect(window.getByText('Missing', { exact: true })).toHaveCount(3);
   expect(Math.max(...(await heights()))).toBeLessThanOrEqual(56);
 });

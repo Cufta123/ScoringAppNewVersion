@@ -81,8 +81,8 @@ export default function RoundBar({
   const undoRound = status?.undoRound;
   return (
     <div className="round-bar">
+      <h2 className="sr-only">Heats</h2>
       <div className="round-bar-status">
-        <h2 className="sr-only">Heats</h2>
         {status && summary && (
           <p role="status">
             <span className="pill round-bar-phase">

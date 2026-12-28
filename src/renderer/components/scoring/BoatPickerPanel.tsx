@@ -143,28 +143,21 @@ export default function BoatPickerPanel({
                       <td>
                         {sailorFullName(boat)}
                         {/* The check is always there (hidden until added) so
-                          adding a boat never reflows the row. The badge takes
-                          its place, beside the name or under it when the name
-                          leaves no room (the space lets it go there). */}
-                        {missing ? (
-                          <>
-                            {' '}
-                            <span className="pill pill--warn">Not scored</span>
-                          </>
-                        ) : (
-                          <span
-                            className={`scoring-added-check${isAdded ? '' : ' is-placeholder'}`}
-                            aria-hidden={!isAdded}
-                          >
-                            ✓
-                          </span>
-                        )}
+                          adding a boat never reflows the row. */}
+                        <span
+                          className={`scoring-added-check${isAdded ? '' : ' is-placeholder'}`}
+                          aria-hidden={!isAdded}
+                        >
+                          ✓
+                        </span>
                       </td>
                       <td>{boat.country}</td>
                       <td
                         className={`scoring-place-cell${isAdded ? ' is-added' : ''}`}
                       >
-                        {getPlaceDisplay(key)}
+                        {/* In the place she has not got, so that the row keeps
+                            its height and the one below its spot. */}
+                        {missing ? 'Missing' : getPlaceDisplay(key)}
                       </td>
                       <td>
                         <select

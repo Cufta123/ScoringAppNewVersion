@@ -1355,7 +1355,8 @@ For most feature/fix requests, do this in order:
 - **The landing page** is one column: "Events" with Import from backup… and
   New event on the right, then the events. The create form opens from New
   event (before the first event it is open, with "How it works"). An event
-  is one row: the whole row opens it and ends in "Open"; edit and delete are
+  is one row: the whole row opens it and ends in "Open"; one sailed today
+  (`utils/isOnToday`) is first, says "Today" and has the green one; edit and delete are
   two equal quiet icons (`icon-action-btn`, delete with `btn-icon-danger`),
   never a filled red button.
 - **The Scoring page's round bar** (`heats/RoundBar`): "Qualifying · Round 4
@@ -1405,7 +1406,7 @@ For most feature/fix requests, do this in order:
   the sail number and name, so the left covers only names and ranks (top and
   bottom-right covered the inputs); on the scoring screen the boat table fills
   the left and, with boats missing, is taller than the finish-order column, so
-  a left toast covers the amber "Not scored" rows the judge must click next,
+  a left toast covers the amber "Missing" rows the judge must click next,
   while the lower right is free (its Submit bar is at the top). The position
   is chosen centrally per toast (`userFeedback.toastPosition`, from the route
   when the toast is shown); never pass `position` at a call site. Toasts from
@@ -1421,7 +1422,7 @@ For most feature/fix requests, do this in order:
   (that, `reportInfo`, `reportSuccess`) stays as long as it takes a slow reader
   to read (`readingMs`: 5 or 8 s at least, 20 s for three sentences; it pauses
   on hover and keyboard focus). Say `inline` explicitly; never guess.
-  A Submit with boats missing marks them in the boat table ("Not scored",
+  A Submit with boats missing marks them in the boat table ("Missing",
   `useScoringInput` `isMissingSail`). What the typing box could not use (a
   sail number not in the heat, one that two boats share, one already in the
   order) is NOT a toast: it is shown under the box (`typedNotes`), inside the

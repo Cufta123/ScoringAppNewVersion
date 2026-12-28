@@ -143,7 +143,9 @@ function HeatRacePage() {
               <span className="pill scoring-context-phase">
                 {finalSeriesStarted ? 'Final Series' : 'Qualifying Series'}
               </span>
-              <h1 className="scoring-context-event">{event.event_name}</h1>
+              <h1 className="scoring-context-event" title={event.event_name}>
+                {event.event_name}
+              </h1>
             </div>
             {selectedHeat && (
               <ScoringInputComponent

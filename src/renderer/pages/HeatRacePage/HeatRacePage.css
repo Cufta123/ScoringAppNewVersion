@@ -47,7 +47,14 @@
 }
 
 .scoring-context .scoring-context-event {
-  margin: 0 0 0 auto;
+  /* The room that is left, never a line of its own: a long name is cut. */
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--text-md);
   font-weight: 600;
   color: var(--text-secondary);

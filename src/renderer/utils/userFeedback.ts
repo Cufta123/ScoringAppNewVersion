@@ -93,7 +93,7 @@ export const toastKey = (kind: ToastKind, title: string, body = ''): string =>
  * (it covers only names and ranks there), except the scoring screen
  * (`/heat-race`): its boat table runs down the left and, with boats missing,
  * is longer than the finish-order column on the right, so a left toast would
- * cover exactly the amber "Not scored" rows the judge must click next. The
+ * cover exactly the amber "Missing" rows the judge must click next. The
  * right column's lower area is free. Read from the route at the moment the
  * toast is shown, so no call site has to know.
  */
