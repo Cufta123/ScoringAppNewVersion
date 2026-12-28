@@ -448,14 +448,20 @@ test('three boats level: every button stays inside its row', async () => {
 
 test('the boat list fits a small laptop: headings apart, missing boats two lines at most', async () => {
   await enterFreshScoring();
-  // Text wider than its heading runs into the next one.
-  const over = await window
+  // The words of a heading end before those of the next one begin (measured on
+  // the words: wide letters may use a little of the space between).
+  const gaps = await window
     .locator('.scoring-table th')
-    .evaluateAll((heads) =>
-      heads.map((head) => head.scrollWidth - head.clientWidth),
-    );
-  expect(over).toHaveLength(5);
-  expect(Math.max(...over)).toBeLessThanOrEqual(0);
+    .evaluateAll((heads) => {
+      const words = heads.map((head) => {
+        const range = document.createRange();
+        range.selectNodeContents(head);
+        return range.getBoundingClientRect();
+      });
+      return words.slice(1).map((word, i) => word.left - words[i].right);
+    });
+  expect(gaps).toHaveLength(4);
+  expect(Math.min(...gaps)).toBeGreaterThanOrEqual(4);
 
   const heights = () =>
     window
