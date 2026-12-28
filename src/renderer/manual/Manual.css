@@ -1,0 +1,268 @@
+/* ── The user manual: contents on the left, one topic on the right ─────── */
+
+.manual-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.manual-tools label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.manual-tools input {
+  width: 230px;
+}
+
+.manual-body {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+  min-height: 0;
+}
+
+.manual-contents {
+  overflow-y: auto;
+  padding: var(--space-3);
+  background: var(--bg);
+  border-right: 1px solid var(--border);
+}
+.manual-contents h4 {
+  margin: var(--space-4) var(--space-2) var(--space-1);
+  color: var(--navy);
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+.manual-contents section:first-child h4 {
+  margin-top: var(--space-1);
+}
+.manual-contents ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.manual-contents button {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: 7px var(--space-2);
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: left;
+  white-space: normal;
+}
+.manual-contents button:hover {
+  background: var(--ocean-light);
+}
+.manual-contents button[aria-current] {
+  background: var(--ocean);
+  color: #fff;
+  font-weight: 600;
+}
+.manual-contents-line {
+  display: none;
+}
+
+.manual-page {
+  overflow-y: auto;
+  padding: var(--space-4) var(--space-6) var(--space-6);
+}
+.manual-chapter {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+.manual-title {
+  margin: 0 0 var(--space-3);
+  color: var(--navy);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  outline: none;
+}
+.manual-intro {
+  max-width: 75ch;
+  margin: 0 0 var(--space-3);
+}
+
+/* The same number stands before a step and on the picture. */
+.manual-number {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 27px;
+  height: 27px;
+  background: var(--navy);
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--amber);
+  color: #fff;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.manual-part + .manual-part {
+  margin-top: var(--space-5);
+}
+/* Steps without a picture run on into the next ones. */
+.manual-part:not(:has(.manual-picture)) + .manual-part {
+  margin-top: 0;
+}
+.manual-part ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.manual-part li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  max-width: 80ch;
+  padding: var(--space-1) 2px;
+  line-height: 1.6;
+}
+
+.manual-picture {
+  position: relative;
+  /* Never larger than on the screen itself. */
+  max-width: var(--picture-width);
+  margin: var(--space-4) 0 0;
+}
+.manual-picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+.manual-mark {
+  position: absolute;
+  border: 3px solid var(--amber);
+  border-radius: var(--radius-sm);
+}
+.manual-mark .manual-number {
+  position: absolute;
+  top: -17px;
+  left: -17px;
+}
+
+.manual-notes {
+  max-width: 80ch;
+  margin-top: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  background: var(--ocean-light);
+  border-left: 4px solid var(--ocean);
+  border-radius: var(--radius-sm);
+}
+.manual-notes h5 {
+  margin: 0 0 var(--space-1);
+  color: var(--navy);
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+.manual-notes ul,
+.manual-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.manual-notes li + li {
+  margin-top: var(--space-2);
+}
+.manual-list {
+  max-width: 80ch;
+}
+.manual-list li {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.manual-codes {
+  max-width: 80ch;
+  margin: 0;
+}
+.manual-codes > div {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+.manual-codes dt {
+  color: var(--navy);
+  font-weight: 700;
+}
+.manual-codes dd {
+  margin: 0;
+}
+
+.manual-foot {
+  justify-content: flex-start;
+}
+.manual-step {
+  min-width: 0;
+}
+.manual-step > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.manual-close {
+  margin-left: auto;
+}
+
+@media (max-width: 1100px) {
+  .manual-body {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+  .manual-page {
+    padding-inline: var(--space-5) var(--space-4);
+  }
+}
+
+/* A small laptop with large text: the page has the whole width. */
+@media (max-width: 900px) {
+  .manual-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .manual-contents {
+    display: none;
+  }
+  .manual-contents.is-looking {
+    display: block;
+    max-height: 30vh;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .manual-contents.is-looking + .manual-contents-line {
+    display: none;
+  }
+  .manual-contents-line {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    font-weight: 600;
+  }
+  .manual-contents-line select {
+    flex: 1;
+    min-width: 0;
+  }
+  .manual-tools input {
+    width: 170px;
+  }
+  .manual-step-way {
+    display: none;
+  }
+}

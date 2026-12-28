@@ -10,7 +10,7 @@ interface DialogProps {
   onClose: () => void;
   /** A press beside the dialog, when it must do something else (or nothing). */
   onBackdrop?: () => void;
-  /** Width and look: "dialog--form", "dialog--wide help-modal". */
+  /** Width and look: "dialog--form", "dialog--full manual". */
   className?: string;
   /** The title bar, when it holds more than the title. */
   header?: React.ReactNode;

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AppMark from './shared/AppMark';
-import HelpModal from './shared/HelpModal';
 import HelpMenu from './HelpMenu';
 import QuickGuideDialog from './export/QuickGuideDialog';
 import EventHistoryDialog from './EventHistoryDialog';
@@ -13,6 +12,7 @@ import {
   setReportEventContext,
 } from '../utils/problemReport';
 import eventPath from '../utils/eventPath';
+import ManualDialog from '../manual/ManualDialog';
 import { requestTutorial } from '../tutorial/request';
 import { setLeaveGuard } from '../utils/backButton';
 import type { EventRow } from '../types';
@@ -70,7 +70,7 @@ function Navbar({
   guardNavigation = null,
 }: NavbarProps) {
   const navigate = useNavigate();
-  const [helpOpen, setHelpOpen] = useState(false);
+  const [manualOpen, setManualOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [usbOpen, setUsbOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
@@ -162,7 +162,7 @@ function Navbar({
         )}
         <HelpMenu
           onStartTutorial={() => go(requestTutorial)}
-          onOpenHelp={() => setHelpOpen(true)}
+          onOpenManual={() => setManualOpen(true)}
           onOpenQuickGuide={() => setGuideOpen(true)}
           onOpenUsbCopy={() => setUsbOpen(true)}
           onReportProblem={requestProblemReport}
@@ -171,7 +171,12 @@ function Navbar({
 
       {usbOpen && <UsbCopyDialog onClose={() => setUsbOpen(false)} />}
       {guideOpen && <QuickGuideDialog onClose={() => setGuideOpen(false)} />}
-      {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
+      {manualOpen && (
+        <ManualDialog
+          screen={section ?? 'events'}
+          onClose={() => setManualOpen(false)}
+        />
+      )}
       {eventId != null && historyOpen && (
         <EventHistoryDialog eventId={eventId} onClose={closeHistory} />
       )}

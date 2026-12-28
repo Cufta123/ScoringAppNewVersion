@@ -3,14 +3,14 @@ import TextSizeChoice from './TextSizeChoice';
 
 interface HelpMenuProps {
   onStartTutorial: () => void;
-  onOpenHelp: () => void;
+  onOpenManual: () => void;
   onOpenQuickGuide: () => void;
   onOpenUsbCopy: () => void;
   onReportProblem: () => void;
 }
 
 /**
- * The navbar's Help button: a small menu with the tutorial, the help and glossary, the
+ * The navbar's Help button: a small menu with the tutorial, the user manual, the
  * quick guide to print, the copy on a USB stick, "Report a problem" and the
  * text size. Opens on
  * click, Enter or Space; arrow keys move, Escape closes and returns focus to
@@ -18,7 +18,7 @@ interface HelpMenuProps {
  */
 function HelpMenu({
   onStartTutorial,
-  onOpenHelp,
+  onOpenManual,
   onOpenQuickGuide,
   onOpenUsbCopy,
   onReportProblem,
@@ -129,13 +129,13 @@ function HelpMenu({
             role="menuitem"
             className="help-menu-item"
             tabIndex={-1}
-            onClick={() => choose(onOpenHelp)}
+            onClick={() => choose(onOpenManual)}
           >
             <i className="fa fa-book-open" aria-hidden="true" />
             <span>
-              <span className="help-menu-item-title">Help and glossary</span>
+              <span className="help-menu-item-title">User manual</span>
               <span className="help-menu-item-note">
-                How each screen works, and the terms used
+                How to do each thing, with pictures
               </span>
             </span>
           </button>

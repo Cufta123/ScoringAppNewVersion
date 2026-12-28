@@ -1256,7 +1256,7 @@ For most feature/fix requests, do this in order:
   (home); inside an event, its sections Entries / Scoring / Leaderboard
   (`event` + `section` props; the open one is solid white with
   `aria-current="page"`); on the right, small and without a button shape,
-  History and the Help menu (`HelpMenu.tsx`: help and glossary, Report a
+  History and the Help menu (`HelpMenu.tsx`: tutorial, user manual, Report a
   problem). Pages with unsaved work pass `guardNavigation`, and every
   navigation from the bar runs through it. A page's own next step is a button
   in the page (the entries page's green "Go to Scoring"), not in the bar.
@@ -1477,6 +1477,18 @@ For most feature/fix requests, do this in order:
   `recordStep`.
   `UI_TOUR=1 npx playwright test e2e/ui-tour.spec.ts` seeds a 30-boat event
   and saves a screenshot of every screen (to `e2e-ui-tour/`) for review.
+- **The user manual** (`renderer/manual/`, Help > User manual): the one home of
+  the instructions; a changed flow is changed here too. `chapters.ts` holds the
+  words in both languages: a topic is one thing to do, as numbered steps, with
+  `[button]` for a button by its real name (`manual.test.tsx` looks each one up
+  in the screens). It opens at the chapter of the screen (`remembered.ts`: or
+  where it was closed on it). The pictures are taken from the app by
+  `e2e/manual.spec.ts`, which walks the whole way in every run, so a button that
+  is gone is noticed; `npm run build && MANUAL_PICTURES=1 npx playwright test
+manual` writes them anew with `pictures.ts` (where each step's number goes, in
+  percent), then `npx prettier --write src/renderer/manual`. Do that after a
+  change of the look. The numbers are drawn over the picture, not in it. The
+  language, `[button]` and `**bold**` are shared with the tutorial (`renderer/guide/`).
 - **The tutorial** (`renderer/tutorial/`, Help > Tutorial, offered once on a
   computer with no event, `WelcomeDialog`): the user runs a practice regatta on the
   real screens. `Tutorial` wraps the routes; `TutorialBar` is a strip along the

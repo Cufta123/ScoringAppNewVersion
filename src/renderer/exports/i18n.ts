@@ -90,7 +90,7 @@ interface Counts {
   nations(count: number): string;
 }
 
-const HR_PENALTY_DESCRIPTIONS: Record<string, string> = {
+export const HR_PENALTY_DESCRIPTIONS: Record<string, string> = {
   FINISHED: 'Završio',
   ZFP: 'Kazna 20% (pravilo 30.2), zadržava plasman',
   SCP: 'Kazna bodovanja 20%, zadržava plasman',

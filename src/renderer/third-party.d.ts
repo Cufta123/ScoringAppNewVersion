@@ -1,4 +1,10 @@
-// Ambient declarations for third-party packages that ship no TypeScript types.
+// Ambient declarations for third-party packages that ship no TypeScript types,
+// and for the files Vite turns into an address.
+
+declare module '*.webp' {
+  const src: string;
+  export default src;
+}
 
 declare module 'react-world-flags' {
   import * as React from 'react';

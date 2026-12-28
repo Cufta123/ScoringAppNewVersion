@@ -4,13 +4,20 @@ import path from 'path';
 
 const RENDERER = path.join(__dirname, '..', '..', 'renderer');
 
+/** Buttons whose words are not in the screen that draws them. */
+const LABELS = ['exports/exportActions.ts', '../shared/textSize.ts'];
+
 /** Every screen's source on one line, without the screens that quote names. */
-const screens = (fs.readdirSync(RENDERER, { recursive: true }) as string[])
-  .filter(
+const screens = [
+  ...(fs.readdirSync(RENDERER, { recursive: true }) as string[]).filter(
     (file) =>
-      file.endsWith('.tsx') &&
-      !/HelpModal|QuickGuide|[\\/]?guide[\\/]/.test(file),
-  )
+      // The hooks ask questions, whose answers are buttons too.
+      (file.endsWith('.tsx') || /^hooks[\\/]/.test(file)) &&
+      !/QuickGuide|^(guide|manual)[\\/]/.test(file) &&
+      fs.statSync(path.join(RENDERER, file)).isFile(),
+  ),
+  ...LABELS,
+]
   .map((file) => fs.readFileSync(path.join(RENDERER, file), 'utf8'))
   .join('\n')
   .replace(/^\s*(\/\/|\*|\/\*).*$/gm, '')

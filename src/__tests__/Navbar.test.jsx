@@ -17,7 +17,7 @@ jest.mock('../renderer/utils/problemReport', () => ({
   setReportEventContext: jest.fn(),
 }));
 jest.mock(
-  '../renderer/components/shared/HelpModal',
+  '../renderer/manual/ManualDialog',
   () =>
     function () {
       return <div role="dialog" aria-label="Help" />;
@@ -113,9 +113,7 @@ describe('Help menu', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     fireEvent.click(helpButton());
-    fireEvent.click(
-      screen.getByRole('menuitem', { name: /Help and glossary/ }),
-    );
+    fireEvent.click(screen.getByRole('menuitem', { name: /User manual/ }));
     expect(screen.getByRole('dialog', { name: 'Help' })).toBeInTheDocument();
   });
 

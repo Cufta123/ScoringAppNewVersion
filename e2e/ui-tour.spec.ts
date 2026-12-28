@@ -693,7 +693,7 @@ test('tour', async () => {
   await window.keyboard.press('Escape');
   await window.getByRole('button', { name: 'Help' }).click();
   await snap('help-menu');
-  await window.getByRole('menuitem', { name: /Help and glossary/ }).click();
+  await window.getByRole('menuitem', { name: /User manual/ }).click();
   await snap('help');
   await window.keyboard.press('Escape');
 

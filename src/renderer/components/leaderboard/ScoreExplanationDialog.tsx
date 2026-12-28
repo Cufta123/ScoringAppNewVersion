@@ -216,7 +216,7 @@ function ScoreExplanationDialog({
         </DialogHead>
       }
     >
-      <div className="dialog-body help-modal-body">{body}</div>
+      <div className="dialog-body">{body}</div>
       <div className="dialog-foot">
         <button
           ref={closeRef}

@@ -1023,3 +1023,21 @@ Asked for: on the first start the app should teach itself, with a sample race.
 - Offered once, and only while the computer has no event. Then: Help > Tutorial.
 - Found by its test: at 1024 px the page could not be scrolled clear of the strip
   (the page's height was fixed), and "Sailor details saved" lay on the next button.
+
+## N72. A user manual with pictures (28 Dec 2026)
+
+Asked for: the whole documentation in Help, with chapters, how-tos and pictures on
+which it is marked what to press.
+
+- Help > User manual, instead of "Help and glossary": 7 chapters, one topic per thing
+  to do, in English or Croatian. The numbers of the steps stand on the picture.
+- It opens at the chapter of the screen it is opened from, and where it was closed, so
+  one can press a step and come back to read the next one. "Find" looks in all of it.
+- **The pictures cannot go stale unseen:** a test takes them from the app, going
+  through a whole regatta. It fails when a button of the manual is gone, and one
+  command takes them all anew.
+- At the Largest text on a small laptop the contents are one line above the page.
+- The old help said nothing wrong, but the manual's first draft did: a boat that goes
+  home is WTH, not DNC in each race, as Entries says itself.
+- The Help menu, one line longer since the tutorial, no longer fitted a small laptop
+  with the Largest text. It is lower now and scrolls if it must.
