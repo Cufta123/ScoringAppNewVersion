@@ -156,6 +156,23 @@ test('a dragged boat lands where the line is', async () => {
   expect(await order()).toEqual(['102', '101', '103']);
 });
 
+test('a double click in the finish order is one press, on one boat', async () => {
+  await enterFreshScoring();
+  for (const sail of [/101/, /102/, /103/]) {
+    // eslint-disable-next-line no-await-in-loop
+    await window.getByRole('row', { name: sail }).dblclick();
+  }
+  const sails = window.locator('.finish-list .finish-sail');
+  await expect(sails).toHaveText(['Sail #101', 'Sail #102', 'Sail #103']);
+
+  await window.getByRole('button', { name: 'Move sail 103 up' }).dblclick();
+  await expect(sails).toHaveText(['Sail #101', 'Sail #103', 'Sail #102']);
+  await window
+    .getByRole('button', { name: 'Remove sail 101 from finish order' })
+    .dblclick();
+  await expect(sails).toHaveText(['Sail #103', 'Sail #102']);
+});
+
 test('a boat can be removed from the finish order', async () => {
   await enterFreshScoring();
 

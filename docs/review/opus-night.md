@@ -599,3 +599,15 @@ Starting the app twice brings the open window to the front.
 - **Test:** `e2e/event-management.spec.ts` ("a double click"). It fails without
   the fix. The other main buttons (create heats, score, submit, create and undo
   a round, undo in the history) did nothing twice.
+
+## N42. A double click in the finish order touched two boats
+
+- **Found the same way as N41:** in the finish order the rows move after a click,
+  so the second click of a double click falls on another boat. On ✕ it removed
+  the next boat too; on an arrow it moved the boat straight back, so the arrow
+  seemed to do nothing.
+- **Now:** a double click there is one press. Two separate clicks are still two.
+- **Test:** `e2e/scoring.spec.ts` ("a double click in the finish order"). It
+  fails without the fix.
+- **Corrected:** my first probe for N41 sent three clicks instead of two. With a
+  real double click the other main buttons of the Scoring page are still fine.
