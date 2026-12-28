@@ -400,10 +400,7 @@ const MAX_NAMED_MISSING = 6;
  * boat table marks every one of them, so a long list is cut off here.
  */
 export function missingBoatsLine(missing: SailNumber[]): string {
-  const named = missing
-    .slice(0, MAX_NAMED_MISSING)
-    .map((sail) => `sail ${sail}`)
-    .join(', ');
+  const named = `sail ${missing.slice(0, MAX_NAMED_MISSING).join(', ')}`;
   const more = missing.length - MAX_NAMED_MISSING;
   return more > 0
     ? `Still missing: ${named} and ${more} more.`

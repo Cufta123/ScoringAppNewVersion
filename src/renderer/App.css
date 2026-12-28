@@ -2943,10 +2943,13 @@ button.submit-scores-btn.is-unavailable:hover {
   line-height: 1.45;
   font-family: inherit;
 }
-/* On the page behind an open dialog (utils/toastsBehindDialog.ts). */
-.Toastify__toast[data-behind-dialog] {
+/* On the page behind an open dialog (utils/toastsBehindDialog.ts). Its cross
+   at once too: the library fades everything on it for 0.3 s. */
+.Toastify__toast[data-behind-dialog],
+.Toastify__toast[data-behind-dialog] .Toastify__close-button {
   visibility: hidden;
   pointer-events: none;
+  transition: none;
 }
 .Toastify__toast--error {
   border-color: var(--danger);

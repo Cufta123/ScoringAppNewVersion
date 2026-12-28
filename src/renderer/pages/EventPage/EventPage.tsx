@@ -274,9 +274,8 @@ function EventPage() {
               <h2>{racingStarted ? 'Add a late boat' : 'Add sailors'}</h2>
               {racingStarted && (
                 <p className="tab-panel-note">
-                  Racing has started. When you press Add, the app asks what the
-                  boat scores in the races it missed. Nothing is changed before
-                  you answer.
+                  When you press Add, the app asks what the boat scores in the
+                  races it missed.
                 </p>
               )}
 

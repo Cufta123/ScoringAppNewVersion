@@ -133,6 +133,10 @@ jobs:
 
       - name: Run GUI smoke tests (Windows)
         if: matrix.os == 'windows-2022'
+        # As wide as a usual laptop, where the form stands beside the list; on
+        # Linux the narrow window (1024 px).
+        env:
+          E2E_WIDTH: 1366
         run: npm run test:e2e
 
       - name: Upload Playwright report on failure

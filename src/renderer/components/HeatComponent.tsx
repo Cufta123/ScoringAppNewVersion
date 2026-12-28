@@ -128,7 +128,7 @@ function HeatComponent({
         confirmLabel="Yes, Start Final Series"
         cancelLabel="Cancel"
         // Offered here, not asked before: the question stays while it saves.
-        extraLabel="Save a backup file…"
+        extraLabel="Save backup…"
         extraClassName="btn-outline"
         extraApart
         onExtra={snapshots.saveBackup}

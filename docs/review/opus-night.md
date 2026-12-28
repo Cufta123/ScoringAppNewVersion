@@ -965,3 +965,16 @@ if they were as good a choice. They are behind "More formats" now.
 - The list opens by sail number, with the columns in the order of the heats and the
   scoring screen. It began with the country.
 - The headings that sort can be reached with Tab.
+
+## N68. Dialogs over everything; the tests in a wide window (28 Dec 2026)
+
+- **A mistake of N61, never published:** with the form on the left, the question
+  for a late boat came up under the list of entries, and "Add CRO 77" could not be
+  pressed. All 90 app tests passed: they run in a window of 1024 px, where the form
+  is above the list. Every dialog is now drawn at the end of the page
+  (`shared/Dialog`), so no layout can cover one.
+- The app tests can be run in the window of a usual laptop: `E2E_WIDTH=1366`. On
+  GitHub they are run that way on Windows, at 1024 px on Linux.
+- **Found by that, and older:** the cross of a message that waits behind a dialog
+  stayed in sight over the dialog for 0.3 s after it opened (the library's fade).
+- "Still missing: sail 149, 163, 191", without the word before each number.

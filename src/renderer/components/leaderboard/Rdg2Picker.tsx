@@ -1,5 +1,4 @@
 import React from 'react';
-import { createPortal } from 'react-dom';
 import type { LeaderboardEntry, Rdg2PickerState } from '../../types';
 import Dialog from '../shared/Dialog';
 import plural from '../../../shared/plural';
@@ -45,7 +44,7 @@ function Rdg2Picker({
     `${entry.country ?? ''} ${entry.boat_number ?? ''}`.trim() || 'this boat';
   const title = `RDG2 for ${boat} in ${seriesPrefix}${raceIndex + 1}: average of which races?`;
 
-  return createPortal(
+  return (
     <Dialog title={title} onClose={close}>
       <div className="dialog-body">
         {entry.races.length <= 1 && (
@@ -110,8 +109,7 @@ function Rdg2Picker({
           Use these races
         </button>
       </div>
-    </Dialog>,
-    document.body,
+    </Dialog>
   );
 }
 

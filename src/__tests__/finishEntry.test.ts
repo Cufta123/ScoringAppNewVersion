@@ -332,14 +332,14 @@ describe('stillMissingBoats: the marks a failed submit leaves', () => {
 describe('missingBoatsLine', () => {
   it('names every missing boat when there are few', () => {
     expect(missingBoatsLine(['102', '103'])).toBe(
-      'Still missing: sail 102, sail 103.',
+      'Still missing: sail 102, 103.',
     );
   });
 
   it('cuts a long list short and says how many more', () => {
     const many = Array.from({ length: 10 }, (_, i) => String(100 + i));
     expect(missingBoatsLine(many)).toBe(
-      'Still missing: sail 100, sail 101, sail 102, sail 103, sail 104, sail 105 and 4 more.',
+      'Still missing: sail 100, 101, 102, 103, 104, 105 and 4 more.',
     );
   });
 });

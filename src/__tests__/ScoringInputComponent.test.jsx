@@ -604,7 +604,7 @@ describe('ScoringInputComponent', () => {
       const [message, title] = reportWarning.mock.calls[0];
       expect(title).toBe('Some boats are not scored yet');
       expect(message.split('\n')).toHaveLength(2);
-      expect(message).toContain('Still missing: sail 101, sail 102, sail 103.');
+      expect(message).toContain('Still missing: sail 101, 102, 103.');
     });
 
     it('clears the mark of a boat as soon as it gets a place or a penalty', async () => {

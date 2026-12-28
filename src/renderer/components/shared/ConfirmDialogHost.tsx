@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import AppModal from './AppModal';
 import {
   registerConfirmHandler,
@@ -55,7 +54,7 @@ export default function ConfirmDialogHost() {
     extraClassName,
   } = request;
 
-  return createPortal(
+  return (
     <AppModal
       open
       title={title}
@@ -69,7 +68,6 @@ export default function ConfirmDialogHost() {
       onExtra={extraLabel ? () => close('extra') : undefined}
     >
       {body}
-    </AppModal>,
-    document.body,
+    </AppModal>
   );
 }

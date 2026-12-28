@@ -179,7 +179,7 @@ describe('HeatComponent start final series integration (UI + IPC chain)', () => 
       await screen.findByRole('button', { name: /start final series/i }),
     );
     fireEvent.click(
-      await screen.findByRole('button', { name: /save a backup file/i }),
+      await screen.findByRole('button', { name: /save backup/i }),
     );
 
     await waitFor(() =>

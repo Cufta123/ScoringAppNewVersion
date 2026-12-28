@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import useDialogFocus from '../../hooks/useDialogFocus';
 import { SAME_PRESS_MS, ignoreSecondClick } from '../../utils/doubleClick';
 
@@ -52,6 +53,8 @@ export function DialogCloseButton({
  * The frame of every dialog: the dimmed page, the box with its title bar, and
  * one keyboard behaviour (`useDialogFocus`: focus in and back, Tab stays
  * inside, Escape closes the newest). Mount it only while the dialog is open.
+ * It is drawn at the end of the page, not where it is asked for: from inside a
+ * sticky part of a screen it would lie under the parts after it.
  */
 export default function Dialog({
   title,
@@ -74,7 +77,7 @@ export default function Dialog({
   }, []);
   const [openedAt] = useState(() => performance.now());
 
-  return (
+  return createPortal(
     <div
       className="feedback-modal-overlay"
       role="presentation"
@@ -105,6 +108,7 @@ export default function Dialog({
         )}
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

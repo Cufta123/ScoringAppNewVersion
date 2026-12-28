@@ -904,7 +904,9 @@ Run from repo root.
 - Typecheck: `npm run typecheck` (`tsconfig.json` for the app and tests,
   `tsconfig.node.json` for `electron.vite.config.ts`)
 - GUI tests: `npm run build`, then `npx playwright test` (they launch
-  `release/app/dist/main/main.js`)
+  `release/app/dist/main/main.js` in a window of 1024 px; `E2E_WIDTH=1366` runs
+  them in that of a usual laptop, where Entries and Compare stand side by side.
+  After a layout change run both: GitHub does, Linux narrow and Windows wide)
 - Lint: `npm run lint`
 - Lint fix: `npm run lint:fix`
 - Unit tests: `npm run test:unit` (`jest.unit.config.ts`: every test of

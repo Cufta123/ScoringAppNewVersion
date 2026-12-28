@@ -100,6 +100,16 @@ export async function launchApp(
       )
       .toBe(true);
   }
+  // Entries and Compare are laid out differently from 1100px on: the whole set
+  // can be run in the window of a usual laptop (`E2E_WIDTH=1366`).
+  const width = Number(process.env.E2E_WIDTH);
+  if (width) {
+    await app.evaluate(({ BrowserWindow }, wide) => {
+      const [shown] = BrowserWindow.getAllWindows();
+      shown.unmaximize();
+      shown.setContentSize(wide, 700);
+    }, width);
+  }
   return { app, window };
 }
 

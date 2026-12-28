@@ -9,7 +9,6 @@ import {
   reportError,
   reportInfo,
   reportWarning,
-  reportSuccess,
 } from '../renderer/utils/userFeedback';
 
 // The entry list on the page and the clubs on file (the suggestions), as the
@@ -53,7 +52,6 @@ jest.mock('../renderer/utils/userFeedback', () => ({
   confirmAction: jest.fn(),
   reportError: jest.fn(),
   reportInfo: jest.fn(),
-  reportSuccess: jest.fn(),
   reportWarning: jest.fn(),
 }));
 
@@ -164,7 +162,7 @@ describe('SailorForm', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
       expect(enterSailorInEvent).toHaveBeenCalledTimes(1);
-      expect(reportSuccess).not.toHaveBeenCalled();
+      expect(screen.queryByText(/added\./)).not.toBeInTheDocument();
       expect(screen.getByLabelText('Sail number')).toHaveValue('1234');
       expect(
         await screen.findByRole('button', { name: /add sailor/i }),
@@ -263,7 +261,7 @@ describe('SailorForm', () => {
 
     await waitFor(() => expect(confirmAction).toHaveBeenCalled());
     expect(enterSailorInEvent).toHaveBeenCalledTimes(1);
-    expect(reportSuccess).not.toHaveBeenCalled();
+    expect(screen.queryByText(/added\./)).not.toBeInTheDocument();
     expect(reportInfo).not.toHaveBeenCalled();
   });
 
@@ -281,7 +279,7 @@ describe('SailorForm', () => {
         'Already registered',
       ),
     );
-    expect(reportSuccess).not.toHaveBeenCalled();
+    expect(screen.queryByText(/added\./)).not.toBeInTheDocument();
   });
 
   it('shows the refusal of a sail number the event already has', async () => {

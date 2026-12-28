@@ -112,6 +112,8 @@ test('a change just before closing is on the stick, and another computer opens i
 });
 
 test('the second computer writes beside the first one’s copy, and the newer is offered', async () => {
+  // The message behind the open dialog is hidden whole, its cross too.
+  await expect(window.locator('.Toastify__close-button')).toBeHidden();
   await window.getByRole('button', { name: 'Close' }).last().click();
   await window.evaluate(async () => {
     const { eventDB } = (window as any).electron.sqlite;
