@@ -710,3 +710,7 @@ tab and the message about edit mode, which a reload clears.
   button to get back; only closing the app helped.
 - **Now:** the link moves the keyboard to the content, and the page stays.
 - **Test:** `e2e/navigation.spec.ts` ("Tab and Enter"). It fails without the fix.
+
+**Checked after N50:** six runs of random clicking, 70 seconds each (about 3500
+steps), now also with "back" and with numbers typed anywhere: no error of the
+app. The differences reported were messages and an open tab that a reload clears.
