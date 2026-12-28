@@ -921,6 +921,9 @@ Tooling notes:
   package.json: `eslint-plugin-react` and `eslint-plugin-jsx-a11y` do not name
   ESLint 10 yet but work with it, `exceljs` gets patched versions of what it
   uses. Try to remove them at the next update.
+- npm 11.6 drops parts of `package-lock.json` meant for other systems, and
+  `npm ci` on GitHub then refuses it. `projectSetup.test.ts` finds that; repair
+  with `npx npm@11.21.3 install --package-lock-only --ignore-scripts`.
 - Font Awesome 7 pads every icon; `--fa-width: auto` in App.css undoes it.
 - A **pre-commit hook** (husky + lint-staged) runs `eslint --fix` on staged
   JS/TS and `prettier --write` on staged json/css/md. It blocks commits on lint

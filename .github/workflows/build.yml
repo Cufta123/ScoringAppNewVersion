@@ -24,8 +24,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          # The Node of Electron 45. Its npm (11) also has to be the one that
-          # wrote package-lock.json: npm 10 refuses it as incomplete.
+          # The Node of Electron 45.
           node-version: 24
           cache: npm
 

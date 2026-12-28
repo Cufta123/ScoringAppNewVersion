@@ -72,3 +72,24 @@ it('the release is built with a Node version the project allows', () => {
   expect(used.length).toBeGreaterThan(0);
   used.forEach((version) => expect(version).toBeGreaterThanOrEqual(least));
 });
+
+it('the lock file is whole for every system (npm 11.6 drops parts of it)', () => {
+  const { packages } = JSON.parse(read('package-lock.json')) as {
+    packages: Record<string, { dependencies?: Record<string, string> }>;
+  };
+  // Where Node would look for it: beside the package, then further up.
+  const found = (from: string, name: string): boolean =>
+    `${from}/node_modules/${name}`.replace(/^\//, '') in packages ||
+    (from !== '' &&
+      found(
+        from.slice(0, Math.max(0, from.lastIndexOf('/node_modules/'))),
+        name,
+      ));
+  const missing = Object.entries(packages).flatMap(([at, { dependencies }]) =>
+    Object.keys(dependencies ?? {})
+      .filter((name) => !found(at, name))
+      .map((name) => `${name} for ${at}`),
+  );
+  // Then: npx npm@11.21.3 install --package-lock-only --ignore-scripts
+  expect(missing).toEqual([]);
+});

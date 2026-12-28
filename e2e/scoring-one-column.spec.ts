@@ -24,9 +24,12 @@ test('in one column (Largest text on a small screen) the box to type in stays in
     .getByRole('button', { name: /^Score/ })
     .click();
   // A 1024 x 700 window at 130 % is laid out as this one.
-  await app.evaluate(({ BrowserWindow }) =>
-    BrowserWindow.getAllWindows()[0].setContentSize(788, 540),
-  );
+  // (Where the window is shown it is maximised, and Windows keeps it so.)
+  await app.evaluate(({ BrowserWindow }) => {
+    const [shown] = BrowserWindow.getAllWindows();
+    shown.unmaximize();
+    shown.setContentSize(788, 540);
+  });
   const box = window.getByLabel('Add sail numbers manually');
   const top = async (selector: string) =>
     (await window.locator(selector).first().boundingBox())!.y;

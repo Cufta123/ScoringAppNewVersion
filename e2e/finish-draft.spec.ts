@@ -3,6 +3,7 @@ import os from 'os';
 import path from 'path';
 import { test, expect, type Page } from '@playwright/test';
 import {
+  killApp,
   launchApp,
   closeApp,
   createEvent,
@@ -48,9 +49,7 @@ test('a finish order typed in when the app is killed is there again', async () =
   await window.waitForTimeout(300);
 
   // As a power cut: no goodbye.
-  const gone = app.waitForEvent('close');
-  app.process().kill('SIGKILL');
-  await gone;
+  await killApp(app);
 
   ({ app, window } = await launchApp(env));
   await openEvent(window, name);

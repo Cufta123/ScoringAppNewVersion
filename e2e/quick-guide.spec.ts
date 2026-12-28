@@ -9,8 +9,16 @@ const PAGE_PX = ((297 - 12 - 17) / 25.4) * 96;
 
 test('the quick guide opens from Help and is one page in both languages', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'iom-guide-'));
-  const { app, window } = await launchApp({ SCORING_APP_EXPORT_DIR: dir });
+  const { app, window } = await launchApp();
   try {
+    // The system's save dialog, answered with the name it offers.
+    await app.evaluate(({ dialog }, folder) => {
+      dialog.showSaveDialog = async (...args: any[]) => {
+        const { defaultPath } = args[args.length - 1];
+        const name = defaultPath.split(/[\\/]/).pop();
+        return { canceled: false, filePath: `${folder}/${name}` };
+      };
+    }, dir);
     await window.getByRole('button', { name: 'Help' }).click();
     await window
       .getByRole('menuitem', { name: /Quick guide to print/ })

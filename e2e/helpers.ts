@@ -1,3 +1,4 @@
+import { execFileSync } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -114,6 +115,22 @@ export async function closeApp(app: ElectronApplication): Promise<void> {
       // Already gone — nothing to clean up.
     }
   }
+}
+
+/**
+ * End the app as a power cut does: at once, no goodbye. On Windows a kill
+ * takes only the main process and the others keep the app "open" for the
+ * test, so there the whole tree is ended.
+ */
+export async function killApp(app: ElectronApplication): Promise<void> {
+  const gone = app.waitForEvent('close');
+  const main = app.process();
+  if (process.platform === 'win32') {
+    execFileSync('taskkill', ['/PID', String(main.pid), '/T', '/F']);
+  } else {
+    main.kill('SIGKILL');
+  }
+  await gone;
 }
 
 /** Unique-per-run name so repeated runs never collide on the name-keyed route. */

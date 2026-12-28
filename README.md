@@ -5,7 +5,7 @@ Desktop app for running and scoring IOM regattas (Electron + React).
 ## Requirements
 
 - Windows 10/11
-- Node.js 24 with its npm 11 (as in CI; npm 10 refuses the lock file)
+- Node.js 22.22.1 or newer (CI uses 24, the Node of Electron 45)
 - npm 10.x or newer
 
 ## Project Root
