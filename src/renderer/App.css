@@ -1604,6 +1604,9 @@ th.sortable .fa-sort {
 .lb-section:has(> .compare-panel.is-shown) {
   overflow: visible;
 }
+html:has(.compare-panel.is-shown) {
+  scroll-padding-bottom: calc(36vh + var(--space-3));
+}
 @media (min-width: 1100px) {
   .lb-section:has(> .compare-panel.is-shown) {
     display: grid;
@@ -1614,6 +1617,9 @@ th.sortable .fa-sort {
   .lb-section > .race-in-progress-note {
     grid-column: 1 / -1;
   }
+  html:has(.compare-panel.is-shown) {
+    scroll-padding-bottom: 0;
+  }
   .compare-panel.is-shown {
     top: var(--space-3);
     bottom: auto;
@@ -1621,11 +1627,6 @@ th.sortable .fa-sort {
     margin-top: 0;
   }
 }
-.compare-status > div {
-  flex: 1;
-  min-width: 0;
-}
-
 .compare-hint {
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
@@ -1667,24 +1668,23 @@ th.sortable .fa-sort {
   font-weight: 400;
 }
 
-.compare-tied-group-wrap {
-  margin-top: var(--space-2);
+/* The answer, the largest words in the panel after the two names. */
+.compare-verdict {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-left: 4px solid var(--teal);
+  background: var(--teal-light);
+  font-size: var(--text-md);
 }
 
-.compare-tied-group-title {
-  font-weight: 700;
-  margin-bottom: var(--space-1);
+.compare-tied-group-wrap {
+  margin: var(--space-3) 0;
 }
 
 .compare-tied-group-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-
-.compare-status-title {
-  font-weight: 700;
-  color: var(--amber-strong);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
 }
 
 .compare-muted {

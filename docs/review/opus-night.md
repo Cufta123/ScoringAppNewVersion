@@ -915,3 +915,16 @@ Test: `entries-beside-form.spec.ts`.
 The answer opened under the whole table, below the screen. Now it is beside the
 table; under 1100 px wide it lies on the lower third of the screen, and the boats
 picked at the top of the table stay in sight. Test: `compare-in-sight.spec.ts`.
+
+## N63. Compare: the answer in one sentence (28 Dec 2026)
+
+- The panel began with a red box on the other tied boats, then "Status: TIED Tie
+  broken in favour of ...", and said "unresolved" and "at sorted position 2". Now
+  the answer is first ("Both have 10 pts. Ivan Horvat is ahead on the
+  tie-break."), then the rules with "still level" or "separates them", then the
+  other boats on the same points.
+- That no rule separates two boats was a rule card without a name; it is now the
+  answer itself.
+- In a narrow window the panel could hide the boats just picked (long event name,
+  or a boat low in the table). The page now moves them above it.
+- A long name ran out of the panel.

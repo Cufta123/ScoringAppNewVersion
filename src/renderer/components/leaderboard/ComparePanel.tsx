@@ -11,9 +11,9 @@ function getStepStatusClass(resolved: boolean | undefined): string {
 }
 
 function getStepStatusText(resolved: boolean | undefined): string {
-  if (resolved === true) return 'resolved';
-  if (resolved === false) return 'unresolved';
-  return 'info';
+  if (resolved === true) return 'separates them';
+  if (resolved === false) return 'still level';
+  return '';
 }
 
 /** `key` is optional: without it the label, then the place in the row. */
@@ -115,11 +115,26 @@ function ComparePanel({
     setShowDetail(false);
   }, [compareInfo]);
 
+  // In a narrow window the panel lies over the lower part of the table: the
+  // boat just clicked is moved above it (`scroll-padding` of the page).
+  const shownPair =
+    show && displayed
+      ? `${displayed.boatA.boat_id}/${displayed.boatB.boat_id}`
+      : null;
+  const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!shownPair) return;
+    const picked = panelRef.current
+      ?.closest('.lb-section')
+      ?.querySelectorAll('tr[aria-selected="true"]');
+    picked?.forEach((row) => row.scrollIntoView?.({ block: 'nearest' }));
+  }, [shownPair]);
+
   const inner = (() => {
     if (!displayed) {
-      let hint = 'Click two rows to compare (SHRS 5.7 tie-breaking).';
+      let hint = 'Click two boats in the table.';
       if (selectedBoatIds.length === 1) {
-        hint = 'Select one more competitor to compare.';
+        hint = 'Click one more boat in the table.';
       } else if (selectedBoatIds.length > 1) {
         hint = 'There is no comparison of these two to show.';
       }
@@ -155,7 +170,10 @@ function ComparePanel({
         ) || null;
 
     const visibleSteps =
-      tieBreak?.steps?.filter((step) => step !== routeFallback) || [];
+      tieBreak?.steps?.filter(
+        // Without a rule it only says that no rule is left: the verdict does.
+        (step) => step !== routeFallback && step.rule,
+      ) || [];
 
     const route =
       routeStep ||
@@ -181,166 +199,159 @@ function ComparePanel({
           <span className="pill">{totalB}</span>
         </div>
 
-        {!tied && (
-          <div className="notice notice--ok notice--compact compare-status">
-            <p>
-              <strong>Status: NOT TIED.</strong>{' '}
-              <strong>{totalA < totalB ? boatAName : boatBName}</strong> leads
-              by <strong>{plural(lead, 'pt')}</strong>. No tie and no tie-break
-              required.
-            </p>
-          </div>
-        )}
-
-        {tied && otherTiedCount > 0 && (
-          <div className="notice notice--danger notice--compact compare-status">
-            <div>
-              <strong>
-                {plural(otherTiedCount, 'other boat is', 'other boats are')}{' '}
-                also tied at {totalA} pts.
-              </strong>{' '}
-              Pairwise detail is shown below, while final ordering for this tie
-              group is resolved winner-first and then recalculated for remaining
-              tied boats (SHRS 5.7(ii)(3)).
-              {tiedGroupEntries.length > 2 && (
-                <div className="compare-tied-group-wrap">
-                  <div className="compare-tied-group-title">
-                    Current order of this tied group:
-                  </div>
-                  <div className="compare-tied-group-list">
-                    {tiedGroupEntries.map((entry) => {
-                      const rank = entry.overall_rank ?? entry.place ?? '–';
-                      return (
-                        <span
-                          key={`tg-${entry.boat_id}`}
-                          className="pill pill--danger"
-                        >
-                          #{rank} {sailorFullName(entry)}
-                        </span>
-                      );
-                    })}
-                  </div>
-                </div>
+        {/* The answer first, in one sentence; how it was found under it. */}
+        <p className="compare-verdict">
+          {tied ? (
+            <>
+              Both have <strong>{plural(totalA, 'pt')}</strong>.{' '}
+              {tieBreak?.winner && (
+                <>
+                  <strong>{sailorFullName(tieBreak.winner)}</strong> is ahead on
+                  the tie-break.
+                </>
               )}
-            </div>
-          </div>
-        )}
+              {tieBreak &&
+                !tieBreak.winner &&
+                'No rule separates them, so they share the place.'}
+            </>
+          ) : (
+            <>
+              <strong>{totalA < totalB ? boatAName : boatBName}</strong> is
+              ahead by <strong>{plural(lead, 'pt')}</strong>.
+            </>
+          )}
+        </p>
 
         {tied && tieBreak && (
-          <div className="notice notice--warn notice--compact compare-status">
-            <div>
-              <span className="compare-status-title">Status: TIED</span>{' '}
-              {tieBreak.winner ? (
-                <span>
-                  Tie broken in favour of{' '}
-                  <strong>{sailorFullName(tieBreak.winner)}</strong>.
-                </span>
-              ) : (
-                <span className="compare-muted">Tie could not be broken.</span>
-              )}
-              {route && (
-                <div className="compare-route-banner">
-                  <span className="pill pill--tag">{route.rule}</span>
-                  <span>{route.note}</span>
-                </div>
-              )}
-              {visibleSteps.length > 0 && (
-                <div className="compare-steps-wrap">
-                  <div className="compare-steps-title">Rule resolution</div>
-                  {visibleSteps.map((step) => {
-                    const statusClass = getStepStatusClass(step.resolved);
-                    const statusText = getStepStatusText(step.resolved);
+          <div className="compare-status">
+            {route && (
+              <div className="compare-route-banner">
+                <span className="pill pill--tag">{route.rule}</span>
+                <span>{route.note}</span>
+              </div>
+            )}
+            {visibleSteps.length > 0 && (
+              <div className="compare-steps-wrap">
+                <div className="compare-steps-title">How the tie is broken</div>
+                {visibleSteps.map((step) => {
+                  const statusClass = getStepStatusClass(step.resolved);
+                  const statusText = getStepStatusText(step.resolved);
 
-                    const { comparison } = step;
-                    const breaker = raceGrid.find((race) => race.isBreaker);
-                    let where = breaker ? ` at ${breaker.label}` : '';
-                    if (comparison?.mode === 'A8.1') {
-                      where = ` at sorted position ${comparison.position}`;
-                    }
+                  const { comparison } = step;
+                  const breaker = raceGrid.find((race) => race.isBreaker);
+                  let where = breaker ? ` at ${breaker.label}` : '';
+                  if (comparison?.mode === 'A8.1') {
+                    where = ` in score no. ${comparison.position}, counted from the best`;
+                  }
 
-                    return (
-                      <div
-                        key={`${step.rule}-${String(step.resolved)}`}
-                        className={`compare-step-card ${statusClass}`}
-                      >
-                        <div className="compare-step-head">
-                          <span className="compare-step-rule">{step.rule}</span>
-                          <span className="compare-step-state">
-                            {statusText}
-                          </span>
-                        </div>
-                        {step.subtitle && (
+                  return (
+                    <div
+                      key={`${step.rule}-${String(step.resolved)}`}
+                      className={`compare-step-card ${statusClass}`}
+                    >
+                      <div className="compare-step-head">
+                        <span className="compare-step-rule">{step.rule}</span>
+                        <span className="compare-step-state">{statusText}</span>
+                      </div>
+                      {step.subtitle &&
+                        !step.note?.startsWith(step.subtitle) && (
                           <div className="compare-step-subtitle">
                             {step.subtitle}
                           </div>
                         )}
-                        {comparison ? (
-                          <div className="compare-step-detail">
-                            <span className={nameClass(boatAWins)}>
-                              {boatAName}
-                            </span>{' '}
-                            {comparison.scoreA} vs{' '}
-                            <span className={nameClass(!boatAWins)}>
-                              {boatBName}
-                            </span>{' '}
-                            {comparison.scoreB}
-                            {where}.
-                          </div>
-                        ) : (
-                          <div className="compare-step-note">{step.note}</div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-              {raceGrid.length > 0 && (
-                <div className="compare-detail-section">
-                  <button
-                    type="button"
-                    className="btn-ghost btn-sm"
-                    onClick={() => setShowDetail((prev) => !prev)}
-                    aria-expanded={showDetail}
-                  >
-                    {showDetail
-                      ? 'Hide race-by-race detail'
-                      : 'Show race-by-race detail'}
-                  </button>
-
-                  <div
-                    className={`compare-grid-shell ${showDetail ? 'open' : ''}`}
-                  >
-                    <div
-                      className="compare-grid-inner"
-                      style={{
-                        gridTemplateColumns: `120px repeat(${raceGrid.length}, minmax(52px, auto))`,
-                      }}
-                    >
-                      <div className="compare-grid-header-cell compare-grid-row-label" />
-                      {raceGrid.map((race, ri) => (
-                        <div
-                          key={gridKey(race, ri)}
-                          className={`compare-grid-header-cell ${
-                            race.isBreaker ? 'compare-grid-breaker' : ''
-                          }`}
-                        >
-                          {race.label}
+                      {comparison ? (
+                        <div className="compare-step-detail">
+                          <span className={nameClass(boatAWins)}>
+                            {boatAName}
+                          </span>{' '}
+                          {comparison.scoreA} vs{' '}
+                          <span className={nameClass(!boatAWins)}>
+                            {boatBName}
+                          </span>{' '}
+                          {comparison.scoreB}
+                          {where}.
                         </div>
-                      ))}
-
-                      <GridRow side="A" name={boatAName} raceGrid={raceGrid} />
-                      <GridRow side="B" name={boatBName} raceGrid={raceGrid} />
+                      ) : (
+                        <div className="compare-step-note">{step.note}</div>
+                      )}
                     </div>
+                  );
+                })}
+              </div>
+            )}
+            {raceGrid.length > 0 && (
+              <div className="compare-detail-section">
+                <button
+                  type="button"
+                  className="btn-ghost btn-sm"
+                  onClick={() => setShowDetail((prev) => !prev)}
+                  aria-expanded={showDetail}
+                >
+                  {showDetail
+                    ? 'Hide race-by-race detail'
+                    : 'Show race-by-race detail'}
+                </button>
+
+                <div
+                  className={`compare-grid-shell ${showDetail ? 'open' : ''}`}
+                >
+                  <div
+                    className="compare-grid-inner"
+                    style={{
+                      gridTemplateColumns: `120px repeat(${raceGrid.length}, minmax(52px, auto))`,
+                    }}
+                  >
+                    <div className="compare-grid-header-cell compare-grid-row-label" />
+                    {raceGrid.map((race, ri) => (
+                      <div
+                        key={gridKey(race, ri)}
+                        className={`compare-grid-header-cell ${
+                          race.isBreaker ? 'compare-grid-breaker' : ''
+                        }`}
+                      >
+                        {race.label}
+                      </div>
+                    ))}
+
+                    <GridRow side="A" name={boatAName} raceGrid={raceGrid} />
+                    <GridRow side="B" name={boatBName} raceGrid={raceGrid} />
                   </div>
                 </div>
-              )}
-            </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {tied && otherTiedCount > 0 && (
+          <div className="compare-tied-group-wrap">
+            <strong>
+              {plural(
+                otherTiedCount,
+                'other boat also has',
+                'other boats also have',
+              )}{' '}
+              {plural(totalA, 'pt')}.
+            </strong>{' '}
+            They are put in order together: the best of them first, then the
+            rest again (SHRS 5.7(ii)(3)).
+            {tiedGroupEntries.length > 2 && (
+              <ul className="compare-tied-group-list">
+                {tiedGroupEntries.map((entry) => (
+                  <li key={`tg-${entry.boat_id}`}>
+                    {entry.overall_rank ?? entry.place ?? '–'}.{' '}
+                    {sailorFullName(entry)}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
 
         {sharedQualRacePairs?.length > 0 || sharedRacePairs.length > 0 ? (
           <div className="compare-badges-wrap">
-            <span className="compare-badges-label">Shared heat races:</span>
+            <span className="compare-badges-label">
+              Races in the same heat:
+            </span>
             {sharedQualRacePairs?.map((pair) => (
               <span key={`q-${pair.raceId}`} className="pill">
                 Q{pair.raceNumber}: {pair.displayA}{' '}
@@ -356,10 +367,7 @@ function ComparePanel({
           </div>
         ) : (
           <div className="compare-muted compare-no-shared">
-            No shared heats found.
-            {tied
-              ? ' SHRS 5.7(ii)(4): full RRS A8.1 and A8.2 apply without modification.'
-              : ''}
+            They never sailed in the same heat.
           </div>
         )}
       </div>
@@ -370,6 +378,7 @@ function ComparePanel({
   // boats are not in has nothing in it.
   return (
     <div
+      ref={panelRef}
       className={`compare-panel${show ? ' is-shown' : ''}`}
       role="status"
       aria-live="polite"

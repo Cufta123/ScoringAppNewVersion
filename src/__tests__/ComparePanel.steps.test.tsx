@@ -74,8 +74,8 @@ describe('ComparePanel: the rule steps', () => {
   });
 
   it.each([
-    [1, '1 other boat is also tied at 10 pts.'],
-    [2, '2 other boats are also tied at 10 pts.'],
+    [1, '1 other boat also has 10 pts.'],
+    [2, '2 other boats also have 10 pts.'],
   ])('says how many others are tied (%d)', (otherTiedCount, sentence) => {
     render(
       <ComparePanel
@@ -85,6 +85,39 @@ describe('ComparePanel: the rule steps', () => {
       />,
     );
     expect(screen.getByText(sentence)).toBeInTheDocument();
+  });
+
+  it('says once, in the answer, that no rule separates them', () => {
+    render(
+      <ComparePanel
+        show
+        compareInfo={info({
+          tieBreak: {
+            steps: [
+              {
+                rule: 'RRS A8.2',
+                subtitle: 'Scores from the last race back',
+                note: 'Scores from the last race back: 1, 2 against 1, 2.',
+                resolved: false,
+              },
+              {
+                rule: '',
+                note: 'No rule separates them, so they share the place.',
+                resolved: false,
+              },
+            ],
+            winner: null,
+            rule: '',
+            detail: '',
+          },
+        })}
+        selectedBoatIds={[1, 2]}
+      />,
+    );
+    expect(screen.getAllByText(/share the place/)).toHaveLength(1);
+    expect(screen.getAllByText(/Scores from the last race back/)).toHaveLength(
+      1,
+    );
   });
 
   it('takes the route from the first SHRS step when none is sent', () => {

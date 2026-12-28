@@ -125,7 +125,7 @@ describe('ComparePanel: the scores that decide a tie', () => {
     const { container } = panel();
     const lines = [...container.querySelectorAll('.compare-step-detail')];
     expect(lines.map((line) => line.textContent)).toEqual([
-      'Ana Test 4 vs Ivo Test 1 at sorted position 2.',
+      'Ana Test 4 vs Ivo Test 1 in score no. 2, counted from the best.',
       'Ana Test 5 vs Ivo Test 1 at Q2.',
     ]);
     lines.forEach((line) => {

@@ -125,8 +125,7 @@ test('a boat is found in the entries and in the results', async () => {
   await window.getByRole('button', { name: 'Compare' }).click();
   await rows.nth(0).click();
   await rows.nth(2).click();
-  // The answer is under 24 rows, and comes into sight by itself.
-  const answer = window.getByText(/^Status: (NOT )?TIED/);
+  const answer = window.locator('.compare-verdict');
   await expect(answer).toBeInViewport({ ratio: 1 });
 
   // The button at the foot of a long card opens the scoring view at its top.

@@ -83,7 +83,7 @@ test('the comparison of two boats is in sight, and so are the boats', async () =
   await rows.nth(0).click();
   await rows.nth(1).click();
   await size(1000, 700);
-  const verdict = window.locator('.compare-status-title');
+  const verdict = window.locator('.compare-verdict');
 
   // In a narrow window over its lower part, and both boats stay in sight.
   await expect(verdict).toBeInViewport({ ratio: 1 });
@@ -91,6 +91,19 @@ test('the comparison of two boats is in sight, and so are the boats', async () =
   const second = (await rows.nth(1).boundingBox())!;
   expect(second.y + second.height).toBeLessThanOrEqual(panelTop);
 
+  // Nor does the panel hide boats picked lower down.
+  const lower = rows.nth(9);
+  await lower.click();
+  await rows.nth(8).click();
+  await expect(lower).toHaveAttribute('aria-selected', 'true');
+  await expect
+    .poll(async () => {
+      const box = (await lower.boundingBox())!;
+      return box.y + box.height <= (await topOf('.compare-panel')) + 1;
+    })
+    .toBe(true);
+
+  await window.evaluate(() => document.scrollingElement?.scrollTo(0, 0));
   await size(1300, 700);
   await expect
     .poll(async () =>
