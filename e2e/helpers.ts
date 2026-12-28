@@ -123,8 +123,13 @@ export async function killApp(app: ElectronApplication): Promise<void> {
  * the process down.
  */
 export async function closeApp(app: ElectronApplication): Promise<void> {
+  // The app asks before it closes over a finish order not submitted (a question
+  // of the system's own): here the answer is "Close without saving".
   const closed = app
-    .close()
+    .evaluate(({ dialog }) => {
+      dialog.showMessageBoxSync = () => 1;
+    })
+    .then(() => app.close())
     .then(() => true)
     .catch(() => false);
   const gaveUp = new Promise<boolean>((resolve) => {
