@@ -1,3 +1,5 @@
+import { t } from '../../../shared/i18n';
+
 interface HeatSetupBarProps {
   heatsCreated: boolean;
   numHeats: number;
@@ -25,7 +27,7 @@ export default function HeatSetupBar({
   return (
     <div className="heat-toolbar">
       <label htmlFor="numHeats" className="heat-count-label">
-        Number of heats
+        {t('Number of heats')}
         <select
           id="numHeats"
           value={numHeats}
@@ -51,7 +53,7 @@ export default function HeatSetupBar({
           className={`fa ${heatsCreated ? 'fa-rotate' : 'fa-layer-group'}`}
           aria-hidden="true"
         />
-        {heatsCreated ? 'Recreate heats' : 'Create heats'}
+        {heatsCreated ? t('Recreate heats') : t('Create heats')}
       </button>
     </div>
   );

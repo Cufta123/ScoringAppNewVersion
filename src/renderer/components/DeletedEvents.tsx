@@ -12,6 +12,7 @@ import queryKeys from '../api/queryKeys';
 import { useWrite } from '../api/writes';
 import { formatDateTime, formatEventDateRange } from '../utils/formatDate';
 import type { DeletedEventRow } from '../../shared/rows';
+import { t } from '../../shared/i18n';
 
 /**
  * The events that were deleted, each whole until it is deleted for good:
@@ -99,7 +100,9 @@ export default function DeletedEvents() {
 
   return (
     <details className="deleted-events">
-      <summary>Deleted events ({events.length})</summary>
+      <summary>
+        {t('Deleted events ({length})', { length: events.length })}
+      </summary>
       <ul className="deleted-events-list">
         {events.map((event) => (
           <li key={event.event_id} className="event-row">
@@ -109,7 +112,7 @@ export default function DeletedEvents() {
                 {event.event_location}
                 {' · '}
                 {formatEventDateRange(event.start_date, event.end_date)}
-                {' · deleted '}
+                {` · ${t('deleted')} `}
                 {formatDateTime(event.deleted_at)}
               </span>
             </span>
@@ -118,18 +121,23 @@ export default function DeletedEvents() {
               className="btn-outline btn-sm"
               onClick={() => handleBringBack(event)}
               disabled={busy}
-              aria-label={`Bring back ${event.event_name}`}
+              aria-label={t('Bring back {eventName}', {
+                eventName: event.event_name,
+              })}
             >
-              <i className="fa fa-rotate-left" aria-hidden="true" /> Bring back
+              <i className="fa fa-rotate-left" aria-hidden="true" />{' '}
+              {t('Bring back')}
             </button>
             <button
               type="button"
               className="btn-ghost btn-sm"
               onClick={() => handleDeleteForGood(event)}
               disabled={busy}
-              aria-label={`Delete ${event.event_name} for good`}
+              aria-label={t('Delete {eventName} for good', {
+                eventName: event.event_name,
+              })}
             >
-              Delete for good
+              {t('Delete for good')}
             </button>
           </li>
         ))}

@@ -14,6 +14,8 @@ import HeatSetupBar from './heats/HeatSetupBar';
 import RoundBar from './heats/RoundBar';
 import HeatsExportDialog from './export/HeatsExportDialog';
 import type { EventRow } from '../types';
+import { say, t } from '../../shared/i18n';
+import T from './shared/T';
 
 export type { HeatWithBoats };
 
@@ -124,30 +126,31 @@ function HeatComponent({
     <div className="heats-section">
       <AppModal
         open={finalSeries.confirmOpen}
-        title="Start Final Series?"
-        confirmLabel="Yes, Start Final Series"
-        cancelLabel="Cancel"
+        title={t('Start Final Series?')}
+        confirmLabel={t('Yes, Start Final Series')}
+        cancelLabel={t('Cancel')}
         // Offered here, not asked before: the question stays while it saves.
-        extraLabel="Save backup…"
+        extraLabel={t('Save backup…')}
         extraClassName="btn-outline"
         extraApart
         onExtra={snapshots.saveBackup}
         onCancel={finalSeries.cancelFinalSeries}
         onConfirm={() => runExclusive(finalSeries.confirmFinalSeries)}
       >
-        This will create <strong>{finalSeries.pendingFinalHeats}</strong> final
-        fleet
-        {finalSeries.pendingFinalHeats > 1 ? 's' : ''} based on current
-        standings. If it was too early, you can take it back in{' '}
-        <strong>Undo / History</strong>.
+        <T
+          text="This will create **{fleets}** final {fleets|fleet|fleets} based on current standings. If it was too early, you can take it back in **Undo / History**."
+          values={{ fleets: finalSeries.pendingFinalHeats }}
+        />
         {finalSeries.pendingRule43 !== null && (
           <>
             <br />
-            SHRS Rule 4.3:{' '}
-            <strong>
-              {finalSeries.pendingRule43 ? 'applied' : 'not applied'}
-            </strong>
-            .
+            <T
+              text={
+                finalSeries.pendingRule43
+                  ? 'SHRS Rule 4.3: **applied**.'
+                  : 'SHRS Rule 4.3: **not applied**.'
+              }
+            />
           </>
         )}
       </AppModal>
@@ -192,7 +195,7 @@ function HeatComponent({
           role="status"
         >
           <i className="fa fa-triangle-exclamation" aria-hidden="true" />
-          <p>{management.extraHeatsNote}</p>
+          <p>{say(management.extraHeatsNote)}</p>
         </div>
       )}
 
@@ -211,8 +214,9 @@ function HeatComponent({
         <div className="notice notice--danger" role="alert">
           <i className="fa fa-triangle-exclamation" aria-hidden="true" />
           <p>
-            Could not load the heats for this event. The list below may be
-            incomplete. Close the app and open it again.
+            {t(
+              'Could not load the heats for this event. The list below may be incomplete. Close the app and open it again.',
+            )}
           </p>
         </div>
       )}
@@ -233,9 +237,7 @@ function HeatComponent({
           <i className="fa fa-circle-info" aria-hidden="true" />
           <div>
             <p>
-              No boats are entered yet. Enter them on the{' '}
-              <strong>Entries</strong> page first, then come back here to create
-              the heats.
+              <T text="No boats are entered yet. Enter them on the **Entries** page first, then come back here to create the heats." />
             </p>
             {onGoToEntries && (
               <div className="notice-actions">
@@ -245,7 +247,7 @@ function HeatComponent({
                   onClick={onGoToEntries}
                 >
                   <i className="fa fa-users" aria-hidden="true" />
-                  Go to Entries
+                  {t('Go to Entries')}
                 </button>
               </div>
             )}
@@ -260,9 +262,7 @@ function HeatComponent({
           <div className="notice">
             <i className="fa fa-circle-info" aria-hidden="true" />
             <p>
-              No heats yet. Choose the number of heats above and press{' '}
-              <strong>Create heats</strong> — boats will be divided
-              automatically based on country and sail number.
+              <T text="No heats yet. Choose the number of heats above and press **Create heats** — boats will be divided automatically based on country and sail number." />
             </p>
           </div>
         )}
@@ -271,9 +271,8 @@ function HeatComponent({
           is the hardest gesture on a touchpad, so each row has a menu too. */}
       {canSetUp && heatsToDisplay.length > 1 && (
         <p className="heat-move-hint">
-          <i className="fa fa-up-down-left-right" aria-hidden="true" /> To move
-          a boat to another heat, drag her row onto it, or use{' '}
-          <strong>Move…</strong> in her row.
+          <i className="fa fa-up-down-left-right" aria-hidden="true" />{' '}
+          <T text="To move a boat to another heat, drag her row onto it, or use **Move…** in her row." />
         </p>
       )}
 
@@ -301,7 +300,7 @@ function HeatComponent({
                 onScore={score?.offered ? onScoreHeat : null}
                 scoreRefused={score && !score.ok ? score.reason : null}
                 onUndoLastRace={undo?.offered ? onUndoLastRace : null}
-                undoRefused={undo && !undo.ok ? undo.reason : null}
+                undoRefused={undo && !undo.ok ? say(undo.reason) : null}
                 actionsDisabled={busy || rowActionsDisabled}
               />
             );

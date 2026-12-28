@@ -6,13 +6,15 @@ import {
   lastUsbCopy,
 } from '../utils/usbCopyText';
 import { USB_COPY_FOLDER, type UsbCopyStatus } from '../../shared/usbCopy';
+import { say, t } from '../../shared/i18n';
+import T from './shared/T';
 
 /** Whether the stick has everything, in one box; what to do when it has not. */
 function UsbCopyState({ status }: { status: UsbCopyStatus }) {
   const last = lastUsbCopy(status);
   const lastLine = last && (
     <p>
-      Last copy: <strong>{last}</strong>
+      <T text="Last copy: **{when}**" values={{ when: last }} />
     </p>
   );
   if (status.problem) {
@@ -22,9 +24,9 @@ function UsbCopyState({ status }: { status: UsbCopyStatus }) {
         <i className="fa fa-triangle-exclamation" aria-hidden="true" />
         <div>
           <p>
-            <strong>{title}.</strong> {USB_RESULTS_SAFE}
+            <strong>{say(title)}.</strong> {say(USB_RESULTS_SAFE)}
           </p>
-          <p>{advice}</p>
+          <p>{say(advice)}</p>
           {lastLine}
         </div>
       </div>
@@ -36,8 +38,7 @@ function UsbCopyState({ status }: { status: UsbCopyStatus }) {
         <i className="fa fa-triangle-exclamation" aria-hidden="true" />
         <div>
           <p>
-            <strong>This folder is on the computer itself,</strong> so the copy
-            would be lost together with it. Choose a USB stick instead.
+            <T text="**This folder is on the computer itself,** so the copy would be lost together with it. Choose a USB stick instead." />
           </p>
           {lastLine}
         </div>
@@ -49,8 +50,7 @@ function UsbCopyState({ status }: { status: UsbCopyStatus }) {
       <i className="fa fa-circle-check" aria-hidden="true" />
       <div>
         <p>
-          <strong>All your events are on the stick.</strong> The app copies
-          every change by itself.
+          <T text="**All your events are on the stick.** The app copies every change by itself." />
         </p>
         {lastLine}
       </div>
@@ -68,7 +68,7 @@ export default function UsbCopyDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <Dialog
-      title="Copy on a USB stick"
+      title={t('Copy on a USB stick')}
       className="dialog--form usb-copy-dialog"
       onClose={onClose}
     >
@@ -76,11 +76,11 @@ export default function UsbCopyDialog({ onClose }: { onClose: () => void }) {
         {folder === null ? (
           <>
             <p>
-              If this computer breaks or gets lost, the results on it are lost
-              too. With a USB stick in the computer, the app keeps a copy of all
-              your events on it, by itself, after every change.
+              {t(
+                'If this computer breaks or gets lost, the results on it are lost too. With a USB stick in the computer, the app keeps a copy of all your events on it, by itself, after every change.',
+              )}
             </p>
-            <p>Put the stick in the computer, then choose it here.</p>
+            <p>{t('Put the stick in the computer, then choose it here.')}</p>
             <button
               type="button"
               className="btn-success"
@@ -88,14 +88,16 @@ export default function UsbCopyDialog({ onClose }: { onClose: () => void }) {
               disabled={busy}
             >
               <i className="fa fa-hard-drive" aria-hidden="true" />{' '}
-              {busy ? 'Copying…' : 'Choose the USB stick…'}
+              {busy ? t('Copying…') : t('Choose the USB stick…')}
             </button>
           </>
         ) : (
           <>
             <UsbCopyState status={status} />
             <p className="usb-copy-folder">
-              The copies are in the folder “{USB_COPY_FOLDER}” in{' '}
+              {t('The copies are in the folder “{folder}” in', {
+                folder: USB_COPY_FOLDER,
+              })}{' '}
               <span>{folder}</span>
             </p>
             <div className="usb-copy-actions">
@@ -106,7 +108,7 @@ export default function UsbCopyDialog({ onClose }: { onClose: () => void }) {
                 disabled={busy}
               >
                 <i className="fa fa-copy" aria-hidden="true" />{' '}
-                {busy ? 'Copying…' : 'Copy now'}
+                {busy ? t('Copying…') : t('Copy now')}
               </button>
               <button
                 type="button"
@@ -114,37 +116,38 @@ export default function UsbCopyDialog({ onClose }: { onClose: () => void }) {
                 onClick={choose}
                 disabled={busy}
               >
-                Choose another stick…
+                {t('Choose another stick…')}
               </button>
               <button
                 type="button"
                 className="btn-ghost"
                 onClick={stop}
                 disabled={busy}
-                title="The copies already on the stick stay there"
+                title={t('The copies already on the stick stay there')}
               >
-                Stop copying
+                {t('Stop copying')}
               </button>
             </div>
           </>
         )}
 
-        <h4>If this computer breaks</h4>
+        <h4>{t('If this computer breaks')}</h4>
         <ol className="usb-copy-steps">
-          <li>Open IOM Regatta Manager on another computer.</li>
+          <li>{t('Open IOM Regatta Manager on another computer.')}</li>
           <li>
-            Put the stick in, and on the first screen press{' '}
-            <strong>Import from backup…</strong>
+            <T text="Put the stick in, and on the first screen press **Import from backup…**" />
           </li>
           <li>
-            Open the folder “{USB_COPY_FOLDER}” on the stick and choose the file
-            with the name of your event.
+            {t(
+              'Open the folder “{folder}” on the stick and choose the file with the name of your event.',
+              { folder: USB_COPY_FOLDER },
+            )}
           </li>
         </ol>
       </div>
       <div className="dialog-foot">
         <button type="button" className="btn-outline" onClick={onClose}>
-          Close
+          {t('Close')}
         </button>
       </div>
     </Dialog>

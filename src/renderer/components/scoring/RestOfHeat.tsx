@@ -1,4 +1,5 @@
 import { penaltyLabel } from '../../constants/penaltyLabels';
+import { t } from '../../../shared/i18n';
 
 /** What many boats of a heat can have in common; the rest is one boat's. */
 const REST_CODES = ['DNF', 'DNS', 'DNC'];
@@ -18,8 +19,8 @@ export default function RestOfHeat({ boats, onCode }: RestOfHeatProps) {
   return (
     <label className="rest-of-heat" htmlFor="rest-of-heat">
       {boats > 0
-        ? `The ${boats === 1 ? '1 boat' : `${boats} boats`} not scored yet:`
-        : 'Every boat is scored.'}
+        ? t('The {n} {n|boat|boats} not scored yet:', { n: boats })
+        : t('Every boat is scored.')}
       {/* Always shows "Same penalty…": choosing a code asks first. */}
       <select
         id="rest-of-heat"
@@ -27,7 +28,7 @@ export default function RestOfHeat({ boats, onCode }: RestOfHeatProps) {
         disabled={boats === 0}
         onChange={(e) => onCode(e.target.value)}
       >
-        <option value="">Same penalty for all…</option>
+        <option value="">{t('Same penalty for all…')}</option>
         {REST_CODES.map((code) => (
           <option key={code} value={code}>
             {penaltyLabel(code)}

@@ -1,6 +1,7 @@
 import useHeatSnapshots from '../../hooks/useHeatSnapshots';
 import useExclusiveAction from '../../hooks/useExclusiveAction';
 import { formatDateTime } from '../../utils/formatDate';
+import { t } from '../../../shared/i18n';
 
 interface BackupFileSectionProps {
   eventId: number;
@@ -25,19 +26,20 @@ export default function BackupFileSection({
   const recent = history
     .map(
       (item) =>
-        `${item.fileName} (${formatDateTime(`${item.savedAt.replace(' ', 'T')}Z`)}${item.exists ? '' : ', moved or deleted since'})`,
+        `${item.fileName} (${formatDateTime(`${item.savedAt.replace(' ', 'T')}Z`)}${item.exists ? '' : t(', moved or deleted since')})`,
     )
     .join(', ');
 
   return (
-    <section className="backup-file" aria-label="Backup file">
+    <section className="backup-file" aria-label={t('Backup file')}>
       <button
         type="button"
         className="btn-outline btn-sm"
         onClick={() => runExclusive(saveBackup)}
         disabled={off}
       >
-        <i className="fa fa-download" aria-hidden="true" /> Save backup file…
+        <i className="fa fa-download" aria-hidden="true" />{' '}
+        {t('Save backup file…')}
       </button>
       <button
         type="button"
@@ -45,15 +47,20 @@ export default function BackupFileSection({
         onClick={() => runExclusive(restoreBackup)}
         disabled={off}
       >
-        <i className="fa fa-upload" aria-hidden="true" /> Restore from file…
+        <i className="fa fa-upload" aria-hidden="true" />{' '}
+        {t('Restore from file…')}
       </button>
       <p className="backup-file-hint">
-        A file of the whole event, for you to keep. Restoring one replaces this
-        event&apos;s heats, races and scores.
+        {t(
+          "A file of the whole event, for you to keep. Restoring one replaces this event's heats, races and scores.",
+        )}
       </p>
       {history.length > 0 && (
-        <p className="backup-file-recent" title={`Saved recently: ${recent}`}>
-          Saved recently: {recent}
+        <p
+          className="backup-file-recent"
+          title={t('Saved recently: {recent}', { recent })}
+        >
+          {t('Saved recently: {recent}', { recent })}
         </p>
       )}
     </section>

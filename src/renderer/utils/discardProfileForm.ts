@@ -9,13 +9,13 @@
  * for it.
  */
 import { discardCount } from 'regatta-core';
+import { t } from '../../shared/i18n';
 import {
   DEFAULT_DISCARD_CONFIG,
   normalizeDiscardConfig,
   normalizeDiscardConfigString,
 } from '../../shared/discardProfile';
 import type { DiscardConfig } from '../../shared/discardProfile';
-import plural from '../../shared/plural';
 
 interface DiscardModeAndConfig {
   mode: string;
@@ -164,18 +164,31 @@ export const getDiscardSummary = (
   if (error) return error;
   const last = thresholds[thresholds.length - 1];
   const most = thresholds.length;
-  return `Custom list active. Exclusions increase by 1 at each threshold: ${thresholds.join(', ')}. From ${last} races on, ${most} race${most === 1 ? '' : 's'} ${most === 1 ? 'is' : 'are'} excluded and no more are added (standard SHRS 5.4 keeps adding one every 8 races).`;
+  return `Custom list active. Exclusions increase by 1 at each threshold: ${thresholds.join(', ')}. From ${last} races on, ${most} ${most === 1 ? 'race is' : 'races are'} excluded and no more are added (standard SHRS 5.4 keeps adding one every 8 races).`;
 };
+
+/** "8 races = 2 discards". */
+const example = (races: number, discards: number): string =>
+  t('{races} {races|race|races} = {n} {n|discard|discards}', {
+    races,
+    n: discards,
+  });
 
 export const getDiscardExamples = (
   mode: string,
   thresholdsInput: string,
 ): string => {
   if (mode === 'standard') {
-    return 'Examples: 4 races = 1 discard | 8 races = 2 discards | 16 races = 3 discards | 24 races = 4 discards';
+    return t('Examples: {list}', {
+      list: [example(4, 1), example(8, 2), example(16, 3), example(24, 4)].join(
+        ' | ',
+      ),
+    });
   }
   if (mode === 'never') {
-    return 'Examples: 4 races = 0 discards | 8 races = 0 discards | 50 races = 0 discards';
+    return t('Examples: {list}', {
+      list: [4, 8, 50].map((races) => example(races, 0)).join(' | '),
+    });
   }
 
   const { thresholds, error } = parseThresholdInput(thresholdsInput);
@@ -194,7 +207,7 @@ export const getDiscardExamples = (
         kind: 'thresholds',
         at: thresholds,
       });
-      return `${raceCount} races = ${plural(count, 'discard')}`;
+      return example(raceCount, count);
     })
     .join(' | ');
 };

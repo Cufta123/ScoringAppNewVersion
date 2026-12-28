@@ -1,9 +1,11 @@
 import { useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Dialog, { DialogHead } from '../components/shared/Dialog';
-import GuideLanguageChoice from '../guide/GuideLanguageChoice';
-import { useGuideLanguage, type InBoth } from '../guide/language';
+import LanguageChoice from '../components/shared/LanguageChoice';
+import type { InBoth } from '../guide/inBoth';
+import useLanguage from '../hooks/useLanguage';
 import { queries } from '../api/queries';
+import { t } from '../../shared/i18n';
 
 const WORDS: InBoth<{ title: string; text: string[] }> = {
   en: {
@@ -32,7 +34,7 @@ export default function WelcomeDialog({
   onStart,
   onLater,
 }: WelcomeDialogProps) {
-  const words = WORDS[useGuideLanguage()];
+  const words = WORDS[useLanguage()];
   const startRef = useRef<HTMLButtonElement>(null);
   const events = useQuery(queries.events()).data;
   // Results from before (a new version of the app) are not a first start.
@@ -54,11 +56,11 @@ export default function WelcomeDialog({
         {words.text.map((text) => (
           <p key={text}>{text}</p>
         ))}
-        <GuideLanguageChoice />
+        <LanguageChoice />
       </div>
       <div className="dialog-foot">
         <button type="button" className="btn-outline" onClick={onLater}>
-          Not now
+          {t('Not now')}
         </button>
         <button
           ref={startRef}
@@ -66,7 +68,7 @@ export default function WelcomeDialog({
           className="btn-success"
           onClick={onStart}
         >
-          Start the tutorial
+          {t('Start the tutorial')}
         </button>
       </div>
     </Dialog>

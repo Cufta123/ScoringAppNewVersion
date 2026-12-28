@@ -7,14 +7,16 @@ import type { ScoringBoat } from '../../hooks/useScoringInput';
 import type { SailNumber } from '../../utils/finishOrder';
 import RestOfHeat from './RestOfHeat';
 import { sailorFullName } from '../../utils/sailorName';
+import { t } from '../../../shared/i18n';
 
 // Plain-language labels so non-expert scorers know what each code means.
 // Sourced from the shared penaltyLabels module so entry and leaderboard-edit
 // stay in sync.
-const PENALTY_OPTIONS = FINISH_ENTRY_PENALTY_CODES.map((value) => ({
-  value,
-  label: penaltyLabel(value),
-}));
+const penaltyOptions = () =>
+  FINISH_ENTRY_PENALTY_CODES.map((value) => ({
+    value,
+    label: penaltyLabel(value),
+  }));
 
 interface BoatPickerPanelProps {
   boats: ScoringBoat[];
@@ -68,19 +70,19 @@ export default function BoatPickerPanel({
   }, [missingToken]);
   return (
     <div className="scoring-panel">
-      <h2 className="scoring-panel-title">Boats</h2>
+      <h2 className="scoring-panel-title">{t('Boats')}</h2>
       {fetchError && (
         <div role="alert" className="notice notice--danger">
           <i className="fa fa-circle-exclamation" aria-hidden="true" />
           <div>
-            <p>Could not load boats: {fetchError}</p>
+            <p>{t('Could not load boats: {fetchError}', { fetchError })}</p>
             <div className="notice-actions">
               <button
                 type="button"
                 className="btn-outline btn-sm"
                 onClick={onRetry}
               >
-                Retry
+                {t('Retry')}
               </button>
             </div>
           </div>
@@ -89,21 +91,22 @@ export default function BoatPickerPanel({
       {!fetchError && (
         <>
           <p className="scoring-hint">
-            Click a boat (or Tab to it and press Enter), or pick a penalty, to
-            add her to the finish order.
+            {t(
+              'Click a boat (or Tab to it and press Enter), or pick a penalty, to add her to the finish order.',
+            )}
           </p>
           <div className="scoring-table-wrap">
             <table className="data-table scoring-table">
               <thead>
                 <tr>
                   {/* First, as on the printed sheet: she is looked up by it. */}
-                  <th scope="col">Sail #</th>
-                  <th scope="col">Sailor</th>
-                  <th scope="col">Country</th>
+                  <th scope="col">{t('Sail #')}</th>
+                  <th scope="col">{t('Sailor')}</th>
+                  <th scope="col">{t('Country')}</th>
                   <th scope="col" className="scoring-place-cell">
-                    Place
+                    {t('Place')}
                   </th>
-                  <th scope="col">Penalty</th>
+                  <th scope="col">{t('Penalty')}</th>
                 </tr>
               </thead>
               <tbody ref={bodyRef}>
@@ -114,11 +117,13 @@ export default function BoatPickerPanel({
                   const isAdded = added.has(key);
                   const invalid = isInvalidSail(key);
                   const missing = !isAdded && isMissingSail(key);
-                  let title = 'Click or press Enter to add to finish order';
+                  let title = t('Click or press Enter to add to finish order');
                   if (isAdded) {
-                    title = `Already added at place ${getPlaceDisplay(key)}`;
+                    title = t('Already added at place {place}', {
+                      place: getPlaceDisplay(key),
+                    });
                   } else if (missing) {
-                    title = 'Not scored yet: click or press Enter to add';
+                    title = t('Not scored yet: click or press Enter to add');
                   }
                   return (
                     <tr
@@ -157,7 +162,7 @@ export default function BoatPickerPanel({
                       >
                         {/* In the place she has not got, so that the row keeps
                             its height and the one below its spot. */}
-                        {missing ? 'Missing' : getPlaceDisplay(key)}
+                        {missing ? t('Missing') : getPlaceDisplay(key)}
                       </td>
                       <td>
                         <select
@@ -165,10 +170,10 @@ export default function BoatPickerPanel({
                           value={penalties[key] || ''}
                           onChange={(e) => onPenaltyChange(key, e.target.value)}
                           onClick={(e) => e.stopPropagation()}
-                          aria-label={`Penalty for sail ${key}`}
+                          aria-label={t('Penalty for sail {key}', { key })}
                         >
-                          <option value="">None</option>
-                          {PENALTY_OPTIONS.map((option) => (
+                          <option value="">{t('None')}</option>
+                          {penaltyOptions().map((option) => (
                             <option key={option.value} value={option.value}>
                               {option.label}
                             </option>

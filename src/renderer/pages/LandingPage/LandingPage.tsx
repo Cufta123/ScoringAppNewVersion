@@ -9,6 +9,8 @@ import useEventImport from '../../hooks/useEventImport';
 import isOnToday from '../../utils/isOnToday';
 import './LandingPage.css';
 import { queries, useReportQueryError } from '../../api/queries';
+import { t } from '../../../shared/i18n';
+import T from '../../components/shared/T';
 
 function LandingPage() {
   const eventsQuery = useQuery(queries.events());
@@ -42,7 +44,7 @@ function LandingPage() {
       <main id="main-content" className="landing-page" tabIndex={-1}>
         {/* ── Page header: the events, and the two ways to add one ─── */}
         <header className="landing-header">
-          <h1>Events</h1>
+          <h1>{t('Events')}</h1>
           {Array.isArray(events) && (
             <div className="landing-header-actions">
               <button
@@ -50,10 +52,12 @@ function LandingPage() {
                 className="btn-outline"
                 onClick={importEvent}
                 disabled={importing}
-                title="A backup file from this or another computer is added as a new event."
+                title={t(
+                  'A backup file from this or another computer is added as a new event.',
+                )}
               >
-                <i className="fa fa-file-import" aria-hidden="true" /> Import
-                from backup…
+                <i className="fa fa-file-import" aria-hidden="true" />{' '}
+                {t('Import from backup…')}
               </button>
               {hasEvents && !creating && (
                 <button
@@ -66,7 +70,8 @@ function LandingPage() {
                   }
                   onClick={() => setCreating(true)}
                 >
-                  <i className="fa fa-plus" aria-hidden="true" /> New event
+                  <i className="fa fa-plus" aria-hidden="true" />{' '}
+                  {t('New event')}
                 </button>
               )}
             </div>
@@ -79,14 +84,16 @@ function LandingPage() {
           <div className="landing-card landing-load-error" role="alert">
             <h2>
               <i className="fa fa-triangle-exclamation" aria-hidden="true" />
-              Could not load your events
+              {t('Could not load your events')}
             </h2>
             <p>
-              Your events may still be saved — the app just couldn’t read them
-              right now. Please try again.
+              {t(
+                'Your events may still be saved — the app just couldn’t read them right now. Please try again.',
+              )}
             </p>
             <button type="button" className="btn-success" onClick={retryLoad}>
-              <i className="fa fa-rotate-right" aria-hidden="true" /> Retry
+              <i className="fa fa-rotate-right" aria-hidden="true" />{' '}
+              {t('Retry')}
             </button>
           </div>
         )}
@@ -98,14 +105,14 @@ function LandingPage() {
             aria-labelledby="create-event-title"
           >
             <div className="landing-card-head">
-              <h2 id="create-event-title">New event</h2>
+              <h2 id="create-event-title">{t('New event')}</h2>
               {creating && (
                 <button
                   type="button"
                   className="btn-outline btn-sm"
                   onClick={() => setCreating(false)}
                 >
-                  Cancel
+                  {t('Cancel')}
                 </button>
               )}
             </div>
@@ -117,7 +124,7 @@ function LandingPage() {
         {hasEvents && (
           <section
             className="landing-card landing-card--list"
-            aria-label="Your events"
+            aria-label={t('Your events')}
           >
             <EventList events={events} />
           </section>
@@ -130,24 +137,20 @@ function LandingPage() {
 
         {/* ── How it works — onboarding, shown only before the first event ─── */}
         {isFirstRun && (
-          <div className="landing-card" aria-label="How it works">
-            <h2>How it works</h2>
+          <div className="landing-card" aria-label={t('How it works')}>
+            <h2>{t('How it works')}</h2>
             <ol className="landing-steps">
               <li>
-                <strong>Create an event</strong> above with its name, place and
-                dates.
+                <T text="**Create an event** above with its name, place and dates." />
               </li>
               <li>
-                <strong>Open the event</strong> and add sailors &amp; boats (one
-                by one, or import an Excel or CSV file).
+                <T text="**Open the event** and add sailors & boats (one by one, or import an Excel or CSV file)." />
               </li>
               <li>
-                <strong>Create heats</strong> on the Scoring page, then score
-                each race there.
+                <T text="**Create heats** on the Scoring page, then score each race there." />
               </li>
               <li>
-                <strong>Check the leaderboard</strong> at any time — and print
-                the starting list, heats and results in PDF, Excel or HTML.
+                <T text="**Check the leaderboard** at any time — and print the starting list, heats and results in PDF, Excel or HTML." />
               </li>
             </ol>
           </div>

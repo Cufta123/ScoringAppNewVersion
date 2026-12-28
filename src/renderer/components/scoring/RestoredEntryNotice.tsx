@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { formatDayAndTime } from '../../utils/formatDate';
+import { t } from '../../../shared/i18n';
+import T from '../shared/T';
 
 interface RestoredEntryNoticeProps {
   /** Boats scored in it. */
@@ -23,19 +25,20 @@ export default function RestoredEntryNotice({
     <div className="notice notice--compact finish-entry-problem" role="status">
       <i className="fa fa-clock-rotate-left" aria-hidden="true" />
       <div>
-        <strong>Your finish order is back.</strong> You did not submit it:{' '}
-        {count} {count === 1 ? 'boat' : 'boats'}, last change{' '}
-        {formatDayAndTime(savedAt)}. Check it, then go on.
+        <T
+          text="**Your finish order is back.** You did not submit it: {n} {n|boat|boats}, last change {when}. Check it, then go on."
+          values={{ n: count, when: formatDayAndTime(savedAt) }}
+        />
         <div className="notice-actions">
           <button type="button" className="btn-outline btn-sm" onClick={onOk}>
-            OK, go on
+            {t('OK, go on')}
           </button>
           <button
             type="button"
             className="btn-outline btn-sm"
             onClick={onStartAgain}
           >
-            Start again
+            {t('Start again')}
           </button>
         </div>
       </div>

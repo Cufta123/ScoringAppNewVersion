@@ -3,6 +3,7 @@ import {
   getDiscardExamples,
   getDiscardSummary,
 } from '../utils/discardProfileForm';
+import { say, t } from '../../shared/i18n';
 
 /**
  * The advanced SHRS options panel, shared by the create form and the inline
@@ -32,9 +33,9 @@ function DiscardField({ id, label, series, lockedNote }: DiscardFieldProps) {
           disabled={series.locked}
           onChange={(e) => series.setMode(e.target.value)}
         >
-          <option value="standard">Standard SHRS 5.4</option>
-          <option value="custom">Custom thresholds list</option>
-          <option value="never">Never discard</option>
+          <option value="standard">{t('Standard SHRS 5.4')}</option>
+          <option value="custom">{t('Custom thresholds list')}</option>
+          <option value="never">{t('Never discard')}</option>
         </select>
         {series.mode === 'custom' && (
           <input
@@ -42,13 +43,15 @@ function DiscardField({ id, label, series, lockedNote }: DiscardFieldProps) {
             disabled={series.locked}
             value={series.input}
             onChange={(e) => series.setInput(e.target.value)}
-            placeholder="e.g. 4,8,16,24"
-            title="Enter comma-separated thresholds"
+            placeholder={t('e.g. {example}', { example: '4,8,16,24' })}
+            title={t('Enter comma-separated thresholds')}
           />
         )}
-        {series.error && <small className="form-error">{series.error}</small>}
+        {series.error && (
+          <small className="form-error">{say(series.error)}</small>
+        )}
         <small className="form-note">
-          {getDiscardSummary(series.mode, series.input)}
+          {say(getDiscardSummary(series.mode, series.input))}
         </small>
         <small className="form-note">
           {getDiscardExamples(series.mode, series.input)}
@@ -76,66 +79,75 @@ export default function AdvancedEventSettings({
     <div className="form-grid-2">
       <div>
         <label htmlFor={`${idPrefix}-assignment`}>
-          Qualifying assignment mode
+          {t('Qualifying assignment mode')}
           <select
             id={`${idPrefix}-assignment`}
             value={settings.assignmentMode}
             disabled={settings.assignmentLocked}
             onChange={(e) => settings.setAssignmentMode(e.target.value)}
           >
-            <option value="progressive">Progressive Assignment (3.1)</option>
-            <option value="pre-assigned">Pre-Assignments (3.2)</option>
+            <option value="progressive">
+              {t('Progressive Assignment (3.1)')}
+            </option>
+            <option value="pre-assigned">{t('Pre-Assignments (3.2)')}</option>
           </select>
           <small className="form-note">
             {settings.assignmentMode === 'pre-assigned'
-              ? 'Boats keep the heat they get for the first race for the whole qualifying series. Use the method the Notice of Race states.'
-              : 'Race 1 is seeded 1, 2, 3 … 3, 2, 1; after that boats move by the Heat Movement Table. Use the method the Notice of Race states.'}
+              ? t(
+                  'Boats keep the heat they get for the first race for the whole qualifying series. Use the method the Notice of Race states.',
+                )
+              : t(
+                  'Race 1 is seeded 1, 2, 3 … 3, 2, 1; after that boats move by the Heat Movement Table. Use the method the Notice of Race states.',
+                )}
           </small>
           {settings.assignmentLocked && (
             <small className="form-locked-note">
-              Locked: the qualifying series has started with this method.
+              {t('Locked: the qualifying series has started with this method.')}
             </small>
           )}
         </label>
       </div>
       <div>
         <label htmlFor={`${idPrefix}-overflow`}>
-          Final fleets over 20 boats
+          {t('Final fleets over 20 boats')}
           <select
             id={`${idPrefix}-overflow`}
             value={settings.heatOverflowPolicy}
             disabled={settings.overflowLocked}
             onChange={(e) => settings.setHeatOverflowPolicy(e.target.value)}
           >
-            <option value="auto-increase">Add a fleet (max 20 each)</option>
+            <option value="auto-increase">
+              {t('Add a fleet (max 20 each)')}
+            </option>
             <option value="confirm-allow-oversize">
-              Ask, allow over 20 if confirmed
+              {t('Ask, allow over 20 if confirmed')}
             </option>
           </select>
           <small className="form-note">
-            Used only when the Final Series is split (SHRS 2.3: at most 20 boats
-            a fleet). There are as many fleets as qualifying heats (4.1), so a
-            fleet can only pass 20 boats when boats were entered after the heats
-            were made. Qualifying heats are always kept at 20 or fewer.
+            {t(
+              'Used only when the Final Series is split (SHRS 2.3: at most 20 boats a fleet). There are as many fleets as qualifying heats (4.1), so a fleet can only pass 20 boats when boats were entered after the heats were made. Qualifying heats are always kept at 20 or fewer.',
+            )}
           </small>
           {settings.overflowLocked && (
             <small className="form-locked-note">
-              Locked: the Final Series has already been split into fleets.
+              {t(
+                'Locked: the Final Series has already been split into fleets.',
+              )}
             </small>
           )}
         </label>
       </div>
       <DiscardField
         id={`${idPrefix}-qual-discard`}
-        label="Qualifying discards"
+        label={t('Qualifying discards')}
         series={settings.qualifying}
-        lockedNote="Locked after first qualifying race."
+        lockedNote={t('Locked after first qualifying race.')}
       />
       <DiscardField
         id={`${idPrefix}-final-discard`}
-        label="Finals discards"
+        label={t('Finals discards')}
         series={settings.final}
-        lockedNote="Locked after first final race."
+        lockedNote={t('Locked after first final race.')}
       />
     </div>
   );

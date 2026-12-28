@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
+import T from '../shared/T';
 import { formatDay, formatTimeOfDay } from '../../utils/formatDate';
-import plural from '../../../shared/plural';
+import { say, t } from '../../../shared/i18n';
 
 /** A point of the history in words. The start has no time. */
 export interface PointName {
@@ -29,7 +30,7 @@ function Changes({ items }: { items: Listed[] }) {
     <ul>
       {items.map((item) => (
         <li key={item.id}>
-          <span>{item.title}</span>
+          <span>{say(item.title)}</span>
           {item.at && <time dateTime={item.at}>{when(item.at)}</time>}
         </li>
       ))}
@@ -56,18 +57,19 @@ export default function GoBackQuestion({
 
   const onlyForward = takenBack.length === 0 && broughtBack.length > 0;
   const nothing = takenBack.length === 0 && broughtBack.length === 0;
-  let title = 'Go back to this point?';
+  let title = t('Go back to this point?');
   if (onlyForward)
-    title = `Bring back ${plural(broughtBack.length, 'change')}?`;
+    title = t('Bring back {n} {n|change|changes}?', { n: broughtBack.length });
   if (takenBack.length === 1 && broughtBack.length === 0) {
-    title = `Undo “${takenBack[0].title}”?`;
+    title = t('Undo “{what}”?', { what: say(takenBack[0].title) });
   }
-  let confirm = 'Yes, go back';
-  if (onlyForward) confirm = 'Yes, bring them back';
+  let confirm = t('Yes, go back');
+  if (onlyForward) confirm = t('Yes, bring them back');
   if (takenBack.length === 1 && broughtBack.length === 0) {
-    confirm = 'Yes, undo it';
+    confirm = t('Yes, undo it');
   }
-  if (onlyForward && broughtBack.length === 1) confirm = 'Yes, bring it back';
+  if (onlyForward && broughtBack.length === 1)
+    confirm = t('Yes, bring it back');
 
   return (
     <section
@@ -80,23 +82,31 @@ export default function GoBackQuestion({
         <h4 id="history-question-title">{title}</h4>
         <p id="history-question-stays" className="history-question-point">
           {isStart ? (
-            'The event will be as it was at the start of the history.'
+            t('The event will be as it was at the start of the history.')
           ) : (
-            <>
-              The event will be as it was right after{' '}
-              <strong>{point.title}</strong>
-              {point.at && ` (${when(point.at)})`}.
-            </>
+            <T
+              text={
+                point.at
+                  ? 'The event will be as it was right after **{what}** ({when}).'
+                  : 'The event will be as it was right after **{what}**.'
+              }
+              values={{
+                what: say(point.title),
+                when: point.at ? when(point.at) : '',
+              }}
+            />
           )}
         </p>
         {nothing && (
-          <p>Nothing would change: the event is already like that.</p>
+          <p>{t('Nothing would change: the event is already like that.')}</p>
         )}
         {takenBack.length > 0 && (
           <div className="history-group history-group--gone">
             <h5>
               <i className="fa fa-xmark" aria-hidden="true" />{' '}
-              {plural(takenBack.length, 'change')} will be taken back
+              {t('{n} {n|change|changes} will be taken back', {
+                n: takenBack.length,
+              })}
             </h5>
             <Changes items={takenBack} />
           </div>
@@ -105,7 +115,9 @@ export default function GoBackQuestion({
           <div className="history-group history-group--back">
             <h5>
               <i className="fa fa-check" aria-hidden="true" />{' '}
-              {plural(broughtBack.length, 'change')} will count again
+              {t('{n} {n|change|changes} will count again', {
+                n: broughtBack.length,
+              })}
             </h5>
             <Changes items={broughtBack} />
           </div>
@@ -114,8 +126,8 @@ export default function GoBackQuestion({
       <div className="dialog-foot">
         {!nothing && (
           <p className="dialog-hint history-safe">
-            <i className="fa fa-shield-halved" aria-hidden="true" /> Nothing is
-            lost: you can return to how it is now.
+            <i className="fa fa-shield-halved" aria-hidden="true" />{' '}
+            {t('Nothing is lost: you can return to how it is now.')}
           </p>
         )}
         <button
@@ -125,7 +137,7 @@ export default function GoBackQuestion({
           onClick={onCancel}
           disabled={busy}
         >
-          Cancel
+          {t('Cancel')}
         </button>
         <button
           type="button"
@@ -134,7 +146,7 @@ export default function GoBackQuestion({
           disabled={busy || nothing}
         >
           {busy && <i className="fa fa-spinner fa-spin" aria-hidden="true" />}{' '}
-          {busy ? 'Please wait…' : confirm}
+          {busy ? t('Please wait…') : confirm}
         </button>
       </div>
     </section>

@@ -1527,9 +1527,7 @@ describe('penalty descriptions in both languages', () => {
     expect(penaltyDescription('DNF', 'hr')).toBe('Nije završio');
     expect(penaltyDescription('DNS', 'hr')).toBe('Nije startao');
     expect(penaltyDescription('DNC', 'hr')).toBe('Nije došao na start');
-    expect(penaltyDescription('OCS', 'hr')).toBe(
-      'Na kursu na startu / rani start',
-    );
+    expect(penaltyDescription('OCS', 'hr')).toBe('Prerano na startu');
     expect(penaltyDescription('DSQ', 'hr')).toBe('Diskvalificiran');
     expect(penaltyDescription('DNE', 'hr')).toBe(
       'Diskvalifikacija koja se ne odbacuje',

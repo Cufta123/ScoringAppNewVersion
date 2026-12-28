@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { logToErrorLog, reportError } from '../utils/userFeedback';
 import { requestProblemReport } from '../utils/problemReport';
+import { t } from '../../shared/i18n';
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -73,16 +74,18 @@ class ErrorBoundaryBase extends React.Component<
             <div className="error-boundary-icon" aria-hidden="true">
               <i className="fa fa-triangle-exclamation" />
             </div>
-            <h1 className="error-boundary-title">Something went wrong</h1>
+            <h1 className="error-boundary-title">
+              {t('Something went wrong')}
+            </h1>
             <p className="error-boundary-description">
-              This screen hit an unexpected error and could not be displayed.
-              Your event data is safe. Reload the screen, or go back to the home
-              page.
+              {t(
+                'This screen hit an unexpected error and could not be displayed. Your event data is safe. Reload the screen, or go back to the home page.',
+              )}
             </p>
             <div className="error-boundary-actions">
               <button type="button" onClick={this.handleReload}>
                 <i className="fa fa-rotate-right" aria-hidden="true" />
-                Reload
+                {t('Reload')}
               </button>
               {onNavigateHome && (
                 <button
@@ -91,7 +94,7 @@ class ErrorBoundaryBase extends React.Component<
                   onClick={this.handleGoHome}
                 >
                   <i className="fa fa-house" aria-hidden="true" />
-                  Go home
+                  {t('Go home')}
                 </button>
               )}
               {/* The form lives outside this boundary, so it still opens. */}
@@ -101,7 +104,7 @@ class ErrorBoundaryBase extends React.Component<
                 onClick={requestProblemReport}
               >
                 <i className="fa fa-bug" aria-hidden="true" />
-                Report this problem
+                {t('Report this problem')}
               </button>
             </div>
           </div>

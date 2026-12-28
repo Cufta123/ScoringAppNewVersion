@@ -3,14 +3,17 @@ import useUsbCopy from '../hooks/useUsbCopy';
 import { USB_PROBLEM_TEXT, lastUsbCopy } from '../utils/usbCopyText';
 import type { UsbCopyStatus } from '../../shared/usbCopy';
 import UsbCopyDialog from './UsbCopyDialog';
+import { say, t } from '../../shared/i18n';
 
 const lineOf = (status: UsbCopyStatus): string => {
   if (status.folder === null) {
-    return 'Your events are only on this computer.';
+    return t('Your events are only on this computer.');
   }
-  if (status.problem) return `${USB_PROBLEM_TEXT[status.problem].title}.`;
+  if (status.problem) return `${say(USB_PROBLEM_TEXT[status.problem].title)}.`;
   const last = lastUsbCopy(status);
-  return last ? `Last copy on the USB stick: ${last}` : 'Copying…';
+  return last
+    ? t('Last copy on the USB stick: {when}', { when: last })
+    : t('Copying…');
 };
 
 /** Under the events: whether there is a copy of them outside the computer. */
@@ -31,7 +34,7 @@ export default function UsbCopyRow() {
         className="btn-outline btn-sm"
         onClick={() => setOpen(true)}
       >
-        {status.folder === null ? 'Copy to a USB stick…' : 'USB copy…'}
+        {status.folder === null ? t('Copy to a USB stick…') : t('USB copy…')}
       </button>
       {open && <UsbCopyDialog onClose={() => setOpen(false)} />}
     </div>

@@ -7,13 +7,17 @@ import useExportRunner from '../../hooks/useExportRunner';
 import type { ExportFormat, ExportJob } from '../../exports/exportActions';
 import { buildQuickGuide } from '../../exports/quickGuide';
 import type { ExportLanguage } from '../../exports/types';
+import { t } from '../../../shared/i18n';
+import { appLanguage } from '../../../shared/i18n/language';
 
 const FORMATS: ExportFormat[] = ['pdf'];
 const LANGUAGES = [
   { value: 'en', label: 'English' },
   { value: 'hr', label: 'Hrvatski' },
 ] as const;
-const DEFAULTS: { language: ExportLanguage } = { language: 'en' };
+const defaults = (): { language: ExportLanguage } => ({
+  language: appLanguage(),
+});
 /** Its options are remembered as an event's are; it belongs to none. */
 const NO_EVENT = 0;
 
@@ -22,7 +26,7 @@ export default function QuickGuideDialog({ onClose }: { onClose: () => void }) {
   const [{ language }, setOptions] = useExportOptions(
     NO_EVENT,
     'quick-guide',
-    DEFAULTS,
+    defaults,
   );
   const createJob = useCallback(
     (): ExportJob => ({
@@ -40,7 +44,7 @@ export default function QuickGuideDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <ExportDialog
-      title="Quick guide to print"
+      title={t('Quick guide to print')}
       onClose={onClose}
       formats={FORMATS}
       output={{
@@ -52,18 +56,18 @@ export default function QuickGuideDialog({ onClose }: { onClose: () => void }) {
         onPrint: print,
       }}
     >
-      <OptionSection title="Language">
+      <OptionSection title={t('Language')}>
         <SelectField<ExportLanguage>
-          label="Language of the guide"
+          label={t('Language of the guide')}
           value={language}
           options={LANGUAGES}
           onChange={(next) => setOptions({ language: next })}
         />
       </OptionSection>
       <p className="export-hint">
-        One page to keep beside the computer: how to start, score a race, take
-        back a mistake, and what to do when something is stuck. At the bottom
-        there is a line for the name and phone of who to call.
+        {t(
+          'One page to keep beside the computer: how to start, score a race, take back a mistake, and what to do when something is stuck. At the bottom there is a line for the name and phone of who to call.',
+        )}
       </p>
     </ExportDialog>
   );

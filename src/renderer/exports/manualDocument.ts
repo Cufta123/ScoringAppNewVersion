@@ -4,10 +4,10 @@
  * numbered (2.3), because a printed list of contents has no links and
  * Chromium cannot print the page a topic is on.
  */
-import type { GuideLanguage } from '../guide/language';
+import type { AppLanguage } from '../../shared/i18n/language';
 import { MANUAL, type ManualTopic } from '../manual/chapters';
 import CODE_WORDS from '../manual/codes';
-import { PICTURES, type PictureName } from '../manual/pictures';
+import PICTURES, { type PictureName } from '../manual/pictures';
 import { workingCode } from '../constants/penaltyLabels';
 import escapeHtml from '../utils/escapeHtml';
 import { contentWidthMm, safeFileName, wrapDocument } from './documentShell';
@@ -41,7 +41,7 @@ interface NumberedChapter {
 const chaptersOf = (
   scope: ManualScope,
   topicId: string,
-  language: GuideLanguage,
+  language: AppLanguage,
 ): NumberedChapter[] =>
   MANUAL.map((chapter, index) => ({
     number: index + 1,
@@ -80,8 +80,12 @@ const PICTURE_MM = { width: contentWidthMm('portrait') - 8, height: 95 };
 /** Smaller than on the screen: paper is read from closer. */
 const MM_PER_PX = 0.19;
 
-const pictureHtml = (name: PictureName, data: PictureData): string => {
-  const { width, height, marks } = PICTURES[name];
+const pictureHtml = (
+  name: PictureName,
+  language: AppLanguage,
+  data: PictureData,
+): string => {
+  const { width, height, marks } = PICTURES[language][name];
   const src = data[name];
   if (!src) return '';
   const wide = Math.min(
@@ -98,7 +102,7 @@ const pictureHtml = (name: PictureName, data: PictureData): string => {
 
 const topicHtml = (
   { number, topic }: NumberedTopic,
-  language: GuideLanguage,
+  language: AppLanguage,
   data: PictureData,
 ): string => {
   let step = 0;
@@ -109,7 +113,7 @@ const topicHtml = (
     });
     // Steps and the picture they are on: together on one page.
     return `<div class="part"><ol>${steps.join('\n')}</ol>
-${part.picture ? pictureHtml(part.picture, data) : ''}</div>`;
+${part.picture ? pictureHtml(part.picture, language, data) : ''}</div>`;
   });
   const notes = topic.notes
     ? `<div class="${topic.parts.length > 0 ? 'notes' : 'plain'}">${
@@ -202,7 +206,7 @@ export const buildManual = (
   }: {
     scope: ManualScope;
     topicId: string;
-    language: GuideLanguage;
+    language: AppLanguage;
     pictures: PictureData;
   },
   target: HtmlTarget,

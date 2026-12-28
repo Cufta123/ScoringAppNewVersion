@@ -18,6 +18,7 @@ jest.mock('electron', () => ({
     },
   },
   ipcRenderer: {
+    sendSync: () => 'en',
     invoke: jest.fn(async (channel: string) => `invoked:${channel}`),
     send: jest.fn(),
     on: jest.fn(),
@@ -45,6 +46,7 @@ describe('preload / handler contract', () => {
     require('../main/ipcHandlers/ProblemReportHandler');
     require('../main/ipcHandlers/FinishDraftHandler');
     require('../main/ipcHandlers/TextSizeHandler');
+    require('../main/ipcHandlers/LanguageHandler');
     require('../main/ipcHandlers/RecoveredDataHandler');
     require('../main/ipcHandlers/UsbCopyHandler');
     require('../main/ipcHandlers/PracticeHandler');
@@ -64,6 +66,7 @@ describe('preload / handler contract', () => {
       'exportDB',
       'finishDraftDB',
       'heatRaceDB',
+      'languageDB',
       'practiceDB',
       'problemReportDB',
       'recoveredDB',

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { exactPoints } from 'regatta-core';
 import type { CompareInfo } from '../../types';
 import { sailorFullName } from '../../utils/sailorName';
-import plural from '../../../shared/plural';
+import { say, t } from '../../../shared/i18n';
+import T from '../shared/T';
 
 function getStepStatusClass(resolved: boolean | undefined): string {
   if (resolved === true) return 'compare-step-resolved';
@@ -11,8 +12,8 @@ function getStepStatusClass(resolved: boolean | undefined): string {
 }
 
 function getStepStatusText(resolved: boolean | undefined): string {
-  if (resolved === true) return 'separates them';
-  if (resolved === false) return 'still level';
+  if (resolved === true) return t('separates them');
+  if (resolved === false) return t('still level');
   return '';
 }
 
@@ -132,11 +133,11 @@ function ComparePanel({
 
   const inner = (() => {
     if (!displayed) {
-      let hint = 'Click two boats in the table.';
+      let hint = t('Click two boats in the table.');
       if (selectedBoatIds.length === 1) {
-        hint = 'Click one more boat in the table.';
+        hint = t('Click one more boat in the table.');
       } else if (selectedBoatIds.length > 1) {
-        hint = 'There is no comparison of these two to show.';
+        hint = t('There is no comparison of these two to show.');
       }
       return <div className="compare-hint">{hint}</div>;
     }
@@ -194,7 +195,7 @@ function ComparePanel({
         <div className="compare-header">
           <span className="compare-boat-name">{boatAName}</span>
           <span className="pill">{totalA}</span>
-          <span className="compare-vs">vs</span>
+          <span className="compare-vs">{t('vs')}</span>
           <span className="compare-boat-name">{boatBName}</span>
           <span className="pill">{totalB}</span>
         </div>
@@ -203,22 +204,22 @@ function ComparePanel({
         <p className="compare-verdict">
           {tied ? (
             <>
-              Both have <strong>{plural(totalA, 'pt')}</strong>.{' '}
+              <T text="Both have **{n} {n|pt|pts}**." values={{ n: totalA }} />{' '}
               {tieBreak?.winner && (
-                <>
-                  <strong>{sailorFullName(tieBreak.winner)}</strong> is ahead on
-                  the tie-break.
-                </>
+                <T
+                  text="**{who}** is ahead on the tie-break."
+                  values={{ who: sailorFullName(tieBreak.winner) }}
+                />
               )}
               {tieBreak &&
                 !tieBreak.winner &&
-                'No rule separates them, so they share the place.'}
+                t('No rule separates them, so they share the place.')}
             </>
           ) : (
-            <>
-              <strong>{totalA < totalB ? boatAName : boatBName}</strong> is
-              ahead by <strong>{plural(lead, 'pt')}</strong>.
-            </>
+            <T
+              text="**{who}** is ahead by **{n} {n|pt|pts}**."
+              values={{ who: totalA < totalB ? boatAName : boatBName, n: lead }}
+            />
           )}
         </p>
 
@@ -226,22 +227,26 @@ function ComparePanel({
           <div className="compare-status">
             {route && (
               <div className="compare-route-banner">
-                <span className="pill pill--tag">{route.rule}</span>
-                <span>{route.note}</span>
+                <span className="pill pill--tag">{say(route.rule)}</span>
+                <span>{say(route.note)}</span>
               </div>
             )}
             {visibleSteps.length > 0 && (
               <div className="compare-steps-wrap">
-                <div className="compare-steps-title">How the tie is broken</div>
+                <div className="compare-steps-title">
+                  {t('How the tie is broken')}
+                </div>
                 {visibleSteps.map((step) => {
                   const statusClass = getStepStatusClass(step.resolved);
                   const statusText = getStepStatusText(step.resolved);
 
                   const { comparison } = step;
                   const breaker = raceGrid.find((race) => race.isBreaker);
-                  let where = breaker ? ` at ${breaker.label}` : '';
+                  let where = breaker
+                    ? ` ${t('at {race}', { race: breaker.label })}`
+                    : '';
                   if (comparison?.mode === 'A8.1') {
-                    where = ` in score no. ${comparison.position}, counted from the best`;
+                    where = ` ${t('in score no. {place}, counted from the best', { place: comparison.position ?? 0 })}`;
                   }
 
                   return (
@@ -250,13 +255,15 @@ function ComparePanel({
                       className={`compare-step-card ${statusClass}`}
                     >
                       <div className="compare-step-head">
-                        <span className="compare-step-rule">{step.rule}</span>
+                        <span className="compare-step-rule">
+                          {say(step.rule)}
+                        </span>
                         <span className="compare-step-state">{statusText}</span>
                       </div>
                       {step.subtitle &&
                         !step.note?.startsWith(step.subtitle) && (
                           <div className="compare-step-subtitle">
-                            {step.subtitle}
+                            {say(step.subtitle)}
                           </div>
                         )}
                       {comparison ? (
@@ -264,7 +271,7 @@ function ComparePanel({
                           <span className={nameClass(boatAWins)}>
                             {boatAName}
                           </span>{' '}
-                          {comparison.scoreA} vs{' '}
+                          {comparison.scoreA} {t('vs')}{' '}
                           <span className={nameClass(!boatAWins)}>
                             {boatBName}
                           </span>{' '}
@@ -272,7 +279,9 @@ function ComparePanel({
                           {where}.
                         </div>
                       ) : (
-                        <div className="compare-step-note">{step.note}</div>
+                        <div className="compare-step-note">
+                          {step.note && say(step.note)}
+                        </div>
                       )}
                     </div>
                   );
@@ -288,8 +297,8 @@ function ComparePanel({
                   aria-expanded={showDetail}
                 >
                   {showDetail
-                    ? 'Hide race-by-race detail'
-                    : 'Show race-by-race detail'}
+                    ? t('Hide race-by-race detail')
+                    : t('Show race-by-race detail')}
                 </button>
 
                 <div
@@ -324,16 +333,10 @@ function ComparePanel({
 
         {tied && otherTiedCount > 0 && (
           <div className="compare-tied-group-wrap">
-            <strong>
-              {plural(
-                otherTiedCount,
-                'other boat also has',
-                'other boats also have',
-              )}{' '}
-              {plural(totalA, 'pt')}.
-            </strong>{' '}
-            They are put in order together: the best of them first, then the
-            rest again (SHRS 5.7(ii)(3)).
+            <T
+              text="**{n} other {n|boat also has|boats also have} {points} {points|pt|pts}.** They are put in order together: the best of them first, then the rest again (SHRS 5.7(ii)(3))."
+              values={{ n: otherTiedCount, points: totalA }}
+            />
             {tiedGroupEntries.length > 2 && (
               <ul className="compare-tied-group-list">
                 {tiedGroupEntries.map((entry) => (
@@ -350,24 +353,24 @@ function ComparePanel({
         {sharedQualRacePairs?.length > 0 || sharedRacePairs.length > 0 ? (
           <div className="compare-badges-wrap">
             <span className="compare-badges-label">
-              Races in the same heat:
+              {t('Races in the same heat:')}
             </span>
             {sharedQualRacePairs?.map((pair) => (
               <span key={`q-${pair.raceId}`} className="pill">
                 Q{pair.raceNumber}: {pair.displayA}{' '}
-                <span className="compare-vs">vs</span> {pair.displayB}
+                <span className="compare-vs">{t('vs')}</span> {pair.displayB}
               </span>
             ))}
             {sharedRacePairs.map((pair) => (
               <span key={`f-${pair.raceId}`} className="pill pill--warn">
                 F{pair.raceNumber}: {pair.displayA}{' '}
-                <span className="compare-vs">vs</span> {pair.displayB}
+                <span className="compare-vs">{t('vs')}</span> {pair.displayB}
               </span>
             ))}
           </div>
         ) : (
           <div className="compare-muted compare-no-shared">
-            They never sailed in the same heat.
+            {t('They never sailed in the same heat.')}
           </div>
         )}
       </div>

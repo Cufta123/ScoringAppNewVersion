@@ -3,6 +3,7 @@
  * rows before anything is imported.
  */
 import Papa from 'papaparse';
+import nations from './nations';
 import IOC_NATIONS, { FORMER_LETTERS } from '../constants/iocNations';
 import readBirthday from '../../shared/birthday';
 import { normalizeEntryKey } from '../../shared/boatKeys';
@@ -87,7 +88,11 @@ const suggestedCode = (given: string): string | null => {
       nation.name.toLowerCase() === wanted ||
       nation.flag.toLowerCase() === wanted,
   );
-  return match ? match[0] : null;
+  if (match) return match[0];
+  return (
+    nations('hr').find(({ name }) => name.toLowerCase() === wanted)?.code ??
+    null
+  );
 };
 
 const COLUMN_NAMES: Record<(typeof REQUIRED_COLUMNS)[number], string> = {

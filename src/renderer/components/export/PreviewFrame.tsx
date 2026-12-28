@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Orientation } from '../../exports/types';
+import { t } from '../../../shared/i18n';
 
 /** A4 at 96 dpi, the width the document is laid out at in the preview. */
 const PAGE_WIDTH_PX: Record<Orientation, number> = {
@@ -100,7 +101,7 @@ export default function PreviewFrame({ html, orientation }: PreviewFrameProps) {
       >
         <iframe
           ref={frameRef}
-          title="Document preview"
+          title={t('Document preview')}
           sandbox="allow-same-origin"
           srcDoc={withPreviewCss(html)}
           onLoad={measure}

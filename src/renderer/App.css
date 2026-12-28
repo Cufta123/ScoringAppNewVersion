@@ -2117,17 +2117,6 @@ button.help-menu-item > .fa {
   color: var(--text-secondary);
 }
 
-/* A low window, or large text in one: every line of the menu in sight. */
-@media (max-height: 640px) {
-  button.help-menu-item {
-    padding-block: var(--space-1);
-  }
-  .help-menu-item-note {
-    margin-top: 0;
-    line-height: 1.3;
-  }
-}
-
 .text-size-choice {
   display: flex;
   flex-wrap: wrap;
@@ -2140,6 +2129,14 @@ button.help-menu-item > .fa {
 .text-size-choice > .help-menu-item-title {
   flex-basis: 100%;
   font-weight: 600;
+}
+/* The language beside its heading: the menu must not grow out of sight. */
+.help-menu-language {
+  justify-content: space-between;
+  padding-block: var(--space-2);
+}
+.help-menu-language > .help-menu-item-title {
+  flex-basis: auto;
 }
 button.text-size-option {
   flex: 1;
@@ -2159,6 +2156,43 @@ button.text-size-option--largest {
 button.text-size-option[aria-checked='true'] {
   background: var(--ocean);
   border-color: var(--ocean);
+  color: #fff;
+}
+
+/* A low window, or large text in one: every line of the menu in sight. */
+@media (max-height: 640px) {
+  button.help-menu-item {
+    padding-block: var(--space-1);
+  }
+  .help-menu-item-note {
+    margin-top: 0;
+    line-height: 1.3;
+  }
+  .text-size-choice {
+    margin-top: 0;
+    padding-block: var(--space-1);
+  }
+}
+
+/* English | Hrvatski: in the Help menu, the tutorial and the manual */
+.language-choice {
+  display: inline-flex;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.language-choice button {
+  min-height: 30px;
+  padding: 0 var(--space-2);
+  background: #fff;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--navy);
+  font-size: var(--text-sm);
+}
+.language-choice button:is([aria-pressed='true'], [aria-checked='true']) {
+  background: var(--ocean);
   color: #fff;
 }
 
@@ -3367,6 +3401,19 @@ button.score-explain-btn:focus-visible {
 }
 .heat-column td.heat-country-cell {
   font-weight: 600;
+}
+.heat-column th.heat-name-cell {
+  overflow-wrap: normal;
+  hyphens: none;
+}
+html[lang='hr'] select.heat-move-select {
+  width: 110px;
+}
+/* With "Move…" in it there is no room for the flag too: the name needs it. */
+@media (max-width: 900px) {
+  .heat-column table:has(.heat-move-cell) .heat-flag {
+    display: none;
+  }
 }
 /* "Move…": the keyboard and touchpad way to change a boat's heat. */
 select.heat-move-select {

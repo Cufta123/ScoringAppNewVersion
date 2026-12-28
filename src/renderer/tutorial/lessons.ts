@@ -1,13 +1,14 @@
 /** The tutorial's lessons, each on a practice regatta of its own. */
 import type { LessonId } from '../../shared/ipc';
-import type { InBoth } from '../guide/language';
+import type { ScreenText } from '../../shared/i18n';
+import type { InBoth } from '../guide/inBoth';
 import HEATS from './heatsLesson';
 import { BASICS, type TutorialPage, type TutorialStep } from './steps';
 
 export interface Lesson {
   id: LessonId;
-  /** The button that starts it: English in both languages, as all buttons. */
-  button: string;
+  /** The button that starts it. */
+  button: ScreenText;
   about: InBoth;
   steps: TutorialStep[];
   /** The page it begins on. */
@@ -30,7 +31,7 @@ export const LESSONS: Record<LessonId, Lesson> = {
     button: 'Two heats and the finals',
     about: {
       en: 'More than 20 boats: heats, the next round, and the Final Series in Gold and Silver.',
-      hr: 'Više od 20 brodova: heatovi, sljedeće kolo i finale u skupinama Gold i Silver.',
+      hr: 'Više od 20 brodova: heatovi, sljedeće kolo i finale u flotama Gold i Silver.',
     },
     steps: HEATS,
     opens: 'scoring',

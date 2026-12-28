@@ -15,15 +15,18 @@ import type {
   ExportLanguage,
   OrientationChoice,
 } from '../../exports/types';
+import { t, type ScreenText } from '../../../shared/i18n';
 
-const ORIENTATIONS: ReadonlyArray<{ value: OrientationChoice; label: string }> =
-  [
-    { value: 'auto', label: 'Automatic' },
-    { value: 'portrait', label: 'Portrait' },
-    { value: 'landscape', label: 'Landscape' },
-  ];
+const ORIENTATIONS: ReadonlyArray<{
+  value: OrientationChoice;
+  label: ScreenText;
+}> = [
+  { value: 'auto', label: 'Automatic' },
+  { value: 'portrait', label: 'Portrait' },
+  { value: 'landscape', label: 'Landscape' },
+];
 
-const STATUS_LABELS: Record<DocumentStatus, string> = {
+const STATUS_LABELS: Record<DocumentStatus, ScreenText> = {
   provisional: 'Provisional',
   official: 'Official',
   final: 'Final',
@@ -77,15 +80,15 @@ export default function CommonOptionsFields({
 
   return (
     <>
-      <OptionSection title="Document">
+      <OptionSection title={t('Document')}>
         <SelectField<ExportLanguage>
-          label="Language of the document"
+          label={t('Language of the document')}
           value={settings.language}
           options={EXPORT_LANGUAGES}
           onChange={(language) => onChange((c) => ({ ...c, language }))}
         />
         <TextField
-          label="Title"
+          label={t('Title')}
           value={settings.title || defaultTitle}
           // Typing the default back means "follow the language again" (as
           // typed: a space after it is the start of another word).
@@ -98,32 +101,35 @@ export default function CommonOptionsFields({
         />
         {statuses && (
           <SelectField<DocumentStatus>
-            label="Status"
+            label={t('Status')}
             value={
               statuses.includes(settings.status) ? settings.status : statuses[0]
             }
             options={statuses.map((value) => ({
               value,
-              label: STATUS_LABELS[value],
+              label: t(STATUS_LABELS[value]),
             }))}
             onChange={(status) => onChange((c) => ({ ...c, status }))}
           />
         )}
         <SelectField<OrientationChoice>
-          label="Page orientation"
+          label={t('Page orientation')}
           value={settings.orientation}
-          options={ORIENTATIONS}
+          options={ORIENTATIONS.map(({ value, label }) => ({
+            value,
+            label: t(label),
+          }))}
           onChange={(orientation) => onChange((c) => ({ ...c, orientation }))}
         />
       </OptionSection>
 
-      <OptionSection title="Logo">
+      <OptionSection title={t('Logo')}>
         <div className="export-logo">
           <div className="export-logo-thumb">
             {logo.logo ? (
-              <img src={logo.logo} alt="Event logo" />
+              <img src={logo.logo} alt={t('Event logo')} />
             ) : (
-              <span>No logo</span>
+              <span>{t('No logo')}</span>
             )}
           </div>
           <div className="export-logo-actions">
@@ -132,7 +138,7 @@ export default function CommonOptionsFields({
               type="file"
               accept="image/png,image/jpeg"
               hidden
-              aria-label="Logo picture file"
+              aria-label={t('Logo picture file')}
               onChange={(event) => {
                 const file = event.target.files?.[0];
                 // Choosing the same file again must fire a change again.
@@ -147,7 +153,7 @@ export default function CommonOptionsFields({
               disabled={logo.busy}
               onClick={() => fileInput.current?.click()}
             >
-              {logo.logo ? 'Replace logo…' : 'Choose logo…'}
+              {logo.logo ? t('Replace logo…') : t('Choose logo…')}
             </button>
             {logo.logo && (
               <button
@@ -156,20 +162,21 @@ export default function CommonOptionsFields({
                 disabled={logo.busy}
                 onClick={logo.remove}
               >
-                Remove logo
+                {t('Remove logo')}
               </button>
             )}
           </div>
         </div>
         <p className="export-hint">
-          A PNG or JPEG picture, saved with the event and shown in the header of
-          every document.
+          {t(
+            'A PNG or JPEG picture, saved with the event and shown in the header of every document.',
+          )}
         </p>
       </OptionSection>
 
-      <OptionSection title="Signatures">
+      <OptionSection title={t('Signatures')}>
         <CheckField
-          label="Include signature lines"
+          label={t('Include signature lines')}
           checked={settings.signatures.enabled}
           onChange={(enabled) =>
             onChange((c) => ({
@@ -181,13 +188,13 @@ export default function CommonOptionsFields({
         {settings.signatures.enabled && (
           <>
             <TextField
-              label="Left line"
+              label={t('Left line')}
               value={signatureLabelShown(settings, 'left')}
               onChange={(value) => setSignature('left', value)}
               maxLength={60}
             />
             <TextField
-              label="Right line"
+              label={t('Right line')}
               value={signatureLabelShown(settings, 'right')}
               onChange={(value) => setSignature('right', value)}
               maxLength={60}

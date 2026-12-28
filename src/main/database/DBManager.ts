@@ -15,6 +15,9 @@ import {
   writeBackup,
 } from './backup';
 import openDatabase from './openDatabase';
+import { say } from '../../shared/i18n';
+import { setAppLanguage } from '../../shared/i18n/language';
+import { readAppLanguage } from '../functions/appLanguage';
 import { isPractice, numberApart, setPractice } from './practice';
 import { DB_FILE, resolveDataDir, resolveDevDataDir } from './dataLocation';
 
@@ -91,14 +94,17 @@ function failStartup(error: unknown): never {
       ? (error as Error).message
       : String(error);
   const kind = classifyDatabaseFailure(error);
+  setAppLanguage(readAppLanguage(dataDir, app.getLocale()));
   const plain = kind ? STARTUP_ADVICE[kind] : '';
   dialog.showErrorBox(
-    'IOM Regatta Manager cannot open its database',
-    `${plain}${detail}\n\n` +
-      `Database: ${dbPath}\n` +
-      `Backups: ${backupDirFor(dbPath)}\n\n` +
-      'No changes have been made after the last successful step. ' +
-      'Please report this, and keep the backups folder.',
+    say('IOM Regatta Manager cannot open its database'),
+    say(
+      `${plain}${detail}\n\n` +
+        `Database: ${dbPath}\n` +
+        `Backups: ${backupDirFor(dbPath)}\n\n` +
+        'No changes have been made after the last successful step. ' +
+        'Please report this, and keep the backups folder.',
+    ),
   );
   app.exit(1);
   throw error;

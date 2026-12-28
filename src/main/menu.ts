@@ -7,6 +7,7 @@ import {
   BrowserWindow,
   MenuItemConstructorOptions,
 } from 'electron';
+import { say } from '../shared/i18n';
 import sendToWindow from './windowMessages';
 
 interface DarwinMenuItemConstructorOptions extends MenuItemConstructorOptions {
@@ -51,28 +52,28 @@ export default class MenuBuilder {
       {
         // Opens the form in the window (ProblemReportHost); reachable even
         // when a screen is broken and its Navbar button is not.
-        label: 'Report a Problem…',
+        label: say('Report a Problem…'),
         click: () => {
           sendToWindow(this.mainWindow.webContents, 'app:openProblemReport');
         },
       },
       { type: 'separator' },
       {
-        label: 'Open Backups Folder',
+        label: say('Open Backups Folder'),
         click: () => {
           fs.mkdirSync(this.backupsDir, { recursive: true });
           shell.openPath(this.backupsDir);
         },
       },
       {
-        label: 'Open Data Folder',
+        label: say('Open Data Folder'),
         click: () => {
           shell.openPath(path.dirname(this.backupsDir));
         },
       },
       {
         // errors.log: every error, with the code the screen showed.
-        label: 'Open Error Log',
+        label: say('Open Error Log'),
         click: () => {
           fs.mkdirSync(this.errorLogDir, { recursive: true });
           const file = path.join(this.errorLogDir, 'errors.log');
@@ -91,6 +92,11 @@ export default class MenuBuilder {
       this.setupDevelopmentEnvironment();
     }
 
+    return this.drawMenu();
+  }
+
+  /** The menu in the app's language: again when another one is chosen. */
+  drawMenu(): Menu {
     const template =
       process.platform === 'darwin'
         ? this.buildDarwinTemplate()
@@ -108,7 +114,7 @@ export default class MenuBuilder {
 
       Menu.buildFromTemplate([
         {
-          label: 'Inspect element',
+          label: say('Inspect element'),
           click: () => {
             this.mainWindow.webContents.inspectElement(x, y);
           },
@@ -120,7 +126,7 @@ export default class MenuBuilder {
   /** The text size, with the keys every browser has for it. */
   private buildTextSizeItems(): MenuItemConstructorOptions[] {
     const item = (label: string, key: string, by: 1 | -1 | 0) => ({
-      label,
+      label: say(label),
       accelerator: `CommandOrControl+${key}`,
       click: () => this.onTextSize(by),
     });
@@ -155,7 +161,11 @@ export default class MenuBuilder {
     const item = (
       [label, accelerator]: [string, string],
       click: () => void,
-    ): MenuItemConstructorOptions => ({ label, accelerator, click });
+    ): MenuItemConstructorOptions => ({
+      label: say(label),
+      accelerator,
+      click,
+    });
     const toggleFullScreen = item(fullScreen, () =>
       this.mainWindow.setFullScreen(!this.mainWindow.isFullScreen()),
     );
@@ -178,26 +188,26 @@ export default class MenuBuilder {
       label: app.name,
       submenu: [
         {
-          label: `About ${app.name}`,
+          label: say(`About ${app.name}`),
           selector: 'orderFrontStandardAboutPanel:',
         },
         { type: 'separator' },
-        { label: 'Services', submenu: [] },
+        { label: say('Services'), submenu: [] },
         { type: 'separator' },
         {
-          label: `Hide ${app.name}`,
+          label: say(`Hide ${app.name}`),
           accelerator: 'Command+H',
           selector: 'hide:',
         },
         {
-          label: 'Hide Others',
+          label: say('Hide Others'),
           accelerator: 'Command+Shift+H',
           selector: 'hideOtherApplications:',
         },
-        { label: 'Show All', selector: 'unhideAllApplications:' },
+        { label: say('Show All'), selector: 'unhideAllApplications:' },
         { type: 'separator' },
         {
-          label: 'Quit',
+          label: say('Quit'),
           accelerator: 'Command+Q',
           click: () => {
             app.quit();
@@ -206,23 +216,27 @@ export default class MenuBuilder {
       ],
     };
     const subMenuEdit: DarwinMenuItemConstructorOptions = {
-      label: 'Edit',
+      label: say('Edit'),
       submenu: [
-        { label: 'Undo', accelerator: 'Command+Z', selector: 'undo:' },
-        { label: 'Redo', accelerator: 'Shift+Command+Z', selector: 'redo:' },
-        { type: 'separator' },
-        { label: 'Cut', accelerator: 'Command+X', selector: 'cut:' },
-        { label: 'Copy', accelerator: 'Command+C', selector: 'copy:' },
-        { label: 'Paste', accelerator: 'Command+V', selector: 'paste:' },
+        { label: say('Undo'), accelerator: 'Command+Z', selector: 'undo:' },
         {
-          label: 'Select All',
+          label: say('Redo'),
+          accelerator: 'Shift+Command+Z',
+          selector: 'redo:',
+        },
+        { type: 'separator' },
+        { label: say('Cut'), accelerator: 'Command+X', selector: 'cut:' },
+        { label: say('Copy'), accelerator: 'Command+C', selector: 'copy:' },
+        { label: say('Paste'), accelerator: 'Command+V', selector: 'paste:' },
+        {
+          label: say('Select All'),
           accelerator: 'Command+A',
           selector: 'selectAll:',
         },
       ],
     };
     const subMenuView: MenuItemConstructorOptions = {
-      label: 'View',
+      label: say('View'),
       submenu: this.buildViewSubmenu(
         ['Reload', 'Command+R'],
         ['Toggle Full Screen', 'Ctrl+Command+F'],
@@ -230,20 +244,24 @@ export default class MenuBuilder {
       ),
     };
     const subMenuWindow: DarwinMenuItemConstructorOptions = {
-      label: 'Window',
+      label: say('Window'),
       submenu: [
         {
-          label: 'Minimize',
+          label: say('Minimize'),
           accelerator: 'Command+M',
           selector: 'performMiniaturize:',
         },
-        { label: 'Close', accelerator: 'Command+W', selector: 'performClose:' },
+        {
+          label: say('Close'),
+          accelerator: 'Command+W',
+          selector: 'performClose:',
+        },
         { type: 'separator' },
-        { label: 'Bring All to Front', selector: 'arrangeInFront:' },
+        { label: say('Bring All to Front'), selector: 'arrangeInFront:' },
       ],
     };
     const subMenuHelp: MenuItemConstructorOptions = {
-      label: 'Help',
+      label: say('Help'),
       submenu: this.buildHelpSubmenu(),
     };
 
@@ -253,10 +271,10 @@ export default class MenuBuilder {
   buildDefaultTemplate() {
     const templateDefault = [
       {
-        label: '&File',
+        label: say('&File'),
         submenu: [
           {
-            label: '&Close',
+            label: say('&Close'),
             accelerator: 'Ctrl+W',
             click: () => {
               this.mainWindow.close();
@@ -265,7 +283,7 @@ export default class MenuBuilder {
         ],
       },
       {
-        label: '&View',
+        label: say('&View'),
         submenu: this.buildViewSubmenu(
           ['&Reload', 'Ctrl+R'],
           ['Toggle &Full Screen', 'F11'],
@@ -273,7 +291,7 @@ export default class MenuBuilder {
         ),
       },
       {
-        label: 'Help',
+        label: say('Help'),
         submenu: this.buildHelpSubmenu(),
       },
     ];

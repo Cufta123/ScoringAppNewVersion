@@ -20,18 +20,20 @@ Since the build of 5 November 2026 (1.0.0). Not published yet. Croatian first, E
 
 **Novo**
 
+- Cijela aplikacija na hrvatskom ili engleskom: izbornik Pomoć, pa Jezik.
+  Ispisi se i dalje mogu napraviti na bilo kojem od ta dva jezika.
 - Vježba za početnike: kod prvog otvaranja aplikacija ponudi malu izmišljenu
   regatu i korak po korak pokaže što se pritišće, na hrvatskom ili engleskom.
-  Prava natjecanja pritom ostaju netaknuta. Kasnije je u izborniku Help.
+  Prava natjecanja pritom ostaju netaknuta. Kasnije je u izborniku Pomoć.
   Druga vježba, za više od 20 brodova, prolazi dva heata, sljedeće kolo i finale.
-- Priručnik u izborniku Help: za svaku radnju kratki koraci i slika na kojoj
+- Priručnik u izborniku Pomoć: za svaku radnju kratki koraci i slika na kojoj
   brojevi pokazuju što se pritišće. Ima tražilicu, na hrvatskom i engleskom.
   Može se ispisati: jedna stranica, poglavlje ili cijeli.
 - Brod se može prijaviti i kad su utrke već počele. Aplikacija pita koliko
   bodova dobiva za propuštene utrke.
 - Uvoz prijava iz Excel tablice kluba, s njezinim naslovima stupaca.
 - Traženje broda u prijavama, rezultatima i povijesti.
-- Veći tekst (izbornik Help) i kratke upute za ispis na jednoj stranici.
+- Veći tekst (izbornik Pomoć) i kratke upute za ispis na jednoj stranici.
 - Rezultati kvalifikacija mogu se ispraviti i nakon početka finala.
 - Dvostruki klik više ne napravi istu stvar dvaput.
 - Novi izgled: čitljivija slova i brojevi, više brodova na ekranu, broj jedra
@@ -64,6 +66,8 @@ Since the build of 5 November 2026 (1.0.0). Not published yet. Croatian first, E
 
 **New**
 
+- The whole app in English or Croatian: Help, then Language. Documents can
+  still be made in either.
 - A tutorial: on the first start the app offers a small practice regatta and
   shows step by step what to press, in English or Croatian. Real events are not
   touched. Later it is in the Help menu.

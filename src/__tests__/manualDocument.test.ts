@@ -2,10 +2,10 @@
 /** The printed manual: what is in it, and that nothing of it is lost. */
 import { buildManual, picturesIn } from '../renderer/exports/manualDocument';
 import { MANUAL } from '../renderer/manual/chapters';
-import { PICTURES, type PictureName } from '../renderer/manual/pictures';
+import PICTURES, { type PictureName } from '../renderer/manual/pictures';
 
 const pictures = Object.fromEntries(
-  (Object.keys(PICTURES) as PictureName[]).map((name) => [
+  (Object.keys(PICTURES.en) as PictureName[]).map((name) => [
     name,
     `data:${name}`,
   ]),
@@ -23,7 +23,7 @@ it.each(['en', 'hr'] as const)(
       parts.flatMap((part) => part.steps ?? []),
     );
     expect(count(html, /<li><span class="num">/g)).toBe(steps.length);
-    expect(count(html, /<img /g)).toBe(Object.keys(PICTURES).length);
+    expect(count(html, /<img /g)).toBe(Object.keys(PICTURES.en).length);
     expect(count(html, /<h3>\d+\.\d+ /g)).toBe(topics.length);
     // Drawn, not left as they are written.
     expect(html.split('<body')[1]).not.toMatch(/\*\*|\[[A-Z]/);

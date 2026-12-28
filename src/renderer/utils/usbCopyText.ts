@@ -1,6 +1,7 @@
 /** The words for the copy on the USB stick, the same wherever it is shown. */
 import type { UsbCopyProblem, UsbCopyStatus } from '../../shared/usbCopy';
-import { formatDay, formatTimeOfDay } from './formatDate';
+import { formatDateTime, formatDay, formatTimeOfDay } from './formatDate';
+import { t } from '../../shared/i18n';
 
 /** What is wrong and what to do about it. */
 export const USB_PROBLEM_TEXT: Record<
@@ -35,10 +36,13 @@ export const lastUsbCopy = ({ lastCopyAt }: UsbCopyStatus): string | null =>
 
 /** The few words in the top bar: "USB copy 14:32". */
 export const usbCopyLabel = (status: UsbCopyStatus): string => {
-  if (status.problem) return 'No USB copy';
-  if (!status.lastCopyAt) return 'USB copy…';
-  const day = formatDay(status.lastCopyAt);
-  return day === 'Today'
-    ? `USB copy ${formatTimeOfDay(status.lastCopyAt)}`
-    : `USB copy ${day.slice(day.indexOf(' ') + 1, day.lastIndexOf('.') + 1)}`;
+  if (status.problem) return t('No USB copy');
+  if (!status.lastCopyAt) return t('USB copy…');
+  const today =
+    new Date(status.lastCopyAt).toDateString() === new Date().toDateString();
+  return t('USB copy {when}', {
+    when: today
+      ? formatTimeOfDay(status.lastCopyAt)
+      : formatDateTime(status.lastCopyAt).slice(0, 6),
+  });
 };

@@ -17,6 +17,7 @@ import isOnToday from '../utils/isOnToday';
 import EventFields from './EventFields';
 import SubmitButton from './shared/SubmitButton';
 import confirmDiscard from '../utils/confirmDiscard';
+import { t } from '../../shared/i18n';
 
 interface EventListProps {
   events: EventRow[];
@@ -134,12 +135,12 @@ export default function EventList({ events }: EventListProps) {
           {editingId === event.event_id ? (
             /* ── Inline edit form ─── */
             <form onSubmit={handleEditSubmit} className="inline-edit-form">
-              <h2>Edit event</h2>
+              <h2>{t('Edit event')}</h2>
               <EventFields idPrefix={`edit-${event.event_id}`} event={edited} />
 
               <div className="flex gap-2">
                 <SubmitButton busy={savingEdit} icon="fa-check">
-                  Save
+                  {t('Save')}
                 </SubmitButton>
                 <button
                   type="button"
@@ -147,7 +148,7 @@ export default function EventList({ events }: EventListProps) {
                   className="btn-outline"
                   disabled={savingEdit}
                 >
-                  Cancel
+                  {t('Cancel')}
                 </button>
               </div>
             </form>
@@ -165,7 +166,7 @@ export default function EventList({ events }: EventListProps) {
                   <span className="event-item-title">
                     {event.event_name}
                     {onToday.includes(event) && (
-                      <span className="pill pill--ok">Today</span>
+                      <span className="pill pill--ok">{t('Today')}</span>
                     )}
                   </span>
                   <span className="event-item-meta">
@@ -176,14 +177,14 @@ export default function EventList({ events }: EventListProps) {
                 <span
                   className={`event-item-open${onToday.includes(event) ? ' is-next' : ''}`}
                 >
-                  Open
+                  {t('Open')}
                 </span>
               </button>
 
               <button
                 type="button"
-                aria-label="Edit event"
-                title="Edit event"
+                aria-label={t('Edit event')}
+                title={t('Edit event')}
                 onClick={(e) => startEdit(e, event)}
                 className="icon-action-btn"
               >
@@ -192,8 +193,8 @@ export default function EventList({ events }: EventListProps) {
 
               <button
                 type="button"
-                aria-label="Delete event"
-                title="Delete event"
+                aria-label={t('Delete event')}
+                title={t('Delete event')}
                 onClick={(e) => handleDeleteEvent(e, event)}
                 className="icon-action-btn btn-icon-danger"
               >

@@ -27,6 +27,7 @@ import useLateEntryQuestion, {
 } from '../../hooks/useLateEntryQuestion';
 import eventPath from '../../utils/eventPath';
 import StartingListExportDialog from '../../components/export/StartingListExportDialog';
+import { say, t } from '../../../shared/i18n';
 
 type MappedEventBoat = EventBoatRow & {
   sailor: string | null;
@@ -52,9 +53,11 @@ const NO_EVENT = -1;
 
 /** What racing has changed for the entries, in one line. */
 const entriesNote = (racingStarted: boolean, closed: string | null) => {
-  if (closed) return `Entries are closed. ${closed}`;
+  if (closed) return `${t('Entries are closed.')} ${say(closed)}`;
   return racingStarted
-    ? 'Racing has started. A boat that has raced stays in the results; if it goes home, score it WTH (withdrawn) in its next race.'
+    ? t(
+        'Racing has started. A boat that has raced stays in the results; if it goes home, score it WTH (withdrawn) in its next race.',
+      )
     : undefined;
 };
 
@@ -217,7 +220,7 @@ function EventPage() {
   if (!event) {
     // Show a spinner (not a blank window) while the event resolves after a
     // reload; a blank page reads as a freeze to a non-technical user.
-    return <LoadingState label="Loading event…" />;
+    return <LoadingState label={t('Loading event…')} />;
   }
 
   // Not before it is known whether racing has started (nor when that could
@@ -238,7 +241,11 @@ function EventPage() {
 
   const boatOptions = availableBoats.map((boat) => ({
     value: boat.boat_id,
-    label: `${boat.boat_country} ${boat.sail_number} - ${boat.model} (Sailor: ${sailorFullName(boat)})`,
+    label: t('{sail} - {model} (Sailor: {who})', {
+      sail: `${boat.boat_country} ${boat.sail_number}`,
+      model: boat.model,
+      who: sailorFullName(boat),
+    }),
   }));
 
   return (
@@ -259,7 +266,7 @@ function EventPage() {
                 className="btn-success"
                 onClick={handleHeatRaceClick}
               >
-                Go to Scoring
+                {t('Go to Scoring')}
               </button>
             </>
           }
@@ -271,17 +278,22 @@ function EventPage() {
         <div className={`entries-layout${showAdd ? ' is-adding' : ''}`}>
           {showAdd && (
             <div className="section-block entries-add">
-              <h2>{racingStarted ? 'Add a late boat' : 'Add sailors'}</h2>
+              <h2>{racingStarted ? t('Add a late boat') : t('Add sailors')}</h2>
               {racingStarted && (
                 <p className="tab-panel-note">
-                  When you press Add, the app asks what the boat scores in the
-                  races it missed.
+                  {t(
+                    'When you press Add, the app asks what the boat scores in the races it missed.',
+                  )}
                 </p>
               )}
 
               {/* Three ways in, one at a time (one used to be a block of its
                 own under this one). The pill slides behind the open one. */}
-              <div className="tab-toggle" role="group" aria-label="How to add">
+              <div
+                className="tab-toggle"
+                role="group"
+                aria-label={t('How to add')}
+              >
                 <div
                   className="tab-pill"
                   style={{
@@ -298,7 +310,7 @@ function EventPage() {
                     onClick={() => setAddSailorMode(mode.id)}
                   >
                     <i className={`fa ${mode.icon}`} aria-hidden="true" />{' '}
-                    {mode.label}
+                    {t(mode.label)}
                   </button>
                 ))}
               </div>
@@ -310,7 +322,7 @@ function EventPage() {
                 {addMode === 'existing' && (
                   <>
                     <p className="tab-panel-note">
-                      Boats already on this computer from earlier events.
+                      {t('Boats already on this computer from earlier events.')}
                     </p>
                     <form
                       onSubmit={handleBoatSelection}
@@ -324,7 +336,7 @@ function EventPage() {
                           onChange={handleBoatChange}
                           options={boatOptions}
                           closeMenuOnSelect={false}
-                          placeholder="Search and select boats…"
+                          placeholder={t('Search and select boats…')}
                           styles={{
                             input: (base) => ({
                               ...base,
@@ -344,12 +356,12 @@ function EventPage() {
                         disabled={!selectedBoats || selectedBoats.length === 0}
                         title={
                           !selectedBoats || selectedBoats.length === 0
-                            ? 'Select at least one boat first'
+                            ? t('Select at least one boat first')
                             : undefined
                         }
                       >
-                        <i className="fa fa-plus" aria-hidden="true" /> Add
-                        boats
+                        <i className="fa fa-plus" aria-hidden="true" />{' '}
+                        {t('Add boats')}
                       </button>
                     </form>
                   </>
@@ -380,7 +392,7 @@ function EventPage() {
                       onClick={() => setLateOpen((open) => !open)}
                     >
                       <i className="fa fa-user-plus" aria-hidden="true" />{' '}
-                      {lateOpen ? 'Close late entry' : 'Add a late boat…'}
+                      {lateOpen ? t('Close late entry') : t('Add a late boat…')}
                     </button>
                   )}
                   <button
@@ -390,11 +402,11 @@ function EventPage() {
                     disabled={!Array.isArray(boats) || boats.length === 0}
                     title={
                       !Array.isArray(boats) || boats.length === 0
-                        ? 'Add boats to the event first'
+                        ? t('Add boats to the event first')
                         : undefined
                     }
                   >
-                    Export starting list…
+                    {t('Export starting list…')}
                   </button>
                 </div>
               }

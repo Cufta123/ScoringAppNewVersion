@@ -16,6 +16,7 @@ import type { IpcMainInvokeEvent } from 'electron';
 import fs from 'fs';
 import path from 'path';
 import handle from './handle';
+import { say } from '../../shared/i18n';
 import {
   MAX_DOCUMENT_CHARS,
   cleanFileName,
@@ -72,9 +73,9 @@ const chooseTarget = async (
     return path.join(testDir, fileName);
   }
   const options = {
-    title: 'Save document',
+    title: say('Save document'),
     defaultPath: path.join(app.getPath('documents'), fileName),
-    filters: [{ name: FILTER_NAMES[extension], extensions: [extension] }],
+    filters: [{ name: say(FILTER_NAMES[extension]), extensions: [extension] }],
   };
   const parent = BrowserWindow.fromWebContents(event.sender);
   const result = parent

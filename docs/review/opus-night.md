@@ -1063,3 +1063,27 @@ ask or just show it.
   pages with a numbered list of contents. Same dialog and preview as every export.
 - Steps stay on one page with their picture, and a note with what it belongs to.
 - The pictures go in as JPEG: as WebP the PDF had 10 MB, now 4.
+
+## N75. The whole app in Croatian or English (28 Dec 2026)
+
+Asked for: the language of the app can be chosen.
+
+- **Help > Language, English or Hrvatski, seen at once** and kept on that computer.
+  A new installation starts in the computer's own language. The first dialog, the
+  tutorial and the manual have the same choice, and it is one choice for all.
+- Everything is in it: screens, messages, questions, history, the reasons for each
+  score, the system's menu, countries, the template for Excel, the manual with its
+  pictures, the practice regatta. Codes (DNF, OCS), "heat", "Gold" and "Silver" stay.
+- A printed document starts in the app's language and can still be made in the other.
+- **English cannot creep back in:** a text of a screen without its Croatian does not
+  compile, a test finds every message in the code, and another walks through the app
+  in Croatian and fails on any English word on a screen.
+- Found on the way:
+  - The browser's own "Please fill out this field" is in the computer's language, not
+    the app's. The app now says it itself.
+  - "Tie with above" is twice as long in Croatian and squeezed the names of the boats
+    into a column of three letters at 1024 px. It says "Isto kao iznad".
+  - Names in the heats were split into syllables with the Largest text on a small
+    laptop, in English too. The flag gives way there while boats can be moved.
+- Not covered: the little calendar of a date field and the system's own windows for
+  opening and saving a file speak the computer's language.

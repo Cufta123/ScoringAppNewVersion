@@ -16,10 +16,12 @@ import HeatRacePage from './pages/HeatRacePage/HeatRacePage';
 import LeaderboardPage from './pages/LeaderboardPage/LeaderboardPage';
 import ConfirmDialogHost from './components/shared/ConfirmDialogHost';
 import ProblemReportHost from './components/ProblemReportHost';
+import ToastClose from './components/shared/ToastClose';
 import RecoveredNotice from './components/RecoveredNotice';
 import UsbCopyWatch from './components/UsbCopyWatch';
 import ErrorBoundary from './components/ErrorBoundary';
 import Tutorial from './tutorial/Tutorial';
+import useLanguage from './hooks/useLanguage';
 import { createQueryClient } from './api/queryClient';
 import { ignoreSecondClick, watchDoubleClicks } from './utils/doubleClick';
 import { rememberPage, watchBackButton } from './utils/backButton';
@@ -29,6 +31,7 @@ import {
   reportWarning,
   toastPosition,
 } from './utils/userFeedback';
+import { t } from '../shared/i18n';
 
 /**
  * By hand: the address after the # is the page (HashRouter), so following the
@@ -50,6 +53,8 @@ function PageChange() {
 }
 
 function App() {
+  // A new language draws every page again, with all that is typed in it.
+  useLanguage();
   // The one cache of what the main process answered (api/queryClient.ts);
   // writes invalidate what they touched (api/writes.ts).
   const [queryClient] = useState(createQueryClient);
@@ -84,7 +89,7 @@ function App() {
       (status) => {
         if (status.ok) {
           toast.dismiss(BACKUP_TOAST);
-          toast.success('Automatic backups are working again.', {
+          toast.success(t('Automatic backups are working again.'), {
             position: toastPosition(),
           });
           return;
@@ -126,7 +131,7 @@ function App() {
       <Router>
         <PageChange />
         <a href="#main-content" className="skip-link" onClick={skipToMain}>
-          Skip to main content
+          {t('Skip to main content')}
         </a>
         <ErrorBoundary>
           <Tutorial>
@@ -158,6 +163,7 @@ function App() {
           pauseOnFocusLoss
           draggable
           pauseOnHover
+          closeButton={ToastClose}
         />
         <RecoveredNotice />
         <UsbCopyWatch />

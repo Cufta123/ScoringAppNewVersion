@@ -1,4 +1,5 @@
 import { NO_PLACE_CODES, PENALTY_CODES } from 'regatta-core';
+import { t, type ScreenText } from '../../shared/i18n';
 
 /**
  * Single source of truth for the plain-language meaning of every scoring status
@@ -9,7 +10,7 @@ import { NO_PLACE_CODES, PENALTY_CODES } from 'regatta-core';
  */
 
 /** Short description for each status code, WITHOUT the code prefix. */
-export const PENALTY_DESCRIPTIONS: Record<string, string> = {
+export const PENALTY_DESCRIPTIONS: Partial<Record<string, ScreenText>> = {
   FINISHED: 'Finished',
   ZFP: '20% penalty (keeps finish place)',
   SCP: 'Scoring penalty 20% (keeps finish place)',
@@ -51,7 +52,7 @@ export const workingCode = (code: string): string =>
 export const penaltyLabel = (code: string): string => {
   const description = PENALTY_DESCRIPTIONS[code];
   return description
-    ? `${workingCode(code)} — ${description}`
+    ? `${workingCode(code)} — ${t(description)}`
     : workingCode(code);
 };
 

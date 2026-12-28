@@ -1,6 +1,5 @@
-import { PENALTY_DESCRIPTIONS } from '../constants/penaltyLabels';
-import { HR_PENALTY_DESCRIPTIONS } from '../exports/i18n';
-import type { InBoth } from '../guide/language';
+import { penaltyDescription } from '../exports/i18n';
+import type { InBoth } from '../guide/inBoth';
 
 /**
  * The result codes in the order a race officer meets them: those that keep the
@@ -29,7 +28,10 @@ const ORDER = [
 
 const CODE_WORDS: { code: string; says: InBoth }[] = ORDER.map((code) => ({
   code,
-  says: { en: PENALTY_DESCRIPTIONS[code], hr: HR_PENALTY_DESCRIPTIONS[code] },
+  says: {
+    en: penaltyDescription(code, 'en') ?? '',
+    hr: penaltyDescription(code, 'hr') ?? '',
+  },
 }));
 
 export default CODE_WORDS;

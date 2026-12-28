@@ -1,5 +1,6 @@
 import React from 'react';
 import Dialog from './Dialog';
+import { t } from '../../../shared/i18n';
 
 interface AppModalProps {
   open: boolean;
@@ -23,8 +24,8 @@ function AppModal({
   open,
   title,
   children,
-  confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
+  confirmLabel = t('Confirm'),
+  cancelLabel = t('Cancel'),
   onConfirm,
   onCancel,
   confirmClassName = 'btn-success',

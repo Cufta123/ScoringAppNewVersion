@@ -1,4 +1,6 @@
-import type { GuideLanguage, InBoth } from '../guide/language';
+import type { InBoth } from '../guide/inBoth';
+import type { AppLanguage } from '../../shared/i18n/language';
+import withScreenNames from '../guide/names';
 import type { ManualTopic } from './chapters';
 import { ALL_TOPICS, type TopicPlace } from './remembered';
 
@@ -19,16 +21,15 @@ const bodyOf = (topic: ManualTopic): InBoth[] => [
 
 /**
  * The topics with every word looked for, those with them in the title first.
- * The names of the buttons are English in both languages, so either finds them.
  */
 export default function findTopics(
   looked: string,
-  language: GuideLanguage,
+  language: AppLanguage,
   codes: string,
 ): TopicPlace[] {
   const words = plain(looked).split(/\s+/).filter(Boolean);
   const hasAll = (text: string) => {
-    const where = plain(text);
+    const where = plain(withScreenNames(text));
     return words.every((word) => where.includes(word));
   };
   const inTitle = ALL_TOPICS.filter(({ topic }) =>

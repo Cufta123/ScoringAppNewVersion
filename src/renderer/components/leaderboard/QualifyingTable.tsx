@@ -24,6 +24,7 @@ import {
   pendingRaceText,
 } from '../../utils/leaderboardUtils';
 import type { LeaderboardEntry } from '../../types';
+import { t } from '../../../shared/i18n';
 
 /** The qualifying band (white text on it: 5.9:1). */
 const QUAL_ACCENT = '#3468a8';
@@ -64,8 +65,9 @@ function QualifyingTable({
     0,
     ...leaderboard.map((entry) => entry.pending_races?.length ?? 0),
   );
-  const pendingTitle =
-    'In progress: not every heat has sailed this race yet, so it is not counted (SHRS 1.1).';
+  const pendingTitle = t(
+    'In progress: not every heat has sailed this race yet, so it is not counted (SHRS 1.1).',
+  );
 
   const sharedIds = compareMode ? compareInfo?.sharedQualIds : undefined;
 
@@ -85,9 +87,9 @@ function QualifyingTable({
     <div className="lb-section">
       {pendingCount > 0 && (
         <p className="race-in-progress-note" role="note">
-          * Round in progress: not every heat has sailed it yet. Its results are
-          shown greyed and are not counted until the round is complete (SHRS
-          1.1).
+          {t(
+            '* Round in progress: not every heat has sailed it yet. Its results are shown greyed and are not counted until the round is complete (SHRS 1.1).',
+          )}
         </p>
       )}
       {/* The series' colour is a band above the table, as on the printed
@@ -97,7 +99,7 @@ function QualifyingTable({
         style={{ '--lb-accent': QUAL_ACCENT } as React.CSSProperties}
       >
         <div className="lb-band">
-          <h3>Qualifying Series</h3>
+          <h3>{t('Qualifying Series')}</h3>
         </div>
         <div className="leaderboard-scroll">
           <table
@@ -107,7 +109,11 @@ function QualifyingTable({
               <tr>
                 <IdentityHeaders showType={showType} />
 
-                <TotalHeaders netTitle="Net: points after excluding the worst score(s) (SHRS 5.4). This decides the ranking." />
+                <TotalHeaders
+                  netTitle={t(
+                    'Net: points after excluding the worst score(s) (SHRS 5.4). This decides the ranking.',
+                  )}
+                />
                 <RaceHeaders
                   series="Q"
                   count={raceCount}
@@ -120,7 +126,9 @@ function QualifyingTable({
                     key={`qh-p${i + 1}`}
                     className="race-in-progress"
                     title={pendingTitle}
-                    aria-label={`Q${raceCount + i + 1} in progress, not counted`}
+                    aria-label={t('Q{raceCount} in progress, not counted', {
+                      raceCount: raceCount + i + 1,
+                    })}
                   >
                     Q{raceCount + i + 1}*
                   </th>
@@ -205,8 +213,10 @@ function QualifyingTable({
                           className="race-in-progress"
                           title={
                             pending
-                              ? `${pending.heat_name}: in progress, not counted yet`
-                              : 'Not sailed yet in this round'
+                              ? t('{heatName}: in progress, not counted yet', {
+                                  heatName: pending.heat_name,
+                                })
+                              : t('Not sailed yet in this round')
                           }
                         >
                           {text}

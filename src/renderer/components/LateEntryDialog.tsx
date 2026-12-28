@@ -1,11 +1,11 @@
-/* eslint-disable jsx-a11y/label-has-associated-control -- each label has htmlFor */
 import React, { useRef, useState } from 'react';
 import Dialog from './shared/Dialog';
-import plural from '../../shared/plural';
 import type {
   LateEntryChoice,
   LateEntryQuestion,
 } from '../../shared/lateEntry';
+import { t } from '../../shared/i18n';
+import T from './shared/T';
 
 interface LateEntryDialogProps {
   /** "CRO 45". */
@@ -48,7 +48,8 @@ export default function LateEntryDialog({
 
   const heat = heats.find((open) => open.heat_id === heatId) ?? null;
   const noPlace = heat?.noPlacePoints ?? question.noPlacePoints;
-  const lastRace = missedRaces === 1 ? 'Q1' : `Q1 to Q${missedRaces}`;
+  const lastRace =
+    missedRaces === 1 ? 'Q1' : t('Q1 to Q{last}', { last: missedRaces });
 
   const answer = (event: React.FormEvent) => {
     event.preventDefault();
@@ -90,7 +91,7 @@ export default function LateEntryDialog({
   if (heats.length > 1) {
     sails = (
       <div className="late-entry-heat">
-        <label htmlFor="late-heat">Which heat does she sail in?</label>
+        <label htmlFor="late-heat">{t('Which heat does she sail in?')}</label>
         <select
           id="late-heat"
           value={heatId ?? ''}
@@ -98,8 +99,15 @@ export default function LateEntryDialog({
         >
           {heats.map((open) => (
             <option key={open.heat_id} value={open.heat_id}>
-              {open.heat_name} ({plural(open.boats, 'boat')}
-              {open.heat_id === question.suggested ? ', suggested' : ''})
+              {open.heat_id === question.suggested
+                ? t('{heat} ({n} {n|boat|boats}, suggested)', {
+                    heat: open.heat_name,
+                    n: open.boats,
+                  })
+                : t('{heat} ({n} {n|boat|boats})', {
+                    heat: open.heat_name,
+                    n: open.boats,
+                  })}
             </option>
           ))}
         </select>
@@ -108,32 +116,36 @@ export default function LateEntryDialog({
   } else if (heat) {
     sails = (
       <p>
-        She sails in <strong>{heat.heat_name}</strong>
-        {round === null ? `, from race ${heat.nextRace} on` : ''}.
+        <T
+          text={
+            round === null
+              ? 'She sails in **{heat}**, from race {race} on.'
+              : 'She sails in **{heat}**.'
+          }
+          values={{ heat: heat.heat_name, race: heat.nextRace }}
+        />
       </p>
     );
   } else if (question.noRoom) {
     sails = (
       <p>
-        Every heat has 20 boats, the most the rules allow (SHRS 2.3). She has{' '}
-        <strong>no heat</strong> until the Final Series, and is DNC in every
-        race before it.
+        <T text="Every heat has 20 boats, the most the rules allow (SHRS 2.3). She has **no heat** until the Final Series, and is DNC in every race before it." />
       </p>
     );
   } else {
     sails = (
       <p>
-        No heat of round {round} is left for her. She sails{' '}
-        <strong>from round {(round ?? 0) + 1}</strong>: the app puts her in its
-        smallest heat when you create it. If you start the Final Series instead,
-        she sails in that.
+        <T
+          text="No heat of round {round} is left for her. She sails **from round {next}**: the app puts her in its smallest heat when you create it. If you start the Final Series instead, she sails in that."
+          values={{ round: round ?? 0, next: (round ?? 0) + 1 }}
+        />
       </p>
     );
   }
 
   return (
     <Dialog
-      title={`${boat} is entered after the start of racing`}
+      title={t('{boat} is entered after the start of racing', { boat })}
       className="dialog--form late-entry-dialog"
       onClose={onCancel}
       // Answers are not lost to a click beside the dialog.
@@ -145,29 +157,41 @@ export default function LateEntryDialog({
           {missedRaces > 0 && (
             <fieldset className="late-entry-missed">
               <legend>
-                {sailor || boat} missed {plural(missedRaces, 'race')} (
-                {lastRace}). What does {boat} score in{' '}
-                {missedRaces === 1 ? 'it' : 'them'}?
+                {t(
+                  '{who} missed {n} {n|race|races} ({races}). What does {boat} score in {n|it|them}?',
+                  {
+                    who: sailor || boat,
+                    n: missedRaces,
+                    races: lastRace,
+                    boat,
+                  },
+                )}
               </legend>
               {option(
                 'DNC',
-                `DNC: ${noPlace} points${missedRaces > 1 ? ' in each' : ''}`,
-                'The rule for a boat that was not there. Not sure? Choose this.',
+                missedRaces > 1
+                  ? t('DNC: {points} points in each', { points: noPlace })
+                  : t('DNC: {points} points', { points: noPlace }),
+                t(
+                  'The rule for a boat that was not there. Not sure? Choose this.',
+                ),
               )}
               {option(
                 'RDG1',
-                'Average points (RDG)',
-                'Of the races she sails. Only if the protest committee decided so.',
+                t('Average points (RDG)'),
+                t(
+                  'Of the races she sails. Only if the protest committee decided so.',
+                ),
               )}
               {option(
                 'RDG3',
-                'Other points (RDG)',
-                'Only if the protest committee decided so. You type them.',
+                t('Other points (RDG)'),
+                t('Only if the protest committee decided so. You type them.'),
               )}
               {missed === 'RDG3' && (
                 <div className="late-entry-points">
                   <label htmlFor="late-points">
-                    Points{missedRaces > 1 ? ' in each race' : ''}
+                    {missedRaces > 1 ? t('Points in each race') : t('Points')}
                   </label>
                   <input
                     ref={pointsRef}
@@ -189,7 +213,9 @@ export default function LateEntryDialog({
                       id="late-points-error"
                       role="alert"
                     >
-                      Type points from 0.1 to 99, with at most one decimal.
+                      {t(
+                        'Type points from 0.1 to 99, with at most one decimal.',
+                      )}
                     </span>
                   )}
                 </div>
@@ -201,27 +227,32 @@ export default function LateEntryDialog({
             <div className="notice notice--warn notice--compact" role="status">
               <i className="fa fa-triangle-exclamation" aria-hidden="true" />
               <p>
-                With her the largest heat has {noPlace - 1} boats, so DNF, DNS,
-                DNC and the like score <strong>{noPlace}</strong> points instead
-                of {question.noPlacePoints} for every boat, in the races already
-                sailed too (SHRS 5.2).
+                <T
+                  text="With her the largest heat has {boats} boats, so DNF, DNS, DNC and the like score **{points}** points instead of {before} for every boat, in the races already sailed too (SHRS 5.2)."
+                  values={{
+                    boats: noPlace - 1,
+                    points: noPlace,
+                    before: question.noPlacePoints,
+                  }}
+                />
               </p>
             </div>
           )}
           {missedRaces > 0 && (
             <p className="muted-note">
-              Did she sail the last race, and was only not on the list? Press
-              Cancel, undo that race on the Scoring page, add her to its heat
-              and score it again. Its finish order can be brought back.
+              {t(
+                'Did she sail the last race, and was only not on the list? Press Cancel, undo that race on the Scoring page, add her to its heat and score it again. Its finish order can be brought back.',
+              )}
             </p>
           )}
         </div>
         <div className="dialog-foot">
           <button type="button" className="btn-ghost" onClick={onCancel}>
-            Cancel
+            {t('Cancel')}
           </button>
           <button type="submit" ref={addRef} className="btn-success">
-            <i className="fa fa-plus" aria-hidden="true" /> Add {boat}
+            <i className="fa fa-plus" aria-hidden="true" />{' '}
+            {t('Add {boat}', { boat })}
           </button>
         </div>
       </form>

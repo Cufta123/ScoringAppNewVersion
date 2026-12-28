@@ -6,6 +6,7 @@ import {
   type SetStateAction,
 } from 'react';
 import { PENALTY_CODES, scoringAbbreviation } from 'regatta-core';
+import useLanguage from '../../hooks/useLanguage';
 import {
   RESULT_CODES,
   RDG_TYPES,
@@ -28,6 +29,7 @@ import type {
   RaceChangeHandler,
   Rdg2PickerState,
 } from '../../types';
+import { say, t } from '../../../shared/i18n';
 
 /** A race of one boat: `raceIndex` counts the columns of `entry`. */
 interface RaceOfBoat {
@@ -87,7 +89,7 @@ export function ReadCell({
   // bare "BFD" on the printed standings never has to be recalled from memory.
   let statusTitle: string | undefined;
   if (isPenalty || isRdgCell) statusTitle = penaltyLabel(raceStatus);
-  else if (sharedPoints != null) statusTitle = SHARED_PLACE_NOTE;
+  else if (sharedPoints != null) statusTitle = say(SHARED_PLACE_NOTE);
   // "ZFP 5.2", "(DSQ 11)": the discard brackets stay around both. The
   // code is the RRS A10 abbreviation (a post-race penalty prints SCP).
   const printedCode = scoringAbbreviation(raceStatus);
@@ -103,7 +105,9 @@ export function ReadCell({
     <td
       title={statusTitle}
       aria-label={
-        isShared ? `Shared race cell: ${cellText}` : `Race cell: ${cellText}`
+        isShared
+          ? t('Shared race cell: {cellText}', { cellText })
+          : t('Race cell: {cellText}', { cellText })
       }
       className={cellClass({ isShared, cellClassName })}
     >
@@ -143,6 +147,7 @@ export function ReadCell({
  * edit draws the whole table again, and it has a menu in every race cell.
  */
 const StatusOptions = memo(function Options({ chosen }: { chosen: string }) {
+  useLanguage();
   const option = (code: string) => (
     <option key={code} value={code}>
       {code === chosen ? workingCode(code) : penaltyLabel(code)}
@@ -150,16 +155,18 @@ const StatusOptions = memo(function Options({ chosen }: { chosen: string }) {
   );
   return (
     <>
-      <option value="FINISHED">Finish</option>
+      <option value="FINISHED">{t('Finish')}</option>
       {/* A dead heat is of two finishes: a boat with a code has none to
           share, and one with a penalty is made level first. */}
       {(chosen === 'FINISHED' || chosen === LEVEL) && (
         <option value={LEVEL}>
-          {chosen === LEVEL ? 'Level' : 'Level with the boat ahead (dead heat)'}
+          {chosen === LEVEL
+            ? t('Level')
+            : t('Level with the boat ahead (dead heat)')}
         </option>
       )}
       {RESULT_CODES.filter((code) => !RDG_TYPES.includes(code)).map(option)}
-      <optgroup label="RDG – Redress">{RDG_TYPES.map(option)}</optgroup>
+      <optgroup label={t('RDG – Redress')}>{RDG_TYPES.map(option)}</optgroup>
     </>
   );
 });
@@ -219,14 +226,19 @@ function EditCell({
   const invalid = check && !check.ok ? check : null;
   const placeRange = maxPosition > 0 ? ` (1–${maxPosition})` : '';
   const inputHint = isManualPoints
-    ? 'Points set by the protest committee (more than 0, up to 99)'
-    : `Finishing place${placeRange}`;
+    ? t('Points set by the protest committee (more than 0, up to 99)')
+    : `${t('Finishing place')}${placeRange}`;
 
   // Tell the leaderboard which cells cannot be saved, by sail and race.
   const reportInvalid = useReportInvalidCell();
   const cellKey = `${boatId}-${raceIndex}`;
-  const cellName = `Sail ${entry.boat_number ?? boatId}, ${seriesPrefix}${raceIndex + 1}`;
-  const invalidMessage = invalid ? `${cellName}: ${invalid.message}` : null;
+  const cellName = t('Sail {sail}, {race}', {
+    sail: entry.boat_number ?? boatId,
+    race: `${seriesPrefix}${raceIndex + 1}`,
+  });
+  const invalidMessage = invalid
+    ? `${cellName}: ${say(invalid.message)}`
+    : null;
   useEffect(() => {
     reportInvalid(cellKey, invalidMessage);
   }, [reportInvalid, cellKey, invalidMessage]);
@@ -245,16 +257,18 @@ function EditCell({
   if (isLevel) selectedStatus = LEVEL;
   let statusTitle = penaltyLabel(selectedStatus);
   if (isLevel) {
-    statusTitle = `${SHARED_PLACE_NOTE} Pick Finish to put her behind the other boat.`;
+    statusTitle = `${say(SHARED_PLACE_NOTE)} ${t('Pick Finish to put her behind the other boat.')}`;
   } else if (selectedStatus === 'FINISHED') {
-    statusTitle = 'Finished: pick a code here if the boat has one';
+    statusTitle = t('Finished: pick a code here if the boat has one');
   }
   let statusTone = '';
   if (isRdgCell) statusTone = ' is-redress';
   else if (isPenalty) statusTone = ' is-code';
   return (
     <td
-      aria-label={isShared ? 'Shared race editable cell' : 'Editable race cell'}
+      aria-label={
+        isShared ? t('Shared race editable cell') : t('Editable race cell')
+      }
       className={cellClass({ isShared, isChanged, cellClassName })}
     >
       {/* The place box and the code menu side by side (they were stacked,
@@ -297,9 +311,9 @@ function EditCell({
             // Keep wrong input on screen until it is fixed.
             if (!invalid) setDraft(null);
           }}
-          aria-label={`Race ${raceIndex + 1} value`}
+          aria-label={t('Race {raceIndex} value', { raceIndex: raceIndex + 1 })}
           aria-invalid={invalid ? true : undefined}
-          title={invalid ? invalid.message : inputHint}
+          title={invalid ? say(invalid.message) : inputHint}
           className={`race-cell-input${invalid ? ' is-invalid' : ''}`}
         />
         {/* Status selector */}
@@ -327,7 +341,9 @@ function EditCell({
               );
             }
           }}
-          aria-label={`Race ${raceIndex + 1} status`}
+          aria-label={t('Race {raceIndex} status', {
+            raceIndex: raceIndex + 1,
+          })}
           title={statusTitle}
           className={`race-cell-status${statusTone}`}
         >
@@ -336,7 +352,7 @@ function EditCell({
 
         {invalid && (
           <span className="race-cell-error" role="alert">
-            {invalid.short}
+            {say(invalid.short)}
           </span>
         )}
 
@@ -352,7 +368,9 @@ function EditCell({
           />
         )}
 
-        {isShared && <span className="race-cell-shared-tag">Shared</span>}
+        {isShared && (
+          <span className="race-cell-shared-tag">{t('Shared')}</span>
+        )}
       </div>
     </td>
   );

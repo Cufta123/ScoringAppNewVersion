@@ -1,5 +1,6 @@
 import type { EventFieldsState } from '../hooks/useEventFields';
 import AdvancedEventSettings from './AdvancedEventSettings';
+import { t } from '../../shared/i18n';
 
 interface EventFieldsProps {
   /** Ids are `<idPrefix>-<field>`. */
@@ -36,12 +37,13 @@ export default function EventFields({ idPrefix, event }: EventFieldsProps) {
           return (
             <div key={field}>
               <label htmlFor={id}>
-                {label}
+                {t(label)}
+
                 <input
                   id={id}
                   type={type}
                   placeholder={
-                    'placeholder' in rest ? rest.placeholder : undefined
+                    'placeholder' in rest ? t(rest.placeholder) : undefined
                   }
                   value={texts[field]}
                   min={field === 'end' ? texts.start || undefined : undefined}
@@ -60,7 +62,7 @@ export default function EventFields({ idPrefix, event }: EventFieldsProps) {
           checked={settings.advancedEnabled}
           onChange={(e) => settings.setAdvancedEnabled(e.target.checked)}
         />
-        Advanced SHRS options
+        {t('Advanced SHRS options')}
       </label>
 
       <AdvancedEventSettings idPrefix={idPrefix} settings={settings} />

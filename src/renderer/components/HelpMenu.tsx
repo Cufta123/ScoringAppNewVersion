@@ -1,5 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import TextSizeChoice from './TextSizeChoice';
+import LanguageChoice from './shared/LanguageChoice';
+import { t } from '../../shared/i18n';
 
 interface HelpMenuProps {
   onStartTutorial: () => void;
@@ -95,7 +97,7 @@ function HelpMenu({
         }}
       >
         <i className="fa fa-circle-question" aria-hidden="true" />
-        <span className="app-navbar-tool-label">Help</span>
+        <span className="app-navbar-tool-label">{t('Help')}</span>
         <i className="fa fa-chevron-down help-menu-caret" aria-hidden="true" />
       </button>
 
@@ -105,7 +107,7 @@ function HelpMenu({
           id={menuId}
           className="help-menu-list"
           role="menu"
-          aria-label="Help"
+          aria-label={t('Help')}
           tabIndex={-1}
           onKeyDown={onMenuKeyDown}
         >
@@ -118,9 +120,9 @@ function HelpMenu({
           >
             <i className="fa fa-graduation-cap" aria-hidden="true" />
             <span>
-              <span className="help-menu-item-title">Tutorial</span>
+              <span className="help-menu-item-title">{t('Tutorial')}</span>
               <span className="help-menu-item-note">
-                Learn the app on a small practice regatta
+                {t('Learn the app on a small practice regatta')}
               </span>
             </span>
           </button>
@@ -133,9 +135,9 @@ function HelpMenu({
           >
             <i className="fa fa-book-open" aria-hidden="true" />
             <span>
-              <span className="help-menu-item-title">User manual</span>
+              <span className="help-menu-item-title">{t('User manual')}</span>
               <span className="help-menu-item-note">
-                How to do each thing, with pictures
+                {t('How to do each thing, with pictures')}
               </span>
             </span>
           </button>
@@ -149,10 +151,10 @@ function HelpMenu({
             <i className="fa fa-print" aria-hidden="true" />
             <span>
               <span className="help-menu-item-title">
-                Quick guide to print…
+                {t('Quick guide to print…')}
               </span>
               <span className="help-menu-item-note">
-                One page, in English or Croatian
+                {t('One page, in English or Croatian')}
               </span>
             </span>
           </button>
@@ -165,9 +167,11 @@ function HelpMenu({
           >
             <i className="fa fa-hard-drive" aria-hidden="true" />
             <span>
-              <span className="help-menu-item-title">Copy on a USB stick…</span>
+              <span className="help-menu-item-title">
+                {t('Copy on a USB stick…')}
+              </span>
               <span className="help-menu-item-note">
-                Keeps your events safe if this computer breaks
+                {t('Keeps your events safe if this computer breaks')}
               </span>
             </span>
           </button>
@@ -180,12 +184,18 @@ function HelpMenu({
           >
             <i className="fa fa-bug" aria-hidden="true" />
             <span>
-              <span className="help-menu-item-title">Report a problem…</span>
+              <span className="help-menu-item-title">
+                {t('Report a problem…')}
+              </span>
               <span className="help-menu-item-note">
-                Sends it to the developer, with this event&apos;s data
+                {t("Sends it to the developer, with this event's data")}
               </span>
             </span>
           </button>
+          <div className="text-size-choice help-menu-language">
+            <span className="help-menu-item-title">{t('Language')}</span>
+            <LanguageChoice inMenu />
+          </div>
           <TextSizeChoice />
         </div>
       )}

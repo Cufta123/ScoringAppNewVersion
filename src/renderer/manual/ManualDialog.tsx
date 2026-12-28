@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import Dialog, { DialogHead } from '../components/shared/Dialog';
-import GuideLanguageChoice from '../guide/GuideLanguageChoice';
-import { useGuideLanguage } from '../guide/language';
+import LanguageChoice from '../components/shared/LanguageChoice';
+import useLanguage from '../hooks/useLanguage';
 import { MANUAL, type ManualScreen } from './chapters';
 import CODE_WORDS from './codes';
 import ManualPrintDialog from './ManualPrintDialog';
@@ -14,6 +14,7 @@ import {
 } from './remembered';
 import findTopics from './search';
 import './Manual.css';
+import { t } from '../../shared/i18n';
 
 const SAYS = {
   en: {
@@ -45,7 +46,7 @@ export default function ManualDialog({
   screen: ManualScreen;
   onClose: () => void;
 }) {
-  const language = useGuideLanguage();
+  const language = useLanguage();
   const says = SAYS[language];
   const [topicId, setTopicId] = useState(() => topicFor(screen));
   const [looked, setLooked] = useState('');
@@ -129,13 +130,13 @@ export default function ManualDialog({
   }
   return (
     <Dialog
-      title="User manual"
+      title={t('User manual')}
       className="dialog--full manual"
       onClose={onClose}
       initialFocusRef={openRef}
       header={
         <DialogHead>
-          <h3 className="dialog-title">User manual</h3>
+          <h3 className="dialog-title">{t('User manual')}</h3>
           <div className="manual-tools">
             <label htmlFor={findId}>
               {says.find}
@@ -152,7 +153,7 @@ export default function ManualDialog({
                 }}
               />
             </label>
-            <GuideLanguageChoice />
+            <LanguageChoice />
           </div>
         </DialogHead>
       }
@@ -210,10 +211,10 @@ export default function ManualDialog({
           className="btn-outline manual-print"
           onClick={() => setPrinting(true)}
         >
-          <i className="fa fa-print" aria-hidden="true" /> Print…
+          <i className="fa fa-print" aria-hidden="true" /> {t('Print…')}
         </button>
         <button type="button" className="btn-outline" onClick={onClose}>
-          Close
+          {t('Close')}
         </button>
       </div>
     </Dialog>

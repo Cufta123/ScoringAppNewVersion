@@ -14,6 +14,7 @@ import useRouteEvent from '../../hooks/useRouteEvent';
 import useHeatList from '../../hooks/useHeatList';
 import useRoundActions from '../../hooks/useRoundActions';
 import useScoringSession from '../../hooks/useScoringSession';
+import { t } from '../../../shared/i18n';
 
 function HeatRacePage() {
   const { eventName } = useParams();
@@ -69,7 +70,7 @@ function HeatRacePage() {
   }, [isScoring]);
 
   if (!event) {
-    return <LoadingState label="Loading event…" />;
+    return <LoadingState label={t('Loading event…')} />;
   }
 
   // The race being scored, as the paper names it ("Q4", "F2").
@@ -126,8 +127,8 @@ function HeatRacePage() {
                 disabled={scoring.isSubmitting}
                 aria-busy={scoring.isSubmitting}
               >
-                <i className="fa fa-arrow-left" aria-hidden="true" /> Back to
-                heats
+                <i className="fa fa-arrow-left" aria-hidden="true" />{' '}
+                {t('Back to heats')}
               </button>
               {selectedHeat && (
                 <span className="scoring-context-heat" role="status">
@@ -135,13 +136,15 @@ function HeatRacePage() {
                   {raceCode && (
                     <span className="scoring-context-race">
                       {' '}
-                      · race {raceCode}
+                      {t('· race {raceCode}', { raceCode })}
                     </span>
                   )}
                 </span>
               )}
               <span className="pill scoring-context-phase">
-                {finalSeriesStarted ? 'Final Series' : 'Qualifying Series'}
+                {finalSeriesStarted
+                  ? t('Final Series')
+                  : t('Qualifying Series')}
               </span>
               <h1 className="scoring-context-event" title={event.event_name}>
                 {event.event_name}

@@ -2,6 +2,7 @@ import React from 'react';
 import type { LeaderboardEntry, Rdg2PickerState } from '../../types';
 import Dialog from '../shared/Dialog';
 import plural from '../../../shared/plural';
+import { t } from '../../../shared/i18n';
 
 interface Rdg2PickerProps {
   entry: LeaderboardEntry;
@@ -41,16 +42,21 @@ function Rdg2Picker({
 
   const totalSelected = rdg2Picker.selectedIndices?.size ?? 0;
   const boat =
-    `${entry.country ?? ''} ${entry.boat_number ?? ''}`.trim() || 'this boat';
-  const title = `RDG2 for ${boat} in ${seriesPrefix}${raceIndex + 1}: average of which races?`;
+    `${entry.country ?? ''} ${entry.boat_number ?? ''}`.trim() ||
+    t('this boat');
+  const title = t('RDG2 for {boat} in {race}: average of which races?', {
+    boat,
+    race: `${seriesPrefix}${raceIndex + 1}`,
+  });
 
   return (
     <Dialog title={title} onClose={close}>
       <div className="dialog-body">
         {entry.races.length <= 1 && (
           <p>
-            No other race of this series has been sailed, so there is nothing to
-            average yet. Choose RDG1 or RDG3 instead.
+            {t(
+              'No other race of this series has been sailed, so there is nothing to average yet. Choose RDG1 or RDG3 instead.',
+            )}
           </p>
         )}
         <div className="rdg2-races">
@@ -89,11 +95,11 @@ function Rdg2Picker({
       <div className="dialog-foot">
         <span className="dialog-hint">
           {totalSelected === 0
-            ? 'Tick at least one race.'
+            ? t('Tick at least one race.')
             : `${plural(totalSelected, 'race')} ticked.`}
         </span>
         <button type="button" className="btn-outline" onClick={close}>
-          Cancel
+          {t('Cancel')}
         </button>
         <button
           type="button"
@@ -102,11 +108,11 @@ function Rdg2Picker({
           disabled={totalSelected === 0}
           title={
             totalSelected === 0
-              ? 'Tick at least one race to average'
+              ? t('Tick at least one race to average')
               : undefined
           }
         >
-          Use these races
+          {t('Use these races')}
         </button>
       </div>
     </Dialog>

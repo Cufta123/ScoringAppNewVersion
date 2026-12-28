@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { t } from '../../../shared/i18n';
 
 interface LeaderboardToolbarProps {
   finalSeriesStarted: boolean;
@@ -42,7 +43,7 @@ function LeaderboardToolbar({
   return (
     <div className="leaderboard-toolbar">
       <h2 className="sr-only">
-        {finalSeriesStarted ? 'Results' : 'Leaderboard'}
+        {finalSeriesStarted ? t('Results') : t('Leaderboard')}
       </h2>
 
       <div className="leaderboard-toolbar-actions">
@@ -55,7 +56,7 @@ function LeaderboardToolbar({
               disabled={saving}
             >
               <i className="fa fa-xmark" aria-hidden="true" />
-              Cancel editing
+              {t('Cancel editing')}
             </button>
             <button
               type="button"
@@ -68,7 +69,7 @@ function LeaderboardToolbar({
                 className={`fa ${saving ? 'fa-spinner fa-spin' : 'fa-save'}`}
                 aria-hidden="true"
               />
-              {saving ? 'Saving…' : 'Save changes'}
+              {saving ? t('Saving…') : t('Save changes')}
             </button>
           </>
         ) : (
@@ -81,22 +82,26 @@ function LeaderboardToolbar({
               disabled={editDisabled}
               title={
                 editDisabled
-                  ? 'Final results can be edited after the first final race is scored.'
+                  ? t(
+                      'Final results can be edited after the first final race is scored.',
+                    )
                   : undefined
               }
             >
               <i className="fa fa-pen-to-square" aria-hidden="true" />
-              {finalSeriesStarted ? 'Edit final' : 'Edit results'}
+              {finalSeriesStarted ? t('Edit final') : t('Edit results')}
             </button>
             {finalSeriesStarted && (
               <button
                 type="button"
                 className="btn-outline"
                 onClick={onEditQualifying}
-                title="Correct a qualifying race, for example after a protest. The fleets stay as they are."
+                title={t(
+                  'Correct a qualifying race, for example after a protest. The fleets stay as they are.',
+                )}
               >
                 <i className="fa fa-pen-to-square" aria-hidden="true" />
-                Edit qualifying
+                {t('Edit qualifying')}
               </button>
             )}
             <button
@@ -109,11 +114,11 @@ function LeaderboardToolbar({
                 className={`fa ${compareMode ? 'fa-xmark' : 'fa-right-left'}`}
                 aria-hidden="true"
               />
-              {compareMode ? 'Exit compare' : 'Compare'}
+              {compareMode ? t('Exit compare') : t('Compare')}
             </button>
             <button type="button" className="btn-outline" onClick={onExport}>
               <i className="fa fa-file-export" aria-hidden="true" />
-              Export…
+              {t('Export…')}
             </button>
           </>
         )}

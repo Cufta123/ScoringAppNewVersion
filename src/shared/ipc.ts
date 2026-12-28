@@ -70,6 +70,7 @@ import type { DraftRace, FinishDraft } from './finishDraft';
 import type { EntryStatus, LateEntryChoice } from './lateEntry';
 import type { RecoveredData } from './recoveredData';
 import type { TextSizeId } from './textSize';
+import type { AppLanguage } from './i18n/language';
 import type { UsbCopyStatus } from './usbCopy';
 import type { TieBreakExplanation } from './scoring/tieBreakTypes';
 
@@ -308,6 +309,11 @@ interface TextSizeChannels {
   setTextSize(size: TextSizeId): void;
 }
 
+/** English or Croatian (main/ipcHandlers/LanguageHandler). */
+interface LanguageChannels {
+  setLanguage(language: AppLanguage): void;
+}
+
 /** The tutorial's lessons: one heat from start to end; two heats and a final. */
 export type LessonId = 'basics' | 'heats';
 
@@ -346,6 +352,7 @@ export interface IpcContract {
   recoveredDB: RecoveredChannels;
   finishDraftDB: FinishDraftChannels;
   textSizeDB: TextSizeChannels;
+  languageDB: LanguageChannels;
   practiceDB: PracticeChannels;
 }
 
@@ -363,6 +370,7 @@ interface IpcChannels
     RecoveredChannels,
     FinishDraftChannels,
     TextSizeChannels,
+    LanguageChannels,
     PracticeChannels {}
 
 export type IpcChannel = keyof IpcChannels;

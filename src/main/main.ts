@@ -15,6 +15,9 @@ import startProblemReportOutbox from './ipcHandlers/ProblemReportHandler';
 import './ipcHandlers/FinishDraftHandler';
 import './ipcHandlers/RecoveredDataHandler';
 import textSize from './ipcHandlers/TextSizeHandler';
+import startAppLanguage from './ipcHandlers/LanguageHandler';
+import { say } from '../shared/i18n';
+import { onAppLanguage } from '../shared/i18n/language';
 import usbCopy from './ipcHandlers/UsbCopyHandler';
 import { setCallObserver } from './ipcHandlers/handle';
 import './ipcHandlers/PracticeHandler';
@@ -266,6 +269,9 @@ const createWindow = async () => {
     },
   });
   menuBuilder.buildMenu();
+  // Its own window's menu: one that is closed no longer draws it.
+  const stopRedrawing = onAppLanguage(() => menuBuilder.drawMenu());
+  mainWindow.on('closed', stopRedrawing);
 
   // If the page itself dies (out of memory on a small laptop, a GPU fault),
   // the window would stay blank. Every result is already in the database,
@@ -301,8 +307,10 @@ const createWindow = async () => {
       mainWindow.reload();
     } else {
       dialog.showErrorBox(
-        'IOM Regatta Manager stopped working',
-        'The window failed several times. All saved results are safe in the database. Please close and restart the app.',
+        say('IOM Regatta Manager stopped working'),
+        say(
+          'The window failed several times. All saved results are safe in the database. Please close and restart the app.',
+        ),
       );
     }
   });
@@ -369,6 +377,7 @@ app
   .then(() => {
     if (!singleInstance) return null;
     applyContentSecurityPolicy();
+    startAppLanguage();
     // Start-up copy, then rolling copies while results are being entered.
     autoBackup.backupNow();
     autoBackup.start();
@@ -401,7 +410,9 @@ app
       kind: 'unexpected',
     });
     dialog.showErrorBox(
-      'IOM Regatta Manager could not start',
-      'The window could not be opened. Your saved results are safe. Close the app and start it again; if it happens again, send the error log (Help menu > Open Error Log, or the logs folder next to the data file).',
+      say('IOM Regatta Manager could not start'),
+      say(
+        'The window could not be opened. Your saved results are safe. Close the app and start it again; if it happens again, send the error log (Help menu > Open Error Log, or the logs folder next to the data file).',
+      ),
     );
   });

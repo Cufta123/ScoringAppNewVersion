@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { textSizeDB } from '../api/db';
 import { TEXT_SIZES, type TextSizeId } from '../../shared/textSize';
 import { reportError } from '../utils/userFeedback';
+import { t } from '../../shared/i18n';
 
 /**
  * The three text sizes, in the Help menu. The menu stays open: the change is
@@ -32,8 +33,8 @@ export default function TextSizeChoice() {
   };
 
   return (
-    <div className="text-size-choice" role="group" aria-label="Text size">
-      <span className="help-menu-item-title">Text size</span>
+    <div className="text-size-choice" role="group" aria-label={t('Text size')}>
+      <span className="help-menu-item-title">{t('Text size')}</span>
       {TEXT_SIZES.map(({ id, label }) => (
         <button
           key={id}
@@ -44,7 +45,7 @@ export default function TextSizeChoice() {
           tabIndex={-1}
           onClick={() => choose(id)}
         >
-          {label}
+          {t(label)}
         </button>
       ))}
     </div>

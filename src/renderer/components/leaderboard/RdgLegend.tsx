@@ -1,6 +1,7 @@
 import { RDG_TYPES } from '../../utils/leaderboardUtils';
 import type { LeaderboardEntry, RdgMeta } from '../../types';
 import { sailorFullName } from '../../utils/sailorName';
+import { t } from '../../../shared/i18n';
 
 interface RdgLegendProps {
   editableLeaderboard: LeaderboardEntry[];
@@ -30,7 +31,7 @@ function RdgLegend({
 
   return (
     <div className="notice notice--ok notice--compact rdg-legend">
-      <p className="rdg-legend-title">RDG – Redress Legend</p>
+      <p className="rdg-legend-title">{t('RDG – Redress Legend')}</p>
 
       {rdgEntries.map(({ status, ri, entry }) => {
         const key = `${entry.boat_id}-${ri}`;
@@ -38,15 +39,15 @@ function RdgLegend({
         const score = entry.races?.[ri];
         let desc;
         if (status === 'RDG1') {
-          desc = 'Average of all series races';
+          desc = t('Average of all series races');
         } else if (status === 'RDG2') {
-          desc = `Average of selected races${
-            meta?.selectedRaceLabels
-              ? `: ${meta.selectedRaceLabels.join(', ')}`
-              : ''
-          }`;
+          desc = meta?.selectedRaceLabels
+            ? t('Average of selected races: {races}', {
+                races: meta.selectedRaceLabels.join(', '),
+              })
+            : t('Average of selected races');
         } else {
-          desc = 'Manual entry';
+          desc = t('Manual entry');
         }
 
         return (

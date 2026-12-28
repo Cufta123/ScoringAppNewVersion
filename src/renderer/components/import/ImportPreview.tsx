@@ -2,7 +2,8 @@ import type {
   ImportOwnerConflict,
   ImportSailorRow,
 } from '../../../shared/importSailors';
-import plural from '../../../shared/plural';
+import { say, t } from '../../../shared/i18n';
+import T from '../shared/T';
 
 /** A file that was read and is not imported yet. */
 export interface PendingImport {
@@ -17,11 +18,10 @@ export interface PendingImport {
 }
 
 export const hiddenRowsNote = (count: number) =>
-  `${plural(count, 'row')} hidden in Excel (by a filter, for example) ${
-    count === 1 ? 'is' : 'are'
-  } left out. To import ${
-    count === 1 ? 'it' : 'them'
-  } too, show all rows in Excel, save the file and choose it again.`;
+  t(
+    '{n} {n|row|rows} hidden in Excel (by a filter, for example) {n|is|are} left out. To import {n|it|them} too, show all rows in Excel, save the file and choose it again.',
+    { n: count },
+  );
 
 interface ImportPreviewProps {
   pending: PendingImport;
@@ -40,25 +40,29 @@ export default function ImportPreview({
   onConfirm,
   onCancel,
 }: ImportPreviewProps) {
-  let importLabel = `Import ${plural(rows.length - conflicts.length, 'sailor')}`;
-  if (conflicts.length > 0) importLabel += ', leave those out';
-  if (busy) importLabel = 'Importing…';
+  const sailors = { n: rows.length - conflicts.length };
+  let importLabel = t('Import {n} {n|sailor|sailors}', sailors);
+  if (conflicts.length > 0) {
+    importLabel = t('Import {n} {n|sailor|sailors}, leave those out', sailors);
+  }
+  if (busy) importLabel = t('Importing…');
   return (
     <div className="notice import-preview">
       <div>
         <p>
-          <strong>{rows.length}</strong> {rows.length === 1 ? 'row' : 'rows'}{' '}
-          found in <strong>{fileName}</strong>. Check this is the right file,
-          then confirm.
+          <T
+            text="**{n}** {n|row|rows} found in **{file}**. Check this is the right file, then confirm."
+            values={{ n: rows.length, file: fileName }}
+          />
         </p>
         <div className="import-preview-table">
           <table className="data-table data-table--compact">
             <thead>
               <tr>
-                <th scope="col">Name</th>
-                <th scope="col">Surname</th>
-                <th scope="col">Sail #</th>
-                <th scope="col">Country</th>
+                <th scope="col">{t('Name')}</th>
+                <th scope="col">{t('Surname')}</th>
+                <th scope="col">{t('Sail #')}</th>
+                <th scope="col">{t('Country')}</th>
               </tr>
             </thead>
             <tbody>
@@ -77,7 +81,7 @@ export default function ImportPreview({
         </div>
         {rows.length > 5 && (
           <p className="muted-note">
-            …and {plural(rows.length - 5, 'more row')}.
+            {t('…and {n} more {n|row|rows}.', { n: rows.length - 5 })}
           </p>
         )}
         {hiddenRows > 0 && (
@@ -94,17 +98,14 @@ export default function ImportPreview({
             <i className="fa fa-triangle-exclamation" aria-hidden="true" />
             <div>
               <p>
-                <strong>
-                  {plural(incomplete.length, 'row')} will be left out, because
-                  something is missing.
-                </strong>{' '}
-                Correct the file and choose it again, or add{' '}
-                {incomplete.length === 1 ? 'this one' : 'them'} by hand
-                afterwards.
+                <T
+                  text="**{n} {n|row|rows} will be left out, because something is missing.** Correct the file and choose it again, or add {n|this one|them} by hand afterwards."
+                  values={{ n: incomplete.length }}
+                />
               </p>
               <ul>
                 {incomplete.map((line) => (
-                  <li key={line}>{line}</li>
+                  <li key={line}>{say(line)}</li>
                 ))}
               </ul>
             </div>
@@ -118,27 +119,29 @@ export default function ImportPreview({
             <i className="fa fa-triangle-exclamation" aria-hidden="true" />
             <div>
               <p>
-                <strong>
-                  {plural(
-                    conflicts.length,
-                    'sail number is',
-                    'sail numbers are',
-                  )}{' '}
-                  already registered to another sailor.
-                </strong>{' '}
-                Entered anyway, the boat races under the registered sailor, not
-                the name in the file.
+                <T
+                  text="**{n} {n|sail number is|sail numbers are} already registered to another sailor.** Entered anyway, the boat races under the registered sailor, not the name in the file."
+                  values={{ n: conflicts.length }}
+                />
               </p>
               <ul>
                 {conflicts.slice(0, 8).map((conflict) => (
                   <li key={`${conflict.line}-${conflict.sail}`}>
-                    Line {conflict.line}: {conflict.sail} — the file says{' '}
-                    <strong>{conflict.fileName}</strong>, registered to{' '}
-                    <strong>{conflict.ownerName}</strong>
+                    <T
+                      text="Line {line}: {sail} — the file says **{typed}**, registered to **{owner}**"
+                      values={{
+                        line: conflict.line,
+                        sail: conflict.sail,
+                        typed: conflict.fileName,
+                        owner: conflict.ownerName,
+                      }}
+                    />
                   </li>
                 ))}
               </ul>
-              {conflicts.length > 8 && <p>…and {conflicts.length - 8} more.</p>}
+              {conflicts.length > 8 && (
+                <p>{t('…and {n} more.', { n: conflicts.length - 8 })}</p>
+              )}
             </div>
           </div>
         )}
@@ -158,7 +161,7 @@ export default function ImportPreview({
               onClick={() => onConfirm('use-registered')}
               disabled={busy}
             >
-              Import all, use the registered sailors
+              {t('Import all, use the registered sailors')}
             </button>
           )}
           <button
@@ -167,7 +170,7 @@ export default function ImportPreview({
             onClick={onCancel}
             disabled={busy}
           >
-            Cancel
+            {t('Cancel')}
           </button>
         </div>
       </div>

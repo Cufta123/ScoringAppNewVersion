@@ -16,13 +16,14 @@ import ManualDialog from '../manual/ManualDialog';
 import { requestTutorial } from '../tutorial/request';
 import { setLeaveGuard } from '../utils/backButton';
 import type { EventRow } from '../types';
+import { t, type ScreenText } from '../../shared/i18n';
 
 /** The three screens of an event, in the order a regatta uses them. */
 type EventSection = 'entries' | 'scoring' | 'leaderboard';
 
 const SECTIONS: {
   id: EventSection;
-  label: string;
+  label: ScreenText;
   icon: string;
   path: (eventName: string) => string;
 }[] = [
@@ -97,14 +98,16 @@ function Navbar({
         type="button"
         className="app-navbar-brand"
         onClick={() => go(() => navigate('/'))}
-        aria-label="Go to home page"
+        aria-label={t('Go to home page')}
       >
         <AppMark />
-        <span className="app-navbar-brand-name">IOM Regatta Manager</span>
+        <span className="app-navbar-brand-name">
+          {t('IOM Regatta Manager')}
+        </span>
       </button>
 
       {event && (
-        <nav className="app-navbar-sections" aria-label="Event sections">
+        <nav className="app-navbar-sections" aria-label={t('Event sections')}>
           {SECTIONS.map((item) => {
             const current = item.id === section;
             return (
@@ -123,7 +126,7 @@ function Navbar({
                 }}
               >
                 <i className={`fa ${item.icon}`} aria-hidden="true" />
-                {item.label}
+                {t(item.label)}
               </button>
             );
           })}
@@ -136,10 +139,12 @@ function Navbar({
             type="button"
             className="app-navbar-tool"
             onClick={() => setHistoryOpen(true)}
-            title="Take back a mistake, see every change, and the event's backup file"
+            title={t(
+              "Take back a mistake, see every change, and the event's backup file",
+            )}
           >
             <i className="fa fa-clock-rotate-left" aria-hidden="true" />
-            <span className="app-navbar-tool-label">Undo / History</span>
+            <span className="app-navbar-tool-label">{t('Undo / History')}</span>
           </button>
         )}
         {usb.folder !== null && (
@@ -149,8 +154,12 @@ function Navbar({
             onClick={() => setUsbOpen(true)}
             title={
               usb.problem
-                ? 'The copy on the USB stick cannot be made now. Press to see why.'
-                : `Last copy on the USB stick: ${lastUsbCopy(usb) ?? 'none yet'}`
+                ? t(
+                    'The copy on the USB stick cannot be made now. Press to see why.',
+                  )
+                : t('Last copy on the USB stick: {when}', {
+                    when: lastUsbCopy(usb) ?? t('none yet'),
+                  })
             }
           >
             <i

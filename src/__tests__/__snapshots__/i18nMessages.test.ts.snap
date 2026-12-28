@@ -1,0 +1,67 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`the messages in Croatian says 5 races completed in this series, so 1 worst score is excluded. 1`] = `"U ovoj seriji završeno je 5 utrka, pa se odbacuje 1 najlošiji rezultat."`;
+
+exports[`the messages in Croatian says 9 races completed in this series, so 2 worst scores are excluded. Standard rule: after 4 races 1 score is excluded, after 8 races 2, then 1 more every 8 races. She keeps at least one score, and a DNE is never excluded, so 0 scores are excluded. 1`] = `"U ovoj seriji završeno je 9 utrka, pa se odbacuju 2 najlošija rezultata. Standardno pravilo: nakon 4 utrke odbacuje se 1 rezultat, nakon 8 dva, pa još 1 svakih 8 utrka. Brod zadržava barem jedan rezultat, a DNE se nikad ne odbacuje, pa se odbacuje 0 rezultata."`;
+
+exports[`the messages in Croatian says 9 races completed in this series, so 2 worst scores are excluded. Standard rule: after 4 races 1 score is excluded, after 8 races 2, then 1 more every 8 races. She keeps at least one score, and a DNE is never excluded, so 1 score is excluded. 1`] = `"U ovoj seriji završeno je 9 utrka, pa se odbacuju 2 najlošija rezultata. Standardno pravilo: nakon 4 utrke odbacuje se 1 rezultat, nakon 8 dva, pa još 1 svakih 8 utrka. Brod zadržava barem jedan rezultat, a DNE se nikad ne odbacuje, pa se odbacuje 1 rezultat."`;
+
+exports[`the messages in Croatian says Cannot go back: This event has no qualifying heats yet. Create the heats first. 1`] = `"Ne može se vratiti: Još nema kvalifikacijskih heatova. Prvo ih napravi."`;
+
+exports[`the messages in Croatian says Cannot undo: CRO 12, Heat A2 race 3: place 4 (4 points) → DNF (11 points) was changed again later by “Score changed”. Undo that change first. 1`] = `"Ne može se poništiti: kasnije je opet promijenjeno (CRO 12, Heat A2, 3. utrka: 4. mjesto (4 boda) → DNF (11 bodova)), „Rezultat promijenjen”. Prvo poništi tu promjenu."`;
+
+exports[`the messages in Croatian says Cannot undo: the details of CRO 12 were changed again later by “Sailor or boat details changed”. Undo that change first. 1`] = `"Ne može se poništiti: podaci broda CRO 12 kasnije su opet promijenjeni („Podaci jedriličara ili broda promijenjeni”). Prvo poništi tu promjenu."`;
+
+exports[`the messages in Croatian says Cannot undo: the heats of a later round, or the final fleets, were made from the results as this change left them, and undoing it would move boats between them. Correct the result on the leaderboard instead; the heats and fleets stay as they are. 1`] = `"Ne može se poništiti: heatovi kasnijeg kola ili finalne flote složeni su prema rezultatima nakon ove promjene, pa bi poništavanje premjestilo brodove. Umjesto toga ispravi rezultat u poretku: heatovi i flote ostaju kakvi jesu."`;
+
+exports[`the messages in Croatian says DSQ (disqualified), by the protest committee; the boats behind her moved up: one more than the 10 boats in the largest heat = 11. 1`] = `"DSQ (diskvalificiran), odluka odbora za proteste, a brodovi iza pomaknuli su se naprijed: jedan više od 10 brodova u najvećem heatu = 11."`;
+
+exports[`the messages in Croatian says Finished 4 (tied, sharing 4.5) with ZFP (a Z flag penalty): 20% of the DNF score (11) is 2.2, so 4.5 + 2.2 = 6.7. 1`] = `"U cilju 4. (izjednačen, dijeli 4.5), ZFP (kazna zastave Z): 20% bodova za DNF (11) je 2.2, dakle 4.5 + 2.2 = 6.7."`;
+
+exports[`the messages in Croatian says Finished 4 with ZFP (a Z flag penalty): 20% of the DNF score (11) is 2.2, so 4 + 2.2 = 6.2. 1`] = `"U cilju 4., ZFP (kazna zastave Z): 20% bodova za DNF (11) je 2.2, dakle 4 + 2.2 = 6.2."`;
+
+exports[`the messages in Croatian says Finished 4: 4 points. 1`] = `"U cilju 4.: 4 boda."`;
+
+exports[`the messages in Croatian says Finished 9 with SCP (a scoring penalty): 30% of the DNF score (11) is 3.3; a penalty cannot make her score worse than DNF, so 11. 1`] = `"U cilju 9., SCP (kazna bodovanja): 30% bodova za DNF (11) je 3.3. S kaznom brod ne može dobiti više nego za DNF, dakle 11."`;
+
+exports[`the messages in Croatian says Heat A2, race 3: no boat was stored on places 3, 4 and 7; the boats behind are moved up (RRS A6.1). 1`] = `"Heat A2, 3. utrka: na mjestima 3, 4 i 7 nije bilo brodova. Brodovi iza pomaknuti su naprijed (RRS A6.1)."`;
+
+exports[`the messages in Croatian says Heat B2, race 3 1`] = `"Heat B2, 3. utrka"`;
+
+exports[`the messages in Croatian says Heat B2, race Q3 1`] = `"Heat B2, utrka Q3"`;
+
+exports[`the messages in Croatian says Line 3 of the file: "5/1980" is not a birthday the app can read. Write it as 1980-05-31 (year-month-day), or leave it empty. 1`] = `"Redak 3 u datoteci: „5/1980” nije datum rođenja koji aplikacija može pročitati. Upiši ga kao 1980-05-31 (godina-mjesec-dan) ili ostavi prazno."`;
+
+exports[`the messages in Croatian says Line 3 of the file: "Croatia" is not an IOC country code (use CRO). 1`] = `"Redak 3 u datoteci: „Croatia” nije oznaka države (upiši CRO)."`;
+
+exports[`the messages in Croatian says Line 3 of the file: "X" is not a subgroup. Use M, GM, L, U25 or U16, or leave it empty. 1`] = `"Redak 3 u datoteci: „X” nije podskupina. Upiši M, GM, L, U25 ili U16 ili ostavi prazno."`;
+
+exports[`the messages in Croatian says Line 3 of the file: "XX" is not an IOC country code, such as CRO or SLO. 1`] = `"Redak 3 u datoteci: „XX” nije oznaka države, kao što je CRO ili SLO."`;
+
+exports[`the messages in Croatian says Sail 12 (CRO) is already registered to Ana Anić. If you add it now, this entry will be scored under Ana Anić, not Iva Ivić.\\n\\nChoose "Use existing sailor" to enter Ana Anić, or Cancel to correct the sail number or country. 1`] = `
+"Brod 12 (CRO) je već upisan na ime Ana Anić. Ako ga sad dodaš, bodovat će se kao Ana Anić, a ne Iva Ivić.
+
+Pritisni „Uzmi upisano ime” da prijaviš Ana Anić ili Odustani da ispraviš broj jedra ili državu."
+`;
+
+exports[`the messages in Croatian says Scores best first, excluded scores left out: 1, 2, 3 against 1, 2, 3, the same. 1`] = `"Rezultati od najboljeg, bez odbačenih: 1, 2, 3 prema 1, 2, 3, isto."`;
+
+exports[`the messages in Croatian says Scores from the last race back, excluded scores included: 1, 2 against 1, 3. The 2nd (A2 race 2) decides: 2 against 3. 1`] = `"Rezultati od zadnje utrke unatrag, i odbačeni: 1, 2 prema 1, 3. Odlučuje 2. po redu (A2, 2. utrka): 2 prema 3."`;
+
+exports[`the messages in Croatian says The latest round has been created but not sailed. The Final Series is split from the qualifying races as sailed, so first take that round back with "Undo round" on the Scoring page (or sail it), then start the Final Series. 1`] = `"Zadnje kolo je napravljeno, ali nije odjedreno. Finale se slaže prema odjedrenim kvalifikacijama. Zato to kolo prvo poništi gumbom „Poništi kolo” na stranici Bodovanje (ili ga odjedrite), pa počni finale."`;
+
+exports[`the messages in Croatian says The place of sail 12 must be a whole number of 1 or more (it was empty). 1`] = `"Mjesto broda 12 mora biti cijeli broj od 1 nadalje (bilo je prazno)."`;
+
+exports[`the messages in Croatian says The place of sail 12 must be a whole number of 1 or more, not "x". 1`] = `"Mjesto broda 12 mora biti cijeli broj od 1 nadalje, a ne "x"."`;
+
+exports[`the messages in Croatian says The place of sail 12 must be a whole number of 1 or more, not 3.5. 1`] = `"Mjesto broda 12 mora biti cijeli broj od 1 nadalje, a ne 3.5."`;
+
+exports[`the messages in Croatian says Tied for 4 at the finish: the points of the places the tied boats fill are shared, 4.5 each. 1`] = `"Izjednačen na 4. mjestu u cilju: brodovi dijele bodove svojih mjesta, svaki 4.5."`;
+
+exports[`the messages in Croatian says Warning: "Heat B2" has already completed Race 3.\\n\\nAccording to SHRS 3.2 the boats should be divided into new heats before racing again.\\n\\nPress "Score anyway" to score Race 4 in this heat all the same, or "Cancel" to go back and use "Create round" at the top of the heats. 1`] = `
+"Upozorenje: Heat B2 već je završio 3. utrku.
+
+Prema SHRS 3.2 brodovi se prije sljedeće utrke trebaju podijeliti u nove heatove.
+
+Pritisni „Svejedno upiši” ako ipak želiš upisati 4. utrku u ovom heatu, ili „Odustani” pa na vrhu heatova napravi sljedeće kolo."
+`;

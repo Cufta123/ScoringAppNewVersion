@@ -1,11 +1,13 @@
 /**
  * The words of the exported documents, in English and Croatian.
  *
- * Only documents use this: the app itself is English. Status codes (DNF, OCS,
+ * Only documents use this: one can be printed in the other language than the
+ * app is in (shared/i18n), which it starts from. Status codes (DNF, OCS,
  * ZFP ...) and race column labels (Q1, F3) are never translated; only what
- * they mean is. English is the default.
+ * they mean is.
  */
 import { PENALTY_DESCRIPTIONS } from '../constants/penaltyLabels';
+import { textIn } from '../../shared/i18n';
 import type { DocumentStatus, ExportLanguage } from './types';
 import plural from '../../shared/plural';
 
@@ -89,29 +91,6 @@ interface Counts {
   boats(count: number): string;
   nations(count: number): string;
 }
-
-export const HR_PENALTY_DESCRIPTIONS: Record<string, string> = {
-  FINISHED: 'Završio',
-  ZFP: 'Kazna 20% (pravilo 30.2), zadržava plasman',
-  SCP: 'Kazna bodovanja 20%, zadržava plasman',
-  T1: 'Kazna nakon utrke 30% (pravilo T1), zadržava plasman',
-  DNS: 'Nije startao',
-  DNF: 'Nije završio',
-  RET: 'Odustao',
-  RAF: 'Odustao nakon cilja',
-  NSC: 'Nije jedrio zadanu stazu',
-  OCS: 'Na kursu na startu / rani start',
-  DNC: 'Nije došao na start',
-  WTH: 'Povučen iz serije',
-  UFD: 'Diskvalifikacija prema pravilu 30.3 (U zastava)',
-  BFD: 'Diskvalifikacija prema pravilu 30.4 (crna zastava)',
-  DSQ: 'Diskvalificiran',
-  DNE: 'Diskvalifikacija koja se ne odbacuje',
-  DPI: 'Diskrecijska kazna (bodove određuje žiri)',
-  RDG1: 'Dodijeljena zadovoljština: prosjek svih utrka',
-  RDG2: 'Dodijeljena zadovoljština: prosjek odabranih utrka',
-  RDG3: 'Dodijeljena zadovoljština: ručno određeni bodovi',
-};
 
 const EN: Strings = {
   rank: 'Rank',
@@ -310,9 +289,8 @@ export const penaltyDescription = (
   code: string,
   language: ExportLanguage,
 ): string | null => {
-  const table =
-    language === 'hr' ? HR_PENALTY_DESCRIPTIONS : PENALTY_DESCRIPTIONS;
-  return table[code] ?? null;
+  const description = PENALTY_DESCRIPTIONS[code];
+  return description ? textIn(language, description) : null;
 };
 
 /** The default signature labels of a language. */

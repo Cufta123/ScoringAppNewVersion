@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { putNewToastBehindDialog } from '../../utils/toastsBehindDialog';
+import { say } from '../../../shared/i18n';
 
 interface ToastMessageProps {
   title: string;
@@ -25,8 +26,8 @@ export default function ToastMessage({
   }, [ofPage]);
   return (
     <div ref={ref} className="toast-message">
-      <strong className="toast-title">{title}</strong>
-      {body ? <div className="toast-text">{body}</div> : null}
+      <strong className="toast-title">{say(title)}</strong>
+      {body ? <div className="toast-text">{say(body)}</div> : null}
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { t } from '../../shared/i18n';
+
 const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T ])/;
 
 /**
@@ -52,14 +54,14 @@ const DAYS = [
   'Thursday',
   'Friday',
   'Saturday',
-];
+] as const;
 
 /** "Today" or "Saturday 27.12.2026": the day of a moment, for a heading. */
 export const formatDay = (value: string, now = new Date()): string => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  if (date.toDateString() === now.toDateString()) return 'Today';
-  return `${DAYS[date.getDay()]} ${formatDateTime(date).slice(0, 10)}`;
+  if (date.toDateString() === now.toDateString()) return t('Today');
+  return `${t(DAYS[date.getDay()])} ${formatDateTime(date).slice(0, 10)}`;
 };
 
 /** "15:40": the time of a moment, beside its day. */
@@ -70,7 +72,12 @@ export const formatTimeOfDay = (value: string): string => {
 
 /** "today at 15:40", "Saturday 26.12.2026 at 09:10": inside a sentence. */
 export const formatDayAndTime = (value: string, now = new Date()): string =>
-  `${formatDay(value, now).replace('Today', 'today')} at ${formatTimeOfDay(value)}`;
+  new Date(value).toDateString() === now.toDateString()
+    ? t('today at {time}', { time: formatTimeOfDay(value) })
+    : t('{day} at {time}', {
+        day: formatDay(value, now),
+        time: formatTimeOfDay(value),
+      });
 
 /**
  * A moment without the seconds: "29.10.2026 10:55", for the "Results as of"

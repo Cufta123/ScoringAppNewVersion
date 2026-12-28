@@ -1,10 +1,10 @@
 import type { CSSProperties } from 'react';
 import GuideText from '../guide/GuideText';
-import type { GuideLanguage } from '../guide/language';
+import type { AppLanguage } from '../../shared/i18n/language';
 import { workingCode } from '../constants/penaltyLabels';
 import type { ManualTopic } from './chapters';
 import CODE_WORDS from './codes';
-import { PICTURES, type PictureName } from './pictures';
+import PICTURES, { type PictureName } from './pictures';
 
 const SAYS = {
   en: { picture: 'Picture of the screen for:', notes: 'Good to know' },
@@ -15,8 +15,16 @@ const SAYS = {
  * A picture of the app with a frame and the step's number on what to press.
  * They are drawn here, not in the picture, so they stay sharp at any size.
  */
-function Picture({ name, alt }: { name: PictureName; alt: string }) {
-  const { src, width, height, marks } = PICTURES[name];
+function Picture({
+  name,
+  language,
+  alt,
+}: {
+  name: PictureName;
+  language: AppLanguage;
+  alt: string;
+}) {
+  const { src, width, height, marks } = PICTURES[language][name];
   return (
     <div
       className="manual-picture"
@@ -48,7 +56,7 @@ export default function ManualTopicPage({
   language,
 }: {
   topic: ManualTopic;
-  language: GuideLanguage;
+  language: AppLanguage;
 }) {
   const says = SAYS[language];
   const { title, intro, parts, notes, hasCodes } = topic;
@@ -86,6 +94,7 @@ export default function ManualTopicPage({
           {part.picture && (
             <Picture
               name={part.picture}
+              language={language}
               alt={`${says.picture} ${title[language]}`}
             />
           )}

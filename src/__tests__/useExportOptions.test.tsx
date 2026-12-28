@@ -50,7 +50,9 @@ describe('useExportOptions', () => {
   beforeEach(() => window.localStorage.clear());
 
   it('starts from the defaults, remembers changes per event and document type', () => {
-    const first = renderHook(() => useExportOptions(1, 'results', DEFAULTS));
+    const first = renderHook(() =>
+      useExportOptions(1, 'results', () => DEFAULTS),
+    );
     expect(first.result.current[0]).toEqual(DEFAULTS);
     act(() => first.result.current[1]((c) => ({ ...c, language: 'hr' })));
     const stored = window.localStorage.getItem(exportOptionsKey(1, 'results'));
@@ -58,7 +60,7 @@ describe('useExportOptions', () => {
     first.unmount();
 
     const language = (eventId: number, kind: string) =>
-      renderHook(() => useExportOptions(eventId, kind, DEFAULTS)).result
+      renderHook(() => useExportOptions(eventId, kind, () => DEFAULTS)).result
         .current[0].language;
     expect(language(1, 'results')).toBe('hr');
     expect(language(2, 'results')).toBe('en');
@@ -72,7 +74,9 @@ describe('useExportOptions', () => {
     jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('full');
     });
-    const view = renderHook(() => useExportOptions(1, 'results', DEFAULTS));
+    const view = renderHook(() =>
+      useExportOptions(1, 'results', () => DEFAULTS),
+    );
     expect(view.result.current[0]).toEqual(DEFAULTS);
     act(() => view.result.current[1]({ ...DEFAULTS, count: 9 }));
     expect(view.result.current[0].count).toBe(9);

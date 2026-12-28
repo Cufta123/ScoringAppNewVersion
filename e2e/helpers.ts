@@ -50,12 +50,12 @@ function freshDatabasePath(): string {
  */
 async function dismissWelcome(window: Page): Promise<void> {
   await window
-    .getByRole('button', { name: /Import\s+from backup…/ })
+    .getByRole('button', { name: /Import\s+from backup…|Uvezi iz datoteke…/ })
     .or(window.getByRole('alert'))
     .or(window.getByRole('dialog'))
     .first()
     .waitFor();
-  const later = window.getByRole('button', { name: 'Not now' });
+  const later = window.getByRole('button', { name: /^(Not now|Ne sad)$/ });
   if (await later.isVisible()) await later.click();
 }
 
@@ -75,9 +75,18 @@ async function dismissWelcome(window: Page): Promise<void> {
  */
 export async function launchApp(
   extraEnv: Record<string, string> = {},
-  { keepWelcome = false }: { keepWelcome?: boolean } = {},
+  {
+    keepWelcome = false,
+    language = 'en',
+  }: { keepWelcome?: boolean; language?: 'en' | 'hr' } = {},
 ): Promise<LaunchedApp> {
   const dbFile = extraEnv.SCORING_APP_DB_PATH ?? freshDatabasePath();
+  // Not by the language of the computer the tests run on.
+  const languageFile = path.join(path.dirname(dbFile), 'language.json');
+  if (!fs.existsSync(languageFile)) {
+    fs.mkdirSync(path.dirname(dbFile), { recursive: true });
+    fs.writeFileSync(languageFile, JSON.stringify({ language }));
+  }
   const app = await electron.launch({
     args: [
       MAIN_ENTRY,

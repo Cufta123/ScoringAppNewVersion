@@ -6,25 +6,33 @@ import { tieKey } from '../../utils/finishOrder';
 import type { SailNumber } from '../../utils/finishOrder';
 import type { ScoringBoat } from '../../hooks/useScoringInput';
 import { sailorFullName } from '../../utils/sailorName';
+import { t } from '../../../shared/i18n';
 
 function tieButtonTitle(
   index: number,
   isDisplacing: boolean,
   isTied: boolean,
 ): string {
-  if (index === 0) return 'The first boat has no boat above to be level with';
-  if (isDisplacing) return 'Penalised boats are not tied at the finishing line';
+  if (index === 0)
+    return t('The first boat has no boat above to be level with');
+  if (isDisplacing)
+    return t('Penalised boats are not tied at the finishing line');
   if (isTied) {
-    return 'She gets a place of her own again, after the boat above';
+    return t('She gets a place of her own again, after the boat above');
   }
-  return 'She finished level with the boat above: both get its place and share the points (RRS A7)';
+  return t(
+    'She finished level with the boat above: both get its place and share the points (RRS A7)',
+  );
 }
 
 /** "12", "12 and 13", "12, 13 and 14". */
 const listOf = (sails: SailNumber[]): string =>
   sails.length <= 1
     ? sails.join('')
-    : `${sails.slice(0, -1).join(', ')} and ${sails[sails.length - 1]}`;
+    : t('{list} and {last}', {
+        list: sails.slice(0, -1).join(', '),
+        last: sails[sails.length - 1],
+      });
 
 /**
  * The boats above `index` that the boat there is level with: the one directly
@@ -198,10 +206,14 @@ export default function FinishOrderList({
                 />
               )}
               <span className="finish-label">
-                <span className="finish-sail">Sail #{number}</span>
+                <span className="finish-sail">
+                  {t('Sail #{number}', { number })}
+                </span>
                 {name ? <span className="finish-name">{name}</span> : null}
                 {invalid && (
-                  <span className="finish-not-in-heat">Not in this heat</span>
+                  <span className="finish-not-in-heat">
+                    {t('Not in this heat')}
+                  </span>
                 )}
                 {isTied && (
                   <span className="finish-level-note">
@@ -209,22 +221,31 @@ export default function FinishOrderList({
                         window the note breaks between them, never before
                         the place number. */}
                     <span>
-                      Level with {listOf(levelWith(boatNumbers, ties, index))}:
+                      {t('Level with {boats}:', {
+                        boats: listOf(levelWith(boatNumbers, ties, index)),
+                      })}
                     </span>{' '}
-                    <span>they share place {placeNumbers[number]}</span>
+                    <span>
+                      {t('they share place {place}', {
+                        place: placeNumbers[number],
+                      })}
+                    </span>
                   </span>
                 )}
               </span>
               <button
                 type="button"
                 className="finish-move-btn"
-                aria-label={`Move sail ${number} up`}
+                aria-label={t('Move sail {number} up', { number })}
                 onClick={() => onMove(index, index - 1)}
                 disabled={index === 0 || isDisplacing}
                 title={
                   isDisplacing
-                    ? `Boats with ${penalty} stay at the end of the finish order (SHRS 5.3)`
-                    : 'Move up'
+                    ? t(
+                        'Boats with {penalty} stay at the end of the finish order (SHRS 5.3)',
+                        { penalty },
+                      )
+                    : t('Move up')
                 }
               >
                 ↑
@@ -232,13 +253,16 @@ export default function FinishOrderList({
               <button
                 type="button"
                 className="finish-move-btn"
-                aria-label={`Move sail ${number} down`}
+                aria-label={t('Move sail {number} down', { number })}
                 onClick={() => onMove(index, index + 1)}
                 disabled={index === boatNumbers.length - 1 || isDisplacing}
                 title={
                   isDisplacing
-                    ? `Boats with ${penalty} stay at the end of the finish order (SHRS 5.3)`
-                    : 'Move down'
+                    ? t(
+                        'Boats with {penalty} stay at the end of the finish order (SHRS 5.3)',
+                        { penalty },
+                      )
+                    : t('Move down')
                 }
               >
                 ↓
@@ -246,20 +270,24 @@ export default function FinishOrderList({
               <button
                 type="button"
                 className="finish-tie-btn"
-                aria-label={`Sail ${number} tied with the boat above`}
+                aria-label={t('Sail {number} tied with the boat above', {
+                  number,
+                })}
                 aria-pressed={isTied}
                 onClick={() => onToggleTie(number, index)}
                 disabled={index === 0 || isDisplacing}
                 title={tieButtonTitle(index, isDisplacing, isTied)}
               >
-                {isTied ? 'Untie' : 'Tie with above'}
+                {isTied ? t('Untie') : t('Tie with above')}
               </button>
               <button
                 type="button"
                 className="finish-remove-btn"
                 onClick={() => onRemove(index)}
-                aria-label={`Remove sail ${number} from finish order`}
-                title="Remove"
+                aria-label={t('Remove sail {number} from finish order', {
+                  number,
+                })}
+                title={t('Remove')}
               >
                 ✕
               </button>

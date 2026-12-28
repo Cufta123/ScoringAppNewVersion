@@ -1,6 +1,7 @@
 /** The manual's pictures as data URLs, for a document that stands alone. */
 import type { PictureData } from '../exports/manualDocument';
-import { PICTURES, type PictureName } from './pictures';
+import type { AppLanguage } from '../../shared/i18n/language';
+import PICTURES, { type PictureName } from './pictures';
 
 /** As JPEG, which goes into a PDF as it is: WebP made one of 10 MB. */
 const read = async (src: string): Promise<string> => {
@@ -18,9 +19,13 @@ const read = async (src: string): Promise<string> => {
 // eslint-disable-next-line import/prefer-default-export
 export const loadPictures = async (
   names: PictureName[],
+  language: AppLanguage,
 ): Promise<PictureData> =>
   Object.fromEntries(
     await Promise.all(
-      names.map(async (name) => [name, await read(PICTURES[name].src)]),
+      names.map(async (name) => [
+        name,
+        await read(PICTURES[language][name].src),
+      ]),
     ),
   );

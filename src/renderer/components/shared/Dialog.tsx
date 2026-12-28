@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import useDialogFocus from '../../hooks/useDialogFocus';
 import { SAME_PRESS_MS, ignoreSecondClick } from '../../utils/doubleClick';
+import { t } from '../../../shared/i18n';
 
 interface DialogProps {
   /** The heading, and the dialog's name for a screen reader. */
@@ -39,8 +40,8 @@ export function DialogCloseButton({
     <button
       type="button"
       className="icon-action-btn"
-      aria-label="Close"
-      title="Close"
+      aria-label={t('Close')}
+      title={t('Close')}
       onClick={onClose}
       disabled={disabled}
     >

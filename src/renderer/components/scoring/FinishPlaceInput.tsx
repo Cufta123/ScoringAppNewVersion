@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { reportWarning } from '../../utils/userFeedback';
 import type { SailNumber } from '../../utils/finishOrder';
+import { t } from '../../../shared/i18n';
 
 interface FinishPlaceInputProps {
   place: number;
@@ -66,8 +67,14 @@ export default function FinishPlaceInput({
       aria-valuemax={max}
       aria-valuenow={place}
       value={value}
-      aria-label={`Finishing place for sail ${sail} (currently ${place})`}
-      title={`Type a place from 1 to ${max} and press Enter to move this boat there`}
+      aria-label={t('Finishing place for sail {sail} (currently {place})', {
+        sail,
+        place,
+      })}
+      title={t(
+        'Type a place from 1 to {max} and press Enter to move this boat there',
+        { max },
+      )}
       onFocus={(e) => e.target.select()}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={commit}

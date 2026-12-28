@@ -5,6 +5,7 @@ import {
   type ConfirmChoice,
   type ConfirmRequest,
 } from '../../utils/confirmController';
+import { say } from '../../../shared/i18n';
 
 // Renders confirmation dialogs requested via `confirmAction(...)`. Only one
 // dialog is shown at a time; concurrent requests resolve to `false`.
@@ -57,17 +58,17 @@ export default function ConfirmDialogHost() {
   return (
     <AppModal
       open
-      title={title}
-      confirmLabel={confirmLabel}
-      cancelLabel={cancelLabel}
+      title={say(title)}
+      confirmLabel={say(confirmLabel)}
+      cancelLabel={say(cancelLabel)}
       confirmClassName={confirmClassName}
-      extraLabel={extraLabel}
+      extraLabel={extraLabel && say(extraLabel)}
       extraClassName={extraClassName}
       onConfirm={() => close('confirm')}
       onCancel={() => close('cancel')}
       onExtra={extraLabel ? () => close('extra') : undefined}
     >
-      {body}
+      {typeof body === 'string' ? say(body) : body}
     </AppModal>
   );
 }

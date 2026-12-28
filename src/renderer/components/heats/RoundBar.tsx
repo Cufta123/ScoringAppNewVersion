@@ -1,6 +1,7 @@
 import React from 'react';
 import type { EventStatusView } from '../../../shared/eventStatus';
 import type { HeatWithBoats } from '../../utils/heatView';
+import { say, t } from '../../../shared/i18n';
 
 interface RoundBarProps {
   /** Where the event stands and what may be done (readEventStatus). */
@@ -36,13 +37,21 @@ export function roundSummary(status: EventStatusView): string | null {
   if (status.series === 'entries' || heats.length === 0) return null;
   if (status.series === 'qualifying' && heats.length > 1) {
     const scored = heats.filter((heat) => heat.races > 0).length;
-    return `Round ${status.round} · ${scored} of ${heats.length} heats scored`;
+    return t('Round {round} · {done} of {all} heats scored', {
+      round: status.round ?? 0,
+      done: scored,
+      all: heats.length,
+    });
   }
   const race = next.kind === 'score' ? next.race : 1;
-  if (heats.length === 1) return `Race ${race} next`;
+  if (heats.length === 1) return t('Race {race} next', { race });
   const done = heats.filter((heat) => heat.races >= race).length;
-  const unit = status.series === 'final' ? 'fleets' : 'heats';
-  return `Race ${race} · ${done} of ${heats.length} ${unit} scored`;
+  return t(
+    status.series === 'final'
+      ? 'Race {race} · {done} of {all} fleets scored'
+      : 'Race {race} · {done} of {all} heats scored',
+    { race, done, all: heats.length },
+  );
 }
 
 /**
@@ -81,12 +90,12 @@ export default function RoundBar({
   const undoRound = status?.undoRound;
   return (
     <div className="round-bar">
-      <h2 className="sr-only">Heats</h2>
+      <h2 className="sr-only">{t('Heats')}</h2>
       <div className="round-bar-status">
         {status && summary && (
           <p role="status">
             <span className="pill round-bar-phase">
-              {status.series === 'final' ? 'Final Series' : 'Qualifying'}
+              {status.series === 'final' ? t('Final Series') : t('Qualifying')}
             </span>
             {summary}
             {hasMultipleRounds && (
@@ -96,8 +105,8 @@ export default function RoundBar({
                 onClick={onToggleDisplayMode}
               >
                 {displayLastHeats
-                  ? 'Show earlier rounds'
-                  : 'Show this round only'}
+                  ? t('Show earlier rounds')
+                  : t('Show this round only')}
               </button>
             )}
           </p>
@@ -113,8 +122,12 @@ export default function RoundBar({
             disabled={busy}
           >
             <i className="fa fa-play" aria-hidden="true" />
-            Score {next.heat_name}
-            {next.race > 1 ? ` · race ${next.race}` : ''}
+            {next.race > 1
+              ? t('Score {heat} · race {race}', {
+                  heat: next.heat_name,
+                  race: next.race,
+                })
+              : t('Score {heat}', { heat: next.heat_name })}
           </button>
         )}
         {next?.kind === 'createRound' &&
@@ -127,12 +140,14 @@ export default function RoundBar({
               disabled={busy || !createRound.ok}
               title={
                 createRound.ok
-                  ? "Build the next round's heats from the current leaderboard"
-                  : createRound.reason
+                  ? t(
+                      "Build the next round's heats from the current leaderboard",
+                    )
+                  : say(createRound.reason)
               }
             >
               <i className="fa fa-shuffle" aria-hidden="true" />
-              Create round {next.round}
+              {t('Create round {round}', { round: next.round })}
             </button>
           )}
         {/* No heats yet: creating them is the next step. */}
@@ -147,7 +162,7 @@ export default function RoundBar({
               disabled={busy}
             >
               <i className="fa fa-print" aria-hidden="true" />
-              Export heats…
+              {t('Export heats…')}
             </button>
           )}
           {undoRound?.offered && onUndoRedistribution && (
@@ -158,12 +173,14 @@ export default function RoundBar({
               disabled={busy || !undoRound.ok}
               title={
                 undoRound.ok
-                  ? "Delete the latest round's heats (built from the leaderboard)"
-                  : undoRound.reason
+                  ? t(
+                      "Delete the latest round's heats (built from the leaderboard)",
+                    )
+                  : say(undoRound.reason)
               }
             >
               <i className="fa fa-undo" aria-hidden="true" />
-              Undo round
+              {t('Undo round')}
             </button>
           )}
           {status?.startFinal.offered && (
@@ -172,10 +189,12 @@ export default function RoundBar({
               className="btn-outline"
               onClick={onStartFinalSeries}
               disabled={busy}
-              title="Split the boats into final fleets (Gold, Silver, …) by the current standings"
+              title={t(
+                'Split the boats into final fleets (Gold, Silver, …) by the current standings',
+              )}
             >
               <i className="fa fa-flag-checkered" aria-hidden="true" />
-              Start Final Series
+              {t('Start Final Series')}
             </button>
           )}
         </div>

@@ -24,15 +24,10 @@ const textOf = (step: (typeof STEPS)[number], language: 'en' | 'hr') => {
   return typeof text === 'string' ? text : text(now);
 };
 
-/** Named with the heat, or in a list the screen draws. */
-const DRAWN = ['Score Heat A1', 'Undo last change', 'Create round 2'];
-
 const namesRealButtons = (step: (typeof STEPS)[number]) => {
   const buttons = buttonsIn(textOf(step, 'en'));
   expect(buttonsIn(textOf(step, 'hr'))).toEqual(buttons);
-  const unknown = buttons.filter(
-    (name) => !DRAWN.includes(name) && !isOnAScreen(name),
-  );
+  const unknown = buttons.filter((name) => !isOnAScreen(name));
   expect(unknown).toEqual([]);
 };
 
@@ -67,7 +62,7 @@ describe('while a heat is being scored', () => {
           )
           .join('')}
       </tbody></table></div>
-      <input aria-label="Add sail numbers manually" />
+      <div class="finish-add-row"><input /></div>
       <button>Submit scores</button>`;
   });
   afterEach(() => {

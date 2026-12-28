@@ -7,6 +7,7 @@ import type {
   Rdg2PickerState,
 } from '../../types';
 import { sailorFullName } from '../../utils/sailorName';
+import { t } from '../../../shared/i18n';
 
 /**
  * Pieces the qualifying table and the final-fleet table render identically:
@@ -52,8 +53,11 @@ export function ExplainableScore({
     <button
       type="button"
       className="score-explain-btn"
-      aria-label={`How ${value} points was calculated for sail ${entry.boat_number}`}
-      title="How was this calculated?"
+      aria-label={t('How {value} points was calculated for sail {boatNumber}', {
+        value,
+        boatNumber: entry.boat_number ?? '',
+      })}
+      title={t('How was this calculated?')}
       onClick={(event) => {
         event.stopPropagation();
         onExplain(entry);
@@ -82,13 +86,19 @@ const STICKY_COLUMN_CLASS: Record<string, string> = {
 export function IdentityHeaders({ showType }: { showType: boolean }) {
   return (
     <>
-      {['Rank', 'Name', 'Country', 'Sail #']
-        .concat(showType ? ['Type'] : [])
-        .map((h) => (
-          <th scope="col" key={h} className={STICKY_COLUMN_CLASS[h]}>
-            {h}
-          </th>
-        ))}
+      {(
+        [
+          'Rank',
+          'Name',
+          'Country',
+          'Sail #',
+          ...(showType ? (['Type'] as const) : []),
+        ] as const
+      ).map((h) => (
+        <th scope="col" key={h} className={STICKY_COLUMN_CLASS[h]}>
+          {t(h)}
+        </th>
+      ))}
     </>
   );
 }
@@ -106,12 +116,14 @@ export function TotalHeaders({ netTitle }: { netTitle: string }) {
       <th
         scope="col"
         className="lb-total"
-        title="Total: all race points added up, before any score is excluded (SHRS 5.4)."
+        title={t(
+          'Total: all race points added up, before any score is excluded (SHRS 5.4).',
+        )}
       >
-        Total
+        {t('Total')}
       </th>
       <th scope="col" className="lb-net" title={netTitle}>
-        Net
+        {t('Net')}
       </th>
     </>
   );
@@ -140,8 +152,8 @@ export function RaceHeaders({
         key={label}
         scope="col"
         className={`lb-race${shared ? ' is-shared' : ''}`}
-        aria-label={shared ? `${label} shared race` : label}
-        title={shared ? 'Shared race with compared competitor' : undefined}
+        aria-label={shared ? t('{label} shared race', { label }) : label}
+        title={shared ? t('Shared race with compared competitor') : undefined}
       >
         {label}
       </th>

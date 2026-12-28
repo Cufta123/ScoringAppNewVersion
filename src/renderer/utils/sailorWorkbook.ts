@@ -5,6 +5,7 @@
  */
 import type ExcelJS from 'exceljs';
 import Papa from 'papaparse';
+import { t } from '../../shared/i18n';
 import { isHeadingRow } from './sailorColumns';
 
 /** ExcelJS is big: loaded when first needed, as for the exports. */
@@ -15,7 +16,8 @@ function cellText(value: ExcelJS.CellValue): string {
   if (value == null) return '';
   if (value instanceof Date) return value.toISOString().slice(0, 10);
   if (typeof value !== 'object') return String(value);
-  if ('richText' in value) return value.richText.map((t) => t.text).join('');
+  if ('richText' in value)
+    return value.richText.map((run) => run.text).join('');
   if ('result' in value) return cellText(value.result as ExcelJS.CellValue);
   if ('text' in value) return cellText(value.text as ExcelJS.CellValue);
   return '';
@@ -132,16 +134,17 @@ export async function readWorkbook(
   return { csv, hiddenRows: hidden };
 }
 
-const TEMPLATE = [
+/** Its headings in the language of the app: the import knows both. */
+const templateRows = () => [
   [
-    'First name',
-    'Surname',
-    'Country',
-    'Sail number',
-    'Club',
-    'Subgroup',
-    'Boat model',
-    'Birthday',
+    t('First name'),
+    t('Surname'),
+    t('Country'),
+    t('Sail number'),
+    t('Club'),
+    t('Subgroup'),
+    t('Boat model'),
+    t('Birthday'),
   ],
   ['John', 'Doe', 'CRO', 45, 'JK Zagreb', 'M', 'IOM', ''],
   ['Jane', 'Smith', 'SLO', 67, 'JK Piran', 'U16', 'IOM', ''],
@@ -150,10 +153,10 @@ const TEMPLATE = [
 /** An empty list to fill in, with two examples to write over. */
 export async function sailorsTemplate(): Promise<ArrayBuffer> {
   const workbook = new (await excel()).Workbook();
-  const sheet = workbook.addWorksheet('Sailors', {
+  const sheet = workbook.addWorksheet(t('Sailors'), {
     views: [{ state: 'frozen', ySplit: 1 }],
   });
-  sheet.addRows(TEMPLATE);
+  sheet.addRows(templateRows());
   sheet.getRow(1).font = { bold: true };
   sheet.columns.forEach((column) => {
     column.width = 16;

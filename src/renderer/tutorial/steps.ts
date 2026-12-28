@@ -10,7 +10,7 @@
  */
 import type { EventBoatRow } from '../types';
 import type { EventStatusView } from '../../shared/eventStatus';
-import type { InBoth } from '../guide/language';
+import type { InBoth } from '../guide/inBoth';
 import { sailorFullName } from '../utils/sailorName';
 import { boxWithout, button, openDialog, see } from './screen';
 
@@ -61,7 +61,7 @@ export interface TutorialStep {
 }
 
 export const press = (
-  name: string | RegExp,
+  name: string,
   within: () => ParentNode | null = () => document,
 ): Act => ({ find: () => button(name, within()) });
 
@@ -124,7 +124,7 @@ const notPlaced = () =>
   document.querySelectorAll('.scoring-table tbody tr:not(.is-added)').length;
 
 /** From wherever the page is, back into the scoring of the heat. */
-const openScoring = press(/^Score Heat /);
+const openScoring = press('Score Heat A1');
 
 /** The boat the jury talks about: the first in the list. */
 const PROTESTED = '7';
@@ -136,7 +136,7 @@ export const BASICS: TutorialStep[] = [
     title: { en: 'This is a practice regatta', hr: 'Ovo je regata za vježbu' },
     text: {
       en: 'Nothing here touches your own events, so press anything you like. Every event has three pages, used from left to right: [Entries], [Scoring] and [Leaderboard].',
-      hr: 'Ništa ovdje ne dira tvoja natjecanja, pa slobodno pritišći što god želiš. Svako natjecanje ima tri stranice, kojima se ide slijeva nadesno: [Entries] (prijave), [Scoring] (bodovanje) i [Leaderboard] (poredak).',
+      hr: 'Ništa ovdje ne dira tvoja natjecanja, pa slobodno pritišći što god želiš. Svako natjecanje ima tri stranice, kojima se ide slijeva nadesno: [Entries], [Scoring] i [Leaderboard].',
     },
     light: () => see('.app-navbar-sections'),
   },
@@ -191,7 +191,7 @@ export const BASICS: TutorialStep[] = [
     title: { en: 'Remove a boat', hr: 'Makni brod' },
     text: {
       en: 'Sail **99** is not coming. Press the bin in that row, then [Remove boat].',
-      hr: 'Jedro **99** ne dolazi. Pritisni kantu za smeće u tom retku, pa [Remove boat].',
+      hr: 'Brod **99** ne dolazi. Pritisni kantu za smeće u tom retku, pa [Remove boat].',
     },
     done: { en: 'The boat is off the list.', hr: 'Broda više nema na popisu.' },
     acts: [
@@ -241,16 +241,12 @@ export const BASICS: TutorialStep[] = [
       en: (now) =>
         `They finished like this: **${finishOrder(now)}**. Type the numbers with a space between them and press Enter. A wrong one? [Undo] under the box takes it back.`,
       hr: (now) =>
-        `U cilj su ušli ovako: **${finishOrder(now)}**. Upiši brojeve s razmakom između njih i pritisni Enter. Pogriješiš li, [Undo] ispod okvira vraća korak.`,
+        `U cilj su ušli ovako: **${finishOrder(now)}**. Upiši brojeve s razmakom između njih i pritisni Enter. Pogriješiš li, [Undo] ispod okvira poništava zadnji korak.`,
     },
     done: { en: 'The order is in.', hr: 'Redoslijed je upisan.' },
     acts: [
       {
-        find: (now) =>
-          boxWithout(
-            finishOrder(now),
-            '[aria-label="Add sail numbers manually"]',
-          ),
+        find: (now) => boxWithout(finishOrder(now), '.finish-add-row input'),
         value: finishOrder,
       },
       press('Add sail number to finish order'),
@@ -265,9 +261,9 @@ export const BASICS: TutorialStep[] = [
     title: { en: 'One boat did not finish', hr: 'Jedan brod nije završio' },
     text: {
       en: (now) =>
-        `Sail **${stillOut(now).sail}** (${stillOut(now).name}) gave up. In that row, under Penalty, choose **DNF**: did not finish.`,
+        `Sail **${stillOut(now).sail}** (${stillOut(now).name}) gave up. In that row, under [[Penalty]], choose **DNF**: did not finish.`,
       hr: (now) =>
-        `Jedro **${stillOut(now).sail}** (${stillOut(now).name}) je odustalo. U tom retku, u stupcu Penalty, odaberi **DNF**: nije završio.`,
+        `Brod **${stillOut(now).sail}** (${stillOut(now).name}) je odustao. U tom retku, u stupcu [[Penalty]], odaberi **DNF**: nije završio.`,
     },
     done: { en: 'Every boat has a result.', hr: 'Svaki brod ima rezultat.' },
     acts: [
@@ -283,7 +279,7 @@ export const BASICS: TutorialStep[] = [
   {
     id: 'submit',
     page: 'scoring',
-    title: { en: 'Submit the race', hr: 'Potvrdi utrku' },
+    title: { en: 'Submit the race', hr: 'Spremi utrku' },
     text: {
       en: 'Press [Submit scores]. From then on the race counts, and it is saved.',
       hr: 'Pritisni [Submit scores]. Od tada se utrka računa i spremljena je.',
@@ -308,7 +304,7 @@ export const BASICS: TutorialStep[] = [
     title: { en: 'Correct a result', hr: 'Ispravi rezultat' },
     text: {
       en: `The jury says sail **${PROTESTED}** started too early. Press [Edit results], choose **OCS** in that row, and press [Save changes].`,
-      hr: `Žiri kaže da je jedro **${PROTESTED}** startalo prerano. Pritisni [Edit results], u tom retku odaberi **OCS** i pritisni [Save changes].`,
+      hr: `Žiri kaže da je brod **${PROTESTED}** startao prerano. Pritisni [Edit results], u tom retku odaberi **OCS** i pritisni [Save changes].`,
     },
     done: {
       en: 'The result is corrected, and the standings with it.',
@@ -372,8 +368,8 @@ export const BASICS: TutorialStep[] = [
     id: 'end',
     title: { en: 'You can run a regatta now', hr: 'Sad znaš voditi regatu' },
     text: {
-      en: 'Expecting more than 20 boats? Then they sail in heats: go on with [Practise two heats]. If not, press [Finish] and add your own event with [New event]. The tutorial and the manual stay in [Help].',
-      hr: 'Očekuješ više od 20 brodova? Tada se jedri u heatovima: nastavi s [Practise two heats]. Ako ne, pritisni [Finish] i dodaj svoje natjecanje s [New event]. Vježba i priručnik ostaju u izborniku [Help].',
+      en: 'Expecting more than 20 boats? Then they sail in heats: go on with [Practise two heats]. If not, press [Finish##tutorial] and add your own event with [New event]. The tutorial and the manual stay in [Help].',
+      hr: 'Očekuješ više od 20 brodova? Tada se jedri u heatovima: nastavi s [Practise two heats]. Ako ne, pritisni [Finish##tutorial] i dodaj svoje natjecanje s [New event]. Vježba i priručnik ostaju u izborniku [Help].',
     },
     light: () => see('.help-menu'),
   },

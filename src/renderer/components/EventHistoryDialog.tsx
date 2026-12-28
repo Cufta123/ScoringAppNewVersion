@@ -7,6 +7,8 @@ import React, {
   useState,
 } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import useLanguage from '../hooks/useLanguage';
+import T from './shared/T';
 import { eventDB } from '../api/db';
 import { queries } from '../api/queries';
 import { useWrite } from '../api/writes';
@@ -30,6 +32,7 @@ import BackupFileSection from './history/BackupFileSection';
 import GoBackQuestion, { PointName } from './history/GoBackQuestion';
 import HistoryRow from './history/HistoryRow';
 import { plainReason, describeError } from '../utils/userFeedback';
+import { say, t, type ScreenText } from '../../shared/i18n';
 
 interface EventHistoryDialogProps {
   eventId: number;
@@ -63,6 +66,7 @@ function EventHistoryDialog({ eventId, onClose }: EventHistoryDialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const language = useLanguage();
   const [filter, setFilter] = useState('');
   const needle = useDeferredValue(filter.trim());
   const [limit, setLimit] = useState(PAGE);
@@ -147,13 +151,15 @@ function EventHistoryDialog({ eventId, onClose }: EventHistoryDialogProps) {
     if (!needle) return view.rows.map((row) => ({ row, matches: undefined }));
     return view.rows.flatMap((row) => {
       if (row.kind !== 'change') return [];
+      // Looked for as it is read on the screen.
       const matches = summarizeAction(row.action).lines.filter((text) =>
-        mentions(text, needle),
+        mentions(say(text), needle),
       );
-      const inTitle = mentions(view.titleOf(row.action), needle);
+      const inTitle = mentions(say(view.titleOf(row.action)), needle);
       return matches.length > 0 || inTitle ? [{ row, matches }] : [];
     });
-  }, [view, needle]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- say() speaks it
+  }, [view, needle, language]);
 
   const askGoBack = useCallback((id: number) => {
     setNotice(null);
@@ -223,14 +229,19 @@ function EventHistoryDialog({ eventId, onClose }: EventHistoryDialogProps) {
   const preview =
     target != null && actions ? restorePreview(actions, target) : null;
 
-  let list: React.ReactNode = <p>Loading…</p>;
+  let list: React.ReactNode = <p>{t('Loading…')}</p>;
   if (error) {
-    list = <p role="alert">Could not load the history: {error}</p>;
+    list = (
+      <p role="alert">
+        {t('Could not load the history: {error}', { error: say(error) })}
+      </p>
+    );
   } else if (view && view.rows.length === 0) {
     list = (
       <p>
-        No changes recorded yet. The history starts from the version of the app
-        that introduced it; earlier changes were not kept.
+        {t(
+          'No changes recorded yet. The history starts from the version of the app that introduced it; earlier changes were not kept.',
+        )}
       </p>
     );
   } else if (view && actions) {
@@ -238,7 +249,7 @@ function EventHistoryDialog({ eventId, onClose }: EventHistoryDialogProps) {
     const showStart = !needle && startsBeforeHistory(actions);
     list =
       rows.length === 0 ? (
-        <p>Nothing found for “{filter.trim()}”.</p>
+        <p>{t('Nothing found for “{typed}”.', { typed: filter.trim() })}</p>
       ) : (
         <>
           <ol className="history-list">
@@ -257,10 +268,11 @@ function EventHistoryDialog({ eventId, onClose }: EventHistoryDialogProps) {
                         {formatTimeOfDay(action.at)}
                       </time>
                       <span>
-                        Went back to{' '}
                         {row.to === START_OF_HISTORY
-                          ? 'the start of the history'
-                          : `right after “${name(row.to as number).title}”`}
+                          ? t('Went back to the start of the history')
+                          : t('Went back to right after “{title}”', {
+                              title: say(name(row.to as number).title),
+                            })}
                       </span>
                     </li>
                   ) : (
@@ -286,7 +298,7 @@ function EventHistoryDialog({ eventId, onClose }: EventHistoryDialogProps) {
             })}
             {showStart && rows.length <= limit && (
               <HistoryRow
-                title="Start of the history"
+                title={t('Start of the history')}
                 here={view.at === START_OF_HISTORY}
                 busy={busy}
                 onGoBack={askGoBack}
@@ -299,7 +311,9 @@ function EventHistoryDialog({ eventId, onClose }: EventHistoryDialogProps) {
               className="btn-outline history-older"
               onClick={() => setLimit((now) => now + 100)}
             >
-              Show older changes ({rows.length - limit} more)
+              {t('Show older changes ({more} more)', {
+                more: rows.length - limit,
+              })}
             </button>
           )}
         </>
@@ -307,10 +321,18 @@ function EventHistoryDialog({ eventId, onClose }: EventHistoryDialogProps) {
   }
 
   const now = view && view.rows.length > 0 ? name(view.at) : null;
+  let whereItIs: ScreenText = 'Last change: **{what}**{when}.';
+  if (view?.at === START_OF_HISTORY) {
+    whereItIs =
+      'You went back. The event is now as it was **at the start of the history**.';
+  } else if (wentBack) {
+    whereItIs =
+      'You went back. The event is now as it was right after **{what}**{when}.';
+  }
 
   return (
     <Dialog
-      title="Undo and history"
+      title={t('Undo and history')}
       className="dialog--wide history-modal"
       onClose={closeOrGoBack}
       onBackdrop={() => {
@@ -323,17 +345,17 @@ function EventHistoryDialog({ eventId, onClose }: EventHistoryDialogProps) {
       header={
         <DialogHead>
           <h3 ref={headingRef} className="dialog-title" tabIndex={-1}>
-            Undo and history
+            {t('Undo and history')}
           </h3>
           {!asking && (
             <label className="history-filter" htmlFor="event-history-filter">
-              Find a boat or heat
+              {t('Find a boat or heat')}
               <input
                 id="event-history-filter"
                 type="search"
                 value={filter}
                 onChange={(event) => setFilter(event.target.value)}
-                placeholder="e.g. CRO 12 or Heat B2"
+                placeholder={t('e.g. CRO 12 or Heat B2')}
               />
             </label>
           )}
@@ -344,7 +366,7 @@ function EventHistoryDialog({ eventId, onClose }: EventHistoryDialogProps) {
         <div className="dialog-fixed">
           <div className="notice notice--danger">
             <i className="fa fa-circle-exclamation" aria-hidden="true" />
-            <p role="alert">{failure}</p>
+            <p role="alert">{say(failure)}</p>
           </div>
         </div>
       )}
@@ -373,29 +395,25 @@ function EventHistoryDialog({ eventId, onClose }: EventHistoryDialogProps) {
           {view && now && (
             <section
               className={`history-now${wentBack ? ' history-now--back' : ''}`}
-              aria-label="Where the event is now"
+              aria-label={t('Where the event is now')}
             >
               <div className="history-now-text">
                 {notice && (
                   <p role="status" className="history-now-done">
-                    <i className="fa fa-check" aria-hidden="true" /> {notice}
+                    <i className="fa fa-check" aria-hidden="true" />{' '}
+                    {say(notice)}
                   </p>
                 )}
                 <p>
-                  {wentBack
-                    ? 'You went back. The event is now as it was '
-                    : 'Last change: '}
-                  {view.at === START_OF_HISTORY ? (
-                    <strong>at the start of the history</strong>
-                  ) : (
-                    <>
-                      {wentBack && 'right after '}
-                      <strong>{now.title}</strong>
-                      {now.at &&
-                        ` (${formatDay(now.at)}, ${formatTimeOfDay(now.at)})`}
-                    </>
-                  )}
-                  .
+                  <T
+                    text={whereItIs}
+                    values={{
+                      what: say(now.title),
+                      when: now.at
+                        ? ` (${formatDay(now.at)}, ${formatTimeOfDay(now.at)})`
+                        : '',
+                    }}
+                  />
                 </p>
               </div>
               <div className="history-now-actions">
@@ -407,7 +425,7 @@ function EventHistoryDialog({ eventId, onClose }: EventHistoryDialogProps) {
                     disabled={busy}
                   >
                     <i className="fa fa-rotate-left" aria-hidden="true" />{' '}
-                    {wentBack ? 'Undo one more' : 'Undo last change'}
+                    {wentBack ? t('Undo one more') : t('Undo last change')}
                   </button>
                 )}
                 {view.cameFrom != null && (
@@ -418,7 +436,7 @@ function EventHistoryDialog({ eventId, onClose }: EventHistoryDialogProps) {
                     disabled={busy}
                   >
                     <i className="fa fa-rotate-right" aria-hidden="true" />{' '}
-                    Bring everything back
+                    {t('Bring everything back')}
                   </button>
                 )}
               </div>
@@ -435,7 +453,8 @@ function EventHistoryDialog({ eventId, onClose }: EventHistoryDialogProps) {
               aria-expanded={backupOpen}
               onClick={() => setBackupOpen((value) => !value)}
             >
-              <i className="fa fa-floppy-disk" aria-hidden="true" /> Backup file
+              <i className="fa fa-floppy-disk" aria-hidden="true" />{' '}
+              {t('Backup file')}
             </button>
             <button
               ref={closeRef}
@@ -444,7 +463,7 @@ function EventHistoryDialog({ eventId, onClose }: EventHistoryDialogProps) {
               onClick={onClose}
               disabled={busy}
             >
-              Close
+              {t('Close')}
             </button>
           </div>
         </>

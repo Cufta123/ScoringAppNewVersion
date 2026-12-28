@@ -4,12 +4,12 @@ import '@testing-library/jest-dom';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import fs from 'fs';
 import path from 'path';
+import { APP_LANGUAGES, setAppLanguage } from '../shared/i18n/language';
 import ManualDialog from '../renderer/manual/ManualDialog';
 import { MANUAL, type ManualTopic } from '../renderer/manual/chapters';
-import { PICTURES } from '../renderer/manual/pictures';
+import PICTURES from '../renderer/manual/pictures';
 import { ALL_TOPICS } from '../renderer/manual/remembered';
 import findTopics from '../renderer/manual/search';
-import { setGuideLanguage } from '../renderer/guide/language';
 import { buttonsIn, isOnAScreen } from './helpers/screenWords';
 
 const textsOf = (topic: ManualTopic) => [
@@ -35,22 +35,24 @@ describe('what the manual says', () => {
       topic.parts.forEach(({ steps = [], picture }) => {
         const last = before + steps.length;
         if (picture) {
-          const marked = PICTURES[picture].marks.map(({ step }) => step);
-          expect(marked.length).toBeGreaterThan(0);
-          expect(Math.min(...marked)).toBeGreaterThan(before);
-          expect(Math.max(...marked)).toBeLessThanOrEqual(last);
+          APP_LANGUAGES.forEach(({ id }) => {
+            const marked = PICTURES[id][picture].marks.map(({ step }) => step);
+            expect(marked.length).toBeGreaterThan(0);
+            expect(Math.min(...marked)).toBeGreaterThan(before);
+            expect(Math.max(...marked)).toBeLessThanOrEqual(last);
+          });
         }
         before = last;
       });
     },
   );
 
-  it('uses each picture once, and has the file of each', () => {
+  it.each(APP_LANGUAGES)('has each picture used once, in $label', ({ id }) => {
     const used = ALL_TOPICS.flatMap(({ topic }) =>
       topic.parts.flatMap(({ picture }) => picture ?? []),
     );
-    expect([...used].sort()).toEqual(Object.keys(PICTURES).sort());
-    const folder = path.join(__dirname, '../renderer/manual/pictures');
+    expect([...used].sort()).toEqual(Object.keys(PICTURES[id]).sort());
+    const folder = path.join(__dirname, '../renderer/manual/pictures', id);
     expect(fs.readdirSync(folder).sort()).toEqual(
       used.map((name) => `${name}.webp`).sort(),
     );
@@ -87,7 +89,7 @@ describe('looking something up', () => {
 });
 
 describe('the dialog', () => {
-  beforeEach(() => setGuideLanguage('en'));
+  beforeEach(() => setAppLanguage('en'));
   const open = (screenName: 'events' | 'entries' | 'scoring' | 'leaderboard') =>
     render(<ManualDialog screen={screenName} onClose={jest.fn()} />);
   const contents = () => screen.getByRole('navigation', { name: 'Contents' });

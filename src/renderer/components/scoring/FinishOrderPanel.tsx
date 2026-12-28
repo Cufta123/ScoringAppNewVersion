@@ -8,6 +8,7 @@ import LastStep from '../shared/LastStep';
 import useUndoKey from '../../hooks/useUndoKey';
 import type { ScoringProgress } from '../../utils/finishEntry';
 import type { ScoringInputState } from '../../hooks/useScoringInput';
+import { say, t } from '../../../shared/i18n';
 
 /** The shortcut that submits the race from anywhere on the scoring screen. */
 const SUBMIT_SHORTCUT =
@@ -32,12 +33,14 @@ function SubmitBar({
   submitting,
   onSubmit,
 }: SubmitBarProps) {
-  let progress: React.ReactNode = 'No boats in this heat';
+  let progress: React.ReactNode = t('No boats in this heat');
   if (!isEmpty && allScored) {
     progress = (
       <>
-        <span className="finish-progress-count">All {totalBoats} scored</span>
-        <span>ready to submit ✓</span>
+        <span className="finish-progress-count">
+          {t('All {totalBoats} scored', { totalBoats })}
+        </span>
+        <span>{t('ready to submit ✓')}</span>
       </>
     );
   } else if (!isEmpty) {
@@ -46,14 +49,14 @@ function SubmitBar({
         <span className="finish-progress-count">
           {scoredCount} / {totalBoats}
         </span>
-        <span className="sr-only">boats scored,</span>
-        <span>{totalBoats - scoredCount} to go</span>
+        <span className="sr-only">{t('boats scored,')}</span>
+        <span>{t('{n} to go', { n: totalBoats - scoredCount })}</span>
       </>
     );
   }
   return (
     <div className="finish-actionbar-row">
-      <h2 className="scoring-panel-title">Finish order</h2>
+      <h2 className="scoring-panel-title">{t('Finish order')}</h2>
       {/* The count of boats still to score is the one number that says
           whether the race can be submitted, so it is large. */}
       <p
@@ -76,14 +79,17 @@ function SubmitBar({
         disabled={submitting}
         title={
           isEmpty
-            ? 'No boats to score in this heat'
+            ? t('No boats to score in this heat')
             : allScored
-              ? `Submit the scores (${SUBMIT_SHORTCUT})`
-              : `Score every boat (a place or a penalty) before submitting (${SUBMIT_SHORTCUT})`
+              ? t('Submit the scores ({SUBMIT_SHORTCUT})', { SUBMIT_SHORTCUT })
+              : t(
+                  'Score every boat (a place or a penalty) before submitting ({SUBMIT_SHORTCUT})',
+                  { SUBMIT_SHORTCUT },
+                )
         }
         onClick={onSubmit}
       >
-        {submitting ? 'Saving…' : 'Submit scores'}
+        {submitting ? t('Saving…') : t('Submit scores')}
       </button>
     </div>
   );
@@ -141,17 +147,17 @@ function AddSailRow({ onAdd }: { onAdd: (text: string) => void }) {
           e.preventDefault();
           add();
         }}
-        placeholder="Type sail numbers (e.g. 101 205 88), press Enter"
-        aria-label="Add sail numbers manually"
+        placeholder={t('Type sail numbers (e.g. 101 205 88), press Enter')}
+        aria-label={t('Add sail numbers manually')}
         aria-describedby="finish-entry-notes"
       />
       <button
         type="button"
         className="btn-outline"
         onClick={add}
-        aria-label="Add sail number to finish order"
+        aria-label={t('Add sail number to finish order')}
       >
-        Add
+        {t('Add')}
       </button>
     </div>
   );
@@ -249,7 +255,7 @@ export default function FinishOrderPanel({ scoring }: FinishOrderPanelProps) {
                 aria-hidden="true"
               />
               <p>
-                <strong>{note.title}</strong> {note.text}
+                <strong>{say(note.title)}</strong> {say(note.text)}
               </p>
             </div>
           ))}
@@ -270,8 +276,7 @@ export default function FinishOrderPanel({ scoring }: FinishOrderPanelProps) {
 
       {invalidCount > 0 && (
         <div role="alert" className="pill pill--danger invalid-count-pill">
-          {invalidCount} invalid sail{invalidCount === 1 ? '' : 's'} in finish
-          order
+          {t('{n} invalid {n|sail|sails} in finish order', { n: invalidCount })}
         </div>
       )}
     </div>

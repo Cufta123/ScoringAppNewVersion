@@ -26,6 +26,7 @@ import {
   hasMixedBoatTypes,
 } from '../../utils/leaderboardUtils';
 import type { LeaderboardEntry } from '../../types';
+import { t } from '../../../shared/i18n';
 
 interface FinalFleetTableProps extends LeaderboardTableProps {
   group: string;
@@ -119,7 +120,7 @@ function FinalFleetTable({
         style={{ '--lb-accent': fleetAccent.thead } as React.CSSProperties}
       >
         <div className="lb-band">
-          <h3>{group} Fleet</h3>
+          <h3>{t('{group} Fleet', { group })}</h3>
           <label htmlFor={`${group}-show-totals`}>
             <input
               id={`${group}-show-totals`}
@@ -127,7 +128,7 @@ function FinalFleetTable({
               checked={showTotals}
               onChange={(e) => setShowTotals(e.target.checked)}
             />
-            Show totals
+            {t('Show totals')}
           </label>
         </div>
 
@@ -139,7 +140,11 @@ function FinalFleetTable({
               <tr>
                 <IdentityHeaders showType={showType} />
 
-                <TotalHeaders netTitle="Net: qualifying plus final series points after excluded scores (SHRS 5.4, 5.5). This decides the ranking." />
+                <TotalHeaders
+                  netTitle={t(
+                    'Net: qualifying plus final series points after excluded scores (SHRS 5.4, 5.5). This decides the ranking.',
+                  )}
+                />
                 <RaceHeaders
                   series="Q"
                   count={qualRaceCount}
@@ -150,7 +155,7 @@ function FinalFleetTable({
                 {/* Qualifying total */}
                 {qualRaceCount > 0 && showTotals && (
                   <th scope="col" className="lb-subtotal">
-                    Q-Tot
+                    {t('Q-Tot')}
                   </th>
                 )}
 
@@ -164,7 +169,7 @@ function FinalFleetTable({
                 {/* Final total */}
                 {finalRaceCount > 0 && showTotals && (
                   <th scope="col" className="lb-subtotal">
-                    F-Tot
+                    {t('F-Tot')}
                   </th>
                 )}
                 <FillHeader />

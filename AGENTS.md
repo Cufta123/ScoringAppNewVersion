@@ -1477,6 +1477,33 @@ For most feature/fix requests, do this in order:
   `recordStep`.
   `UI_TOUR=1 npx playwright test e2e/ui-tour.spec.ts` seeds a 30-boat event
   and saves a screenshot of every screen (to `e2e-ui-tour/`) for review.
+- **The app speaks English and Croatian** (`src/shared/i18n/`; Help > Language,
+  `LanguageChoice`). English is written where it is used and is the key:
+  - `t('Create heats')`, `t('Score {heat}', { heat })` or `<T text="…" />` (with
+    `**bold**`) for a text of a screen. Add its Croatian to `hr/screens.ts`:
+    without it the code does not compile. Counted words are
+    `{n|heat|heats}`, in Croatian three forms (1, 2-4, 5+). One English word with
+    two meanings gets a note: `t('Open##status')`.
+  - Messages (toasts, questions, errors, history lines) stay plain English
+    wherever they are made, also in the main process and regatta-core; the place
+    that SHOWS one calls `say(message)`. `reportError`, `reportSuccess`,
+    `confirmAction` and the history do it already. Add the pattern to
+    `hr/messages.ts`: `i18nMessages.test.ts` finds every message in the code and
+    fails when one has no Croatian. Never compare or store the translated text.
+  - `nameOnScreen('Create heats')` is a button's name now, for the tutorial and
+    the manual, whose Croatian texts keep the ENGLISH name in `[button]` (or
+    `[[name]]`, without a frame).
+  - Choosing a language redraws the app from `App`; a `memo` component must call
+    `useLanguage()` itself, and a text in `useMemo` depends on it.
+  - Kept in `language.json` beside the database (`functions/appLanguage.ts`);
+    until one is chosen the computer's language decides. The system menu is redrawn
+    too. A document starts in the app's language and can be printed in the other.
+  - What the browser would say about an empty or wrong field is ours
+    (`utils/fieldMessages.ts`); countries come from `utils/nations.ts`.
+  - Croatian words are longer: look at `CROATIAN_SHOTS=<folder>
+CROATIAN_SIZE=771x540 npx playwright test croatian` after a change of the
+    layout. That spec walks the whole app in Croatian and fails on any English
+    left on a screen. `launchApp` starts in English unless given `{ language }`.
 - **The user manual** (`renderer/manual/`, Help > User manual): the one home of
   the instructions; a changed flow is changed here too. `chapters.ts` holds the
   words in both languages: a topic is one thing to do, as numbered steps, with
@@ -1484,9 +1511,10 @@ For most feature/fix requests, do this in order:
   in the screens). It opens at the chapter of the screen (`remembered.ts`: or
   where it was closed on it). The pictures are taken from the app by
   `e2e/manual.spec.ts`, which walks the whole way in every run, so a button that
-  is gone is noticed; `npm run build && MANUAL_PICTURES=1 npx playwright test
-manual` writes them anew with `pictures.ts` (where each step's number goes, in
-  percent), then `npx prettier --write src/renderer/manual`. Do that after a
+  is gone is noticed, once in English and once in Croatian: the manual shows the
+  screens in its own language. `npm run build && MANUAL_PICTURES=1 npx playwright
+test manual` writes them anew (`pictures/en/`, `pictures/hr/`, and `en.ts` /
+  `hr.ts` with where each step's number goes, in percent), then `npx prettier --write src/renderer/manual`. Do that after a
   change of the look. [Print…] in it (`ManualPrintDialog`,
   `exports/manualDocument.ts`) makes a PDF of a page, a chapter or all of it from
   the same words and pictures. The numbers are drawn over the picture, not in it. The

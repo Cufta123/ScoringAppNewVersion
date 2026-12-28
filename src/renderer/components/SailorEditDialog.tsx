@@ -6,6 +6,7 @@ import FormField from './shared/FormField';
 import SubmitButton from './shared/SubmitButton';
 import useFormFields from '../hooks/useFormFields';
 import IOC_NATIONS from '../constants/iocNations';
+import nations from '../utils/nations';
 import { getFlagCode } from '../utils/leaderboardUtils';
 import { storedSail, typedSail } from '../../shared/boatKeys';
 import { SUBGROUP_OPTIONS, toSubgroupLabel } from '../../shared/subgroups';
@@ -17,6 +18,7 @@ import { reportError, reportSuccess } from '../utils/userFeedback';
 import { sailorFullName } from '../utils/sailorName';
 import type { CategoryRow } from '../types';
 import type { SailorListSailor } from './SailorList';
+import { t } from '../../shared/i18n';
 
 /** The fields the dialog edits, in the order they are asked for. */
 const FIELD_ORDER = [
@@ -44,12 +46,14 @@ const draftOf = (sailor: SailorListSailor): Draft => ({
 });
 
 /** The subgroup as the add form names it: "M — Masters (Veteran)". */
-const subgroupLabel = (categoryName: string): string =>
-  SUBGROUP_OPTIONS.find(
-    (option) => option.categoryName === categoryName.toUpperCase(),
-  )?.label ||
-  toSubgroupLabel(categoryName) ||
-  categoryName;
+const subgroupLabel = (categoryName: string): string => {
+  const option = SUBGROUP_OPTIONS.find(
+    (one) => one.categoryName === categoryName.toUpperCase(),
+  );
+  return option
+    ? t(option.label)
+    : toSubgroupLabel(categoryName) || categoryName;
+};
 
 /** Subgroups in the add form's order; unknown ones after, as stored. */
 const subgroupRank = (categoryName: string): number => {
@@ -219,7 +223,7 @@ export default function SailorEditDialog({
 
   return (
     <Dialog
-      title="Edit sailor"
+      title={t('Edit sailor')}
       className="dialog--form sailor-edit-dialog"
       onClose={requestClose}
       dialogRef={fields.formRef}
@@ -233,7 +237,7 @@ export default function SailorEditDialog({
               fallback={<span className="sailor-edit-flag" />}
             />
             <div>
-              <h3 className="dialog-title">Edit sailor</h3>
+              <h3 className="dialog-title">{t('Edit sailor')}</h3>
               <p className="dialog-subtitle">
                 {sailor.country} {sailor.sail_number} · {sailorFullName(sailor)}
               </p>
@@ -247,10 +251,10 @@ export default function SailorEditDialog({
         <div className="dialog-body dialog-body--flush">
           <fieldset className="sailor-edit-section" disabled={saving}>
             <legend>
-              <i className="fa fa-user" aria-hidden="true" /> Sailor
+              <i className="fa fa-user" aria-hidden="true" /> {t('Sailor')}
             </legend>
             <div className="sailor-edit-grid">
-              <FormField form={fields} field="name" label="First name">
+              <FormField form={fields} field="name" label={t('First name')}>
                 <input
                   ref={firstFieldRef}
                   type="text"
@@ -258,10 +262,10 @@ export default function SailorEditDialog({
                   inputMode="text"
                 />
               </FormField>
-              <FormField form={fields} field="surname" label="Surname">
+              <FormField form={fields} field="surname" label={t('Surname')}>
                 <input type="text" autoComplete="off" inputMode="text" />
               </FormField>
-              <FormField form={fields} field="club" label="Club">
+              <FormField form={fields} field="club" label={t('Club')}>
                 <input
                   type="text"
                   autoComplete="off"
@@ -274,13 +278,13 @@ export default function SailorEditDialog({
                   <option key={name} value={name} aria-label={name} />
                 ))}
               </datalist>
-              <FormField form={fields} field="category" label="Subgroup">
+              <FormField form={fields} field="category" label={t('Subgroup')}>
                 <select>
                   {!subgroupKnown && (
                     <option value={draft.category} disabled={!draft.category}>
                       {draft.category
                         ? subgroupLabel(draft.category)
-                        : 'Select subgroup…'}
+                        : t('Select subgroup…')}
                     </option>
                   )}
                   {sortedCategories.map((category) => (
@@ -298,16 +302,20 @@ export default function SailorEditDialog({
 
           <fieldset className="sailor-edit-section" disabled={saving}>
             <legend>
-              <i className="fa fa-sailboat" aria-hidden="true" /> Boat
+              <i className="fa fa-sailboat" aria-hidden="true" /> {t('Boat')}
             </legend>
             <div className="sailor-edit-grid sailor-edit-grid--boat">
-              <FormField form={fields} field="sail_number" label="Sail number">
+              <FormField
+                form={fields}
+                field="sail_number"
+                label={t('Sail number')}
+              >
                 <input type="text" autoComplete="off" inputMode="numeric" />
               </FormField>
               <FormField
                 form={fields}
                 field="country"
-                label="Country"
+                label={t('Country')}
                 before={
                   <Flag
                     code={getFlagCode(draft.country)}
@@ -322,13 +330,15 @@ export default function SailorEditDialog({
                   {!countryKnown && (
                     <option value={draft.country} disabled={!draft.country}>
                       {draft.country
-                        ? `${draft.country} (not on the list)`
-                        : 'Select country…'}
+                        ? t('{country} (not on the list)', {
+                            country: draft.country,
+                          })
+                        : t('Select country…')}
                     </option>
                   )}
-                  {Object.entries(IOC_NATIONS).map(([code, nation]) => (
+                  {nations().map(({ code, name: nation }) => (
                     <option key={code} value={code}>
-                      {nation.name} ({code})
+                      {nation} ({code})
                     </option>
                   ))}
                 </select>
@@ -336,7 +346,7 @@ export default function SailorEditDialog({
               <FormField
                 form={fields}
                 field="model"
-                label="Boat model"
+                label={t('Boat model')}
                 optional
               >
                 <input type="text" autoComplete="off" inputMode="text" />
@@ -347,7 +357,7 @@ export default function SailorEditDialog({
 
         <div className="dialog-foot">
           <span className="dialog-hint">
-            <kbd>Enter</kbd> saves · <kbd>Esc</kbd> cancels
+            <kbd>Enter</kbd> {t('saves')} · <kbd>Esc</kbd> {t('cancels')}
           </span>
           <button
             type="button"
@@ -355,10 +365,10 @@ export default function SailorEditDialog({
             onClick={requestClose}
             disabled={saving}
           >
-            Cancel
+            {t('Cancel')}
           </button>
           <SubmitButton busy={saving} icon="fa-check">
-            Save changes
+            {t('Save changes')}
           </SubmitButton>
         </div>
       </form>

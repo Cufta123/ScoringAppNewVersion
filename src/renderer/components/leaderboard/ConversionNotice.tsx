@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import plural from '../../../shared/plural';
 import { eventDB } from '../../api/db';
 import { queries } from '../../api/queries';
 import { useWrite } from '../../api/writes';
 import { formatDateTimeShort } from '../../utils/formatDate';
 import { reportError } from '../../utils/userFeedback';
+import { say, t } from '../../../shared/i18n';
 
 /** SQLite's CURRENT_TIMESTAMP is UTC without a zone: say so. */
 const utc = (at: string) =>
@@ -41,23 +41,35 @@ export default function ConversionNotice({ eventId }: { eventId: number }) {
   };
 
   const changed = report.points.length;
+  const notKept = report.notes.length + report.heats.length;
   return (
     <div className="notice notice--warn conversion-notice" role="status">
       <i className="fa fa-circle-info" aria-hidden="true" />
       <div>
         <strong>
-          This event was moved to the new scoring on{' '}
-          {formatDateTimeShort(utc(report.convertedAt))}.
+          {t('This event was moved to the new scoring on {when}.', {
+            when: formatDateTimeShort(utc(report.convertedAt)),
+          })}
         </strong>{' '}
-        {report.refused
-          ? 'Its stored results could not be read by the rules; nothing was changed. '
-          : ''}
-        {changed > 0
-          ? `${plural(changed, 'result is', 'results are')} now scored by the rules differently from what was stored before. `
-          : 'Every stored result scores the same. '}
-        {report.notes.length + report.heats.length > 0
-          ? `${plural(report.notes.length + report.heats.length, 'thing')} in the old records could not be kept exactly.`
-          : ''}
+        {[
+          report.refused &&
+            t(
+              'Its stored results could not be read by the rules; nothing was changed.',
+            ),
+          changed > 0
+            ? t(
+                '{n} {n|result is|results are} now scored by the rules differently from what was stored before.',
+                { n: changed },
+              )
+            : t('Every stored result scores the same.'),
+          notKept > 0 &&
+            t(
+              '{n} {n|thing|things} in the old records could not be kept exactly.',
+              { n: notKept },
+            ),
+        ]
+          .filter(Boolean)
+          .join(' ')}
         <div className="notice-actions">
           <button
             type="button"
@@ -65,28 +77,28 @@ export default function ConversionNotice({ eventId }: { eventId: number }) {
             aria-expanded={open}
             onClick={() => setOpen((o) => !o)}
           >
-            {open ? 'Hide the details' : 'Show what changed'}
+            {open ? t('Hide the details') : t('Show what changed')}
           </button>
           <button
             type="button"
             className="btn-success btn-sm"
             onClick={confirm}
           >
-            I have checked this
+            {t('I have checked this')}
           </button>
         </div>
         {open && (
           <div className="conversion-notice-details">
-            {report.refused && <p>{report.refused}</p>}
+            {report.refused && <p>{say(report.refused)}</p>}
             {changed > 0 && (
               <table className="data-table data-table--compact conversion-notice-table">
                 <thead>
                   <tr>
-                    <th scope="col">Race</th>
-                    <th scope="col">Boat</th>
-                    <th scope="col">Result</th>
-                    <th scope="col">Points before</th>
-                    <th scope="col">Points now</th>
+                    <th scope="col">{t('Race')}</th>
+                    <th scope="col">{t('Boat')}</th>
+                    <th scope="col">{t('Result')}</th>
+                    <th scope="col">{t('Points before')}</th>
+                    <th scope="col">{t('Points now')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -96,7 +108,7 @@ export default function ConversionNotice({ eventId }: { eventId: number }) {
                       <td>{point.boat}</td>
                       <td>
                         {point.status === 'FINISHED'
-                          ? 'finished'
+                          ? t('finished')
                           : point.status}
                       </td>
                       <td>{point.before}</td>
@@ -112,15 +124,19 @@ export default function ConversionNotice({ eventId }: { eventId: number }) {
                   <li key={heat.heat}>
                     {heat.heat}:{' '}
                     {heat.added.length > 0 &&
-                      `${heat.added.join(', ')} put in it (she has results there)`}
+                      t('{boats} put in it (she has results there)', {
+                        boats: heat.added.join(', '),
+                      })}
                     {heat.added.length > 0 && heat.removed.length > 0 && '; '}
                     {heat.removed.length > 0 &&
-                      `${heat.removed.join(', ')} no longer in it`}
+                      t('{boats} no longer in it', {
+                        boats: heat.removed.join(', '),
+                      })}
                     .
                   </li>
                 ))}
                 {report.notes.map((note) => (
-                  <li key={note}>{note}</li>
+                  <li key={note}>{say(note)}</li>
                 ))}
               </ul>
             )}

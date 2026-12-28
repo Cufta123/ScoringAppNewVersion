@@ -1,3 +1,5 @@
+import { say, t } from '../../../shared/i18n';
+
 const UNDO_SHORTCUT =
   typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
     ? 'Cmd+Z'
@@ -25,9 +27,9 @@ export default function LastStep({
   onRedo,
   inStatus = false,
 }: LastStepProps) {
-  let text = 'A wrong click can be undone here.';
-  if (undone) text = `Undone: ${undone}.`;
-  else if (last) text = `Last step: ${last}.`;
+  let text = t('A wrong click can be undone here.');
+  if (undone) text = t('Undone: {step}.', { step: say(undone) });
+  else if (last) text = t('Last step: {step}.', { step: say(last) });
   return (
     <div className="last-step">
       <p role={inStatus ? undefined : 'status'} title={text}>
@@ -35,7 +37,7 @@ export default function LastStep({
       </p>
       {undone && (
         <button type="button" className="btn-ghost btn-sm" onClick={onRedo}>
-          Bring it back
+          {t('Bring it back')}
         </button>
       )}
       <button
@@ -43,9 +45,16 @@ export default function LastStep({
         className="btn-outline btn-sm"
         onClick={onUndo}
         disabled={!last}
-        title={last ? `Take back: ${last} (${UNDO_SHORTCUT})` : undefined}
+        title={
+          last
+            ? t('Take back: {step} ({keys})', {
+                step: say(last),
+                keys: UNDO_SHORTCUT,
+              })
+            : undefined
+        }
       >
-        <i className="fa fa-undo" aria-hidden="true" /> Undo
+        <i className="fa fa-undo" aria-hidden="true" /> {t('Undo')}
       </button>
     </div>
   );

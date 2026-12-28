@@ -4,8 +4,10 @@ import { recoveredDB } from '../api/db';
 import { reportError } from '../utils/userFeedback';
 import { formatDayAndTime } from '../utils/formatDate';
 import type { RecoveredData } from '../../shared/recoveredData';
+import { t } from '../../shared/i18n';
+import T from './shared/T';
 
-const when = (moment: string) => <strong>{formatDayAndTime(moment)}</strong>;
+const when = formatDayAndTime;
 
 /**
  * Said once at the start, when the data file was damaged or gone and the app
@@ -27,30 +29,35 @@ export default function RecoveredNotice() {
 
   const close = () => setData(null);
   return (
-    <Dialog title="Your data is back from a safety copy" onClose={close}>
+    <Dialog title={t('Your data is back from a safety copy')} onClose={close}>
       <div className="dialog-body dialog-body--message">
         <p>
           {data.why === 'damaged'
-            ? 'The file with your results was damaged, for example by a sudden loss of power.'
-            : 'The file with your results was not on this computer any more.'}{' '}
-          The app opened its last safety copy, made {when(data.copyFrom)}.
+            ? t(
+                'The file with your results was damaged, for example by a sudden loss of power.',
+              )
+            : t(
+                'The file with your results was not on this computer any more.',
+              )}{' '}
+          {t('The app opened its last safety copy, made {when}.', {
+            when: when(data.copyFrom),
+          })}
         </p>
         <p>
-          <strong>Open your event and check the last races.</strong> What was
-          entered after that time is missing: enter it again.
+          <T text="**Open your event and check the last races.** What was entered after that time is missing: enter it again." />
         </p>
         {data.newerOnUsb && (
           <p>
-            Your USB stick has a newer copy, made {when(data.newerOnUsb)}. To
-            use it, press <strong>Import from backup…</strong> and choose the
-            file with the name of your event, without a number like “(2)”: the
-            numbered one is the older copy.
+            <T
+              text="Your USB stick has a newer copy, made {when}. To use it, press **Import from backup…** and choose the file with the name of your event, without a number like “(2)”: the numbered one is the older copy."
+              values={{ when: when(data.newerOnUsb) }}
+            />
           </p>
         )}
       </div>
       <div className="dialog-foot">
         <button type="button" className="btn-success" onClick={close}>
-          OK, I will check
+          {t('OK, I will check')}
         </button>
       </div>
     </Dialog>

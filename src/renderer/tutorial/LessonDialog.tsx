@@ -1,8 +1,10 @@
 import Dialog, { DialogHead } from '../components/shared/Dialog';
-import GuideLanguageChoice from '../guide/GuideLanguageChoice';
-import { useGuideLanguage, type InBoth } from '../guide/language';
+import LanguageChoice from '../components/shared/LanguageChoice';
+import type { InBoth } from '../guide/inBoth';
+import useLanguage from '../hooks/useLanguage';
 import type { LessonId } from '../../shared/ipc';
 import { LESSONS } from './lessons';
+import { t } from '../../shared/i18n';
 
 const WORDS: InBoth<{ title: string; text: string; steps: string }> = {
   en: {
@@ -24,7 +26,7 @@ interface LessonDialogProps {
 
 /** Help > Tutorial: which lesson. */
 export default function LessonDialog({ onStart, onClose }: LessonDialogProps) {
-  const language = useGuideLanguage();
+  const language = useLanguage();
   const words = WORDS[language];
   return (
     <Dialog
@@ -44,20 +46,20 @@ export default function LessonDialog({ onStart, onClose }: LessonDialogProps) {
             key={id}
             type="button"
             className="btn-outline lesson-choice"
-            aria-label={button}
+            aria-label={t(button)}
             onClick={() => onStart(id)}
           >
-            <strong>{button}</strong>
+            <strong>{t(button)}</strong>
             <span lang={language}>
               {about[language]} ({steps.length} {words.steps})
             </span>
           </button>
         ))}
-        <GuideLanguageChoice />
+        <LanguageChoice />
       </div>
       <div className="dialog-foot">
         <button type="button" className="btn-outline" onClick={onClose}>
-          Cancel
+          {t('Cancel')}
         </button>
       </div>
     </Dialog>

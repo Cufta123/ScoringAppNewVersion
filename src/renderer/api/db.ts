@@ -33,6 +33,7 @@ type UsbCopyDB = IpcGroupApi<'usbCopyDB'>;
 type RecoveredDB = IpcGroupApi<'recoveredDB'>;
 type FinishDraftDB = IpcGroupApi<'finishDraftDB'>;
 type TextSizeDB = IpcGroupApi<'textSizeDB'>;
+type LanguageDB = IpcGroupApi<'languageDB'>;
 type PracticeDB = IpcGroupApi<'practiceDB'>;
 
 type UntypedGroup = Record<string, (...args: unknown[]) => Promise<unknown>>;
@@ -57,4 +58,5 @@ export const usbCopyDB: UsbCopyDB = makeGroup('usbCopyDB');
 export const recoveredDB: RecoveredDB = makeGroup('recoveredDB');
 export const finishDraftDB: FinishDraftDB = makeGroup('finishDraftDB');
 export const textSizeDB: TextSizeDB = makeGroup('textSizeDB');
+export const languageDB: LanguageDB = makeGroup('languageDB');
 export const practiceDB: PracticeDB = makeGroup('practiceDB');

@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import GuideLanguageChoice from '../guide/GuideLanguageChoice';
+import LanguageChoice from '../components/shared/LanguageChoice';
 import GuideText from '../guide/GuideText';
-import { useGuideLanguage, type InBoth } from '../guide/language';
+import type { InBoth } from '../guide/inBoth';
+import useLanguage from '../hooks/useLanguage';
 import { leavePage } from '../utils/backButton';
 import eventPath from '../utils/eventPath';
 import { confirmAction } from '../utils/userFeedback';
@@ -11,6 +12,7 @@ import Spotlight from './Spotlight';
 import { LESSONS } from './lessons';
 import { SCREEN } from './steps';
 import usePractice from './usePractice';
+import { t } from '../../shared/i18n';
 
 const WORDS: InBoth<{
   name: string;
@@ -36,7 +38,7 @@ const WORDS: InBoth<{
     deleted: 'Regata za vježbu je obrisana. Želiš li početi ispočetka?',
     endTitle: 'Završiti vježbu?',
     endText:
-      'Regata za vježbu se briše. Tvoja natjecanja ostaju kakva jesu.\n\nVježbu možeš ponoviti kad god želiš: Help, pa Tutorial.',
+      'Regata za vježbu se briše. Tvoja natjecanja ostaju kakva jesu.\n\nVježbu možeš ponoviti kad god želiš: Pomoć, pa Vježba.',
   },
 };
 
@@ -62,7 +64,7 @@ export default function TutorialBar({
   onEnd,
   onStart,
 }: TutorialBarProps) {
-  const language = useGuideLanguage();
+  const language = useLanguage();
   const words = WORDS[language];
   const navigate = useNavigate();
   const barRef = useRef<HTMLElement>(null);
@@ -114,12 +116,12 @@ export default function TutorialBar({
       {practice.lit && !isAway && !wasDeleted && (
         <Spotlight on={practice.lit} />
       )}
-      <section ref={barRef} className="tutorial-bar" aria-label="Tutorial">
+      <section ref={barRef} className="tutorial-bar" aria-label={t('Tutorial')}>
         <div className="tutorial-place">
           <span className="tutorial-name">{words.name}</span>
           <span>{words.step(practice.number, steps.length)}</span>
           <progress value={practice.number} max={steps.length} />
-          <GuideLanguageChoice />
+          <LanguageChoice />
         </div>
         <div className="tutorial-step" aria-live="polite" lang={language}>
           {justDone && !isAway && !wasDeleted && (
@@ -140,7 +142,7 @@ export default function TutorialBar({
               className="btn-success"
               onClick={() => onStart(lesson)}
             >
-              Start again
+              {t('Start again')}
             </button>
           )}
           {isAway && !wasDeleted && (
@@ -149,7 +151,7 @@ export default function TutorialBar({
               className="btn-success"
               onClick={goBackToStep}
             >
-              Take me back
+              {t('Take me back')}
             </button>
           )}
           {!isAway && !wasDeleted && isRead && (
@@ -158,7 +160,7 @@ export default function TutorialBar({
               className="btn-success"
               onClick={isLast ? onEnd : practice.next}
             >
-              {isLast ? 'Finish' : 'Next'}
+              {isLast ? t('Finish##tutorial') : t('Next')}
             </button>
           )}
           {isLast && lesson === 'basics' && !wasDeleted && (
@@ -167,7 +169,7 @@ export default function TutorialBar({
               className="btn-outline"
               onClick={() => onStart('heats')}
             >
-              Practise two heats
+              {t('Practise two heats')}
             </button>
           )}
           {!isAway && !wasDeleted && !isRead && (
@@ -177,18 +179,18 @@ export default function TutorialBar({
               onClick={practice.doItForMe}
               disabled={helping}
             >
-              {helping ? 'Watch…' : 'Do it for me'}
+              {helping ? t('Watch…') : t('Do it for me')}
             </button>
           )}
           <div className="tutorial-quiet">
             {practice.number > 1 && !wasDeleted && (
               <button type="button" onClick={practice.back} disabled={helping}>
-                Back
+                {t('Back')}
               </button>
             )}
             {!isLast && (
               <button type="button" onClick={askToEnd}>
-                End tutorial
+                {t('End tutorial')}
               </button>
             )}
           </div>

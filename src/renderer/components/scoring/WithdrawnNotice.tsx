@@ -1,4 +1,6 @@
 import type { SailNumber } from '../../utils/finishOrder';
+import { t } from '../../../shared/i18n';
+import T from '../shared/T';
 
 interface WithdrawnNoticeProps {
   /** Withdrawn in an earlier race, and not scored in this one yet. */
@@ -14,22 +16,21 @@ export default function WithdrawnNotice({
   boats,
   onScore,
 }: WithdrawnNoticeProps) {
-  const one = boats.length === 1;
   return (
     <div className="notice notice--compact finish-entry-problem" role="status">
       <i className="fa fa-circle-info" aria-hidden="true" />
       <div>
-        <strong>Withdrawn: {boats.join(', ')}.</strong>{' '}
-        {one
-          ? 'She was scored WTH in her last race.'
-          : 'They were scored WTH in their last race.'}
+        <T
+          text="**Withdrawn: {boats}.** {n|She was scored WTH in her last race.|They were scored WTH in their last race.}"
+          values={{ boats: boats.join(', '), n: boats.length }}
+        />
         <div className="notice-actions">
           <button
             type="button"
             className="btn-outline btn-sm"
             onClick={onScore}
           >
-            Score {one ? 'her' : 'them'} WTH again
+            {t('Score {n|her|them} WTH again', { n: boats.length })}
           </button>
         </div>
       </div>

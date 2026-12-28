@@ -11,6 +11,8 @@ import type { HeatForAssignment } from '../utils/unassignedEntries';
 import { sailorFullName } from '../utils/sailorName';
 import { getHeatGroupFromName } from '../../shared/heatNames';
 import plural from '../../shared/plural';
+import { t } from '../../shared/i18n';
+import T from './shared/T';
 
 interface UnassignedEntriesNoticeProps {
   eventId: number;
@@ -73,27 +75,38 @@ export default function UnassignedEntriesNotice({
       }
     });
 
-  const them = unassigned.length === 1 ? 'her' : 'them';
+  const boats = { n: unassigned.length };
   const oneFleet =
     new Set(heats.map((heat) => getHeatGroupFromName(heat.heat_name))).size ===
     1;
   let guidance: React.ReactNode;
   if (!raceHappened) {
     guidance = (
-      <>
-        Press <strong>Recreate heats</strong> to divide the fleet again with{' '}
-        {them} included. If the heats are published already, add {them} to one
-        of them here instead: the other boats then stay where they are.
-      </>
+      <T
+        text="Press **Recreate heats** to divide the fleet again with {n|her|them} included. If the heats are published already, add {n|her|them} to one of them here instead: the other boats then stay where they are."
+        values={boats}
+      />
     );
   } else if (openHeats.length > 0) {
     guidance = oneFleet
-      ? `Add ${them} to the heat to sail from the next race on. Races missed are scored DNC (RRS A5.1).`
-      : `Add ${them} to a heat of this round that has not raced yet. Races missed are scored DNC (RRS A5.1).`;
+      ? t(
+          'Add {n|her|them} to the heat to sail from the next race on. Races missed are scored DNC (RRS A5.1).',
+          boats,
+        )
+      : t(
+          'Add {n|her|them} to a heat of this round that has not raced yet. Races missed are scored DNC (RRS A5.1).',
+          boats,
+        );
   } else if (oneFleet) {
-    guidance = `The heat has ${MAX_HEAT_SIZE} boats, the most the rules allow (SHRS 2.3).`;
+    guidance = t(
+      'The heat has {most} boats, the most the rules allow (SHRS 2.3).',
+      { most: MAX_HEAT_SIZE },
+    );
   } else {
-    guidance = `No heat of this round is left for ${them}. When you create the next round, the app puts ${them} in its smallest heat; if you start the Final Series instead, in a fleet of it. Races missed are scored DNC (RRS A5.1).`;
+    guidance = t(
+      'No heat of this round is left for {n|her|them}. When you create the next round, the app puts {n|her|them} in its smallest heat; if you start the Final Series instead, in a fleet of it. Races missed are scored DNC (RRS A5.1).',
+      boats,
+    );
   }
 
   return (
@@ -101,10 +114,10 @@ export default function UnassignedEntriesNotice({
       <i className="fa fa-triangle-exclamation" aria-hidden="true" />
       <div>
         <strong>
-          {unassigned.length === 1
-            ? '1 entered boat is not in any heat'
-            : `${unassigned.length} entered boats are not in any heat`}{' '}
-          of the current round.
+          {t(
+            '{n} entered {n|boat is|boats are} not in any heat of the current round.',
+            boats,
+          )}
         </strong>{' '}
         {guidance}
         <ul className="unassigned-list">
@@ -115,7 +128,9 @@ export default function UnassignedEntriesNotice({
                 <>
                   {' '}
                   <select
-                    aria-label={`Heat for sail ${boat.sail_number}`}
+                    aria-label={t('Heat for sail {sailNumber}', {
+                      sailNumber: boat.sail_number,
+                    })}
                     value={targets[boat.boat_id] ?? suggested ?? ''}
                     onChange={(event) =>
                       setTargets((prev) => ({
@@ -137,7 +152,7 @@ export default function UnassignedEntriesNotice({
                     onClick={() => addToHeat(boat)}
                     disabled={busy}
                   >
-                    Add to heat
+                    {t('Add to heat')}
                   </button>
                 </>
               )}

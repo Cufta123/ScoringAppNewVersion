@@ -1,5 +1,6 @@
 /** What the printed quick guide and the printed manual share. */
 import escapeHtml from '../utils/escapeHtml';
+import withScreenNames from '../guide/names';
 
 /** The heading, and a [button] of the app. */
 export const GUIDE_CSS = `
@@ -25,6 +26,6 @@ export const GUIDE_CSS = `
 
 /** A step as HTML: **bold** and [buttons]. */
 export const stepHtml = (step: string): string =>
-  escapeHtml(step)
+  escapeHtml(withScreenNames(step))
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/\[(.+?)\]/g, '<span class="btn">$1</span>');

@@ -13,7 +13,7 @@ import useMarkedStatus, {
 } from '../../hooks/useMarkedStatus';
 import { queries, useReportQueryError } from '../../api/queries';
 import {
-  DEFAULT_COMMON_SETTINGS,
+  defaultCommonSettings,
   contentMark,
   toCommonOptions,
 } from '../../exports/commonSettings';
@@ -35,6 +35,7 @@ import buildResultsWorkbook from '../../exports/resultsExcel';
 import { defaultResultsTitle } from '../../exports/resultsCopy';
 import type { ExportFormat } from '../../exports/exportActions';
 import type { LeaderboardEntry } from '../../types';
+import { t, type ScreenText } from '../../../shared/i18n';
 
 const FORMATS: ExportFormat[] = ['pdf', 'xlsx', 'html', 'csv', 'txt', 'md'];
 
@@ -65,13 +66,16 @@ const resultsMark = (rows: ReadonlyArray<LeaderboardEntry>): string =>
       .sort((a, b) => Number(a[0]) - Number(b[0])),
   );
 
-const DEFAULT_SETTINGS: ResultsSettings = {
-  common: DEFAULT_COMMON_SETTINGS,
+const defaultSettings = (): ResultsSettings => ({
+  common: defaultCommonSettings(),
   doc: DEFAULT_RESULTS_OPTIONS,
   statusFor: '',
-};
+});
 
-const SERIES_CHOICES: ReadonlyArray<{ value: ResultsSeries; label: string }> = [
+const SERIES_CHOICES: ReadonlyArray<{
+  value: ResultsSeries;
+  label: ScreenText;
+}> = [
   { value: 'both', label: 'Overall (qualifying and final)' },
   { value: 'qualifying', label: 'Qualifying series only' },
   { value: 'final', label: 'Final series only' },
@@ -104,7 +108,7 @@ export default function ResultsExportDialog({
   const [settings, setSettings] = useExportOptions<ResultsSettings>(
     eventId,
     'results',
-    DEFAULT_SETTINGS,
+    defaultSettings,
   );
   const { doc } = settings;
   const mark = useMemo(
@@ -200,17 +204,23 @@ export default function ResultsExportDialog({
 
   let notice: string | null = null;
   if (hasUnsavedEdits) {
-    notice =
-      'Unsaved edits are not included: the documents show the saved results.';
+    notice = t(
+      'Unsaved edits are not included: the documents show the saved results.',
+    );
   } else if (statusEnded) {
-    notice = `The results have changed since they were marked ${
-      settings.common.status === 'final' ? 'Final' : 'Official'
-    }, so the status is Provisional again.`;
+    notice =
+      settings.common.status === 'final'
+        ? t(
+            'The results have changed since they were marked Final, so the status is Provisional again.',
+          )
+        : t(
+            'The results have changed since they were marked Official, so the status is Provisional again.',
+          );
   }
 
   return (
     <ExportDialog
-      title="Export results"
+      title={t('Export results')}
       onClose={onClose}
       output={output}
       formats={FORMATS}
@@ -224,21 +234,24 @@ export default function ResultsExportDialog({
         logo={logo}
       />
 
-      <OptionSection title="Results">
+      <OptionSection title={t('Results')}>
         {finalSeriesStarted && (
           <SelectField<ResultsSeries>
-            label="Series"
+            label={t('Series')}
             value={doc.series}
-            options={SERIES_CHOICES}
+            options={SERIES_CHOICES.map(({ value, label }) => ({
+              value,
+              label: t(label),
+            }))}
             onChange={(value) => setDoc((c) => ({ ...c, series: value }))}
           />
         )}
         {showFleets && (
-          <div className="export-group" role="group" aria-label="Fleets">
+          <div className="export-group" role="group" aria-label={t('Fleets')}>
             {fleets.map((fleet) => (
               <CheckField
                 key={fleet}
-                label={`${fleet} fleet`}
+                label={t('{fleet} fleet', { fleet })}
                 checked={chosenFleets.includes(fleet)}
                 onChange={(on) => toggleFleet(fleet, on)}
               />
@@ -247,55 +260,55 @@ export default function ResultsExportDialog({
         )}
       </OptionSection>
 
-      <OptionSection title="Columns">
+      <OptionSection title={t('Columns')}>
         <CheckField
-          label="Country"
+          label={t('Country')}
           checked={doc.columns.country}
           onChange={(on) => setColumn('country', on)}
         />
         {hasClubs && (
           <CheckField
-            label="Club"
+            label={t('Club')}
             checked={doc.columns.club}
             onChange={(on) => setColumn('club', on)}
           />
         )}
         <CheckField
-          label="Total"
+          label={t('Total')}
           checked={doc.columns.total}
           onChange={(on) => setColumn('total', on)}
         />
         <CheckField
-          label="Net"
+          label={t('Net')}
           checked={doc.columns.net}
           onChange={(on) => setColumn('net', on)}
         />
         <CheckField
-          label="Race columns"
+          label={t('Race columns')}
           checked={doc.columns.races}
           onChange={(on) => setColumn('races', on)}
         />
       </OptionSection>
 
-      <OptionSection title="Details">
+      <OptionSection title={t('Details')}>
         <CheckField
-          label="Show discards in brackets"
+          label={t('Show discards in brackets')}
           checked={doc.showDiscards}
           onChange={(on) => setDoc((c) => ({ ...c, showDiscards: on }))}
         />
         <CheckField
-          label="Legend of the codes used"
+          label={t('Legend of the codes used')}
           checked={doc.legend}
           onChange={(on) => setDoc((c) => ({ ...c, legend: on }))}
         />
         <CheckField
-          label="Races sailed and discards line"
+          label={t('Races sailed and discards line')}
           checked={doc.raceSummary}
           onChange={(on) => setDoc((c) => ({ ...c, raceSummary: on }))}
         />
         {showFleets && (
           <CheckField
-            label="Start each fleet on a new page"
+            label={t('Start each fleet on a new page')}
             checked={doc.fleetPerPage}
             onChange={(on) => setDoc((c) => ({ ...c, fleetPerPage: on }))}
           />

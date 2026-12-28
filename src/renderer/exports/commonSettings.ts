@@ -3,6 +3,7 @@
  * signature lines) as the dialog keeps them, and how they become the options
  * the document builders take.
  */
+import { appLanguage } from '../../shared/i18n/language';
 import { defaultSignatureLabels } from './i18n';
 import type {
   CommonDocumentOptions,
@@ -27,13 +28,14 @@ export interface CommonSettings {
   };
 }
 
-export const DEFAULT_COMMON_SETTINGS: CommonSettings = {
-  language: 'en',
+/** Until chosen otherwise, a document is in the language of the app. */
+export const defaultCommonSettings = (): CommonSettings => ({
+  language: appLanguage(),
   title: '',
   status: 'provisional',
   orientation: 'auto',
   signatures: { enabled: false, left: '', right: '' },
-};
+});
 
 /**
  * A short text that changes with the content. A status other than provisional

@@ -1,3 +1,5 @@
+import { t } from '../../../shared/i18n';
+
 /** From so many boats on, looking down the list is slower than typing. */
 export const FIND_FROM = 10;
 
@@ -12,11 +14,11 @@ interface FindBoatFieldProps {
 export function FindBoatField({
   value,
   onChange,
-  placeholder = 'Sail number, name or club',
+  placeholder = t('Sail number, name or club'),
 }: FindBoatFieldProps) {
   return (
     <label className="find-field" htmlFor="find-boat">
-      Find a boat
+      {t('Find a boat')}
       <input
         id="find-boat"
         type="search"
@@ -42,7 +44,8 @@ export function NoBoatFound({ typed, others, onShowAll }: NoBoatFoundProps) {
       <i className="fa fa-circle-info" aria-hidden="true" />
       <div>
         <p>
-          No boat here matches “{typed.trim()}”. {others}
+          {t('No boat here matches “{typed}”.', { typed: typed.trim() })}{' '}
+          {others}
         </p>
         <div className="notice-actions">
           <button
@@ -50,7 +53,7 @@ export function NoBoatFound({ typed, others, onShowAll }: NoBoatFoundProps) {
             className="btn-outline btn-sm"
             onClick={onShowAll}
           >
-            Show all boats
+            {t('Show all boats')}
           </button>
         </div>
       </div>

@@ -29,13 +29,22 @@ import type { EventRow, LeaderboardEntry } from '../../types';
 import useRouteEvent from '../../hooks/useRouteEvent';
 import useUndoKey from '../../hooks/useUndoKey';
 import { sailorFullName } from '../../utils/sailorName';
+import { say, t } from '../../../shared/i18n';
+import T from '../../components/shared/T';
 
 /** What to do next while comparing, by how many boats are picked. */
 const compareInstruction = (picked: number, inFleets: boolean): string => {
-  const where = inFleets ? ' of the same fleet' : '';
-  if (picked === 0) return `Click two boats${where} to compare them.`;
-  if (picked === 1) return `Now click a second boat${where}.`;
-  return 'Click another boat to change the comparison.';
+  if (picked === 0) {
+    return inFleets
+      ? t('Click two boats of the same fleet to compare them.')
+      : t('Click two boats to compare them.');
+  }
+  if (picked === 1) {
+    return inFleets
+      ? t('Now click a second boat of the same fleet.')
+      : t('Now click a second boat.');
+  }
+  return t('Click another boat to change the comparison.');
 };
 
 interface LeaderboardContentProps {
@@ -92,7 +101,7 @@ function LeaderboardContent({
     !canFind ||
     selectedBoatIds.includes(entry.boat_id) ||
     isLookedFor({ ...entry, sail_number: entry.boat_number }, typed);
-  const [liveMessage, setLiveMessage] = useState('Leaderboard loaded.');
+  const [liveMessage, setLiveMessage] = useState(t('Leaderboard loaded.'));
   const [explainTarget, setExplainTarget] = useState<ExplainTarget | null>(
     null,
   );
@@ -125,33 +134,35 @@ function LeaderboardContent({
 
   useEffect(() => {
     if (editMode) {
-      setLiveMessage('Edit mode enabled. You can now modify race results.');
+      setLiveMessage(t('Edit mode enabled. You can now modify race results.'));
     } else {
-      setLiveMessage('Edit mode disabled. Leaderboard is read-only.');
+      setLiveMessage(t('Edit mode disabled. Leaderboard is read-only.'));
     }
   }, [editMode]);
 
   useEffect(() => {
     if (!compareMode) {
-      setLiveMessage('Compare mode disabled.');
+      setLiveMessage(t('Compare mode disabled.'));
       return;
     }
 
     if (selectedBoatIds.length === 0) {
       setLiveMessage(
-        'Compare mode enabled. Select two competitors to compare.',
+        t('Compare mode enabled. Select two competitors to compare.'),
       );
       return;
     }
 
     if (selectedBoatIds.length === 1) {
-      setLiveMessage('One competitor selected. Select one more competitor.');
+      setLiveMessage(t('One competitor selected. Select one more competitor.'));
       return;
     }
 
     if (compareInfo && compareInfo.tied && compareInfo.tieBreak?.winner) {
       setLiveMessage(
-        `Tie detected. Winner by tie-break: ${sailorFullName(compareInfo.tieBreak.winner)}.`,
+        t('Tie detected. Winner by tie-break: {who}.', {
+          who: sailorFullName(compareInfo.tieBreak.winner),
+        }),
       );
       return;
     }
@@ -161,13 +172,15 @@ function LeaderboardContent({
         compareInfo.totalA < compareInfo.totalB
           ? compareInfo.boatA
           : compareInfo.boatB;
-      setLiveMessage(`Comparison updated. ${sailorFullName(leader)} leads.`);
+      setLiveMessage(
+        t('Comparison updated. {who} leads.', { who: sailorFullName(leader) }),
+      );
     }
   }, [compareMode, selectedBoatIds, compareInfo]);
 
   useEffect(() => {
     if (hasUnsavedChanges) {
-      setLiveMessage('You have unsaved leaderboard changes.');
+      setLiveMessage(t('You have unsaved leaderboard changes.'));
     }
   }, [hasUnsavedChanges]);
 
@@ -175,7 +188,7 @@ function LeaderboardContent({
     return (
       <>
         <EventHeader event={event} />
-        <LoadingState label="Loading leaderboard data..." />
+        <LoadingState label={t('Loading leaderboard data...')} />
       </>
     );
   }
@@ -188,8 +201,10 @@ function LeaderboardContent({
             no standings, and this says why. */}
         <ConversionNotice eventId={eventId} />
         <EmptyState
-          title="No leaderboard data yet"
-          description="No race results are available for this event. Start scoring races to see standings here."
+          title={t('No leaderboard data yet')}
+          description={t(
+            'No race results are available for this event. Start scoring races to see standings here.',
+          )}
         />
       </>
     );
@@ -224,7 +239,7 @@ function LeaderboardContent({
                   <FindBoatField
                     value={typed}
                     onChange={setTyped}
-                    placeholder="Sail number or name"
+                    placeholder={t('Sail number or name')}
                   />
                 )
               }
@@ -264,8 +279,8 @@ function LeaderboardContent({
           >
             <i className="fa fa-right-left" aria-hidden="true" />
             <p>
-              {compareInstruction(selectedBoatIds.length, hasFinalData)} Press{' '}
-              <strong>Exit compare</strong> when you are done.
+              {compareInstruction(selectedBoatIds.length, hasFinalData)}{' '}
+              <T text="Press **Exit compare** when you are done." />
             </p>
           </div>
         )}
@@ -289,40 +304,37 @@ function LeaderboardContent({
                 inStatus
               />
               <div className="edit-mode-text">
-                <strong>Editing:</strong> type a place or pick a code. Nothing
-                is saved until you press <strong>Save changes</strong>.{' '}
+                <T text="**Editing:** type a place or pick a code. Nothing is saved until you press **Save changes**." />{' '}
                 <details>
-                  <summary>How editing works</summary>
-                  Type a new place to move the boat there: the other boats in
-                  that race move up or down to make room. Pick a code such as
-                  DNF or DSQ beside it: the boats behind move up one place. Two
-                  boats that finished together: pick “Level with the boat ahead”
-                  for the second one. Redress (RDG) changes no other boat. What
-                  you see is what is saved. <strong>Undo</strong> takes back the
-                  last edit only; <strong>Cancel editing</strong> throws all of
-                  them away.
+                  <summary>{t('How editing works')}</summary>
+                  <T text="Type a new place to move the boat there: the other boats in that race move up or down to make room. Pick a code such as DNF or DSQ beside it: the boats behind move up one place. Two boats that finished together: pick “Level with the boat ahead” for the second one. Redress (RDG) changes no other boat. What you see is what is saved. **Undo** takes back the last edit only; **Cancel editing** throws all of them away." />
                 </details>
               </div>
               {/* Always one line at least, so the first change does not move
                   the table under the pointer. */}
               <ul className="edit-mode-changes">
-                {changes.lines.length === 0 && <li>Nothing is changed yet.</li>}
+                {changes.lines.length === 0 && (
+                  <li>{t('Nothing is changed yet.')}</li>
+                )}
                 {changes.lines.map((line) => (
-                  <li key={line}>{line}</li>
+                  <li key={line}>{say(line)}</li>
                 ))}
               </ul>
               {editingQualifying && (
                 <div>
-                  These are the <strong>qualifying</strong> races. A change here
-                  changes the overall points; no boat moves to another fleet
-                  (SHRS 4.1).
+                  <T text="These are the **qualifying** races. A change here changes the overall points; no boat moves to another fleet (SHRS 4.1)." />
                 </div>
               )}
               {invalidCount > 0 && (
                 <div className="edit-mode-banner-error">
                   {invalidCount === 1
-                    ? '1 result is marked in red and must be fixed before saving.'
-                    : `${invalidCount} results are marked in red and must be fixed before saving.`}
+                    ? t(
+                        '1 result is marked in red and must be fixed before saving.',
+                      )
+                    : t(
+                        '{invalidCount} results are marked in red and must be fixed before saving.',
+                        { invalidCount },
+                      )}
                 </div>
               )}
             </div>
@@ -332,7 +344,9 @@ function LeaderboardContent({
         {canFind && !eventLeaderboard.some(isShown) && (
           <NoBoatFound
             typed={typed}
-            others={`All ${eventLeaderboard.length} are still in the results.`}
+            others={t('All {length} are still in the results.', {
+              length: eventLeaderboard.length,
+            })}
             onShowAll={() => setTyped('')}
           />
         )}
@@ -358,7 +372,7 @@ function LeaderboardContent({
 
         {finalSeriesStarted && !editingQualifying && (
           <>
-            <SectionDivider label="Final Series" />
+            <SectionDivider label={t('Final Series')} />
 
             {!hasFinalData ? (
               <>
@@ -366,9 +380,7 @@ function LeaderboardContent({
                 <div className="notice notice--compact" role="note">
                   <i className="fa fa-circle-info" aria-hidden="true" />
                   <p>
-                    No final race is scored yet. Until then the places are those
-                    of the qualifying series (SHRS 1.5). Which boat is in which
-                    fleet is on the <strong>Scoring</strong> page.
+                    <T text="No final race is scored yet. Until then the places are those of the qualifying series (SHRS 1.5). Which boat is in which fleet is on the **Scoring** page." />
                   </p>
                 </div>
                 <QualifyingTable
@@ -455,7 +467,7 @@ function LeaderboardPage() {
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
   if (!event) {
-    return <LoadingState label="Loading event…" />;
+    return <LoadingState label={t('Loading event…')} />;
   }
 
   const leaveWithUnsavedCheck = async (go: () => void) => {

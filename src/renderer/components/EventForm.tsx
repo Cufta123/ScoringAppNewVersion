@@ -8,6 +8,7 @@ import useExclusiveAction from '../hooks/useExclusiveAction';
 import type { EventRow } from '../types';
 import EventFields from './EventFields';
 import SubmitButton from './shared/SubmitButton';
+import { t } from '../../shared/i18n';
 
 interface EventFormProps {
   onEventCreated?: (() => void) | null;
@@ -59,9 +60,9 @@ function EventForm({ onEventCreated = null }: EventFormProps) {
       <SubmitButton
         busy={submitting}
         icon="fa-plus-circle"
-        busyLabel="Creating…"
+        busyLabel={t('Creating…')}
       >
-        Create event
+        {t('Create event')}
       </SubmitButton>
     </form>
   );

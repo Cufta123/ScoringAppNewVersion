@@ -1,5 +1,5 @@
-import plural from '../../../shared/plural';
 import useEventStatus from '../../hooks/useEventStatus';
+import { t } from '../../../shared/i18n';
 
 interface HeatsSummaryProps {
   eventId: number;
@@ -23,22 +23,28 @@ export default function HeatsSummary({ eventId }: HeatsSummaryProps) {
   } else if (!status) {
     text = '';
   } else if (status.series === 'entries') {
-    text = 'Not made yet. First enter every boat.';
+    text = t('Not made yet. First enter every boat.');
   } else {
     const { heats } = status;
     if (status.series === 'final') {
       const races = Math.max(0, ...heats.map((heat) => heat.races));
-      text = `Final Series · ${plural(heats.length, 'fleet')} · ${plural(races, 'race')} sailed`;
+      text = t(
+        'Final Series · {n} {n|fleet|fleets} · {races} {races|race|races} sailed',
+        { n: heats.length, races },
+      );
     } else {
       const scored = heats.filter((heat) => heat.races > 0).length;
-      text = `Qualifying round ${status.round} · ${plural(heats.length, 'heat')} · ${scored} of ${heats.length} scored`;
+      text = t(
+        'Qualifying round {round} · {n} {n|heat|heats} · {scored} of {n} scored',
+        { round: status.round ?? 0, n: heats.length, scored },
+      );
     }
   }
 
   return (
-    <section className="heats-summary" aria-label="Heats">
+    <section className="heats-summary" aria-label={t('Heats')}>
       <p>
-        <strong>Heats</strong>
+        <strong>{t('Heats')}</strong>
         <span>{text}</span>
       </p>
     </section>

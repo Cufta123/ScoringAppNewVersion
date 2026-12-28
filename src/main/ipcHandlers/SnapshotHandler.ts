@@ -2,6 +2,7 @@ import { dialog } from 'electron';
 import fs from 'fs';
 import path from 'path';
 import handle from './handle';
+import { say } from '../../shared/i18n';
 import { refuseInPractice } from '../functions/practiceEvent';
 import { logError } from '../errorLog';
 import {
@@ -48,10 +49,10 @@ const pickBackupFile = async (title: string): Promise<PickedFile | null> => {
   const folder =
     openedFrom && fs.existsSync(openedFrom) ? openedFrom : lastBackupFolder();
   const openResult = await dialog.showOpenDialog({
-    title,
+    title: say(title),
     ...(folder ? { defaultPath: folder } : {}),
     properties: ['openFile'],
-    filters: [{ name: 'JSON files', extensions: ['json'] }],
+    filters: [{ name: say('JSON files'), extensions: ['json'] }],
   });
   if (openResult.canceled || openResult.filePaths.length === 0) return null;
   openedFrom = path.dirname(openResult.filePaths[0]);
@@ -67,9 +68,9 @@ handle('exportEventSnapshotToFile', async (_event, event_id) => {
     .slice(0, 60);
 
   const saveResult = await dialog.showSaveDialog({
-    title: 'Save Event Snapshot',
+    title: say('Save Event Snapshot'),
     defaultPath: `${eventNameSafe}_snapshot.json`,
-    filters: [{ name: 'JSON files', extensions: ['json'] }],
+    filters: [{ name: say('JSON files'), extensions: ['json'] }],
   });
 
   if (saveResult.canceled || !saveResult.filePath) {

@@ -9,6 +9,7 @@ import type {
   SeriesBlock,
 } from '../../../shared/scoring/explain';
 import { describeError } from '../../utils/userFeedback';
+import { say, t } from '../../../shared/i18n';
 
 export interface ExplainTarget {
   boatId: number;
@@ -31,7 +32,7 @@ function RuleTag({ rule }: { rule: string }) {
 function ReasonText({ reason }: { reason: Reason }) {
   return (
     <>
-      {reason.text} <RuleTag rule={reason.rule} />
+      {say(reason.text)} <RuleTag rule={reason.rule} />
     </>
   );
 }
@@ -60,20 +61,18 @@ function SeriesSection({
   const excludedPoints = roundPoints(block.gross - block.total);
   return (
     <section>
-      <h4>
-        {title}: {block.total} points
-      </h4>
+      <h4>{t('{title}: {total} points', { title, total: block.total })}</h4>
       {block.races.length === 0 ? (
-        <p>{block.discards.text}</p>
+        <p>{say(block.discards.text)}</p>
       ) : (
         <>
           <table className="data-table data-table--compact explain-table">
             <thead>
               <tr>
-                <th scope="col">Race</th>
-                <th scope="col">Result</th>
-                <th scope="col">Points</th>
-                <th scope="col">Why</th>
+                <th scope="col">{t('Race')}</th>
+                <th scope="col">{t('Result')}</th>
+                <th scope="col">{t('Points')}</th>
+                <th scope="col">{t('Why')}</th>
               </tr>
             </thead>
             <tbody>
@@ -87,7 +86,9 @@ function SeriesSection({
                   <td>
                     {race.excluded ? `(${race.points})` : race.points}
                     {race.excluded && (
-                      <span className="explain-excluded-tag">excluded</span>
+                      <span className="explain-excluded-tag">
+                        {t('excluded')}
+                      </span>
                     )}
                   </td>
                   <td>
@@ -107,25 +108,39 @@ function SeriesSection({
           </p>
           <p className="explain-sum">
             {block.discards.count > 0
-              ? `All races ${block.gross} − excluded ${excludedPoints} = ${block.total} points.`
-              : `All races added up: ${block.total} points.`}
+              ? t(
+                  'All races {gross} − excluded {excludedPoints} = {total} points.',
+                  { gross: block.gross, excludedPoints, total: block.total },
+                )
+              : t('All races added up: {total} points.', {
+                  total: block.total,
+                })}
           </p>
         </>
       )}
       {block.ties.length > 0 && (
         <div className="explain-ties">
-          <h5>Tied on points</h5>
+          <h5>{t('Tied on points')}</h5>
           <ul>
             {block.ties.map((tie) => {
-              let outcome = `${sail} and ${tie.sail} could not be separated, so they share the place.`;
+              let outcome = t(
+                '{a} and {b} could not be separated, so they share the place.',
+                { a: sail, b: tie.sail },
+              );
               if (tie.winnerBoatId === String(boatId)) {
-                outcome = `${sail} is ranked ahead of ${tie.sail}.`;
+                outcome = t('{a} is ranked ahead of {b}.', {
+                  a: sail,
+                  b: tie.sail,
+                });
               } else if (tie.winnerBoatId != null) {
-                outcome = `${tie.sail} is ranked ahead of ${sail}.`;
+                outcome = t('{a} is ranked ahead of {b}.', {
+                  a: tie.sail,
+                  b: sail,
+                });
               }
               return (
                 <li key={tie.boat_id}>
-                  {outcome} {tie.note} <RuleTag rule={tie.rule} />
+                  {outcome} {say(tie.note)} <RuleTag rule={tie.rule} />
                 </li>
               );
             })}
@@ -159,25 +174,37 @@ function ScoreExplanationDialog({
 
   if (!target) return null;
 
-  const title = `How ${target.sail}'s score was calculated`;
-  let body: React.ReactNode = <p>Loading…</p>;
+  const title = t("How {sail}'s score was calculated", {
+    sail: target.sail,
+  });
+  let body: React.ReactNode = <p>{t('Loading…')}</p>;
   if (error) {
-    body = <p role="alert">Could not explain this score: {error}</p>;
+    body = (
+      <p role="alert">
+        {t('Could not explain this score: {error}', { error: say(error) })}
+      </p>
+    );
   } else if (explanation) {
     body = (
       <>
         {explanation.overall && (
           <section>
-            <h4>Overall: {explanation.overall.points} points</h4>
+            <h4>
+              {t('Overall: {points} points', {
+                points: explanation.overall.points,
+              })}
+            </h4>
             <p>
-              {explanation.overall.text}{' '}
+              {say(explanation.overall.text)}{' '}
               <RuleTag rule={explanation.overall.rule} />
             </p>
           </section>
         )}
         {explanation.final && (
           <SeriesSection
-            title={`Final series (${explanation.final.fleet})`}
+            title={t('Final series ({fleet})', {
+              fleet: explanation.final.fleet,
+            })}
             block={explanation.final}
             boatId={target.boatId}
             sail={target.sail}
@@ -185,14 +212,14 @@ function ScoreExplanationDialog({
         )}
         {explanation.qualifying && (
           <SeriesSection
-            title="Qualifying series"
+            title={t('Qualifying series')}
             block={explanation.qualifying}
             boatId={target.boatId}
             sail={target.sail}
           />
         )}
         {!explanation.qualifying && !explanation.final && (
-          <p>No races have been scored for this boat yet.</p>
+          <p>{t('No races have been scored for this boat yet.')}</p>
         )}
       </>
     );
@@ -210,7 +237,8 @@ function ScoreExplanationDialog({
             <h3 className="dialog-title">{title}</h3>
             <p className="dialog-subtitle">
               {target.name}
-              {target.place != null ? ` — place ${target.place}` : ''}
+              {target.place != null &&
+                ` — ${t('place {place}', { place: target.place })}`}
             </p>
           </div>
         </DialogHead>
@@ -224,7 +252,7 @@ function ScoreExplanationDialog({
           className="btn-outline"
           onClick={onClose}
         >
-          Close
+          {t('Close')}
         </button>
       </div>
     </Dialog>

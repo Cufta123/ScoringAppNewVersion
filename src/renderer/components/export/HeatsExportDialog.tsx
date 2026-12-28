@@ -8,7 +8,7 @@ import useDocumentExport, {
   type ExportedEvent,
 } from '../../hooks/useDocumentExport';
 import {
-  DEFAULT_COMMON_SETTINGS,
+  defaultCommonSettings,
   toCommonOptions,
   type CommonSettings,
 } from '../../exports/commonSettings';
@@ -25,7 +25,8 @@ import {
   type HeatsOptions,
 } from '../../exports/heats';
 import type { ExportFormat } from '../../exports/exportActions';
-import plural from '../../../shared/plural';
+import { appLanguage } from '../../../shared/i18n/language';
+import { t } from '../../../shared/i18n';
 
 const FORMATS: ExportFormat[] = ['pdf', 'xlsx', 'html'];
 
@@ -54,11 +55,11 @@ const BUILDERS: DocumentBuilders<ReturnType<typeof buildHeatsModel>> = {
   workbook: buildHeatsWorkbook,
 };
 
-const DEFAULT_SETTINGS: Settings = {
-  common: DEFAULT_COMMON_SETTINGS,
+const defaultSettings = (): Settings => ({
+  common: defaultCommonSettings(),
   doc: DEFAULT_HEATS_OPTIONS,
   titleRound: '',
-};
+});
 
 interface HeatsExportDialogProps {
   onClose: () => void;
@@ -82,7 +83,7 @@ export default function HeatsExportDialog({
   const [settings, setSettings] = useExportOptions<Settings>(
     eventId,
     'heats',
-    DEFAULT_SETTINGS,
+    defaultSettings,
   );
 
   const rounds = useMemo(() => listHeatRounds(heats), [heats]);
@@ -139,7 +140,7 @@ export default function HeatsExportDialog({
 
   return (
     <ExportDialog
-      title="Export heats"
+      title={t('Export heats')}
       onClose={onClose}
       output={output}
       formats={FORMATS}
@@ -164,33 +165,38 @@ export default function HeatsExportDialog({
         logo={logo}
       />
 
-      <OptionSection title="Heats">
+      <OptionSection title={t('Heats')}>
         {rounds.length > 0 ? (
           <SelectField<string>
-            label="Round"
+            label={t('Round')}
             value={roundKey}
             options={rounds.map((round) => ({
               value: round.key,
-              label: `${roundLabel(round, 'en')} (${plural(round.heatCount, 'heat')})`,
+              label: t('{round} ({n} {n|heat|heats})', {
+                round: roundLabel(round, appLanguage()),
+                n: round.heatCount,
+              }),
             }))}
             onChange={(round) => setChosen({ round, latest })}
           />
         ) : (
-          <p className="export-hint">There are no heats to export yet.</p>
+          <p className="export-hint">
+            {t('There are no heats to export yet.')}
+          </p>
         )}
         <CheckField
-          label="One heat per page"
+          label={t('One heat per page')}
           checked={doc.onePerPage}
           disabled={doc.scoringSheets}
           hint={
             doc.scoringSheets
-              ? 'Scoring sheets always have one heat per page.'
+              ? t('Scoring sheets always have one heat per page.')
               : undefined
           }
           onChange={(on) => setDoc((c) => ({ ...c, onePerPage: on }))}
         />
         <CheckField
-          label="Scoring sheets (blank Place/Notes columns)"
+          label={t('Scoring sheets (blank Place/Notes columns)')}
           checked={doc.scoringSheets}
           onChange={(on) => setDoc((c) => ({ ...c, scoringSheets: on }))}
         />
@@ -198,16 +204,16 @@ export default function HeatsExportDialog({
 
       {/* Off unless ticked, as on the starting list: in a one-design event
           they repeat the same words on every row. */}
-      <OptionSection title="Columns">
+      <OptionSection title={t('Columns')}>
         {COLUMNS.map(({ key, label }) => (
           <CheckField
             key={key}
-            label={label}
+            label={t(label)}
             checked={heatColumns[key] && !doc.scoringSheets}
             disabled={doc.scoringSheets}
             hint={
               doc.scoringSheets
-                ? 'Scoring sheets have Place and Notes columns instead.'
+                ? t('Scoring sheets have Place and Notes columns instead.')
                 : undefined
             }
             onChange={(on) =>

@@ -3,9 +3,8 @@
  * start, score a race, take back a mistake, and what to do when something is
  * stuck. It must stay ONE page (e2e/quick-guide.spec.ts).
  *
- * A name in [square brackets] is a button of the app, drawn as one. It stays
- * in English in the Croatian text too, as it is on the screen, and must be
- * the button's real name (quickGuide.test.ts looks it up in the screens).
+ * A name in [square brackets] is a button of the app, drawn as one and written
+ * as the screen has it now (guide/names.ts), from its English name here.
  */
 import escapeHtml from '../utils/escapeHtml';
 import { USB_COPY_FOLDER } from '../../shared/usbCopy';
@@ -45,9 +44,9 @@ export const QUICK_GUIDE: Record<ExportLanguage, Guide> = {
         title: 'After each race',
         numbered: true,
         steps: [
-          'On [Scoring] press [Score this heat] (or “Score race 2”, 3…) on the card of the heat.',
+          'On [Scoring] press [Score this heat] (or [Score race 2], 3…) on the card of the heat.',
           'Type the sail numbers in the order they finished, for example 101 205 88, and press Enter.',
-          'For a boat that did not finish or did not start, choose the code (DNF, DNS…) beside her name, under Penalty.',
+          'For a boat that did not finish or did not start, choose the code (DNF, DNS…) beside her name, under [[Penalty]].',
           'When every boat is in, press [Submit scores].',
           'When all heats are scored, press the green button for the next round.',
           'The standings are on [Leaderboard]. Print them with [Export…].',
@@ -58,7 +57,7 @@ export const QUICK_GUIDE: Record<ExportLanguage, Guide> = {
         numbered: false,
         steps: [
           '**A wrong place or code:** [Leaderboard], then [Edit results]. Correct it and press [Save changes]. In the Final Series the button is [Edit final] or [Edit qualifying].',
-          '**A whole race is wrong:** on [Scoring] press [Undo this heat] (or “Undo race 2”, 3…) on its card, then score it again. Press [Bring the order back] to correct only what was wrong.',
+          '**A whole race is wrong:** on [Scoring] press [Undo this heat] (or [Undo race 2], 3…) on its card, then score it again. Press [Bring the order back] to correct only what was wrong.',
           '**Anything else:** press [Undo / History] at the top, then [Undo last change].',
           '**Further back:** in [Undo / History] find the last line that was still right and press [Go back to here]. The app first shows what will be taken back.',
           '**You want it back after all:** press [Bring everything back]. Nothing is lost.',
@@ -70,7 +69,7 @@ export const QUICK_GUIDE: Record<ExportLanguage, Guide> = {
         steps: [
           '**A red or yellow message:** read it to the end. It says what did not happen and what to do. What the app refused has changed nothing.',
           '**The app does not respond:** close it and open it again. Submitted results are saved. Check the last race.',
-          `**“No USB copy” at the top:** put the stick back in. The copy is made by itself.`,
+          `**“[[No USB copy]]” at the top:** put the stick back in. The copy is made by itself.`,
           `**The computer broke:** open the app on another computer, put the stick in and press [Import from backup…]. In the folder “${USB_COPY_FOLDER}” choose the file with the name of your event.`,
           '**Nothing helps:** write the finishing order on paper and carry on. You can enter it later. Press [Help], then [Report a problem…].',
         ],
@@ -80,15 +79,15 @@ export const QUICK_GUIDE: Record<ExportLanguage, Guide> = {
   },
   hr: {
     title: 'Kratke upute',
-    note: 'Nazivi u okvirima su gumbi u aplikaciji. Sve što potvrdiš odmah je spremljeno.',
+    note: 'Nazivi u okvirima su gumbi u aplikaciji. Sve što spremiš odmah je spremljeno.',
     sections: [
       {
         title: 'Prije prve utrke',
         numbered: true,
         steps: [
           'Pritisni [New event], upiši naziv, mjesto i datume, pa [Create event].',
-          'Pritisni [Open] uz natjecanje. Na [Entries] dodaj jedriličare: jednog po jednog s [Add sailor] ili sve odjednom s [Excel or CSV].',
-          'Na [Scoring] odaberi broj heatova i pritisni [Create heats].',
+          'Pritisni [Open] uz natjecanje. Na stranici [Entries] dodaj jedriličare: jednog po jednog s [Add sailor] ili sve odjednom s [Excel or CSV].',
+          'Na stranici [Scoring] odaberi broj heatova i pritisni [Create heats].',
           'Popise heatova i zapisnike za bodovanje ispiši s [Export heats…].',
           'Stavi USB stick. Pritisni [Help], pa [Copy on a USB stick…] i odaberi stick. Otad aplikacija na njega kopira svaku promjenu.',
         ],
@@ -97,20 +96,20 @@ export const QUICK_GUIDE: Record<ExportLanguage, Guide> = {
         title: 'Nakon svake utrke (plova)',
         numbered: true,
         steps: [
-          'Na [Scoring] pritisni [Score this heat] (ili „Score race 2”, 3…) na kartici heata.',
+          'Na stranici [Scoring] pritisni [Score this heat] (ili [Score race 2], 3…) na kartici heata.',
           'Upiši brojeve jedara redom kojim su ušli u cilj, na primjer 101 205 88, i pritisni Enter.',
-          'Brodu koji nije završio ili nije startao odaberi oznaku (DNF, DNS…) uz ime, u stupcu Penalty.',
+          'Brodu koji nije završio ili nije startao odaberi oznaku (DNF, DNS…) uz ime, u stupcu [[Penalty]].',
           'Kad su svi brodovi upisani, pritisni [Submit scores].',
           'Kad su svi heatovi upisani, pritisni zeleni gumb za sljedeće kolo.',
-          'Poredak je na [Leaderboard]. Ispiši ga s [Export…].',
+          'Bodovi su na stranici [Leaderboard]. Ispiši ga s [Export…].',
         ],
       },
       {
         title: 'Kako vratiti pogrešku',
         numbered: false,
         steps: [
-          '**Krivo mjesto ili oznaka:** [Leaderboard], pa [Edit results]. Ispravi i pritisni [Save changes]. U finalnoj seriji gumb je [Edit final] ili [Edit qualifying].',
-          '**Cijela utrka je kriva:** na [Scoring] pritisni [Undo this heat] (ili „Undo race 2”, 3…) na kartici heata, pa je upiši ponovno. [Bring the order back] vrati stari redoslijed, pa ispravi samo ono što je krivo.',
+          '**Krivo mjesto ili oznaka:** [Leaderboard], pa [Edit results]. Ispravi i pritisni [Save changes]. U finalu gumb je [Edit final] ili [Edit qualifying].',
+          '**Cijela utrka je kriva:** na stranici [Scoring] pritisni [Undo this heat] (ili [Undo race 2], 3…) na kartici heata, pa je upiši ponovno. [Bring the order back] vrati stari redoslijed, pa ispravi samo ono što je krivo.',
           '**Bilo što drugo:** pritisni [Undo / History] na vrhu, pa [Undo last change].',
           '**Još dalje unatrag:** u [Undo / History] nađi zadnji redak koji je još bio točan i pritisni [Go back to here]. Aplikacija prvo pokaže što će vratiti.',
           '**Ipak želiš sve natrag:** pritisni [Bring everything back]. Ništa se ne gubi.',
@@ -121,8 +120,8 @@ export const QUICK_GUIDE: Record<ExportLanguage, Guide> = {
         numbered: false,
         steps: [
           '**Crvena ili žuta poruka:** pročitaj je do kraja. Piše što nije uspjelo i što treba napraviti. Ono što je aplikacija odbila nije ništa promijenilo.',
-          '**Aplikacija ne reagira:** zatvori je i ponovno otvori. Potvrđeni rezultati su spremljeni. Provjeri zadnju utrku.',
-          '**Na vrhu piše „No USB copy”:** vrati stick u računalo. Kopija se napravi sama.',
+          '**Aplikacija ne reagira:** zatvori je i ponovno otvori. Upisani rezultati su spremljeni. Provjeri zadnju utrku.',
+          '**Na vrhu piše „[[No USB copy]]”:** vrati stick u računalo. Kopija se napravi sama.',
           `**Računalo se pokvarilo:** otvori aplikaciju na drugom računalu, stavi stick i pritisni [Import from backup…]. U mapi „${USB_COPY_FOLDER}” odaberi datoteku s imenom natjecanja.`,
           '**Ništa ne pomaže:** zapiši redoslijed ulaska u cilj na papir i nastavi. Upisati ga možeš kasnije. Pritisni [Help], pa [Report a problem…].',
         ],

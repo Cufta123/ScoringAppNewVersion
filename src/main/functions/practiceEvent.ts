@@ -4,9 +4,8 @@ import { isPractice } from '../database/practice';
 import { lastChangeId, tagChanges } from './changeJournal';
 import createEvent from './createEvent';
 import { enterSailor } from './sailorEntry';
+import { t } from '../../shared/i18n';
 import type { LessonId } from '../../shared/ipc';
-
-const NAME = 'Practice regatta';
 
 type Entry = [string, string, string, string, string, number];
 
@@ -64,9 +63,10 @@ const day = (from: Date, plus: number): string => {
 
 /** Into the (empty) practice database, as two lines of its history. */
 export default function fillPractice(lesson: LessonId, today = new Date()) {
+  const eventName = t('Practice regatta');
   const eventId = createEvent({
-    name: NAME,
-    location: 'Practice Bay',
+    name: eventName,
+    location: t('Practice Bay'),
     startDate: day(today, 0),
     endDate: day(today, 1),
   });
@@ -90,7 +90,7 @@ export default function fillPractice(lesson: LessonId, today = new Date()) {
     );
   })();
   tagChanges(before, 'importSailors');
-  return { eventId, eventName: NAME };
+  return { eventId, eventName };
 }
 
 /** What would be lost with the practice is not begun in it. */

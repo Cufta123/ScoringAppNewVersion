@@ -13,7 +13,7 @@ import useMarkedStatus, {
 } from '../../hooks/useMarkedStatus';
 import { queries, useReportQueryError } from '../../api/queries';
 import {
-  DEFAULT_COMMON_SETTINGS,
+  defaultCommonSettings,
   contentMark,
   toCommonOptions,
 } from '../../exports/commonSettings';
@@ -28,10 +28,11 @@ import {
   type StartingListSort,
 } from '../../exports/startingList';
 import type { ExportFormat } from '../../exports/exportActions';
+import { t, type ScreenText } from '../../../shared/i18n';
 
 const FORMATS: ExportFormat[] = ['pdf', 'xlsx', 'html'];
 
-const SORTS: ReadonlyArray<{ value: StartingListSort; label: string }> = [
+const SORTS: ReadonlyArray<{ value: StartingListSort; label: ScreenText }> = [
   { value: 'sail', label: 'Sail number' },
   { value: 'country', label: 'Country' },
   { value: 'surname', label: 'Surname' },
@@ -46,11 +47,11 @@ const BUILDERS: DocumentBuilders<ReturnType<typeof buildStartingListModel>> = {
   workbook: buildStartingListWorkbook,
 };
 
-const DEFAULT_SETTINGS: Settings = {
-  common: DEFAULT_COMMON_SETTINGS,
+const defaultSettings = (): Settings => ({
+  common: defaultCommonSettings(),
   doc: DEFAULT_STARTING_LIST_OPTIONS,
   statusFor: '',
-};
+});
 
 interface StartingListExportDialogProps {
   onClose: () => void;
@@ -68,7 +69,7 @@ export default function StartingListExportDialog({
   const [settings, setSettings] = useExportOptions<Settings>(
     eventId,
     'startingList',
-    DEFAULT_SETTINGS,
+    defaultSettings,
   );
   const { doc } = settings;
 
@@ -145,13 +146,15 @@ export default function StartingListExportDialog({
 
   return (
     <ExportDialog
-      title="Export starting list"
+      title={t('Export starting list')}
       onClose={onClose}
       output={output}
       formats={FORMATS}
       notice={
         statusEnded
-          ? 'The entries have changed since the list was marked Official, so the status is Provisional again.'
+          ? t(
+              'The entries have changed since the list was marked Official, so the status is Provisional again.',
+            )
           : null
       }
     >
@@ -163,38 +166,41 @@ export default function StartingListExportDialog({
         logo={logo}
       />
 
-      <OptionSection title="Starting list">
+      <OptionSection title={t('Starting list')}>
         <SelectField<StartingListSort>
-          label="Sort by"
+          label={t('Sort by')}
           value={doc.sort}
-          options={SORTS}
+          options={SORTS.map(({ value, label }) => ({
+            value,
+            label: t(label),
+          }))}
           onChange={(sort) => setDoc((c) => ({ ...c, sort }))}
         />
         <CheckField
-          label="Group by country, with entry counts"
+          label={t('Group by country, with entry counts')}
           checked={doc.groupByCountry}
           onChange={(on) => setDoc((c) => ({ ...c, groupByCountry: on }))}
         />
         <CheckField
-          label="Total entries line"
+          label={t('Total entries line')}
           checked={doc.totalEntries}
           onChange={(on) => setDoc((c) => ({ ...c, totalEntries: on }))}
         />
       </OptionSection>
 
-      <OptionSection title="Columns">
+      <OptionSection title={t('Columns')}>
         <CheckField
-          label="Club"
+          label={t('Club')}
           checked={doc.columns.club}
           onChange={(on) => setColumn('club', on)}
         />
         <CheckField
-          label="Subgroup"
+          label={t('Subgroup')}
           checked={doc.columns.subgroup}
           onChange={(on) => setColumn('subgroup', on)}
         />
         <CheckField
-          label="Boat model"
+          label={t('Boat model')}
           checked={doc.columns.boatModel}
           onChange={(on) => setColumn('boatModel', on)}
         />

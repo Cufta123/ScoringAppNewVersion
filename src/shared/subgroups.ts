@@ -3,9 +3,11 @@
 // import so they all speak the same vocabulary (M / GM / L / U25 / U16) instead
 // of drifting between subgroup codes and raw category names.
 
+import type { ScreenText } from './i18n';
+
 interface SubgroupOption {
   value: string;
-  label: string;
+  label: ScreenText;
   categoryId: number;
   categoryName: string;
 }

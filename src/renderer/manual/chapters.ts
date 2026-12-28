@@ -5,11 +5,11 @@
  * shows the steps of its part: the numbers drawn on it are the steps' numbers
  * (e2e/manual.spec.ts takes the pictures from the app and finds the places).
  *
- * A name in [square brackets] is a button of the app: it stays in English in
- * the Croatian text, as it is on the screen, and manual.test.ts looks it up
- * there. A name that changes ("Score Heat A1") goes in quotes.
+ * A name in [square brackets] is a button of the app, by its English name; it
+ * is drawn with the name the screen has now, as is any other name in
+ * [[double ones]] (guide/names.ts). manual.test.ts looks each one up.
  */
-import type { InBoth } from '../guide/language';
+import type { InBoth } from '../guide/inBoth';
 import type { PictureName } from './pictures';
 
 export interface ManualPart {
@@ -56,16 +56,16 @@ const START: ManualChapter = {
         {
           steps: [
             say(
-              '**Entries:** enter every boat.',
-              '**Entries** (prijave): upiši sve brodove.',
+              '**[[Entries]]:** enter every boat.',
+              '**[[Entries]]:** upiši sve brodove.',
             ),
             say(
-              '**Scoring:** make the heats, and after each race type the finish order.',
-              '**Scoring** (bodovanje): napravi heatove, a nakon svake utrke upiši redoslijed u cilju.',
+              '**[[Scoring]]:** make the heats, and after each race type the finish order.',
+              '**[[Scoring]]:** napravi heatove, a nakon svake utrke upiši redoslijed u cilju.',
             ),
             say(
-              '**Leaderboard:** the standings are worked out by themselves. Print them or correct a result here.',
-              '**Leaderboard** (poredak): bodovi se računaju sami. Ovdje se poredak ispisuje i rezultat ispravlja.',
+              '**[[Leaderboard]]:** the standings are worked out by themselves. Print them or correct a result here.',
+              '**[[Leaderboard]]:** bodovi se računaju sami. Ovdje se poredak ispisuje i rezultat ispravlja.',
             ),
           ],
           picture: 'pages',
@@ -74,7 +74,7 @@ const START: ManualChapter = {
       notes: [
         say(
           'What you add or submit is saved at once. There is no button to save the regatta.',
-          'Sve što dodaš ili potvrdiš odmah je spremljeno. Nema gumba za spremanje regate.',
+          'Sve što dodaš ili upišeš odmah je spremljeno. Nema gumba za spremanje regate.',
         ),
         say(
           'To try everything without any harm, press [Help], then [Tutorial].',
@@ -110,8 +110,8 @@ const START: ManualChapter = {
       ],
       notes: [
         say(
-          'Leave **Advanced SHRS options** alone, unless the sailing instructions ask for another way of discarding races or making heats.',
-          '**Advanced SHRS options** ne diraj, osim ako upute za jedrenje traže drugačije odbacivanje utrka ili drugačije heatove.',
+          'Leave **[[Advanced SHRS options]]** alone, unless the sailing instructions ask for another way of discarding races or making heats.',
+          '**[[Advanced SHRS options]]** ne diraj, osim ako upute za jedrenje traže drugačije odbacivanje utrka ili drugačije heatove.',
         ),
       ],
     },
@@ -142,8 +142,8 @@ const START: ManualChapter = {
       ],
       notes: [
         say(
-          'A deleted event is not lost. At the bottom of the first page open **Deleted events** and press [Bring back].',
-          'Obrisano natjecanje nije izgubljeno. Na dnu prve stranice otvori **Deleted events** i pritisni [Bring back].',
+          'A deleted event is not lost. At the bottom of the first page open **[[Deleted events]]** and press [Bring back].',
+          'Obrisano natjecanje nije izgubljeno. Na dnu prve stranice otvori **[[Deleted events]]** i pritisni [Bring back].',
         ),
       ],
     },
@@ -164,7 +164,7 @@ const ENTRIES: ManualChapter = {
             say('Open the page [Entries].', 'Otvori stranicu [Entries].'),
             say(
               'Fill in the name, club, sail number, country and subgroup (age group).',
-              'Upiši ime, prezime, klub, broj jedra, državu i podgrupu (dobnu skupinu).',
+              'Upiši ime, prezime, klub, broj jedra, državu i podskupinu (dobnu skupinu).',
             ),
             say(
               'Press [Add sailor]. The boat comes up on the list, and the form is ready for the next one.',
@@ -190,7 +190,7 @@ const ENTRIES: ManualChapter = {
           steps: [
             say(
               'On [Entries] press [Boats on file].',
-              'Na [Entries] pritisni [Boats on file].',
+              'Na stranici [Entries] pritisni [Boats on file].',
             ),
             say(
               'Click the box and pick the boats, as many as you want. Typing a name or a sail number shortens the list.',
@@ -210,15 +210,15 @@ const ENTRIES: ManualChapter = {
           steps: [
             say(
               'On [Entries] press [Excel or CSV].',
-              'Na [Entries] pritisni [Excel or CSV].',
+              'Na stranici [Entries] pritisni [Excel or CSV].',
             ),
             say(
               'Press [Choose Excel or CSV file] and choose your list. Its first row must name the columns: at least first name, surname, country and sail number.',
               'Pritisni [Choose Excel or CSV file] i odaberi svoj popis. U prvom retku moraju biti nazivi stupaca: barem ime, prezime, država i broj jedra.',
             ),
             say(
-              'Look at the rows the app has read, then press the green button “Import … sailors”.',
-              'Pogledaj retke koje je aplikacija pročitala, pa pritisni zeleni gumb „Import … sailors”.',
+              'Look at the rows the app has read, then press the green button, for example [Import 24 sailors].',
+              'Pogledaj retke koje je aplikacija pročitala, pa pritisni zeleni gumb, na primjer [Import 24 sailors].',
             ),
           ],
           picture: 'import-file',
@@ -267,7 +267,7 @@ const ENTRIES: ManualChapter = {
           steps: [
             say(
               'On [Entries] press [Add a late boat…], fill in the form and press [Add sailor].',
-              'Na [Entries] pritisni [Add a late boat…], ispuni obrazac i pritisni [Add sailor].',
+              'Na stranici [Entries] pritisni [Add a late boat…], ispuni obrazac i pritisni [Add sailor].',
             ),
           ],
           picture: 'late-boat',
@@ -279,8 +279,8 @@ const ENTRIES: ManualChapter = {
               'Odaberi što dobiva za propuštene utrke. Ako ne znaš, ostavi **DNC**: tako kaže pravilo.',
             ),
             say(
-              'Press the green button “Add …”.',
-              'Pritisni zeleni gumb „Add …”.',
+              'Press the green button, for example [Add CRO 12].',
+              'Pritisni zeleni gumb, na primjer [Add CRO 12].',
             ),
           ],
           picture: 'late-question',
@@ -295,7 +295,7 @@ const ENTRIES: ManualChapter = {
           steps: [
             say(
               'On [Entries] press [Export starting list…] above the list.',
-              'Na [Entries] pritisni [Export starting list…] iznad popisa.',
+              'Na stranici [Entries] pritisni [Export starting list…] iznad popisa.',
             ),
           ],
         },
@@ -363,8 +363,8 @@ const SCORING: ManualChapter = {
         {
           steps: [
             say(
-              'In the row of the boat open **Move…** and choose the heat.',
-              'U retku broda otvori **Move…** i odaberi heat.',
+              'In the row of the boat open [Move…] and choose the heat.',
+              'U retku broda otvori [Move…] i odaberi heat.',
             ),
             say('Press [Move boat].', 'Pritisni [Move boat].'),
           ],
@@ -383,15 +383,15 @@ const SCORING: ManualChapter = {
           steps: [
             say(
               'On [Scoring] press [Export heats…].',
-              'Na [Scoring] pritisni [Export heats…].',
+              'Na stranici [Scoring] pritisni [Export heats…].',
             ),
           ],
         },
         {
           steps: [
             say(
-              'For sheets to write the finish order on, tick **Scoring sheets**. Without it you get the list for the notice board.',
-              'Za papire na koje se piše redoslijed u cilju označi **Scoring sheets**. Bez toga dobiješ popis za oglasnu ploču.',
+              'For sheets to write the finish order on, tick **[[Scoring sheets]]**. Without it you get the list for the notice board.',
+              'Za papire na koje se piše redoslijed u cilju označi **[[Scoring sheets]]**. Bez toga dobiješ popis za oglasnu ploču.',
             ),
             say(
               'Press [Print…], or save it as [PDF].',
@@ -409,8 +409,8 @@ const SCORING: ManualChapter = {
         {
           steps: [
             say(
-              'On [Scoring] press the green button “Score Heat …”, or [Score this heat] on the card of the heat.',
-              'Na [Scoring] pritisni zeleni gumb „Score Heat …” ili [Score this heat] na kartici heata.',
+              'On [Scoring] press the green button, for example [Score Heat A1], or [Score this heat] on the card of the heat.',
+              'Na stranici [Scoring] pritisni zeleni gumb, na primjer [Score Heat A1], ili [Score this heat] na kartici heata.',
             ),
           ],
           picture: 'open-race',
@@ -422,8 +422,8 @@ const SCORING: ManualChapter = {
               'Upiši brojeve jedara redom kojim su ušli u cilj, s razmakom između njih, i pritisni Enter. Možeš i klikati brod po brod.',
             ),
             say(
-              'A boat without a place: choose the code in her row, under **Penalty**. **DNF** is for one that did not finish, **DNS** for one that did not start.',
-              'Brod bez mjesta: odaberi oznaku u njegovu retku, pod **Penalty**. **DNF** znači da nije završio, a **DNS** da nije startao.',
+              'A boat without a place: choose the code in her row, under **[[Penalty]]**. **DNF** is for one that did not finish, **DNS** for one that did not start.',
+              'Brod bez mjesta: odaberi oznaku u njegovu retku, pod **[[Penalty]]**. **DNF** znači da nije završio, a **DNS** da nije startao.',
             ),
             say(
               'When every boat is in, press [Submit scores].',
@@ -481,8 +481,8 @@ const SCORING: ManualChapter = {
         {
           steps: [
             say(
-              'When every heat of the round is scored, press the green button “Create round …”, then [Create heats]. The app makes the new heats from the standings.',
-              'Kad su svi heatovi kola upisani, pritisni zeleni gumb „Create round …”, pa [Create heats]. Aplikacija složi nove heatove prema poretku.',
+              'When every heat of the round is scored, press the green button, for example [Create round 2], then [Create heats]. The app makes the new heats from the standings.',
+              'Kad su svi heatovi kola upisani, pritisni zeleni gumb, na primjer [Create round 2], pa [Create heats]. Aplikacija složi nove heatove prema poretku.',
             ),
           ],
           picture: 'next-round',
@@ -500,7 +500,7 @@ const SCORING: ManualChapter = {
       title: say('Start the Final Series', 'Počni finale'),
       intro: say(
         'With two or more heats the boats are divided at the end by the standings: the best sail in Gold, the next in Silver, and so on.',
-        'Kad su barem dva heata, brodovi se na kraju podijele prema poretku: najbolji jedre u skupini Gold, sljedeći u Silver i tako dalje.',
+        'Kad su barem dva heata, brodovi se na kraju podijele prema poretku: najbolji jedre u floti Gold, sljedeći u Silver i tako dalje.',
       ),
       parts: [
         {
@@ -520,7 +520,7 @@ const SCORING: ManualChapter = {
       notes: [
         say(
           'From then on each fleet is scored as a heat was. If it was too early, take it back in [Undo / History].',
-          'Otad se svaka skupina upisuje kao dosad heat. Ako je bilo prerano, vrati to u [Undo / History].',
+          'Otad se svaka flota upisuje kao dosad heat. Ako je bilo prerano, vrati to u [Undo / History].',
         ),
       ],
     },
@@ -539,8 +539,8 @@ const RESULTS: ManualChapter = {
         {
           steps: [
             say(
-              'On [Leaderboard] click the number in the column **Net**. The app shows every race of that boat and the rule for it.',
-              'Na [Leaderboard] klikni broj u stupcu **Net**. Aplikacija pokaže svaku utrku tog broda i pravilo za nju.',
+              'On [Leaderboard] click the number in the column **[[Net]]**. The app shows every race of that boat and the rule for it.',
+              'Na stranici [Leaderboard] klikni broj u stupcu **[[Net]]**. Aplikacija pokaže svaku utrku tog broda i pravilo za nju.',
             ),
           ],
           picture: 'net-points',
@@ -548,8 +548,8 @@ const RESULTS: ManualChapter = {
       ],
       notes: [
         say(
-          'A result in brackets is discarded: it does not count in **Net**. After 4 races one is discarded, after 8 two, then one more for every 8.',
-          'Rezultat u zagradi je odbačen: ne ulazi u **Net**. Nakon 4 utrke odbacuje se jedna, nakon 8 dvije, pa još jedna na svakih 8.',
+          'A result in brackets is discarded: it does not count in **[[Net]]**. After 4 races one is discarded, after 8 two, then one more for every 8.',
+          'Rezultat u zagradi je odbačen: ne ulazi u **[[Net]]**. Nakon 4 utrke odbacuje se jedna, nakon 8 dvije, pa još jedna na svakih 8.',
         ),
         say(
           'A star and grey numbers: the round is not finished yet, so it does not count yet.',
@@ -565,7 +565,7 @@ const RESULTS: ManualChapter = {
           steps: [
             say(
               'On [Leaderboard] press [Edit results]. During the Final Series the buttons are [Edit final] and [Edit qualifying].',
-              'Na [Leaderboard] pritisni [Edit results]. Za vrijeme finala gumbi su [Edit final] i [Edit qualifying].',
+              'Na stranici [Leaderboard] pritisni [Edit results]. Za vrijeme finala gumbi su [Edit final] i [Edit qualifying].',
             ),
           ],
           picture: 'edit-results',
@@ -590,8 +590,8 @@ const RESULTS: ManualChapter = {
       ],
       notes: [
         say(
-          'Two boats finished together: choose **Level with the boat ahead** for the second one.',
-          'Dva broda ušla su zajedno: kod drugoga odaberi **Level with the boat ahead**.',
+          'Two boats finished together: choose **[[Level with the boat ahead]]** for the second one.',
+          'Dva broda ušla su zajedno: kod drugoga odaberi **[[Level with the boat ahead]]**.',
         ),
         say(
           'Nothing is saved before [Save changes]. [Cancel editing] throws the corrections away.',
@@ -611,7 +611,7 @@ const RESULTS: ManualChapter = {
           steps: [
             say(
               'On [Leaderboard] press [Edit results].',
-              'Na [Leaderboard] pritisni [Edit results].',
+              'Na stranici [Leaderboard] pritisni [Edit results].',
             ),
             say(
               'In the menu of that race choose **RDG1** (average of all her races), **RDG2** (average of the races you choose) or **RDG3** (points you type).',
@@ -644,7 +644,7 @@ const RESULTS: ManualChapter = {
           steps: [
             say(
               'On [Leaderboard] press [Compare].',
-              'Na [Leaderboard] pritisni [Compare].',
+              'Na stranici [Leaderboard] pritisni [Compare].',
             ),
             say(
               'Click the two boats in the table. The app shows their races side by side and how a tie is broken.',
@@ -667,7 +667,7 @@ const RESULTS: ManualChapter = {
           steps: [
             say(
               'On [Leaderboard] press [Export…].',
-              'Na [Leaderboard] pritisni [Export…].',
+              'Na stranici [Leaderboard] pritisni [Export…].',
             ),
           ],
         },
@@ -791,8 +791,8 @@ const UNDO: ManualChapter = {
         {
           steps: [
             say(
-              'On [Scoring] press [Undo this heat] on the card of the heat (or “Undo race 2”), then [Undo race].',
-              'Na [Scoring] pritisni [Undo this heat] na kartici heata (ili „Undo race 2”), pa [Undo race].',
+              'On [Scoring] press [Undo this heat] on the card of the heat (or [Undo race 2]), then [Undo race].',
+              'Na stranici [Scoring] pritisni [Undo this heat] na kartici heata (ili [Undo race 2]), pa [Undo race].',
             ),
           ],
           picture: 'undo-heat',
@@ -840,8 +840,8 @@ const SAFETY: ManualChapter = {
       ],
       notes: [
         say(
-          'The time of the last copy is at the top of the window. “No USB copy” there means that the stick is out: put it back.',
-          'Vrijeme zadnje kopije piše na vrhu prozora. Ako tamo piše „No USB copy”, stick nije u računalu: vrati ga.',
+          'The time of the last copy is at the top of the window. “[[No USB copy]]” there means that the stick is out: put it back.',
+          'Vrijeme zadnje kopije piše na vrhu prozora. Ako tamo piše „[[No USB copy]]”, stick nije u računalu: vrati ga.',
         ),
       ],
     },
@@ -888,16 +888,16 @@ const SAFETY: ManualChapter = {
           '**Crvena ili žuta:** prvi redak kaže što nije uspjelo, sljedeći zašto i što napraviti. Ono što je aplikacija odbila nije ništa promijenilo.',
         ),
         say(
-          '**“Unexpected problem” with a code:** check the last thing you did before going on. If it comes again, report it.',
-          '**„Unexpected problem” s kodom:** prije nastavka provjeri zadnje što je napravljeno. Ako se ponovi, prijavi problem.',
+          '**An unexpected problem with a code:** check the last thing you did before going on. If it comes again, report it.',
+          '**Neočekivana greška s oznakom:** prije nastavka provjeri zadnje što je napravljeno. Ako se ponovi, prijavi problem.',
         ),
         say(
-          '**“Automatic backup failed”:** the results are still saved, but the disk is full. Free some space.',
-          '**„Automatic backup failed”:** rezultati se i dalje spremaju, ali disk je pun. Oslobodi malo mjesta.',
+          '**“[[Automatic backup failed]]”:** the results are still saved, but the disk is full. Free some space.',
+          '**„[[Automatic backup failed]]”:** rezultati se i dalje spremaju, ali disk je pun. Oslobodi malo mjesta.',
         ),
         say(
           '**The app does not respond:** close it and open it again. What was submitted is saved, and so is a half-typed finish order.',
-          '**Aplikacija ne reagira:** zatvori je i ponovno otvori. Sve potvrđeno je spremljeno, a i dopola upisan redoslijed.',
+          '**Aplikacija ne reagira:** zatvori je i ponovno otvori. Upisane utrke su spremljene, a i dopola upisan redoslijed.',
         ),
       ],
     },
@@ -958,31 +958,31 @@ const WORDS: ManualChapter = {
         ),
         say(
           '**Round:** every heat has sailed once.',
-          '**Round** (kolo): svaki je heat jedrio jednom.',
+          '**Kolo:** svaki je heat jedrio jednom.',
         ),
         say(
           '**Qualifying Series:** the first part, in which the heats are mixed after each round. **Q1** is its first race.',
-          '**Qualifying Series** (kvalifikacije): prvi dio, u kojem se heatovi miješaju nakon svakog kola. **Q1** je prva utrka.',
+          '**Kvalifikacije:** prvi dio, u kojem se heatovi miješaju nakon svakog kola. **Q1** je prva utrka.',
         ),
         say(
           '**Final Series:** the second part, in fleets by the standings (Gold, Silver…). **F1** is its first race.',
-          '**Final Series** (finale): drugi dio, u skupinama prema poretku (Gold, Silver…). **F1** je prva utrka.',
+          '**Finale:** drugi dio, u flotama prema poretku (Gold, Silver…). **F1** je prva utrka.',
         ),
         say(
-          '**Total and Net:** all points, and the points without the discarded races. Net decides.',
-          '**Total i Net:** svi bodovi, i bodovi bez odbačenih utrka. Odlučuje Net.',
+          '**[[Total]] and [[Net]]:** all points, and the points without the discarded races. [[Net]] decides.',
+          '**[[Total]] i [[Net]]:** svi bodovi, i bodovi bez odbačenih utrka. Odlučuje [[Net]].',
         ),
         say(
           '**Discard:** the worst race of a boat, which does not count.',
-          '**Discard** (odbačena utrka): najlošija utrka broda, koja se ne računa.',
+          '**Odbačena utrka:** najlošija utrka broda, koja se ne računa.',
         ),
         say(
           '**Tie:** two boats with equal points. Their races decide who is ahead; [Compare] shows how.',
-          '**Tie** (izjednačenje): dva broda s jednakim bodovima. O redoslijedu odlučuju njihove utrke, a [Compare] pokaže kako.',
+          '**Izjednačenje:** dva broda s jednakim bodovima. O redoslijedu odlučuju njihove utrke, a [Compare] pokaže kako.',
         ),
         say(
           '**Redress:** points given by the protest committee.',
-          '**Redress** (zadovoljština): bodovi koje dodijeli žiri.',
+          '**Zadovoljština:** bodovi koje dodijeli žiri.',
         ),
         say(
           '**SHRS and RRS:** the rules the app scores by, the Simple Heat Racing System and the Racing Rules of Sailing.',
@@ -994,8 +994,8 @@ const WORDS: ManualChapter = {
       id: 'codes',
       title: say('Codes: DNF, OCS, DSQ…', 'Oznake: DNF, OCS, DSQ…'),
       intro: say(
-        'Choose a code while entering a race under **Penalty**, or later with [Edit results].',
-        'Oznaku odaberi pri upisu utrke pod **Penalty** ili kasnije s [Edit results].',
+        'Choose a code while entering a race under **[[Penalty]]**, or later with [Edit results].',
+        'Oznaku odaberi pri upisu utrke pod **[[Penalty]]** ili kasnije s [Edit results].',
       ),
       parts: [],
       hasCodes: true,

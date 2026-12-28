@@ -1,10 +1,12 @@
 import { memo, useState } from 'react';
+import useLanguage from '../../hooks/useLanguage';
 import { formatDateTime, formatTimeOfDay } from '../../utils/formatDate';
 import {
   HistoryAction,
   summarizeAction,
 } from '../../../shared/history/describe';
 import { START_OF_HISTORY } from '../../../shared/history/restore';
+import { say, t } from '../../../shared/i18n';
 
 interface HistoryRowProps {
   /** None for the start of the history. */
@@ -37,10 +39,13 @@ function HistoryRow({
   onUndoOnly = undefined,
 }: HistoryRowProps) {
   const [open, setOpen] = useState(false);
+  useLanguage();
   const id = action ? action.action_id : START_OF_HISTORY;
-  const named = action ? `${title}, ${formatDateTime(action.at)}` : title;
+  const named = action
+    ? `${say(title)}, ${formatDateTime(action.at)}`
+    : say(title);
   // To a change that was taken back it is a return: it will count again.
-  const goLabel = takenBack ? 'Return to here' : 'Go back to here';
+  const goLabel = takenBack ? t('Return to here') : t('Go back to here');
   let lines: string[] = matches ?? [];
   if (open && action) lines = summarizeAction(action).lines;
 
@@ -55,18 +60,20 @@ function HistoryRow({
           {action ? formatTimeOfDay(action.at) : ''}
         </time>
         <span className="history-row-title">
-          <strong>{title}</strong>
-          {takenBack && <span className="pill pill--tag">Taken back</span>}
+          <strong>{say(title)}</strong>
+          {takenBack && (
+            <span className="pill pill--tag">{t('Taken back')}</span>
+          )}
         </span>
         {action && (
           <button
             type="button"
             className="btn-ghost btn-sm"
             aria-expanded={open}
-            aria-label={`Details: ${named}`}
+            aria-label={t('Details: {named}', { named })}
             onClick={() => setOpen((value) => !value)}
           >
-            Details{' '}
+            {t('Details')}{' '}
             <i
               className={`fa ${open ? 'fa-chevron-up' : 'fa-chevron-down'}`}
               aria-hidden="true"
@@ -75,8 +82,8 @@ function HistoryRow({
         )}
         {here && (
           <span className="pill pill--ok history-here">
-            <i className="fa fa-location-dot" aria-hidden="true" /> The event is
-            here now
+            <i className="fa fa-location-dot" aria-hidden="true" />{' '}
+            {t('The event is here now')}
           </span>
         )}
         {!here && id != null && (
@@ -98,7 +105,7 @@ function HistoryRow({
               // Lines can repeat word for word; their position is their
               // identity.
               // eslint-disable-next-line react/no-array-index-key
-              <li key={index}>{line}</li>
+              <li key={index}>{say(line)}</li>
             ))}
           </ul>
           {open && onUndoOnly && id != null && (
@@ -108,12 +115,12 @@ function HistoryRow({
                 className="btn-outline btn-sm"
                 onClick={() => onUndoOnly(id, title)}
                 disabled={busy}
-                aria-label={`Undo only this change: ${named}`}
+                aria-label={t('Undo only this change: {named}', { named })}
               >
-                <i className="fa fa-rotate-left" aria-hidden="true" /> Undo only
-                this change
+                <i className="fa fa-rotate-left" aria-hidden="true" />{' '}
+                {t('Undo only this change')}
               </button>{' '}
-              Everything done after it stays.
+              {t('Everything done after it stays.')}
             </p>
           )}
         </div>

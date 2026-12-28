@@ -18,6 +18,8 @@ import {
   type ProblemReportIncludes,
   type ProblemReportResult,
 } from '../../shared/problemReport';
+import { say, t } from '../../shared/i18n';
+import T from './shared/T';
 
 interface ProblemReportDialogProps {
   /** The event on screen when the form was opened, if any. */
@@ -178,7 +180,7 @@ export default function ProblemReportDialog({
 
   return (
     <Dialog
-      title="Report a problem"
+      title={t('Report a problem')}
       className="dialog--form problem-report-dialog"
       onClose={requestClose}
       dialogRef={fields.formRef}
@@ -187,10 +189,11 @@ export default function ProblemReportDialog({
         <DialogHead>
           <div className="dialog-head-text">
             <h3 className="dialog-title">
-              <i className="fa fa-bug" aria-hidden="true" /> Report a problem
+              <i className="fa fa-bug" aria-hidden="true" />{' '}
+              {t('Report a problem')}
             </h3>
             <p className="dialog-subtitle">
-              Goes straight to the app&apos;s developer. No e-mail needed.
+              {t("Goes straight to the app's developer. No e-mail needed.")}
             </p>
           </div>
           <DialogCloseButton onClose={requestClose} disabled={sending} />
@@ -203,29 +206,34 @@ export default function ProblemReportDialog({
             {result.status === 'sent' ? (
               <>
                 <p className="problem-report-done-title">
-                  <i className="fa fa-circle-check" aria-hidden="true" /> Report
-                  sent. Thank you.
+                  <i className="fa fa-circle-check" aria-hidden="true" />{' '}
+                  {t('Report sent. Thank you.')}
                 </p>
                 <p>
-                  The developer has it with everything needed to look into it.
+                  {t(
+                    'The developer has it with everything needed to look into it.',
+                  )}
                 </p>
               </>
             ) : (
               <>
                 <p className="problem-report-done-title">
-                  <i className="fa fa-floppy-disk" aria-hidden="true" /> Report
-                  saved, it will be sent later.
+                  <i className="fa fa-floppy-disk" aria-hidden="true" />{' '}
+                  {t('Report saved, it will be sent later.')}
                 </p>
                 <p>
-                  {result.reason} The report is kept on this computer and goes
-                  out by itself once the app can reach the internet. You do not
-                  need to do anything else.
+                  {t(
+                    '{reason} The report is kept on this computer and goes out by itself once the app can reach the internet. You do not need to do anything else.',
+                    { reason: result.reason },
+                  )}
                 </p>
               </>
             )}
             <p>
-              Reference: <strong>{result.reportId}</strong> (quote it if you
-              talk to the developer about this problem).
+              <T
+                text="Reference: **{code}** (quote it if you talk to the developer about this problem)."
+                values={{ code: result.reportId }}
+              />
             </p>
           </div>
           <div className="dialog-foot">
@@ -235,7 +243,7 @@ export default function ProblemReportDialog({
               className="btn-outline"
               onClick={onClose}
             >
-              Close
+              {t('Close')}
             </button>
           </div>
         </>
@@ -245,30 +253,34 @@ export default function ProblemReportDialog({
             <fieldset className="sailor-edit-section" disabled={sending}>
               <legend>
                 <i className="fa fa-circle-exclamation" aria-hidden="true" />{' '}
-                The problem
+                {t('The problem')}
               </legend>
               <div className="sailor-edit-grid">
                 <FormField
                   form={fields}
                   field="kind"
-                  label="What kind of problem?"
+                  label={t('What kind of problem?')}
                 >
                   <select ref={firstFieldRef}>
                     <option value="" disabled>
-                      Choose…
+                      {t('Choose…')}
                     </option>
                     {PROBLEM_KINDS.map((kind) => (
                       <option key={kind.value} value={kind.value}>
-                        {kind.label}
+                        {say(kind.label)}
                       </option>
                     ))}
                   </select>
                 </FormField>
-                <FormField form={fields} field="area" label="Where in the app?">
+                <FormField
+                  form={fields}
+                  field="area"
+                  label={t('Where in the app?')}
+                >
                   <select>
                     {APP_AREAS.map((area) => (
                       <option key={area.value} value={area.value}>
-                        {area.label}
+                        {say(area.label)}
                       </option>
                     ))}
                   </select>
@@ -276,7 +288,7 @@ export default function ProblemReportDialog({
                 <FormField
                   form={fields}
                   field="happenedAt"
-                  label="When did it happen?"
+                  label={t('When did it happen?')}
                 >
                   <input type="datetime-local" />
                 </FormField>
@@ -284,32 +296,36 @@ export default function ProblemReportDialog({
               <FormField
                 form={fields}
                 field="problem"
-                label="What went wrong?"
+                label={t('What went wrong?')}
                 className="problem-report-text"
               >
                 <textarea
                   rows={4}
                   maxLength={FIELD_MAX_CHARS}
-                  placeholder="For example: after I saved a DSQ for CRO 12 in Q3, the boats behind her did not move up."
+                  placeholder={t(
+                    'For example: after I saved a DSQ for CRO 12 in Q3, the boats behind her did not move up.',
+                  )}
                 />
               </FormField>
               <FormField
                 form={fields}
                 field="doing"
-                label="What were you doing just before?"
+                label={t('What were you doing just before?')}
                 optional
                 className="problem-report-text"
               >
                 <textarea
                   rows={3}
                   maxLength={FIELD_MAX_CHARS}
-                  placeholder="The steps, in order: which screen, which buttons, which boats."
+                  placeholder={t(
+                    'The steps, in order: which screen, which buttons, which boats.',
+                  )}
                 />
               </FormField>
               <FormField
                 form={fields}
                 field="expected"
-                label="What did you expect instead?"
+                label={t('What did you expect instead?')}
                 optional
                 className="problem-report-text"
               >
@@ -319,11 +335,16 @@ export default function ProblemReportDialog({
 
             <fieldset className="sailor-edit-section" disabled={sending}>
               <legend>
-                <i className="fa fa-user" aria-hidden="true" /> Who to reply to
-                <span className="sailor-edit-optional"> (optional)</span>
+                <i className="fa fa-user" aria-hidden="true" />{' '}
+                {t('Who to reply to')}
+                <span className="sailor-edit-optional">{t('(optional)')}</span>
               </legend>
               <div className="sailor-edit-grid">
-                <FormField form={fields} field="reporterName" label="Your name">
+                <FormField
+                  form={fields}
+                  field="reporterName"
+                  label={t('Your name')}
+                >
                   <input
                     type="text"
                     autoComplete="name"
@@ -333,7 +354,7 @@ export default function ProblemReportDialog({
                 <FormField
                   form={fields}
                   field="reporterContact"
-                  label="Phone or e-mail"
+                  label={t('Phone or e-mail')}
                 >
                   <input
                     type="text"
@@ -346,19 +367,21 @@ export default function ProblemReportDialog({
 
             <fieldset className="sailor-edit-section" disabled={sending}>
               <legend>
-                <i className="fa fa-paperclip" aria-hidden="true" /> Sent with
-                the report
+                <i className="fa fa-paperclip" aria-hidden="true" />{' '}
+                {t('Sent with the report')}
               </legend>
               <div className="problem-report-includes">
                 <IncludeOption
                   id="snapshot"
                   checked={includes.snapshot}
                   disabled={noEvent}
-                  title="This event's data"
+                  title={t("This event's data")}
                   detail={
                     noEvent
-                      ? 'Open the event first to include it.'
-                      : 'Entries (sailor names, clubs, sail numbers), heats, races, scores and standings.'
+                      ? t('Open the event first to include it.')
+                      : t(
+                          'Entries (sailor names, clubs, sail numbers), heats, races, scores and standings.',
+                        )
                   }
                   onChange={include('snapshot')}
                 />
@@ -366,30 +389,38 @@ export default function ProblemReportDialog({
                   id="history"
                   checked={includes.history}
                   disabled={noEvent}
-                  title="This event's history"
+                  title={t("This event's history")}
                   detail={
                     noEvent
-                      ? 'Open the event first to include it.'
-                      : 'Every change made to the event, in order, as in the History window.'
+                      ? t('Open the event first to include it.')
+                      : t(
+                          'Every change made to the event, in order, as in the History window.',
+                        )
                   }
                   onChange={include('history')}
                 />
                 <IncludeOption
                   id="errorLog"
                   checked={includes.errorLog}
-                  title="The error log"
-                  detail="The technical details behind any error message the app showed."
+                  title={t('The error log')}
+                  detail={t(
+                    'The technical details behind any error message the app showed.',
+                  )}
                   onChange={include('errorLog')}
                 />
                 <IncludeOption
                   id="screenshot"
                   checked={includes.screenshot}
                   disabled={screenshot == null}
-                  title="A picture of the screen and this computer's details"
+                  title={t(
+                    "A picture of the screen and this computer's details",
+                  )}
                   detail={
                     screenshot == null
-                      ? 'No picture of the screen could be taken.'
-                      : 'The window as it was when you opened this form, the app version, the operating system and the screen size.'
+                      ? t('No picture of the screen could be taken.')
+                      : t(
+                          'The window as it was when you opened this form, the app version, the operating system and the screen size.',
+                        )
                   }
                   onChange={include('screenshot')}
                 />
@@ -397,7 +428,7 @@ export default function ProblemReportDialog({
                   <img
                     className="problem-report-shot"
                     src={screenshot}
-                    alt="The screen that will be sent"
+                    alt={t('The screen that will be sent')}
                   />
                 )}
               </div>
@@ -416,7 +447,7 @@ export default function ProblemReportDialog({
 
           <div className="dialog-foot">
             <span className="dialog-hint">
-              Without internet the report is kept and sent later.
+              {t('Without internet the report is kept and sent later.')}
             </span>
             <button
               type="button"
@@ -424,14 +455,14 @@ export default function ProblemReportDialog({
               onClick={requestClose}
               disabled={sending}
             >
-              Cancel
+              {t('Cancel')}
             </button>
             <SubmitButton
               busy={sending}
               icon="fa-paper-plane"
-              busyLabel="Sending…"
+              busyLabel={t('Sending…')}
             >
-              Send report
+              {t('Send report')}
             </SubmitButton>
           </div>
         </form>

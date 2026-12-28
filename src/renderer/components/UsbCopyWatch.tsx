@@ -5,6 +5,7 @@ import { queries } from '../api/queries';
 import queryKeys from '../api/queryKeys';
 import { reportWarning, toastPosition } from '../utils/userFeedback';
 import { USB_PROBLEM_TEXT, USB_RESULTS_SAFE } from '../utils/usbCopyText';
+import { t } from '../../shared/i18n';
 
 const TOAST = 'usb-copy-status';
 
@@ -43,7 +44,7 @@ export default function UsbCopyWatch() {
     return () => {
       const now = queryClient.getQueryData(queries.usbCopy().queryKey);
       if (now?.folder && !now.problem) {
-        toast.success('The USB stick has everything again.', {
+        toast.success(t('The USB stick has everything again.'), {
           position: toastPosition(),
         });
       }

@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import type { ImportSailorsResult } from '../../api/db';
-import plural from '../../../shared/plural';
+import { say, t } from '../../../shared/i18n';
 
 type Summary = Extract<ImportSailorsResult, { created: number }>;
 
@@ -9,16 +9,21 @@ function SummaryLine({ summary }: { summary: Summary }) {
   const { created, associated, alreadyInEvent, invalid, ownerConflicts } =
     summary;
   const parts = [
-    { n: created, text: `${plural(created, 'new boat')} created` },
+    { n: created, text: t('{n} new {n|boat|boats} created', { n: created }) },
     {
       n: associated,
-      text: `${plural(associated, 'existing boat')} added to event`,
+      text: t('{n} existing {n|boat|boats} added to event', { n: associated }),
     },
-    { n: alreadyInEvent, text: `${alreadyInEvent} already in event` },
-    { n: invalid, text: `${plural(invalid, 'invalid row')} skipped` },
+    {
+      n: alreadyInEvent,
+      text: t('{n} already in event', { n: alreadyInEvent }),
+    },
+    { n: invalid, text: t('{n} invalid {n|row|rows} skipped', { n: invalid }) },
     {
       n: ownerConflicts,
-      text: `${ownerConflicts} left out (boat registered to another sailor)`,
+      text: t('{n} left out (boat registered to another sailor)', {
+        n: ownerConflicts,
+      }),
     },
   ].filter(({ n }) => n > 0);
   const onlyKnown = parts.length === 1 && alreadyInEvent > 0;
@@ -32,13 +37,13 @@ function SummaryLine({ summary }: { summary: Summary }) {
       />{' '}
       {parts.map(({ n, text }, index) => (
         <Fragment key={text}>
-          {index > 0 && <>&nbsp;&bull;&nbsp; </>}
+          {index > 0 && ' • '}
           <strong>{n}</strong>
           {text.slice(String(n).length)}
         </Fragment>
       ))}
-      {onlyKnown && ' — all boats were already registered'}
-      {parts.length === 0 && 'No rows were imported.'}
+      {onlyKnown && ` — ${t('all boats were already registered')}`}
+      {parts.length === 0 && t('No rows were imported.')}
     </p>
   );
 }
@@ -55,7 +60,7 @@ export default function ImportResult({
         {result.errors.length > 0 && (
           <ul>
             {result.errors.map((err) => (
-              <li key={err}>{err}</li>
+              <li key={err}>{say(err)}</li>
             ))}
           </ul>
         )}

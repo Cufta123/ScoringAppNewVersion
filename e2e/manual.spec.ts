@@ -2,7 +2,8 @@
  * The pictures of the user manual, taken from the app itself. Each run walks
  * the whole way, so a button the manual points at and the app has no more is
  * noticed. `MANUAL_PICTURES=1` writes them anew (after a change of the look):
- * manual/pictures/*.webp and manual/pictures.ts, where the numbers go.
+ * manual/pictures/<language>/*.webp, and <language>.ts beside them, where the
+ * numbers go.
  */
 import fs from 'fs';
 import os from 'os';
@@ -14,11 +15,24 @@ import {
   type Locator,
   type Page,
 } from '@playwright/test';
+import { nameOnScreen as named } from '../src/shared/i18n';
+import {
+  APP_LANGUAGES,
+  setAppLanguage,
+  type AppLanguage,
+} from '../src/shared/i18n/language';
 import { launchApp, closeApp, openEvent } from './helpers';
 
 const WRITE = process.env.MANUAL_PICTURES === '1';
-const FOLDER = path.join(__dirname, '..', 'src', 'renderer', 'manual');
-const PICTURE_COUNT = fs.readdirSync(path.join(FOLDER, 'pictures')).length;
+const FOLDER = path.join(
+  __dirname,
+  '..',
+  'src',
+  'renderer',
+  'manual',
+  'pictures',
+);
+const PICTURE_COUNT = fs.readdirSync(path.join(FOLDER, 'en')).length;
 
 type Marks = Record<number, Locator | Locator[]>;
 interface Box {
@@ -83,7 +97,7 @@ const toWebp = (window: Page, png: Buffer, wide: number, high: number) =>
     { data: png.toString('base64'), width: wide, height: high },
   );
 
-const camera = (window: Page) => {
+const camera = (window: Page, language: AppLanguage) => {
   const taken: Taken[] = [];
   /** One picture of these parts of the screen, with a number on each mark. */
   const take = async (name: string, parts: Locator[], marks: Marks) => {
@@ -129,7 +143,7 @@ const camera = (window: Page) => {
     if (!WRITE) return;
     const png = await window.screenshot({ clip: { x, y, width, height } });
     fs.writeFileSync(
-      path.join(FOLDER, 'pictures', `${name}.webp`),
+      path.join(FOLDER, language, `${name}.webp`),
       Buffer.from(await toWebp(window, png, width, height), 'base64'),
     );
   };
@@ -139,45 +153,15 @@ const camera = (window: Page) => {
 const camel = (name: string) =>
   name.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
 
-/** manual/pictures.ts: each picture's file, its size and its numbers. */
-const listOf = (taken: Taken[]) => `/**
+/** pictures/<language>.ts: each picture's file, its size and its numbers. */
+const listOf = (taken: Taken[], language: AppLanguage) => `/**
  * Written by e2e/manual.spec.ts (MANUAL_PICTURES=1), not by hand: the pictures
  * of the manual, and where on each the number of a step goes, in percent.
  */
-${taken.map(({ name }) => `import ${camel(name)} from './pictures/${name}.webp';`).join('\n')}
+import picture from './picture';
+${taken.map(({ name }) => `import ${camel(name)} from './${language}/${name}.webp';`).join('\n')}
 
-export interface ManualPicture {
-  src: string;
-  width: number;
-  height: number;
-  marks: {
-    step: number;
-    left: number;
-    top: number;
-    width: number;
-    height: number;
-  }[];
-}
-
-const picture = (
-  src: string,
-  width: number,
-  height: number,
-  ...marks: [step: number, l: number, t: number, w: number, h: number][]
-): ManualPicture => ({
-  src,
-  width,
-  height,
-  marks: marks.map(([step, l, t, w, h]) => ({
-    step,
-    left: l,
-    top: t,
-    width: w,
-    height: h,
-  })),
-});
-
-export const PICTURES = {
+const PICTURES = {
 ${taken
   .map(
     ({ name, width, height, marks }) =>
@@ -188,7 +172,7 @@ ${taken
   .join('\n')}
 };
 
-export type PictureName = keyof typeof PICTURES;
+export default PICTURES;
 `;
 
 /** Windows keeps the size of a maximised window. */
@@ -202,7 +186,20 @@ const resize = (app: ElectronApplication, width: number, height: number) =>
     { width, height },
   );
 
-const EVENT = 'Kvarner Cup 2027';
+const NAMES = {
+  en: {
+    event: 'Kvarner Cup 2027',
+    earlier: 'Winter Cup 2027',
+    added: 'Summer Cup 2027',
+    problem: 'Heat B1: the DNF of CRO 88 is not on the printed sheet.',
+  },
+  hr: {
+    event: 'Kup Kvarnera 2027',
+    earlier: 'Zimski kup 2027',
+    added: 'Ljetni kup 2027',
+    problem: 'Heat B1: na ispisu nema DNF-a za CRO 88.',
+  },
+};
 const BOATS = [
   ['Ivan', 'Horvat', 7, 'CRO', 'JK Opatija'],
   ['Ana', 'Kovač', 18, 'CRO', 'JK Galeb'],
@@ -229,9 +226,9 @@ const BOATS = [
 ] as const;
 
 /** Two events: the one in the pictures, and one before it with other boats. */
-const seed = (window: Page) =>
+const seed = (window: Page, names = NAMES.en) =>
   window.evaluate(
-    async ({ name, boats }) => {
+    async ({ event: name, earlier: before, boats }) => {
       const api = (globalThis as any).electron.sqlite;
       const create = async (title: string, from: string, to: string) =>
         Number(
@@ -262,11 +259,7 @@ const seed = (window: Page) =>
           },
           event,
         );
-      const earlier = await create(
-        'Winter Cup 2027',
-        '2027-02-06',
-        '2027-02-07',
-      );
+      const earlier = await create(before, '2027-02-06', '2027-02-07');
       for (const boat of [
         ['Nina', 'Babić', 12, 'CRO', 'JK Opatija'],
         ['Tom', 'Baker', 29, 'GBR', 'Poole YC'],
@@ -276,18 +269,28 @@ const seed = (window: Page) =>
       const event = await create(name, '2027-05-01', '2027-05-03');
       for (const boat of boats) await enter(event, boat);
     },
-    { name: EVENT, boats: BOATS.map((boat) => [...boat]) },
+    { ...names, boats: BOATS.map((boat) => [...boat]) },
   );
 
-test('the pictures of the manual show what its steps say', async () => {
-  test.setTimeout(120_000);
-  const { app, window } = await launchApp();
-  const { take, taken } = camera(window);
+/** The names of the buttons are English here, looked up when it is Croatian. */
+const walk = async (language: AppLanguage) => {
+  setAppLanguage(language);
+  const names = NAMES[language];
+  const { app, window } = await launchApp({}, { language });
+  // A name that is not there is found out soon.
+  window.setDefaultTimeout(10_000);
+  const { take, taken } = camera(window, language);
   const button = (name: string | RegExp, within: Page | Locator = window) =>
-    within.getByRole('button', { name, exact: true });
+    within.getByRole('button', {
+      name: typeof name === 'string' ? named(name) : name,
+      exact: true,
+    });
+  // From its start: "Ime" is in "Prezime" too.
+  const labelled = (label: string, within: Page | Locator = window) =>
+    within.getByLabel(new RegExp(`^${named(label).replace(/[?.]/g, '\\$&')}`));
   const dialog = () => window.getByRole('dialog').last();
   /** A box to fill in, with the words above it. */
-  const field = (label: string) => window.getByLabel(label).locator('..');
+  const field = (label: string) => labelled(label).locator('..');
   const bar = window.locator('.app-navbar');
   const title = window.getByRole('heading', { level: 1 });
   const section = async (name: string) => {
@@ -300,9 +303,9 @@ test('the pictures of the manual show what its steps say', async () => {
     await window.waitForTimeout(700);
     await button(name, dialog()).click();
   };
-  const help = async (item: RegExp) => {
+  const help = async (item: string) => {
     await button('Help').click();
-    await window.getByRole('menuitem', { name: item }).click();
+    await window.getByRole('menuitem', { name: named(item) }).click();
     await expect(dialog()).toBeVisible();
   };
   const closeDialog = async () => {
@@ -313,18 +316,18 @@ test('the pictures of the manual show what its steps say', async () => {
 
   try {
     await resize(app, 1024, 800);
-    await seed(window);
+    await seed(window, names);
     await window.reload();
     await window.addStyleTag({
       content: '.Toastify { visibility: hidden !important; }',
     });
-    await expect(window.getByText(EVENT)).toBeVisible();
+    await expect(window.getByText(names.event)).toBeVisible();
 
     // ── First steps ──────────────────────────────────────────────────────
     const rows = window.locator('.event-row');
-    const row = rows.filter({ hasText: EVENT });
+    const row = rows.filter({ hasText: names.event });
     await take('events', [title, button('New event'), rows.last()], {
-      1: row.getByText('Open', { exact: true }),
+      1: row.getByText(named('Open'), { exact: true }),
       2: button('Edit event', row),
       3: button('Delete event', row),
     });
@@ -332,10 +335,10 @@ test('the pictures of the manual show what its steps say', async () => {
       2: button('Import from backup…'),
     });
     await button('New event').click();
-    await window.getByLabel('Event name').fill('Summer Cup 2027');
-    await window.getByLabel('Location').fill('Opatija');
-    await window.getByLabel('Start date').fill('2027-07-10');
-    await window.getByLabel('End date').fill('2027-07-11');
+    await labelled('Event name').fill(names.added);
+    await labelled('Location').fill('Opatija');
+    await labelled('Start date').fill('2027-07-10');
+    await labelled('End date').fill('2027-07-11');
     await take(
       'new-event',
       [title, button('Import from backup…'), button('Create event')],
@@ -349,7 +352,7 @@ test('the pictures of the manual show what its steps say', async () => {
     await window.addStyleTag({
       content: '.Toastify { visibility: hidden !important; }',
     });
-    await openEvent(window, EVENT);
+    await openEvent(window, names.event);
     await take('pages', [bar, title], {
       1: button('Entries', bar),
       2: button('Scoring', bar),
@@ -358,12 +361,12 @@ test('the pictures of the manual show what its steps say', async () => {
 
     // ── Entries ──────────────────────────────────────────────────────────
     const form = window.locator('.entries-add');
-    await window.getByLabel('First name').fill('Filip');
-    await window.getByLabel('Surname').fill('Jurić');
-    await window.getByLabel('Club').fill('JK Galeb');
-    await window.getByLabel('Sail number').fill('126');
-    await window.getByLabel('Country').selectOption('CRO');
-    await window.getByLabel('Subgroup').selectOption({ index: 1 });
+    await labelled('First name').fill('Filip');
+    await labelled('Surname').fill('Jurić');
+    await labelled('Club').fill('JK Galeb');
+    await labelled('Sail number').fill('126');
+    await labelled('Country').selectOption('CRO');
+    await labelled('Subgroup').selectOption({ index: 1 });
     await title.click();
     await take('add-sailor', [bar, form], {
       1: button('Entries', bar),
@@ -377,10 +380,10 @@ test('the pictures of the manual show what its steps say', async () => {
     await take('boats-on-file', [form], {
       1: button('Boats on file'),
       2: form.locator('.boat-select'),
-      3: button(/Add \d* ?boats?/, form),
+      3: form.locator('.btn-success'),
     });
     await button('Excel or CSV').click();
-    await window.getByLabel('Choose sailors file').setInputFiles({
+    await labelled('Choose sailors file').setInputFiles({
       name: 'entries.csv',
       mimeType: 'text/csv',
       buffer: Buffer.from(
@@ -390,8 +393,8 @@ test('the pictures of the manual show what its steps say', async () => {
     });
     await take('import-file', [form], {
       1: button('Excel or CSV'),
-      2: button(/Choose Excel or CSV file/),
-      3: button(/^Import 2 sailors/),
+      2: button('Choose Excel or CSV file'),
+      3: button('Import 2 sailors'),
     });
     await button('Cancel', form).click();
     const list = window.locator('.entries-list');
@@ -402,8 +405,8 @@ test('the pictures of the manual show what its steps say', async () => {
       'correct-entry',
       [list.locator('thead'), list.locator('tbody tr').nth(3)],
       {
-        1: button(/^Edit /, second),
-        2: button(/^Remove boat/, second),
+        1: second.getByRole('button').first(),
+        2: second.getByRole('button').last(),
       },
     );
     await button('Export starting list…').click();
@@ -421,7 +424,7 @@ test('the pictures of the manual show what its steps say', async () => {
 
     // ── Heats and races ──────────────────────────────────────────────────
     await section('Scoring');
-    const howMany = window.getByLabel('Number of heats');
+    const howMany = labelled('Number of heats');
     await howMany.selectOption('2');
     await take('make-heats', [bar, window.locator('.round-bar')], {
       1: button('Scoring', bar),
@@ -437,7 +440,7 @@ test('the pictures of the manual show what its steps say', async () => {
     });
     await button('Export heats…').click();
     await window.waitForTimeout(700);
-    const sheets = dialog().getByLabel(/^Scoring sheets/);
+    const sheets = labelled('Scoring sheets', dialog());
     await sheets.check();
     await sheets.locator('..').scrollIntoViewIfNeeded();
     await window.waitForTimeout(700);
@@ -458,7 +461,7 @@ test('the pictures of the manual show what its steps say', async () => {
       (await card(name).locator('.heat-sail-number').allInnerTexts()).map(
         (sail) => sail.trim(),
       );
-    const sailBox = window.getByLabel('Add sail numbers manually');
+    const sailBox = labelled('Add sail numbers manually');
     const submit = button('Submit scores');
     const inA = await sails('Heat A1');
     const inB = await sails('Heat B1');
@@ -481,11 +484,11 @@ test('the pictures of the manual show what its steps say', async () => {
     await take('fix-order', [button('Undo'), sailBox, placed.nth(3)], {
       1: button('Undo'),
       2: [
-        placed.nth(0).getByLabel(/^Finishing place/),
-        placed.nth(0).getByRole('button', { name: /down$/ }),
+        placed.nth(0).locator('input'),
+        placed.nth(0).getByRole('button').nth(1),
       ],
-      3: placed.nth(1).getByRole('button', { name: /tied with/ }),
-      4: placed.nth(2).getByRole('button', { name: /^Remove/ }),
+      3: placed.nth(1).getByRole('button').nth(2),
+      4: placed.nth(2).getByRole('button').last(),
     });
     await submit.click();
     await expect(card('Heat B1')).toBeVisible();
@@ -531,21 +534,21 @@ test('the pictures of the manual show what its steps say', async () => {
     await take('edit-results', top, { 1: button('Edit results') });
     await button('Edit results').click();
     const cell = (at: number) => standing.nth(at);
-    await cell(4).getByLabel('Race 1 value').fill('2');
-    await cell(5).getByLabel('Race 1 status').selectOption('DSQ');
+    await labelled('Race 1 value', cell(4)).fill('2');
+    await labelled('Race 1 status', cell(5)).selectOption('DSQ');
     await take('edit-cell', [title, button('Save changes'), standing.nth(6)], {
-      2: cell(4).getByLabel('Race 1 value'),
-      3: cell(5).getByLabel('Race 1 status'),
+      2: labelled('Race 1 value', cell(4)),
+      3: labelled('Race 1 status', cell(5)),
       4: button('Save changes'),
     });
     await button('Save changes').click();
     await expect(button('Edit results')).toBeVisible();
     await button('Edit results').click();
-    await cell(4).getByLabel('Race 1 status').selectOption('RDG3');
-    await cell(4).getByLabel('Race 1 value').fill('2.5');
+    await labelled('Race 1 status', cell(4)).selectOption('RDG3');
+    await labelled('Race 1 value', cell(4)).fill('2.5');
     await take('redress', [title, button('Save changes'), standing.nth(6)], {
-      2: cell(4).getByLabel('Race 1 status'),
-      3: cell(4).getByLabel('Race 1 value'),
+      2: labelled('Race 1 status', cell(4)),
+      3: labelled('Race 1 value', cell(4)),
       4: button('Save changes'),
     });
     await button('Cancel editing').click();
@@ -580,17 +583,17 @@ test('the pictures of the manual show what its steps say', async () => {
       dialog().locator('.history-row').nth(4),
     ];
     await take('undo-last', lines, { 2: button('Undo last change') });
-    await take('go-back', lines, { 2: button(/^Go back to here/, point) });
-    await button(/^Go back to here/, point).click();
+    await take('go-back', lines, { 2: point.locator('.btn-outline') });
+    await point.locator('.btn-outline').click();
     await take('go-back-question', [dialog()], { 3: button('Yes, go back') });
     await answer('Yes, go back');
     await expect(button('Bring everything back')).toBeEnabled();
     await take('bring-back', lines, {
       1: button('Bring everything back'),
-      2: button(/^Return to here/, dialog()).first(),
+      2: dialog().locator('.history-row .btn-outline').first(),
     });
     await button('Bring everything back').click();
-    await answer(/^Yes, bring/);
+    await answer('Yes, bring them back');
     await expect(button('Undo last change')).toBeEnabled();
     await closeDialog();
 
@@ -600,12 +603,12 @@ test('the pictures of the manual show what its steps say', async () => {
       1: button('Add a late boat…'),
     });
     await button('Add a late boat…').click();
-    await window.getByLabel('First name').fill('Filip');
-    await window.getByLabel('Surname').fill('Jurić');
-    await window.getByLabel('Club').fill('JK Galeb');
-    await window.getByLabel('Sail number').fill('126');
-    await window.getByLabel('Country').selectOption('CRO');
-    await window.getByLabel('Subgroup').selectOption({ index: 1 });
+    await labelled('First name').fill('Filip');
+    await labelled('Surname').fill('Jurić');
+    await labelled('Club').fill('JK Galeb');
+    await labelled('Sail number').fill('126');
+    await labelled('Country').selectOption('CRO');
+    await labelled('Subgroup').selectOption({ index: 1 });
     await button('Add sailor').click();
     await expect(dialog()).toBeVisible();
     await take('late-question', [dialog()], {
@@ -615,16 +618,14 @@ test('the pictures of the manual show what its steps say', async () => {
     await answer('Cancel');
 
     // ── Copies and trouble ───────────────────────────────────────────────
-    await help(/Copy on a USB stick/);
+    await help('Copy on a USB stick…');
     await take('usb', [dialog()], { 2: button('Choose the USB stick…') });
     await closeDialog();
-    await help(/Report a problem/);
-    await dialog()
-      .getByLabel('What kind of problem?')
-      .selectOption({ index: 1 });
-    await dialog()
-      .getByLabel('What went wrong?')
-      .fill('Heat B1: the DNF of CRO 88 is not on the printed sheet.');
+    await help('Report a problem…');
+    await labelled('What kind of problem?', dialog()).selectOption({
+      index: 1,
+    });
+    await labelled('What went wrong?', dialog()).fill(names.problem);
     await take('report', [dialog()], {
       2: [field('What kind of problem?'), field('What went wrong?')],
       3: button('Send report', dialog()),
@@ -633,7 +634,7 @@ test('the pictures of the manual show what its steps say', async () => {
     await window.keyboard.press('Escape');
     await answer('Discard report');
     await button('Help').click();
-    const sizes = window.getByRole('group', { name: 'Text size' });
+    const sizes = window.getByRole('group', { name: named('Text size') });
     await take('text-size', [button('Help'), window.getByRole('menu')], {
       1: button('Help'),
       2: sizes,
@@ -641,7 +642,18 @@ test('the pictures of the manual show what its steps say', async () => {
   } finally {
     await closeApp(app);
   }
-  if (WRITE) fs.writeFileSync(path.join(FOLDER, 'pictures.ts'), listOf(taken));
+  if (WRITE)
+    fs.writeFileSync(
+      path.join(FOLDER, `${language}.ts`),
+      listOf(taken, language),
+    );
+};
+
+APP_LANGUAGES.forEach(({ id }) => {
+  test(`the pictures of the manual show what its steps say (${id})`, async () => {
+    test.setTimeout(120_000);
+    await walk(id);
+  });
 });
 
 test('Help opens the manual at this screen, with its pictures', async () => {
@@ -649,7 +661,7 @@ test('Help opens the manual at this screen, with its pictures', async () => {
   try {
     await seed(window);
     await window.reload();
-    await openEvent(window, EVENT);
+    await openEvent(window, NAMES.en.event);
     await window.getByRole('button', { name: 'Help' }).click();
     await window.getByRole('menuitem', { name: /User manual/ }).click();
     const manual = window.getByRole('dialog', { name: 'User manual' });

@@ -1,10 +1,12 @@
 import React from 'react';
 import Flag from 'react-world-flags';
+import useLanguage from '../../hooks/useLanguage';
 import { getFlagCode } from '../../utils/leaderboardUtils';
 import { BOAT_DRAG_MIME, serializeBoatDrag } from '../../utils/heatView';
 import type { HeatWithBoats } from '../../utils/heatView';
 import type { HeatBoatRow } from '../../types';
 import { sailorFullName } from '../../utils/sailorName';
+import { say, t } from '../../../shared/i18n';
 
 /** Another heat a boat can be moved to. */
 interface HeatMoveTarget {
@@ -73,30 +75,35 @@ function HeatStatus({
   if (boatsInKeptOrder > 0) {
     return (
       <span className="pill pill--warn heat-status heat-status-waiting">
-        Not submitted: {boatsInKeptOrder} of {heat.boats.length} boats
+        {t('Not submitted: {boatsInKeptOrder} of {length} boats', {
+          boatsInKeptOrder,
+          length: heat.boats.length,
+        })}
       </span>
     );
   }
   if (raceBeingSailed != null) {
     return heat.raceNumber >= raceBeingSailed ? (
       <span className="pill pill--ok heat-status heat-status-done">
-        <i className="fa fa-check" aria-hidden="true" /> Race {raceBeingSailed}{' '}
-        scored
+        <i className="fa fa-check" aria-hidden="true" />{' '}
+        {t('Race {race} scored', { race: raceBeingSailed })}
       </span>
     ) : (
       <span className="pill pill--warn heat-status heat-status-waiting">
-        Race {raceBeingSailed} not scored yet
+        {t('Race {race} not scored yet', { race: raceBeingSailed })}
       </span>
     );
   }
   return heat.raceNumber > 0 ? (
     <span className="pill pill--ok heat-status heat-status-done">
       <i className="fa fa-check" aria-hidden="true" />{' '}
-      {heat.raceNumber === 1 ? 'Scored' : `${heat.raceNumber} races scored`}
+      {heat.raceNumber === 1
+        ? t('Scored')
+        : t('{raceNumber} races scored', { raceNumber: heat.raceNumber })}
     </span>
   ) : (
     <span className="pill pill--warn heat-status heat-status-waiting">
-      Not scored yet
+      {t('Not scored yet')}
     </span>
   );
 }
@@ -124,6 +131,7 @@ function HeatColumn({
   oneRacePerHeat = false,
   raceBeingSailed = null,
 }: HeatColumnProps) {
+  useLanguage();
   const nextRace = heat.raceNumber + 1;
   const otherHeats = moveTargets.filter(
     (target) => target.heat_id !== heat.heat_id,
@@ -149,17 +157,17 @@ function HeatColumn({
         <thead>
           <tr>
             <th scope="col" className="heat-sail-cell">
-              Sail #
+              {t('Sail #')}
             </th>
             <th scope="col" className="heat-name-cell">
-              Sailor
+              {t('Sailor')}
             </th>
             <th scope="col" className="heat-country-cell">
-              Country
+              {t('Country')}
             </th>
             {canMove && (
               <th scope="col" className="heat-move-cell">
-                Move
+                {t('Move')}
               </th>
             )}
           </tr>
@@ -178,7 +186,7 @@ function HeatColumn({
               style={boatsDraggable ? { cursor: 'grab' } : undefined}
               title={
                 boatsDraggable
-                  ? 'Drag this boat onto another heat to move it'
+                  ? t('Drag this boat onto another heat to move it')
                   : undefined
               }
             >
@@ -202,13 +210,15 @@ function HeatColumn({
                     className="heat-move-select"
                     value=""
                     disabled={actionsDisabled}
-                    aria-label={`Move sail ${boat.sail_number} to another heat`}
+                    aria-label={t('Move sail {sailNumber} to another heat', {
+                      sailNumber: boat.sail_number,
+                    })}
                     onChange={(e) => {
                       const toHeatId = Number(e.target.value);
                       if (toHeatId) onMoveBoat(boat, heat.heat_id, toHeatId);
                     }}
                   >
-                    <option value="">Move…</option>
+                    <option value="">{t('Move…')}</option>
                     {otherHeats.map((target) => (
                       <option key={target.heat_id} value={target.heat_id}>
                         {target.heat_name}
@@ -229,15 +239,22 @@ function HeatColumn({
               className="btn-outline"
               onClick={() => onScore(heat)}
               disabled={actionsDisabled || scoreRefused !== null}
-              title={scoreRefused ?? undefined}
+              title={scoreRefused ? say(scoreRefused) : undefined}
               aria-label={
                 oneRacePerHeat
-                  ? `Score this heat (${heat.heat_name})`
-                  : `Score race ${nextRace} in ${heat.heat_name}`
+                  ? t('Score this heat ({heatName})', {
+                      heatName: heat.heat_name,
+                    })
+                  : t('Score race {nextRace} in {heatName}', {
+                      nextRace,
+                      heatName: heat.heat_name,
+                    })
               }
             >
               <i className="fa fa-play" aria-hidden="true" />{' '}
-              {oneRacePerHeat ? 'Score this heat' : `Score race ${nextRace}`}
+              {oneRacePerHeat
+                ? t('Score this heat')
+                : t('Score race {nextRace}', { nextRace })}
             </button>
           )}
           {onUndoLastRace && (
@@ -247,8 +264,13 @@ function HeatColumn({
               title={
                 undoRefused ??
                 (oneRacePerHeat
-                  ? `Delete the result of ${heat.heat_name}`
-                  : `Delete Race ${heat.raceNumber} in ${heat.heat_name}`)
+                  ? t('Delete the result of {heatName}', {
+                      heatName: heat.heat_name,
+                    })
+                  : t('Delete Race {raceNumber} in {heatName}', {
+                      raceNumber: heat.raceNumber,
+                      heatName: heat.heat_name,
+                    }))
               }
               disabled={actionsDisabled || undoRefused !== null}
               aria-busy={actionsDisabled}
@@ -256,8 +278,8 @@ function HeatColumn({
             >
               <i className="fa fa-undo" aria-hidden="true" />{' '}
               {oneRacePerHeat
-                ? 'Undo this heat'
-                : `Undo race ${heat.raceNumber}`}
+                ? t('Undo this heat')
+                : t('Undo race {raceNumber}', { raceNumber: heat.raceNumber })}
             </button>
           )}
         </div>

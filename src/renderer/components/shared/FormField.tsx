@@ -1,5 +1,6 @@
 import React from 'react';
 import type { FormFields } from '../../hooks/useFormFields';
+import { say, t } from '../../../shared/i18n';
 
 interface FormFieldProps<Field extends string> {
   form: FormFields<Field>;
@@ -46,10 +47,11 @@ export default function FormField<Field extends string>({
   });
   return (
     <div className={`sailor-form-field ${className}`.trim()}>
-      {}
       <label htmlFor={id}>
         {label}
-        {optional && <span className="sailor-edit-optional"> (optional)</span>}
+        {optional && (
+          <span className="sailor-edit-optional">{t('(optional)')}</span>
+        )}
       </label>
       {before ? (
         <div className="sailor-edit-country">
@@ -61,7 +63,7 @@ export default function FormField<Field extends string>({
       )}
       {error && (
         <span className="sailor-edit-error" id={`${id}-error`} role="alert">
-          {error}
+          {say(error)}
         </span>
       )}
     </div>

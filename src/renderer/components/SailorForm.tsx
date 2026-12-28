@@ -1,4 +1,3 @@
-/* eslint-disable jsx-a11y/label-has-associated-control */
 import React, { useState } from 'react';
 import Autosuggest from 'react-autosuggest';
 import { useQuery } from '@tanstack/react-query';
@@ -11,7 +10,7 @@ import {
 } from '../utils/userFeedback';
 
 import SubmitButton from './shared/SubmitButton';
-import IOC_NATIONS from '../constants/iocNations';
+import nations from '../utils/nations';
 import { typedSail } from '../../shared/boatKeys';
 import { SUBGROUP_OPTIONS } from '../../shared/subgroups';
 import { sailorDB } from '../api/db';
@@ -21,6 +20,7 @@ import useLateEntryQuestion, {
   lateEntryMessage,
 } from '../hooks/useLateEntryQuestion';
 import type { ClubRow } from '../types';
+import { say, t } from '../../shared/i18n';
 
 interface SailorFormProps {
   eventId: number;
@@ -176,7 +176,12 @@ function SailorForm({ eventId }: SailorFormProps) {
 
       const who = registered ?? `${firstName} ${lastName}`;
       setAdded(
-        [`${entry.country} ${entry.sailNumber} ${who} added.`, lateMessage]
+        [
+          t('{boat} added.', {
+            boat: `${entry.country} ${entry.sailNumber} ${who}`,
+          }),
+          say(lateMessage ?? ''),
+        ]
           .filter(Boolean)
           .join(' '),
       );
@@ -220,30 +225,30 @@ function SailorForm({ eventId }: SailorFormProps) {
               club, sail number, country, subgroup, boat model. */}
         <div className="sailor-form-grid">
           <div className="sailor-form-field">
-            <label htmlFor="sf-name">First name</label>
+            <label htmlFor="sf-name">{t('First name')}</label>
             <input
               id="sf-name"
               ref={nameInputRef}
               type="text"
-              placeholder="e.g. Ivan"
+              placeholder={t('e.g. {example}', { example: 'Ivan' })}
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
             />
           </div>
           <div className="sailor-form-field">
-            <label htmlFor="sf-surname">Surname</label>
+            <label htmlFor="sf-surname">{t('Surname')}</label>
             <input
               id="sf-surname"
               type="text"
-              placeholder="e.g. Horvat"
+              placeholder={t('e.g. {example}', { example: 'Horvat' })}
               value={surname}
               onChange={(e) => setSurname(e.target.value)}
               required
             />
           </div>
           <div className="sailor-form-field">
-            <label htmlFor="sf-club">Club</label>
+            <label htmlFor="sf-club">{t('Club')}</label>
             <Autosuggest
               suggestions={suggestions}
               onSuggestionsFetchRequested={({ value }) =>
@@ -254,7 +259,7 @@ function SailorForm({ eventId }: SailorFormProps) {
               renderSuggestion={renderSuggestion}
               inputProps={{
                 id: 'sf-club',
-                placeholder: 'e.g. JK Opatija',
+                placeholder: t('e.g. JK Opatija'),
                 value: club,
                 onChange: onClubChange,
                 required: true,
@@ -273,18 +278,18 @@ function SailorForm({ eventId }: SailorFormProps) {
             />
           </div>
           <div className="sailor-form-field sailor-form-field--quarter">
-            <label htmlFor="sf-sail">Sail number</label>
+            <label htmlFor="sf-sail">{t('Sail number')}</label>
             <input
               id="sf-sail"
               type="text"
-              placeholder="e.g. 112"
+              placeholder={t('e.g. {example}', { example: '112' })}
               value={sailNumber}
               onChange={(e) => setSailNumber(e.target.value)}
               required
             />
           </div>
           <div className="sailor-form-field sailor-form-field--quarter">
-            <label htmlFor="sf-country">Country</label>
+            <label htmlFor="sf-country">{t('Country')}</label>
             <select
               id="sf-country"
               value={selectedCountry}
@@ -292,17 +297,17 @@ function SailorForm({ eventId }: SailorFormProps) {
               required
             >
               <option value="" disabled>
-                Choose…
+                {t('Choose…')}
               </option>
-              {Object.entries(IOC_NATIONS).map(([code, nation]) => (
+              {nations().map(({ code, name: nation }) => (
                 <option key={code} value={code}>
-                  {nation.name} ({code})
+                  {nation} ({code})
                 </option>
               ))}
             </select>
           </div>
           <div className="sailor-form-field sailor-form-field--quarter">
-            <label htmlFor="sf-subgroup">Subgroup</label>
+            <label htmlFor="sf-subgroup">{t('Subgroup')}</label>
             <select
               id="sf-subgroup"
               value={subgroup}
@@ -310,21 +315,21 @@ function SailorForm({ eventId }: SailorFormProps) {
               required
             >
               <option value="" disabled>
-                Choose…
+                {t('Choose…')}
               </option>
               {SUBGROUP_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {t(option.label)}
                 </option>
               ))}
             </select>
           </div>
           <div className="sailor-form-field sailor-form-field--quarter">
-            <label htmlFor="sf-model">Boat model</label>
+            <label htmlFor="sf-model">{t('Boat model')}</label>
             <input
               id="sf-model"
               type="text"
-              placeholder="e.g. IOM"
+              placeholder={t('e.g. {example}', { example: 'IOM' })}
               value={model}
               onChange={(e) => setModel(e.target.value)}
             />
@@ -332,7 +337,7 @@ function SailorForm({ eventId }: SailorFormProps) {
         </div>
         <div className="sailor-form-actions">
           <SubmitButton busy={submitting} icon="fa-plus">
-            Add sailor
+            {t('Add sailor')}
           </SubmitButton>
           {/* Not a message at the foot of the screen: that lay on the button
               when the form is on the left. It stays until the next one, so the

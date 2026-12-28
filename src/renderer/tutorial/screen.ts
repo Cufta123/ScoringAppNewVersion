@@ -1,8 +1,10 @@
 /**
  * How the tutorial finds things on the screen and presses them for the user.
  * By what the user sees, a button's words or a field's label, so a renamed
- * button is noticed by its test (e2e/tutorial.spec.ts).
+ * button is noticed by its test (e2e/tutorial.spec.ts). They are named here in
+ * English and looked for in the language the app is in.
  */
+import { nameOnScreen } from '../../shared/i18n';
 
 const isShown = (element: Element): boolean =>
   element.getClientRects().length > 0;
@@ -15,7 +17,9 @@ export const openDialog = (title?: string): Element | null => {
   const dialogs = [...document.querySelectorAll('.dialog[role="dialog"]')];
   const newest = dialogs[dialogs.length - 1] ?? null;
   if (!newest || title === undefined) return newest;
-  return newest.getAttribute('aria-label') === title ? newest : null;
+  return newest.getAttribute('aria-label') === nameOnScreen(title)
+    ? newest
+    : null;
 };
 
 /** The first of these that is on the screen. */
@@ -28,12 +32,11 @@ export const see = (
 
 /** A button that can be pressed, by its words or its label for a reader. */
 export const button = (
-  name: string | RegExp,
+  name: string,
   within: ParentNode | null = document,
 ): HTMLElement | null => {
-  const is = (text: string | null) =>
-    text !== null &&
-    (typeof name === 'string' ? text === name : name.test(text));
+  const wanted = nameOnScreen(name);
+  const is = (text: string | null) => text === wanted;
   return (
     [...(within?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find(
       (one) =>

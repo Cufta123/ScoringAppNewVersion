@@ -56,12 +56,12 @@ const writeStored = (key: string, value: unknown): void => {
 export default function useExportOptions<T>(
   eventId: number,
   kind: string,
-  defaults: T,
+  defaults: () => T,
 ): [T, (update: T | ((current: T) => T)) => void] {
   const key = exportOptionsKey(eventId, kind);
   const defaultsRef = useRef(defaults);
   const [options, setOptions] = useState<T>(() =>
-    mergeStoredOptions(defaults, readStored(key)),
+    mergeStoredOptions(defaults(), readStored(key)),
   );
 
   // Another event or document type: read its options.
@@ -69,7 +69,7 @@ export default function useExportOptions<T>(
   useEffect(() => {
     if (lastKey.current === key) return;
     lastKey.current = key;
-    setOptions(mergeStoredOptions(defaultsRef.current, readStored(key)));
+    setOptions(mergeStoredOptions(defaultsRef.current(), readStored(key)));
   }, [key]);
 
   const update = useCallback(

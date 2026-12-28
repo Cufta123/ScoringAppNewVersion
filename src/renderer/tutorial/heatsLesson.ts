@@ -33,14 +33,16 @@ const orderLeft = () => {
     .join(' ');
 };
 
+/** "Heat A1": what the green button scores next. */
+const nextHeat = ({ status }: PracticeNow) =>
+  status?.next.kind === 'score' ? status.next.heat_name : 'Heat A1';
+
 /** Score the next heat, from its button to the last one pressed. */
 const SCORE: Act[] = [
   {
     find: () => {
       const order = orderLeft();
-      return order
-        ? boxWithout(order, '[aria-label="Add sail numbers manually"]')
-        : null;
+      return order ? boxWithout(order, '.finish-add-row input') : null;
     },
     value: orderLeft,
   },
@@ -51,13 +53,9 @@ const SCORE: Act[] = [
   {
     find: (now) => (isHeatOpen() ? press('Submit scores').find(now) : null),
   },
-  press(/^Score (Heat|Final) /),
+  { find: (now) => press(`Score ${nextHeat(now)}`).find(now) },
 ];
 const typingRow = () => (orderLeft() ? see('.finish-add-row') : null);
-
-/** "Heat A1": what the green button scores next. */
-const nextHeat = ({ status }: PracticeNow) =>
-  status?.next.kind === 'score' ? status.next.heat_name : 'Heat A1';
 
 /** While a heat is open: its order, to be typed. */
 const typing = {
@@ -146,7 +144,7 @@ const HEATS: TutorialStep[] = [
     },
     acts: [
       press('Create heats', () => openDialog('Create next round')),
-      press(/^Create round /),
+      press('Create round 2'),
     ],
     deeds: ['createNewHeatsBasedOnLeaderboard'],
   },
@@ -190,7 +188,7 @@ const HEATS: TutorialStep[] = [
     title: { en: 'Gold and Silver', hr: 'Gold i Silver' },
     text: {
       en: 'The better half of the standings sails in **Gold**, the rest in **Silver**. The boats are not mixed any more: each stays in its fleet to the end.',
-      hr: 'Bolja polovica poretka jedri u skupini **Gold**, ostali u skupini **Silver**. Brodovi se više ne miješaju: svaki do kraja ostaje u svojoj skupini.',
+      hr: 'Bolja polovica poretka jedri u floti **Gold**, ostali u floti **Silver**. Brodovi se više ne miješaju: svaki do kraja ostaje u svojoj floti.',
     },
     light: () => see('.heats-container'),
   },
@@ -206,9 +204,9 @@ const HEATS: TutorialStep[] = [
       hr: (now) =>
         isHeatOpen()
           ? typing.hr()
-          : `Upisuje se kao i svaka druga, prvo jedna skupina, pa druga. Pritisni [Do it for me] i gledaj, ili kreni s [Score ${nextHeat(now)}].`,
+          : `Upisuje se kao i svaka druga, prvo jedna flota, pa druga. Pritisni [Do it for me] i gledaj, ili kreni s [Score ${nextHeat(now)}].`,
     },
-    done: { en: 'Both fleets have sailed.', hr: 'Obje skupine su odjedrile.' },
+    done: { en: 'Both fleets have sailed.', hr: 'Obje flote su odjedrile.' },
     light: typingRow,
     acts: SCORE,
     isDone: ({ status }) =>
@@ -230,8 +228,8 @@ const HEATS: TutorialStep[] = [
     page: 'leaderboard',
     title: { en: 'Gold comes first', hr: 'Gold je ispred' },
     text: {
-      en: 'Every boat of Gold is placed before every boat of Silver. Anything done too early, a round or the finals too, is taken back in [Undo / History]. Press [Finish]: this regatta is thrown away.',
-      hr: 'Svaki brod iz skupine Gold je u poretku ispred svih iz skupine Silver. Sve što je napravljeno prerano, pa i kolo ili finale, vraća se u [Undo / History]. Pritisni [Finish]: ova regata se briše.',
+      en: 'Every boat of Gold is placed before every boat of Silver. Anything done too early, a round or the finals too, is taken back in [Undo / History]. Press [Finish##tutorial]: this regatta is thrown away.',
+      hr: 'Svaki brod iz flote Gold je u poretku ispred svih iz flote Silver. Sve što je napravljeno prerano, pa i kolo ili finale, poništava se u [Undo / History]. Pritisni [Finish##tutorial]: ova regata se briše.',
     },
     light: () => see('.lb-frame'),
   },

@@ -146,26 +146,6 @@ body:has(.tutorial-bar) .Toastify__toast--success .Toastify__close-button {
   white-space: nowrap;
 }
 
-.guide-language {
-  display: inline-flex;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-}
-.guide-language button {
-  min-height: 30px;
-  padding: 0 var(--space-2);
-  background: #fff;
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-  color: var(--navy);
-  font-size: var(--text-sm);
-}
-.guide-language button[aria-pressed='true'] {
-  background: var(--ocean);
-  color: #fff;
-}
 .lesson-choice {
   display: flex;
   flex-direction: column;
@@ -186,6 +166,6 @@ body:has(.tutorial-bar) .Toastify__toast--success .Toastify__close-button {
   font-weight: 400;
   line-height: 1.4;
 }
-.welcome-dialog .guide-language {
+.welcome-dialog .language-choice {
   margin-top: var(--space-4);
 }

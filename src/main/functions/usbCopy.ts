@@ -102,12 +102,12 @@ If the computer breaks:
 IOM Regatta Manager: kopije tvojih natjecanja
 =============================================
 
-Svaka .json datoteka je jedno natjecanje, sa svim jedriličarima, grupama
+Svaka .json datoteka je jedno natjecanje, sa svim jedriličarima, heatovima
 i rezultatima. Dok je stick u računalu, aplikacija ih sama osvježava.
 
 Ako se računalo pokvari:
   1. Otvori IOM Regatta Manager na drugom računalu.
-  2. Na prvom ekranu pritisni "Import from backup..."
+  2. Na prvom ekranu pritisni "Uvezi iz datoteke..."
   3. Odaberi datoteku s imenom svog natjecanja.
 `;
 

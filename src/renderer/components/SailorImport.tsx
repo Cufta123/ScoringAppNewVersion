@@ -13,6 +13,8 @@ import ImportPreview, {
   type PendingImport,
 } from './import/ImportPreview';
 import ImportResult from './import/ImportResult';
+import { t } from '../../shared/i18n';
+import T from './shared/T';
 
 /** The file's bytes (FileReader: jsdom's File has no arrayBuffer). */
 const readBytes = (file: File): Promise<Uint8Array> =>
@@ -147,7 +149,7 @@ function SailorImport({ eventId }: SailorImportProps) {
         ref={fileInputRef}
         type="file"
         accept=".xlsx,.xls,.csv,.txt"
-        aria-label="Choose sailors file"
+        aria-label={t('Choose sailors file')}
         style={{ display: 'none' }}
         onChange={handleFileChange}
       />
@@ -163,21 +165,19 @@ function SailorImport({ eventId }: SailorImportProps) {
           }}
           disabled={busy}
         >
-          <i className="fa fa-upload" aria-hidden="true" />
-          {busy ? ' Importing…' : ' Choose Excel or CSV file'}
+          <i className="fa fa-upload" aria-hidden="true" />{' '}
+          {busy ? t('Importing…') : t('Choose Excel or CSV file')}
         </button>
 
         {/* Small inline template link */}
         <button type="button" className="btn-ghost" onClick={downloadTemplate}>
-          <i className="fa fa-download" aria-hidden="true" /> Download template
+          <i className="fa fa-download" aria-hidden="true" />{' '}
+          {t('Download template')}
         </button>
       </div>
 
       <p className="muted-note">
-        A list you already have is fine: the first row must name the columns.
-        Needed: <strong>First name, Surname, Country</strong> (CRO, SLO…) and{' '}
-        <strong>Sail number</strong>. If you have them: Club, Subgroup (M, GM,
-        L, U25, U16), Boat model, Birthday.
+        <T text="A list you already have is fine: the first row must name the columns. Needed: **First name, Surname, Country** (CRO, SLO…) and **Sail number**. If you have them: Club, Subgroup (M, GM, L, U25, U16), Boat model, Birthday." />
       </p>
 
       {/* Preview / confirm — commit only after the user reviews the file */}

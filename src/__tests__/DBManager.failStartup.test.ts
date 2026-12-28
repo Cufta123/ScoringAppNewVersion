@@ -16,6 +16,7 @@ jest.mock('electron', () => ({
   app: {
     isPackaged: false,
     getPath: jest.fn(),
+    getLocale: () => 'en-GB',
     exit: (...args: unknown[]) => mockExit(...args),
   },
   dialog: { showErrorBox: (...args: unknown[]) => mockShowErrorBox(...args) },

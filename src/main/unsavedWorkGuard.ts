@@ -1,4 +1,5 @@
 import { dialog, type BrowserWindow } from 'electron';
+import { say } from '../shared/i18n';
 
 /**
  * Ask before the window closes over unsaved work (a finish order not yet
@@ -12,11 +13,12 @@ export default function guardUnsavedWork(window: BrowserWindow): void {
   window.webContents.on('will-prevent-unload', (event) => {
     const choice = dialog.showMessageBoxSync(window, {
       type: 'warning',
-      title: 'Results not saved',
-      message: 'There are results on this page that are not saved.',
-      detail:
+      title: say('Results not saved'),
+      message: say('There are results on this page that are not saved.'),
+      detail: say(
         'Go back to submit or save them. If you close now, changes to the leaderboard are lost. A finish order you have started is here when you score that heat again.',
-      buttons: ['Go back', 'Close without saving'],
+      ),
+      buttons: [say('Go back'), say('Close without saving')],
       defaultId: 0,
       cancelId: 0,
       noLink: true,

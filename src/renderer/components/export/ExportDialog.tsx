@@ -9,6 +9,7 @@ import {
 } from '../../exports/exportActions';
 import type { Orientation } from '../../exports/types';
 import './ExportDialog.css';
+import { t } from '../../../shared/i18n';
 
 /** For other programs, not for people: behind "More formats". */
 const RARE_FORMATS: ReadonlySet<ExportFormat> = new Set(['csv', 'txt', 'md']);
@@ -86,25 +87,27 @@ export default function ExportDialog({
         {saved && !busy && (
           <p className="export-dialog-saved" role="status">
             <span>
-              <i className="fa fa-check" aria-hidden="true" /> Saved{' '}
-              {saved.fileName}
+              <i className="fa fa-check" aria-hidden="true" />{' '}
+              {t('Saved {file}', { file: saved.fileName })}
             </span>
             {saved.folder && (
               <span className="export-dialog-saved-folder" title={saved.path}>
-                in {shortenFolder(saved.folder)}
+                {t('in {folder}', { folder: shortenFolder(saved.folder) })}
               </span>
             )}
           </p>
         )}
         <div className="export-dialog-buttons">
-          <span className="export-dialog-save-label">Save as</span>
+          <span className="export-dialog-save-label">{t('Save as')}</span>
           {shown.map((format) => (
             <button
               key={format}
               type="button"
               className={format === 'pdf' ? 'btn-success' : 'btn-outline'}
               disabled={busy}
-              aria-label={`Save as ${FORMAT_LABELS[format]}`}
+              aria-label={t('Save as {format}', {
+                format: FORMAT_LABELS[format],
+              })}
               onClick={() => onExport(format)}
             >
               {FORMAT_LABELS[format]}
@@ -117,7 +120,7 @@ export default function ExportDialog({
               aria-expanded={allFormats}
               onClick={() => setAllFormats((all) => !all)}
             >
-              {allFormats ? 'Fewer formats' : 'More formats'}
+              {allFormats ? t('Fewer formats') : t('More formats')}
             </button>
           )}
           <button
@@ -126,17 +129,17 @@ export default function ExportDialog({
             disabled={busy}
             onClick={onPrint}
           >
-            <i className="fa fa-print" aria-hidden="true" /> Print…
+            <i className="fa fa-print" aria-hidden="true" /> {t('Print…')}
           </button>
           <span className="export-dialog-spacer" />
           {busy && (
             <span className="export-dialog-busy" role="status">
               <i className="fa fa-spinner fa-spin" aria-hidden="true" />{' '}
-              Working…
+              {t('Working…')}
             </span>
           )}
           <button type="button" className="btn-outline" onClick={onClose}>
-            Close
+            {t('Close')}
           </button>
         </div>
       </div>

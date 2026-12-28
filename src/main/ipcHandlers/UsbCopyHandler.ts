@@ -2,6 +2,7 @@
 import path from 'path';
 import { BrowserWindow, dialog } from 'electron';
 import handle from './handle';
+import { say } from '../../shared/i18n';
 import { db, dbPath, onSavedData } from '../database/DBManager';
 import { totalChanges } from '../database/backup';
 import { logError } from '../errorLog';
@@ -37,8 +38,8 @@ handle('readUsbCopyStatus', () => usbCopy().status());
 
 handle('chooseUsbCopyFolder', async (event) => {
   const options = {
-    title: 'Choose the USB stick',
-    buttonLabel: 'Use this stick',
+    title: say('Choose the USB stick'),
+    buttonLabel: say('Use this stick'),
     properties: ['openDirectory' as const],
   };
   const parent = BrowserWindow.fromWebContents(event.sender);

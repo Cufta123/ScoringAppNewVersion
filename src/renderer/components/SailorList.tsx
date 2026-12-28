@@ -10,6 +10,8 @@ import LoadingState from './shared/LoadingState';
 import SailorEditDialog from './SailorEditDialog';
 import isLookedFor from '../utils/findBoat';
 import { sailorFullName } from '../utils/sailorName';
+import { say, t } from '../../shared/i18n';
+import T from './shared/T';
 
 // Numeric-aware, case-insensitive comparison so "Sail #" sorts 9, 10, 100
 // (sail numbers are stored as TEXT) instead of lexicographically.
@@ -177,12 +179,12 @@ function SailorList({
     <div>
       <div className="sailor-list-header">
         <h2>
-          Entries
+          {t('Entries')}
           {sailors.length > 0 && (
             <span className="pill sailor-list-count">{sailors.length}</span>
           )}
           {/* Not a problem, so not an amber warning: one quiet line. */}
-          {note && <span className="sailor-list-closed">{note}</span>}
+          {note && <span className="sailor-list-closed">{say(note)}</span>}
         </h2>
         <div className="list-header-actions">
           {canFind && <FindBoatField value={typed} onChange={setTyped} />}
@@ -190,22 +192,22 @@ function SailorList({
         </div>
       </div>
       {sailors.length === 0 && loading && (
-        <LoadingState label="Loading boats…" />
+        <LoadingState label={t('Loading boats…')} />
       )}
       {sailors.length === 0 && !loading && (
         <div className="notice">
           <i className="fa fa-circle-info" aria-hidden="true" />
           <p>
-            No sailors registered yet. Use <strong>Add sailors</strong> above to
-            add them one by one, or import a whole list from an Excel or CSV
-            file.
+            <T text="No sailors registered yet. Use **Add sailors** above to add them one by one, or import a whole list from an Excel or CSV file." />
           </p>
         </div>
       )}
       {sailors.length > 0 && shownSailors.length === 0 && (
         <NoBoatFound
           typed={typed}
-          others={`All ${sailors.length} are still entered.`}
+          others={t('All {length} are still entered.', {
+            length: sailors.length,
+          })}
           onShowAll={() => setTyped('')}
         />
       )}
@@ -217,13 +219,13 @@ function SailorList({
                 <SortTh
                   key={col}
                   col={col}
-                  label={label}
+                  label={t(label)}
                   sortCriteria={sortCriteria}
                   sortDirection={sortDirection}
                   onSort={handleSort}
                 />
               ))}
-              <th scope="col">Actions</th>
+              <th scope="col">{t('Actions')}</th>
             </tr>
           </thead>
           <tbody>
@@ -250,8 +252,10 @@ function SailorList({
                     <button
                       type="button"
                       className="icon-action-btn"
-                      aria-label={`Edit ${sailorFullName(sailor)}`}
-                      title="Edit sailor and boat"
+                      aria-label={t('Edit {who}', {
+                        who: sailorFullName(sailor),
+                      })}
+                      title={t('Edit sailor and boat')}
                       onClick={() => setEditingSailorId(sailor.boat_id)}
                     >
                       <i className="fa fa-pencil" aria-hidden="true" />
@@ -260,8 +264,10 @@ function SailorList({
                       <button
                         type="button"
                         className="icon-action-btn btn-icon-danger"
-                        aria-label={`Remove boat ${sailor.sail_number} from event`}
-                        title="Remove boat from event"
+                        aria-label={t('Remove boat {sailNumber} from event', {
+                          sailNumber: sailor.sail_number,
+                        })}
+                        title={t('Remove boat from event')}
                         onClick={() => handleRemoveWithConfirm(sailor)}
                       >
                         <i className="fa fa-trash" aria-hidden="true" />

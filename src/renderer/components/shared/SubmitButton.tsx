@@ -1,3 +1,5 @@
+import { t } from '../../../shared/i18n';
+
 interface SubmitButtonProps {
   /** While the form is being saved: the button is off and says `busyLabel`. */
   busy: boolean;
@@ -10,7 +12,7 @@ interface SubmitButtonProps {
 /** The green button that sends a form. */
 export default function SubmitButton({
   busy,
-  busyLabel = 'Saving…',
+  busyLabel = t('Saving…'),
   icon,
   children,
 }: SubmitButtonProps) {

@@ -2,6 +2,7 @@
 /* eslint no-unused-vars: off */
 import { contextBridge, ipcRenderer, IpcRendererEvent } from 'electron';
 import { explainError } from '../shared/errors/explainError';
+import type { AppLanguage } from '../shared/i18n/language';
 import type { UsbCopyStatus } from '../shared/usbCopy';
 import type {
   BackupStatus,
@@ -93,6 +94,7 @@ const SQLITE_CHANNELS = {
   recoveredDB: ['takeRecoveredData'],
   finishDraftDB: ['readFinishDraft', 'keepFinishDraft'],
   textSizeDB: ['readTextSize', 'setTextSize'],
+  languageDB: ['setLanguage'],
   practiceDB: ['startPractice', 'endPractice'],
 } as const satisfies ChannelNamesByGroup;
 
@@ -243,6 +245,8 @@ const appEvents = {
 };
 
 const electronHandler = {
+  /** Known before the page is first drawn, so nothing has to wait for it. */
+  language: ipcRenderer.sendSync('app:language') as AppLanguage,
   appEvents,
   sqlite,
 };
