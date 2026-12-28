@@ -210,7 +210,7 @@ export function eventToLog(eventId: number): EventLog {
     });
 
   const flush = (all = false) => {
-    for (let i = 0; i < pending.length; ) {
+    for (let i = 0; i < pending.length;) {
       const { make, after } = pending[i];
       if (all || [...after].every((raceId) => raceRefs.has(raceId))) {
         const decision = make();

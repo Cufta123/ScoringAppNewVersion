@@ -268,13 +268,11 @@ describe('one fleet', () => {
   const log: Decision[] = [
     ...enter(4),
     { type: 'heatsCreated', heatCount: 1 },
-    ...[1, 2, 3].map(
-      (race): Decision => ({
-        type: 'raceScored',
-        race: { heat: 'A1', race },
-        lines: finish('1', '2', '3', '4'),
-      }),
-    ),
+    ...[1, 2, 3].map((race): Decision => ({
+      type: 'raceScored',
+      race: { heat: 'A1', race },
+      lines: finish('1', '2', '3', '4'),
+    })),
   ];
 
   it('scores every race, no discards before 4', () => {

@@ -41,11 +41,9 @@ export function getMaxHeatSize(event_id: number, heat_type?: string): number {
   `;
   const row = heat_type
     ? (db.prepare(sql).get(event_id, heat_type) as
-        | { max_boats: number | null }
-        | undefined)
+        { max_boats: number | null } | undefined)
     : (db.prepare(sql).get(event_id) as
-        | { max_boats: number | null }
-        | undefined);
+        { max_boats: number | null } | undefined);
   return row?.max_boats ?? 0;
 }
 
@@ -365,8 +363,7 @@ export function checkedRaceColumn(
        WHERE r.race_id = ? AND h.event_id = ?`,
     )
     .get(raceId, event_id) as
-    | { heat_id: number; heat_type: string }
-    | undefined;
+    { heat_id: number; heat_type: string } | undefined;
   if (!heatRow) {
     throw new Error(
       'One of the edited races is no longer part of this event (it may have been undone in the meantime). Reload the leaderboard and make the change again.',

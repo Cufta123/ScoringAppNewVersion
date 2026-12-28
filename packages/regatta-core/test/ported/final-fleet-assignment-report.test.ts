@@ -158,12 +158,10 @@ function eventLog(): Decision[] {
   rows.forEach((row, i) => heats[i % 4].push(row.id));
   const log: Decision[] = [
     { type: 'settingsChanged', settings: { qualifyingMode: 'pre-assigned' } },
-    ...rows.map(
-      (row): Decision => ({
-        type: 'boatEntered',
-        boat: { id: row.id, nat: row.nat, sail: row.sail },
-      }),
-    ),
+    ...rows.map((row): Decision => ({
+      type: 'boatEntered',
+      boat: { id: row.id, nat: row.nat, sail: row.sail },
+    })),
     { type: 'heatsCreated', heatCount: 4, heats },
   ];
   const byId = new Map(rows.map((r) => [r.id, r]));

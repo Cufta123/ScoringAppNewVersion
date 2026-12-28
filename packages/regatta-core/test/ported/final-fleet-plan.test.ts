@@ -148,9 +148,10 @@ describe('SHRS 4.1: the number of fleets', () => {
     const state = stateOf([
       ...boats(5),
       { type: 'heatsCreated', heatCount: 5 },
-      ...['b2', 'b3', 'b4', 'b5'].map(
-        (boat): Decision => ({ type: 'boatRemoved', boat }),
-      ),
+      ...['b2', 'b3', 'b4', 'b5'].map((boat): Decision => ({
+        type: 'boatRemoved',
+        boat,
+      })),
       sheet('A1', 1, 'b1'),
       { type: 'finalSeriesStarted' },
     ]);

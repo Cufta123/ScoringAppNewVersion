@@ -12,8 +12,7 @@ import clone from '../clone';
 import type { BoatId, Decision } from '../types';
 
 export type RenameResult =
-  | { ok: true; log: Decision[] }
-  | { ok: false; reason: string };
+  { ok: true; log: Decision[] } | { ok: false; reason: string };
 
 /** `decision` with every boat it names passed through `to` (a copy). */
 function withBoats(decision: Decision, to: (id: BoatId) => BoatId): Decision {

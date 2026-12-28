@@ -26,9 +26,7 @@ import queryKeys from './queryKeys';
  * Save refuse, it never replaces the draft).
  */
 type Affected =
-  | { eventId: number | null | undefined }
-  | 'events'
-  | 'everything';
+  { eventId: number | null | undefined } | 'events' | 'everything';
 
 async function invalidateAffected(
   queryClient: QueryClient,

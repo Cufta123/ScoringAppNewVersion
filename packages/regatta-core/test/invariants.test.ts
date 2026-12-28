@@ -217,8 +217,7 @@ describe(`${SEEDS.length} random events`, () => {
     everyEvent(({ log, state }) => {
       if (!state.fleets) return;
       const started = log.find((d) => d.type === 'finalSeriesStarted') as
-        | (Decision & { type: 'finalSeriesStarted' })
-        | undefined;
+        (Decision & { type: 'finalSeriesStarted' }) | undefined;
       const { completedRaces, standings } = qualifyingStandings(state);
       const fleets = state.fleets.map((fleet) => fleet.boats);
       // 4.1: as many fleets as heats, as equal as possible, none larger

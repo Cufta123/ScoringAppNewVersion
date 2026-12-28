@@ -152,11 +152,7 @@ function sqliteCode(error: unknown, text: string): string | null {
 
 /** What was wrong with the database file or the drive it is on. */
 export type DatabaseFailure =
-  | 'busy'
-  | 'full'
-  | 'readonly'
-  | 'unreadable'
-  | 'damaged';
+  'busy' | 'full' | 'readonly' | 'unreadable' | 'damaged';
 
 function failureOfCode(code: string): DatabaseFailure | null {
   if (code.startsWith('SQLITE_BUSY') || code.startsWith('SQLITE_LOCKED')) {

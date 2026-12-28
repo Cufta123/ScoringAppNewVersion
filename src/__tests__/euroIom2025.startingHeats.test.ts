@@ -101,9 +101,10 @@ describe('SHRS 3.1 serpentine draw', () => {
     const log: Decision[] = [
       ...heatsFixture.heats
         .flatMap((heat) => heat.entries)
-        .map(
-          (entry): Decision => ({ type: 'boatEntered', boat: boatOf(entry) }),
-        ),
+        .map((entry): Decision => ({
+          type: 'boatEntered',
+          boat: boatOf(entry),
+        })),
       { type: 'heatsCreated', heatCount: 5 },
     ];
     const result = replay(log);

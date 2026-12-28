@@ -20,13 +20,7 @@ export type HeatType = 'Qualifying' | 'Final';
 
 /** Final-series fleet labels (SHRS 4.1), plus 'General' for single-fleet events. */
 export type PlacementGroup =
-  | 'Gold'
-  | 'Silver'
-  | 'Bronze'
-  | 'Copper'
-  | 'Iron'
-  | 'General'
-  | string;
+  'Gold' | 'Silver' | 'Bronze' | 'Copper' | 'Iron' | 'General' | string;
 
 // --- Tables -----------------------------------------------------------------
 

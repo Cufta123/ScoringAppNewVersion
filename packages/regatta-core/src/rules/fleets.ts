@@ -73,8 +73,7 @@ export function splitTotal(
 }
 
 export type FleetSplit<T> =
-  | { ok: true; fleets: T[][] }
-  | { ok: false; reason: string };
+  { ok: true; fleets: T[][] } | { ok: false; reason: string };
 
 /**
  * SHRS 4.1 / 4.2 / 2.3: `ranked` best first. Withdrawn boats go last. As

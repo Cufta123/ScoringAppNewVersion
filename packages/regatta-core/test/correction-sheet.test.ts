@@ -43,7 +43,7 @@ function problem(cells: RaceCell[], largest: number): string | null {
     .sort((a, b) => a.slot - b.slot || a.index - b.index);
   // Places as a finishing order has them: 1, then one more per boat ahead.
   let expected = 1;
-  for (let i = 0; i < holders.length; ) {
+  for (let i = 0; i < holders.length;) {
     let j = i;
     while (j < holders.length && holders[j].slot === holders[i].slot) j += 1;
     if (holders[i].slot !== expected) {

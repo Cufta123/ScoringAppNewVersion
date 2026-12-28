@@ -27,8 +27,7 @@ export interface HeatProgress<H> {
 
 /** The next step inside the current round, for any heat type the caller has. */
 export type RoundStep<H> =
-  | { kind: 'score'; heat: H; race: number }
-  | { kind: 'roundComplete' };
+  { kind: 'score'; heat: H; race: number } | { kind: 'roundComplete' };
 
 /**
  * Whether `heat` still has a race to sail in its round (`heats`, the round's

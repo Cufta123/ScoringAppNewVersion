@@ -209,8 +209,7 @@ export function readAction(
       'SELECT action_id, channel, at FROM ChangeActions WHERE action_id = ?',
     )
     .get(action_id) as
-    | { action_id: number; channel: string; at: string }
-    | undefined;
+    { action_id: number; channel: string; at: string } | undefined;
   if (!action) return null;
   const rows = db
     .prepare('SELECT * FROM ChangeLog WHERE action_id = ? ORDER BY change_id')
@@ -238,8 +237,7 @@ export function laterActionOn(
        ORDER BY c.change_id LIMIT 1`,
     )
     .get(table, rowKey, afterChangeId) as
-    | { channel: string | null; at: string }
-    | undefined;
+    { channel: string | null; at: string } | undefined;
   return row ?? null;
 }
 

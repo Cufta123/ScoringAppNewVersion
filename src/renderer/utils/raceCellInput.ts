@@ -13,8 +13,7 @@
 export type RaceCellInputKind = 'place' | 'points';
 
 type RaceCellInputCheck =
-  | { ok: true; value: number }
-  | { ok: false; short: string; message: string };
+  { ok: true; value: number } | { ok: false; short: string; message: string };
 
 const fail = (short: string, message: string): RaceCellInputCheck => ({
   ok: false,

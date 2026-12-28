@@ -56,8 +56,7 @@ export default function readStoredEvent(eventId: number): StoredEvent {
        FROM Events WHERE event_id = ?`,
     )
     .get(eventId) as
-    | { mode: string; q: string; f: string; overflow: string }
-    | undefined;
+    { mode: string; q: string; f: string; overflow: string } | undefined;
   if (!event) throw new Error(`There is no event ${eventId}.`);
 
   const heats = db
