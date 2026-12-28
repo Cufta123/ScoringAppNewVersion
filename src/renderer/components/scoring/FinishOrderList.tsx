@@ -78,8 +78,19 @@ export default function FinishOrderList({
   onToggleTie,
   onRemove,
 }: FinishOrderListProps) {
-  const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
+  // The line drawn, and the drag itself. The drop reads the drag, not what is
+  // drawn: a slow laptop is behind the mouse, and the boat landed at the place
+  // before, or was not moved at all.
   const [dropIndex, setDropIndex] = useState<number | null>(null);
+  const drag = useRef<{ from: number; to: number | null } | null>(null);
+  const moveLine = (to: number) => {
+    if (drag.current) drag.current.to = to;
+    setDropIndex(to);
+  };
+  const endDrag = () => {
+    drag.current = null;
+    setDropIndex(null);
+  };
   // The press began on a button or the place box: it is no drag, however much
   // the hand shakes. A move of two or three pixels started one, and the button
   // did nothing.
@@ -87,7 +98,7 @@ export default function FinishOrderList({
 
   const handleDragStart = (e: React.DragEvent, index: number) => {
     if (pressedControl.current) e.preventDefault();
-    else setDraggingIndex(index);
+    else drag.current = { from: index, to: null };
   };
 
   const handleDragOver =
@@ -102,34 +113,26 @@ export default function FinishOrderList({
       // below: the line shows which.
       const { top, height } = e.currentTarget.getBoundingClientRect();
       const below = height > 0 && e.clientY > top + height / 2;
-      setDropIndex(below ? index + 1 : index);
+      moveLine(below ? index + 1 : index);
     };
 
   // Handled once, on the list: a drop on a row, on the line between two rows
   // or below the last one goes where the line is.
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
-    if (draggingIndex !== null && dropIndex !== null) {
+    if (drag.current && drag.current.to !== null) {
+      const { from, to } = drag.current;
       // The line is a gap between rows; once the boat is lifted out from
       // above it, the rows under her move up one.
-      onMove(
-        draggingIndex,
-        dropIndex > draggingIndex ? dropIndex - 1 : dropIndex,
-      );
+      onMove(from, to > from ? to - 1 : to);
     }
-    setDraggingIndex(null);
-    setDropIndex(null);
+    endDrag();
   };
 
   /** The pointer is on the line itself: the line stays. */
   const keepLine = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
-  };
-
-  const handleDragEnd = () => {
-    setDraggingIndex(null);
-    setDropIndex(null);
   };
 
   return (
@@ -142,7 +145,7 @@ export default function FinishOrderList({
       onDragOver={(e) => {
         e.preventDefault();
         // Allow dropping at the very end of the list (after the last item).
-        setDropIndex(boatNumbers.length);
+        moveLine(boatNumbers.length);
       }}
       onDrop={handleDrop}
     >
@@ -172,7 +175,7 @@ export default function FinishOrderList({
               draggable
               onDragStart={(e) => handleDragStart(e, index)}
               onDragOver={handleDragOver(index)}
-              onDragEnd={handleDragEnd}
+              onDragEnd={endDrag}
             >
               {penalty ? (
                 <span className="finish-place">

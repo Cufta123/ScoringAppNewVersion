@@ -839,3 +839,13 @@ of 1366 x 700, 1024 x 600 and 683 x 467 (large letters).
   beat each other in a circle (5 beats 2, 2 beats 1, 1 beats 6, 6 beats 5). Now:
   2, 1, 6, 5 are 3rd to 6th, 2 before 6 only for her lower number. The other way:
   2 and 6 share 3rd, 1 and 5 share 5th.
+
+## N57. A boat dragged in the finish order landed one place too high on a slow laptop
+
+- **Found** by the tests on GitHub's Linux machine, which is slow: the same drag
+  moved the boat to the place before, or not at all.
+- **Why:** the drop read the place from the last screen drawn. A slow laptop
+  draws behind the mouse, so a boat let go quickly landed where the line had been
+  a moment ago. The finish order was then wrong, and nothing said so.
+- **Now** the drop reads where the mouse is. Test: `FinishOrderList.drag.test.jsx`
+  (two of its three tests failed before).

@@ -89,6 +89,30 @@ export async function launchApp(
 }
 
 /**
+ * End every process of the app at once. On Windows a kill takes only the main
+ * one, and the others keep the app "open" for Playwright.
+ */
+function endProcesses(app: ElectronApplication): void {
+  const main = app.process();
+  try {
+    if (process.platform === 'win32') {
+      execFileSync('taskkill', ['/PID', String(main.pid), '/T', '/F']);
+    } else {
+      main.kill('SIGKILL');
+    }
+  } catch {
+    // Already gone.
+  }
+}
+
+/** End the app as a power cut does: at once, no goodbye. */
+export async function killApp(app: ElectronApplication): Promise<void> {
+  const gone = app.waitForEvent('close');
+  endProcesses(app);
+  await gone;
+}
+
+/**
  * Shut the app down without letting teardown swallow the run.
  *
  * `app.close()` can block indefinitely when the renderer still has something to
@@ -99,7 +123,6 @@ export async function launchApp(
  * the process down.
  */
 export async function closeApp(app: ElectronApplication): Promise<void> {
-  const pid = app.process()?.pid;
   const closed = app
     .close()
     .then(() => true)
@@ -108,29 +131,9 @@ export async function closeApp(app: ElectronApplication): Promise<void> {
     setTimeout(() => resolve(false), 15_000).unref?.();
   });
   if (await Promise.race([closed, gaveUp])) return;
-  if (pid) {
-    try {
-      process.kill(pid, 'SIGKILL');
-    } catch {
-      // Already gone — nothing to clean up.
-    }
-  }
-}
-
-/**
- * End the app as a power cut does: at once, no goodbye. On Windows a kill
- * takes only the main process and the others keep the app "open" for the
- * test, so there the whole tree is ended.
- */
-export async function killApp(app: ElectronApplication): Promise<void> {
-  const gone = app.waitForEvent('close');
-  const main = app.process();
-  if (process.platform === 'win32') {
-    execFileSync('taskkill', ['/PID', String(main.pid), '/T', '/F']);
-  } else {
-    main.kill('SIGKILL');
-  }
-  await gone;
+  // eslint-disable-next-line no-console -- which test, on a machine nobody sees
+  console.warn('The app did not close by itself in 15 s: ended by force.');
+  endProcesses(app);
 }
 
 /** Unique-per-run name so repeated runs never collide on the name-keyed route. */
