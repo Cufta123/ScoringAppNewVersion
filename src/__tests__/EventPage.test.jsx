@@ -27,12 +27,13 @@ jest.mock(
 jest.mock(
   '../renderer/components/SailorList',
   () =>
-    function ({ onRemoveBoat, canRemove }) {
+    function ({ onRemoveBoat, sailed, note, headerActions }) {
       return (
         <div>
           Sailor List Mock
-          {/* The real list says this in its title row once a race is scored. */}
-          {canRemove === false && <span>Entries are closed (mock)</span>}
+          {note && <p>{note}</p>}
+          <p>Raced: {[...sailed].join(',')}</p>
+          {headerActions}
           <button type="button" onClick={() => onRemoveBoat(55)}>
             Remove Boat 55
           </button>
@@ -80,6 +81,7 @@ jest.mock('../renderer/utils/userFeedback', () => ({
   reportError: jest.fn(),
   reportInfo: jest.fn(),
   reportSuccess: jest.fn(),
+  reportWarning: jest.fn(),
 }));
 
 const event = {
@@ -107,7 +109,14 @@ describe('EventPage', () => {
         eventDB: {
           readBoatsByEvent: jest.fn().mockResolvedValue([]),
           readAllEvents: jest.fn().mockResolvedValue([event]),
-          associateBoatWithEvent: jest.fn().mockResolvedValue(true),
+          associateBoatWithEvent: jest
+            .fn()
+            .mockResolvedValue({ status: 'entered' }),
+          readEntryStatus: jest.fn().mockResolvedValue({
+            racingStarted: false,
+            closed: null,
+            sailed: [],
+          }),
           removeBoatFromEvent: jest.fn().mockResolvedValue(true),
         },
         sailorDB: {
@@ -175,7 +184,7 @@ describe('EventPage', () => {
     );
     eventDB.associateBoatWithEvent.mockImplementation(async (boatId) => {
       if (boatId === 1) throw new Error('Sail CRO 1 is already entered.');
-      return true;
+      return { status: 'entered' };
     });
     renderEventPage({ pathname: '/event/Test Event', state: { event } });
     fireEvent.click(await screen.findByRole('button', { name: /on file/i }));
@@ -194,53 +203,128 @@ describe('EventPage', () => {
     expect(eventDB.readBoatsByEvent.mock.calls.length).toBeGreaterThan(reads);
   });
 
-  it('blocks removing a boat after a race has happened', async () => {
+  it('a boat that has raced meanwhile: says so, and why', async () => {
     // eslint-disable-next-line global-require
-    const { reportInfo } = require('../renderer/utils/userFeedback');
-    window.electron.sqlite.heatRaceDB.readAllHeats.mockResolvedValue([
-      { heat_id: 20 },
-    ]);
-    window.electron.sqlite.heatRaceDB.readAllRaces.mockResolvedValue([
-      { race_id: 7 },
-    ]);
-
-    renderEventPage({
-      pathname: '/event/Test Event',
-      state: { event },
-    });
-
-    await waitFor(() => {
-      expect(screen.getByText(/entries are closed/i)).toBeInTheDocument();
-    });
-
-    screen.getByRole('button', { name: 'Remove Boat 55' }).click();
-
-    await waitFor(() => {
-      expect(reportInfo).toHaveBeenCalledWith(
-        expect.stringMatching(/cannot be removed after a race/i),
-        'Action blocked',
-      );
-    });
-    expect(
-      window.electron.sqlite.eventDB.removeBoatFromEvent,
-    ).not.toHaveBeenCalled();
+    const { reportWarning } = require('../renderer/utils/userFeedback');
+    const reason = 'CRO 5 has raced; she stays in the results.';
+    window.electron.sqlite.eventDB.removeBoatFromEvent.mockRejectedValue(
+      new Error(reason),
+    );
+    renderEventPage({ pathname: '/event/Test Event', state: { event } });
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Remove Boat 55' }),
+    );
+    await waitFor(() =>
+      expect(reportWarning).toHaveBeenCalledWith(reason, 'Boat not removed'),
+    );
   });
 
-  it('shows warning banner after races have started', async () => {
-    window.electron.sqlite.heatRaceDB.readAllHeats.mockResolvedValue([
-      { heat_id: 20 },
-    ]);
-    window.electron.sqlite.heatRaceDB.readAllRaces.mockResolvedValue([
-      { race_id: 7 },
-    ]);
-
-    renderEventPage({
-      pathname: '/event/Test Event',
-      state: { event },
+  describe('after a race', () => {
+    const lateEntry = {
+      heats: [],
+      suggested: null,
+      missedRaces: 1,
+      noPlacePoints: 7,
+      round: 1,
+      noRoom: false,
+    };
+    beforeEach(() => {
+      const { eventDB, sailorDB } = window.electron.sqlite;
+      eventDB.readEntryStatus.mockResolvedValue({
+        racingStarted: true,
+        closed: null,
+        sailed: [1, 2],
+      });
+      sailorDB.readAllBoats.mockResolvedValue(
+        [1, 2].map((id) => ({
+          boat_id: id,
+          sail_number: id,
+          boat_country: 'CRO',
+          name: `Ime${id}`,
+          surname: 'Prezime',
+        })),
+      );
     });
 
-    await waitFor(() => {
-      expect(screen.getByText(/entries are closed/i)).toBeInTheDocument();
+    it('the form waits behind a button, without the import of a list', async () => {
+      renderEventPage({ pathname: '/event/Test Event', state: { event } });
+      const open = await screen.findByRole('button', {
+        name: 'Add a late boat…',
+      });
+      expect(screen.queryByText('Sailor Form Mock')).toBeNull();
+      expect(screen.getByText(/Racing has started\./)).toBeInTheDocument();
+      expect(screen.getByText('Raced: 1,2')).toBeInTheDocument();
+      fireEvent.click(open);
+      expect(screen.getByText('Sailor Form Mock')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Excel/ })).toBeNull();
+    });
+
+    it('boats on file: asked for each, and a cancelled one stays chosen', async () => {
+      // eslint-disable-next-line global-require
+      const {
+        reportError,
+        reportSuccess,
+      } = require('../renderer/utils/userFeedback');
+      const { eventDB } = window.electron.sqlite;
+      eventDB.associateBoatWithEvent.mockImplementation(
+        async (_boat, _event, late) =>
+          late ? { status: 'entered' } : { status: 'racingStarted', lateEntry },
+      );
+      renderEventPage({ pathname: '/event/Test Event', state: { event } });
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Add a late boat…' }),
+      );
+      fireEvent.click(screen.getByRole('button', { name: /on file/i }));
+      const chooseAll = await screen.findByRole('button', {
+        name: /choose all/,
+      });
+      await waitFor(() =>
+        expect(window.electron.sqlite.sailorDB.readAllBoats).toHaveBeenCalled(),
+      );
+      fireEvent.click(chooseAll);
+      fireEvent.submit(chooseAll.closest('form'));
+
+      fireEvent.click(await screen.findByLabelText(/Average points/));
+      fireEvent.click(screen.getByRole('button', { name: 'Add CRO 1' }));
+      expect(
+        await screen.findByText(/Ime2 Prezime missed 1 race \(Q1\)/),
+      ).toBeInTheDocument();
+      // A new boat: the usual answer again, not the last one.
+      expect(screen.getByLabelText(/^DNC/)).toBeChecked();
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+      await waitFor(() =>
+        expect(reportSuccess).toHaveBeenCalledWith(
+          'Boat added',
+          'CRO 1: She gets a heat when you create round 2.',
+        ),
+      );
+      // (The heats' own read is not mocked here.)
+      expect(reportError).not.toHaveBeenCalledWith(
+        expect.stringMatching(/boats/),
+        expect.anything(),
+      );
+      expect(
+        eventDB.associateBoatWithEvent.mock.calls.filter(([, , late]) => late),
+      ).toEqual([[1, 1, { heatId: null, missed: { kind: 'RDG1' } }]]);
+      expect(
+        screen.getByRole('button', { name: /Add Boats/ }),
+      ).not.toBeDisabled();
+    });
+
+    it('the Final Series has started: closed, and why', async () => {
+      window.electron.sqlite.eventDB.readEntryStatus.mockResolvedValue({
+        racingStarted: true,
+        closed:
+          'The Final Series has started, so no more boats can be entered.',
+        sailed: [1, 2],
+      });
+      renderEventPage({ pathname: '/event/Test Event', state: { event } });
+      expect(
+        await screen.findByText(/Entries are closed\. The Final Series/),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /late boat/ })).toBeNull();
+      expect(screen.queryByText('Sailor Form Mock')).toBeNull();
     });
   });
 });

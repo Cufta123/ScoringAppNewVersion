@@ -103,6 +103,12 @@ function HelpModal({ onClose }: HelpModalProps) {
               the screen, so you correct only what was wrong.
             </li>
             <li>
+              <strong>A boat comes after racing has started:</strong> on the{' '}
+              <em>Entries</em> page press <em>Add a late boat…</em>. The app
+              asks what it scores in the races it missed. Added by mistake, it
+              can be removed there until it has raced.
+            </li>
+            <li>
               <strong>Anything else:</strong> press <em>Undo / History</em> at
               the top, then <em>Undo last change</em>. To go back further, press{' '}
               <em>Go back to here</em> on the last line that was still right.

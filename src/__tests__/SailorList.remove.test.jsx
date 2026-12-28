@@ -77,8 +77,8 @@ describe('SailorList removing a boat', () => {
     expect(reportInfo).not.toHaveBeenCalled();
   });
 
-  it('offers no remove button once the entry list is fixed', () => {
-    renderList({ canRemove: false });
+  it('offers no remove button for a boat that has raced', () => {
+    renderList({ sailed: new Set([1]) });
     expect(
       screen.queryByLabelText('Remove boat 100 from event'),
     ).not.toBeInTheDocument();

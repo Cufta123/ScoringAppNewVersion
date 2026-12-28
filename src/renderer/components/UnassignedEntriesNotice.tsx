@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { MAX_HEAT_SIZE } from 'regatta-core';
 import { heatRaceDB } from '../api/db';
 import { queries } from '../api/queries';
 import { useWrite } from '../api/writes';
@@ -8,6 +9,8 @@ import { reportError } from '../utils/userFeedback';
 import { findUnassignedEntries, suggestHeat } from '../utils/unassignedEntries';
 import type { HeatForAssignment } from '../utils/unassignedEntries';
 import { sailorFullName } from '../utils/sailorName';
+import { getHeatGroupFromName } from '../../shared/heatNames';
+import plural from '../../shared/plural';
 
 interface UnassignedEntriesNoticeProps {
   eventId: number;
@@ -20,12 +23,11 @@ interface UnassignedEntriesNoticeProps {
 }
 
 /**
- * Warns when an entered boat is in no heat of the current qualifying round —
- * typically a late entry added after the heats were built. Without a heat she
- * is scored DNC for every round (RRS A5.1), which is right only if she is
- * really not racing. Before the first race the fix is "Recreate Heats"; after
- * it, she can be added to any current-round heat that has not raced yet
- * (smallest first, SHRS 2.2).
+ * Warns when an entered boat is in no heat of the current qualifying round:
+ * entered after the heats were built. Before the first race the fix is
+ * "Recreate Heats", or a heat as they are when they are published already;
+ * after it, any heat she can still sail in (smallest first, SHRS 2.2), else
+ * the next round takes her.
  */
 export default function UnassignedEntriesNotice({
   eventId,
@@ -71,22 +73,27 @@ export default function UnassignedEntriesNotice({
       }
     });
 
+  const them = unassigned.length === 1 ? 'her' : 'them';
+  const oneFleet =
+    new Set(heats.map((heat) => getHeatGroupFromName(heat.heat_name))).size ===
+    1;
   let guidance: React.ReactNode;
   if (!raceHappened) {
     guidance = (
       <>
-        Press <strong>Recreate Heats</strong> to divide the fleet again with
-        them included.
+        Press <strong>Recreate Heats</strong> to divide the fleet again with{' '}
+        {them} included. If the heats are published already, add {them} to one
+        of them here instead: the other boats then stay where they are.
       </>
     );
   } else if (openHeats.length > 0) {
-    guidance =
-      'Add them to a heat of the current round that has not raced yet. ' +
-      'Until then they are scored DNC for every round they miss (RRS A5.1).';
+    guidance = oneFleet
+      ? `Add ${them} to the heat to sail from the next race on. Races missed are scored DNC (RRS A5.1).`
+      : `Add ${them} to a heat of this round that has not raced yet. Races missed are scored DNC (RRS A5.1).`;
+  } else if (oneFleet) {
+    guidance = `The heat has ${MAX_HEAT_SIZE} boats, the most the rules allow (SHRS 2.3).`;
   } else {
-    guidance =
-      'Every heat of the current round has raced, so they are scored DNC for ' +
-      'it (RRS A5.1). You can add them once the next round of heats is created.';
+    guidance = `No heat of this round is left for ${them}. When you create the next round, the app puts ${them} in its smallest heat. Races missed are scored DNC (RRS A5.1).`;
   }
 
   return (
@@ -104,7 +111,7 @@ export default function UnassignedEntriesNotice({
           {unassigned.map((boat) => (
             <li key={boat.boat_id}>
               {label(boat)}
-              {raceHappened && openHeats.length > 0 && (
+              {openHeats.length > 0 && (
                 <>
                   {' '}
                   <select
@@ -120,7 +127,7 @@ export default function UnassignedEntriesNotice({
                   >
                     {openHeats.map((heat) => (
                       <option key={heat.heat_id} value={heat.heat_id}>
-                        {heat.heat_name} ({heat.boats.length} boats)
+                        {heat.heat_name} ({plural(heat.boats.length, 'boat')})
                       </option>
                     ))}
                   </select>{' '}

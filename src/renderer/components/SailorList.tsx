@@ -69,19 +69,24 @@ interface SailorListProps {
   sailors: SailorListSailor[];
   /** Resolves true when the boat was removed (false/void: it was not). */
   onRemoveBoat: (boatId: number) => boolean | void | Promise<boolean | void>;
-  /** False once a race is scored: the entry list is fixed (WTH instead). */
-  canRemove?: boolean;
+  /** Boats that have raced: they stay in the results (WTH instead). */
+  sailed?: ReadonlySet<number>;
+  /** A quiet line under the title: what racing has changed for the entries. */
+  note?: string;
   headerActions?: React.ReactNode;
   /** True while the parent is still fetching boats — distinguishes "loading"
    * from a genuinely empty list so we don't flash "No sailors registered". */
   loading?: boolean;
 }
 
+const NONE: ReadonlySet<number> = new Set();
+
 function SailorList({
   eventId = undefined,
   sailors,
   onRemoveBoat,
-  canRemove = true,
+  sailed = NONE,
+  note = undefined,
   headerActions = null,
   loading = false,
 }: SailorListProps) {
@@ -159,12 +164,7 @@ function SailorList({
             <span className="pill sailor-list-count">{sailors.length}</span>
           )}
           {/* Not a problem, so not an amber warning: one quiet line. */}
-          {!canRemove && (
-            <span className="sailor-list-closed">
-              Entries are closed: a race has been scored. A boat that goes home
-              is scored WTH (withdrawn) in her next race.
-            </span>
-          )}
+          {note && <span className="sailor-list-closed">{note}</span>}
         </h2>
         <div className="list-header-actions">
           {canFind && <FindBoatField value={typed} onChange={setTyped} />}
@@ -270,7 +270,7 @@ function SailorList({
                     >
                       <i className="fa fa-pencil" aria-hidden="true" />
                     </button>
-                    {canRemove && (
+                    {!sailed.has(sailor.boat_id) && (
                       <button
                         type="button"
                         className="icon-action-btn btn-icon-danger"

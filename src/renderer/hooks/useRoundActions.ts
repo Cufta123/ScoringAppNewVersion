@@ -87,6 +87,14 @@ export default function useRoundActions({ event }: Options) {
       if (result?.advisory) {
         reportInfo(result.advisory, 'SHRS advisory');
       }
+      if (result?.lateEntries?.length) {
+        reportInfo(
+          result.lateEntries
+            .map(({ boat, heat_name }) => `${boat} is in ${heat_name}.`)
+            .join(' '),
+          'Late entries have a heat',
+        );
+      }
     } catch (error) {
       const message = getErrorMessage(error);
       if (message.includes('has not raced yet')) {

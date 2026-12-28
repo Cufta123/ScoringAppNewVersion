@@ -340,7 +340,7 @@ test('manual sail-number entry rejects numbers not in the heat', async () => {
   await expect(window.getByText(/left where they were: 101\./)).toBeVisible();
 });
 
-test('submitting a complete race records it and locks roster edits', async () => {
+test('submitting a complete race records it and the entries say so', async () => {
   await enterFreshScoring();
 
   await window.getByRole('row', { name: /101/ }).click();
@@ -356,14 +356,16 @@ test('submitting a complete race records it and locks roster edits', async () =>
   );
   await expect(card.getByRole('button', { name: /Undo race 1/ })).toBeVisible();
 
-  // SHRS rule: once a race is scored, no more sailors/boats may be added.
+  // Once a race is scored, a boat is added as a late entry only.
   await window
     .getByRole('navigation', { name: 'Event sections' })
     .getByRole('button', { name: 'Entries' })
     .click();
   await expect(
-    window.getByText(/Entries are closed: a race has been scored/i),
+    window.getByRole('button', { name: 'Add a late boat…' }),
   ).toBeVisible();
+  await expect(window.getByRole('button', { name: 'Add Sailor' })).toBeHidden();
+  await expect(window.getByLabel('Remove boat 101 from event')).toBeHidden();
 });
 
 test('the message about the saved race is not in the way of undoing it', async () => {

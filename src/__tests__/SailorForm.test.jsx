@@ -81,10 +81,6 @@ beforeEach(() => {
           ]),
         enterSailorInEvent,
       },
-      heatRaceDB: {
-        readAllHeats: jest.fn().mockResolvedValue([]),
-        readAllRaces: jest.fn().mockResolvedValue([]),
-      },
     },
   };
 });
@@ -120,22 +116,89 @@ const fillForm = ({
 };
 
 describe('SailorForm', () => {
-  it('blocks adding sailors when a race already happened', async () => {
-    window.electron.sqlite.heatRaceDB.readAllHeats.mockResolvedValue([
-      { heat_id: 2 },
-    ]);
-    window.electron.sqlite.heatRaceDB.readAllRaces.mockResolvedValue([
-      { race_id: 1 },
-    ]);
+  describe('after a race has been scored', () => {
+    const lateEntry = {
+      heats: [
+        {
+          heat_id: 7,
+          heat_name: 'Heat A1',
+          boats: 9,
+          nextRace: 4,
+          noPlacePoints: 11,
+        },
+      ],
+      suggested: 7,
+      missedRaces: 3,
+      noPlacePoints: 10,
+      round: null,
+      noRoom: false,
+    };
+    const asked = { status: 'racingStarted', lateEntry };
 
-    render(<SailorForm eventId={99} />);
+    it('asks, and enters her with the answer', async () => {
+      enterSailorInEvent.mockResolvedValueOnce(asked);
+      render(<SailorForm eventId={99} />);
+      fillForm();
 
-    expect(
-      await screen.findByText(/no more sailors can be added/i),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: /add sailor/i }),
-    ).not.toBeInTheDocument();
+      expect(
+        await screen.findByText(/Ivan Horvat missed 3 races \(Q1 to Q3\)/),
+      ).toBeInTheDocument();
+      expect(enterSailorInEvent).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByRole('button', { name: 'Add CRO 1234' }));
+      await waitFor(() =>
+        expect(reportSuccess).toHaveBeenCalledWith(
+          'Sailor and boat added',
+          'She sails from race 4 on.',
+        ),
+      );
+      expect(enterSailorInEvent).toHaveBeenLastCalledWith(
+        expect.objectContaining({ sailNumber: '1234' }),
+        99,
+        { lateEntry: { heatId: 7, missed: { kind: 'DNC' } } },
+      );
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('Cancel writes nothing and leaves the form as typed', async () => {
+      enterSailorInEvent.mockResolvedValueOnce(asked);
+      render(<SailorForm eventId={99} />);
+      fillForm();
+      fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(enterSailorInEvent).toHaveBeenCalledTimes(1);
+      expect(reportSuccess).not.toHaveBeenCalled();
+      expect(screen.getByLabelText('Sail Number')).toHaveValue('1234');
+      expect(
+        await screen.findByRole('button', { name: /add sailor/i }),
+      ).toBeEnabled();
+    });
+
+    it("another sailor's boat: both questions, both answers kept", async () => {
+      enterSailorInEvent
+        .mockResolvedValueOnce({
+          status: 'ownerConflict',
+          boatId: 5,
+          ownerName: 'Ana Kovač',
+        })
+        .mockResolvedValueOnce(asked);
+      confirmAction.mockResolvedValue(true);
+      render(<SailorForm eventId={99} />);
+      fillForm();
+      // The one she is entered under, not the one typed.
+      expect(
+        await screen.findByText(/Ana Kovač missed 3 races/),
+      ).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Add CRO 1234' }));
+      await waitFor(() => expect(reportSuccess).toHaveBeenCalled());
+      expect(enterSailorInEvent).toHaveBeenLastCalledWith(
+        expect.anything(),
+        99,
+        {
+          useRegisteredSailor: true,
+          lateEntry: { heatId: 7, missed: { kind: 'DNC' } },
+        },
+      );
+    });
   });
 
   it('enters the sailor with one call and reports success', async () => {
@@ -144,7 +207,10 @@ describe('SailorForm', () => {
     fillForm();
 
     await waitFor(() =>
-      expect(reportSuccess).toHaveBeenCalledWith('Sailor and boat added'),
+      expect(reportSuccess).toHaveBeenCalledWith(
+        'Sailor and boat added',
+        undefined,
+      ),
     );
     expect(entriesReread()).toBe(true);
     expect(enterSailorInEvent).toHaveBeenCalledTimes(1);
@@ -160,7 +226,10 @@ describe('SailorForm', () => {
       },
       99,
     );
-    expect(reportSuccess).toHaveBeenCalledWith('Sailor and boat added');
+    expect(reportSuccess).toHaveBeenCalledWith(
+      'Sailor and boat added',
+      undefined,
+    );
   });
 
   it('asks before entering a boat registered to someone else, then enters her', async () => {
@@ -177,7 +246,10 @@ describe('SailorForm', () => {
     fillForm();
 
     await waitFor(() =>
-      expect(reportSuccess).toHaveBeenCalledWith('Sailor and boat added'),
+      expect(reportSuccess).toHaveBeenCalledWith(
+        'Sailor and boat added',
+        undefined,
+      ),
     );
     expect(entriesReread()).toBe(true);
     expect(confirmAction.mock.calls[0][0]).toMatch(

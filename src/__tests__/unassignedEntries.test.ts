@@ -48,6 +48,24 @@ describe('entered boats missing from the current round', () => {
     expect(result.openHeats.map((h) => h.heat_name)).toEqual(['Heat B1']);
   });
 
+  it('offers the one heat of a single fleet, raced or not, until it is full', () => {
+    const open = (boats: number) =>
+      findUnassignedEntries(
+        [{ boat_id: 99 }],
+        [
+          heat(
+            1,
+            'Heat A1',
+            Array.from({ length: boats }, (_, i) => i),
+            3,
+          ),
+        ],
+        false,
+      ).openHeats.length;
+    expect(open(19)).toBe(1);
+    expect(open(20)).toBe(0);
+  });
+
   it('is silent once the Final Series has started (fleets are fixed)', () => {
     expect(
       findUnassignedEntries(entries, [heat(1, 'Heat A1', [1, 2], 1)], true)

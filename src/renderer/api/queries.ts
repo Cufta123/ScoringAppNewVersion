@@ -98,17 +98,11 @@ export const queries = {
       },
     }),
 
-  /** Has any race of the event been scored? (Entries are fixed then.) */
-  raceHappened: (eventId: number) =>
+  /** Whether boats can be entered, and which can still be removed. */
+  entryStatus: (eventId: number) =>
     queryOptions({
-      queryKey: queryKeys.raceHappened(eventId),
-      queryFn: async () => {
-        const heats = listOf(await heatRaceDB.readAllHeats(eventId));
-        const races = await Promise.all(
-          heats.map((heat) => heatRaceDB.readAllRaces(heat.heat_id)),
-        );
-        return races.some((raceArray) => listOf(raceArray).length > 0);
-      },
+      queryKey: queryKeys.entryStatus(eventId),
+      queryFn: () => eventDB.readEntryStatus(eventId),
     }),
 
   heatBoats: (eventId: number, heatId: number) =>

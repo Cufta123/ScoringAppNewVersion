@@ -12,7 +12,7 @@ import './EventPage.css';
 import HeatsSummary from '../../components/heats/HeatsSummary';
 import {
   reportError,
-  reportInfo,
+  reportSuccess,
   reportWarning,
   getErrorMessage,
 } from '../../utils/userFeedback';
@@ -22,6 +22,9 @@ import { useWrite } from '../../api/writes';
 import type { EventBoatRow } from '../../types';
 import useRouteEvent from '../../hooks/useRouteEvent';
 import { sailorFullName } from '../../utils/sailorName';
+import useLateEntryQuestion, {
+  lateEntryMessage,
+} from '../../hooks/useLateEntryQuestion';
 import eventPath from '../../utils/eventPath';
 import StartingListExportDialog from '../../components/export/StartingListExportDialog';
 
@@ -47,6 +50,14 @@ const ADD_MODES = [
 
 const NO_EVENT = -1;
 
+/** What racing has changed for the entries, in one line. */
+const entriesNote = (racingStarted: boolean, closed: string | null) => {
+  if (closed) return `Entries are closed. ${closed}`;
+  return racingStarted
+    ? 'Racing has started. A boat that has raced stays in the results; if it goes home, score it WTH (withdrawn) in its next race.'
+    : undefined;
+};
+
 function EventPage() {
   const navigate = useNavigate();
   const { name } = useParams();
@@ -67,11 +78,11 @@ function EventPage() {
     enabled: hasEvent,
   });
   useReportQueryError(boatsOnFileQuery, 'Could not load all boats.');
-  const raceHappenedQuery = useQuery({
-    ...queries.raceHappened(eventId ?? NO_EVENT),
+  const entryStatusQuery = useQuery({
+    ...queries.entryStatus(eventId ?? NO_EVENT),
     enabled: hasEvent,
   });
-  useReportQueryError(raceHappenedQuery, 'Could not check race status.');
+  useReportQueryError(entryStatusQuery, 'Could not check race status.');
 
   const boats = useMemo<MappedEventBoat[]>(
     () =>
@@ -86,27 +97,53 @@ function EventPage() {
   );
   const boatsLoading = entriesQuery.isPending;
   const allBoats = boatsOnFileQuery.data ?? [];
-  const raceHappened = raceHappenedQuery.data ?? false;
+  const entryStatus = entryStatusQuery.data;
+  const racingStarted = entryStatus?.racingStarted ?? false;
+  const closed = entryStatus?.closed ?? null;
+  const sailed = useMemo(() => new Set(entryStatus?.sailed), [entryStatus]);
 
   const [selectedBoats, setSelectedBoats] = useState<readonly BoatOption[]>([]);
   const [addSailorMode, setAddSailorMode] = useState('single');
   const [exportOpen, setExportOpen] = useState(false);
+  // Once racing has started the form is out of the way until it is asked for.
+  const [lateOpen, setLateOpen] = useState(false);
+  const { ask: askLateEntry, dialog: lateEntryDialog } = useLateEntryQuestion();
 
   const enterBoats = useWrite(
     // One by one, and every one tried: a boat that is refused must not hide
-    // that the others were entered. Resolves with the refused ones.
+    // that the others were entered. Resolves with the refused ones, and
+    // where each late one sails.
     async (boatIds: number[], toEvent: number) => {
-      const refused: { boatId: number; error: unknown }[] = [];
+      const refused: { boatId: number; error?: unknown }[] = [];
+      const late: string[] = [];
       // eslint-disable-next-line no-restricted-syntax
       for (const boatId of boatIds) {
         try {
           // eslint-disable-next-line no-await-in-loop
-          await eventDB.associateBoatWithEvent(boatId, toEvent);
+          const result = await eventDB.associateBoatWithEvent(boatId, toEvent);
+          if (result.status === 'racingStarted') {
+            const boat = allBoats.find((row) => row.boat_id === boatId);
+            const sail =
+              `${boat?.boat_country ?? ''} ${boat?.sail_number ?? ''}`.trim();
+            // eslint-disable-next-line no-await-in-loop
+            const choice = await askLateEntry(
+              sail,
+              boat ? sailorFullName(boat) : '',
+              result.lateEntry,
+            );
+            if (choice) {
+              // eslint-disable-next-line no-await-in-loop
+              await eventDB.associateBoatWithEvent(boatId, toEvent, choice);
+              late.push(
+                `${sail}: ${lateEntryMessage(result.lateEntry, choice)}`,
+              );
+            } else refused.push({ boatId });
+          }
         } catch (error) {
           refused.push({ boatId, error });
         }
       }
-      return refused;
+      return { refused, late };
     },
     (_result, [, toEvent]) => ({ eventId: toEvent }),
   );
@@ -125,30 +162,29 @@ function EventPage() {
     e.preventDefault();
     if (!event) return;
 
-    if (raceHappened) {
-      reportInfo(
-        'No more boats can be added as a race has already happened.',
-        'Action blocked',
-      );
-      return;
-    }
-
     try {
       const boatIds = selectedBoats.map((option) => option.value);
-      const refused = await enterBoats(boatIds, event.event_id);
+      const { refused, late } = await enterBoats(boatIds, event.event_id);
       // The refused ones stay chosen.
       setSelectedBoats(
         selectedBoats.filter((option) =>
           refused.some(({ boatId }) => boatId === option.value),
         ),
       );
-      if (refused.length > 0) {
-        const entered = boatIds.length - refused.length;
+      // Cancelled on the late entry question: she stays chosen, no more.
+      const failed = refused.filter(({ error }) => error !== undefined);
+      const entered = boatIds.length - refused.length;
+      if (failed.length > 0) {
         reportError(
           entered > 0
             ? `${entered} of ${boatIds.length} boats were added. The boats still chosen were not.`
             : 'Could not add selected boats to the event.',
-          refused[0].error,
+          failed[0].error,
+        );
+      } else if (late.length > 0) {
+        reportSuccess(
+          entered === 1 ? 'Boat added' : `${entered} boats added`,
+          late.join(' '),
         );
       }
     } catch (error) {
@@ -163,27 +199,15 @@ function EventPage() {
   const handleRemoveBoat = async (boatId: number): Promise<boolean> => {
     if (!event) return false;
 
-    // Mirror the add-boat guard: once a race has been sailed the entry list is
-    // fixed — removing a boat here would orphan its heat assignments and
-    // scores. A withdrawal mid-series is recorded as WTH in scoring instead.
-    if (raceHappened) {
-      reportInfo(
-        'Boats cannot be removed after a race has happened. Record a mid-series withdrawal by scoring the boat as WTH instead.',
-        'Action blocked',
-      );
-      return false;
-    }
-
     try {
       // The entries are read again; the boat is back among the boats on file.
       await removeBoat(boatId, event.event_id);
       return true;
     } catch (error) {
       const message = getErrorMessage(error);
-      // The main process re-checks this because `raceHappened` here can be
-      // stale. Its message names the WTH alternative, so pass it through
-      // rather than replacing it with a generic failure.
-      if (message.includes('race has already been scored')) {
+      // She has raced since this list was read. The message says what to do
+      // instead, so it is passed on as it is.
+      if (message.includes('has raced')) {
         reportWarning(message, 'Boat not removed');
         return false;
       }
@@ -197,6 +221,18 @@ function EventPage() {
     // reload; a blank page reads as a freeze to a non-technical user.
     return <LoadingState label="Loading event…" />;
   }
+
+  // Not before it is known whether racing has started (nor when that could
+  // not be read: the main process asks all the same).
+  const showAdd =
+    !entryStatusQuery.isPending && !closed && (!racingStarted || lateOpen);
+  // A whole list is entered before racing, not into it.
+  const addModes = racingStarted
+    ? ADD_MODES.filter((mode) => mode.id !== 'bulk')
+    : ADD_MODES;
+  const addMode = addModes.some((mode) => mode.id === addSailorMode)
+    ? addSailorMode
+    : 'single';
 
   const availableBoats = allBoats.filter(
     (boat) => !boats.some((eventBoat) => eventBoat.boat_id === boat.boat_id),
@@ -231,12 +267,20 @@ function EventPage() {
         {/* Where the racing stands; the heats are on the Scoring page. */}
         <HeatsSummary eventId={event.event_id} />
 
-        {!raceHappened && (
+        {lateEntryDialog}
+        {showAdd && (
           <div className="section-block">
             <h2>
               <i className="fa fa-user-plus" aria-hidden="true" />
-              Add Sailors
+              {racingStarted ? 'Add a late boat' : 'Add Sailors'}
             </h2>
+            {racingStarted && (
+              <p className="tab-panel-note">
+                Racing has started. When you press Add, the app asks what the
+                boat scores in the races it missed. Nothing is changed before
+                you answer.
+              </p>
+            )}
 
             {/* Three ways in, one at a time (one used to be a block of its
                 own under this one). The pill slides behind the open one. */}
@@ -244,15 +288,16 @@ function EventPage() {
               <div
                 className="tab-pill"
                 style={{
-                  transform: `translateX(${ADD_MODES.findIndex((m) => m.id === addSailorMode) * 100}%)`,
+                  width: `calc((100% - 6px) / ${addModes.length})`,
+                  transform: `translateX(${addModes.findIndex((m) => m.id === addMode) * 100}%)`,
                 }}
               />
-              {ADD_MODES.map((mode) => (
+              {addModes.map((mode) => (
                 <button
                   key={mode.id}
                   type="button"
-                  className={`tab-btn${addSailorMode === mode.id ? ' tab-active' : ''}`}
-                  aria-pressed={addSailorMode === mode.id}
+                  className={`tab-btn${addMode === mode.id ? ' tab-active' : ''}`}
+                  aria-pressed={addMode === mode.id}
                   onClick={() => setAddSailorMode(mode.id)}
                 >
                   <i className={`fa ${mode.icon}`} aria-hidden="true" />{' '}
@@ -261,11 +306,9 @@ function EventPage() {
               ))}
             </div>
 
-            <div className="tab-panel" key={addSailorMode}>
-              {addSailorMode === 'single' && (
-                <SailorForm eventId={event.event_id} />
-              )}
-              {addSailorMode === 'existing' && (
+            <div className="tab-panel" key={addMode}>
+              {addMode === 'single' && <SailorForm eventId={event.event_id} />}
+              {addMode === 'existing' && (
                 <>
                   <p className="tab-panel-note">
                     Boats already on this computer from earlier events.
@@ -311,9 +354,7 @@ function EventPage() {
                   </form>
                 </>
               )}
-              {addSailorMode === 'bulk' && (
-                <SailorImport eventId={event.event_id} />
-              )}
+              {addMode === 'bulk' && <SailorImport eventId={event.event_id} />}
             </div>
           </div>
         )}
@@ -325,9 +366,21 @@ function EventPage() {
             sailors={Array.isArray(boats) ? boats : []}
             loading={boatsLoading}
             onRemoveBoat={handleRemoveBoat}
-            canRemove={!raceHappened}
+            sailed={sailed}
+            note={entriesNote(racingStarted, closed)}
             headerActions={
               <div className="list-header-actions">
+                {racingStarted && !closed && (
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    aria-expanded={lateOpen}
+                    onClick={() => setLateOpen((open) => !open)}
+                  >
+                    <i className="fa fa-user-plus" aria-hidden="true" />{' '}
+                    {lateOpen ? 'Close late entry' : 'Add a late boat…'}
+                  </button>
+                )}
                 <button
                   type="button"
                   className="btn-outline"

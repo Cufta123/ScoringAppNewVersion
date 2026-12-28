@@ -42,9 +42,8 @@ const queryKeys = {
   heats: (eventId: number) => ['event', eventId, 'heats'] as const,
   /** The heats with their boats and the number of races each has sailed. */
   heatList: (eventId: number) => ['event', eventId, 'heatList'] as const,
-  /** Whether any race of the event has been scored. */
-  raceHappened: (eventId: number) =>
-    ['event', eventId, 'raceHappened'] as const,
+  /** readEntryStatus: may boats be entered, and which removed. */
+  entryStatus: (eventId: number) => ['event', eventId, 'entryStatus'] as const,
   /** readBoatsByHeat */
   heatBoats: (eventId: number, heatId: number) =>
     ['event', eventId, 'heat', heatId, 'boats'] as const,

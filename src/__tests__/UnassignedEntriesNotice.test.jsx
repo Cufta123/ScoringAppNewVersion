@@ -81,7 +81,7 @@ describe('UnassignedEntriesNotice', () => {
     // Heat A1 has raced, so only Heat B1 is offered.
     const select = screen.getByLabelText('Heat for sail 55');
     expect([...select.options].map((o) => o.textContent)).toEqual([
-      'Heat B1 (1 boats)',
+      'Heat B1 (1 boat)',
     ]);
 
     fireEvent.click(screen.getByRole('button', { name: 'Add to heat' }));
@@ -96,9 +96,35 @@ describe('UnassignedEntriesNotice', () => {
     );
   });
 
-  it('points to Recreate Heats before the first race', async () => {
-    renderNotice({ raceHappened: false });
+  it('before the first race: Recreate Heats, or a heat as they are', async () => {
+    renderNotice({
+      raceHappened: false,
+      heats: heats.map((heat) => ({ ...heat, raceNumber: 0 })),
+    });
     expect(await screen.findByText(/Recreate Heats/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add to heat' }));
+    await waitFor(() =>
+      expect(api.heatRaceDB.insertHeatBoat).toHaveBeenCalledWith(10, 5),
+    );
+  });
+
+  it('one fleet: its heat, though it has raced', async () => {
+    renderNotice({
+      heats: [{ ...heats[0], boats: [{ boat_id: 1 }, { boat_id: 2 }] }],
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Add to heat' }));
+    await waitFor(() =>
+      expect(api.heatRaceDB.insertHeatBoat).toHaveBeenCalledWith(10, 5),
+    );
+  });
+
+  it('every heat has raced: the next round takes her', async () => {
+    renderNotice({
+      heats: heats.map((heat) => ({ ...heat, raceNumber: 1 })),
+    });
+    expect(
+      await screen.findByText(/create the next round, the app puts her in/),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add to heat' })).toBeNull();
   });
 
