@@ -289,10 +289,9 @@ td.lb-col-sail {
 .leaderboard-row:hover td.lb-col-name,
 .leaderboard-row:hover td.lb-col-sail {
   background-color: var(--row-bg, #fff);
-  background-image: linear-gradient(
-    rgba(26, 111, 191, 0.1),
-    rgba(26, 111, 191, 0.1)
-  );
+  background-image:
+    linear-gradient(rgba(26, 111, 191, 0.1), rgba(26, 111, 191, 0.1)),
+    linear-gradient(var(--row-tint, transparent), var(--row-tint, transparent));
 }
 /* A row picked for comparing has a 2px outline that the sticky cells (a layer
    above it) would hide at the left, top and bottom: draw it on them too. */
@@ -365,6 +364,25 @@ td.lb-col-sail {
 }
 .edit-mode-body > :not(.edit-mode-text, .last-step) {
   flex-basis: 100%;
+}
+@media (max-width: 900px) {
+  /* No room for two side by side: the words, then the last step. */
+  .edit-mode-body {
+    flex-flow: column;
+    align-items: stretch;
+  }
+  .edit-mode-body > * {
+    flex: none;
+  }
+  .edit-mode-text {
+    order: -1;
+  }
+  .edit-mode-body > .last-step {
+    flex: none;
+  }
+  .edit-mode-body > .last-step p {
+    text-align: left;
+  }
 }
 .edit-mode-banner summary {
   display: inline;

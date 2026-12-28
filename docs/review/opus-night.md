@@ -984,3 +984,16 @@ if they were as good a choice. They are behind "More formats" now.
 - "Equal to an excluded score: the one from the race sailed earliest is excluded."
   stood in full in every row it was true for. Now "Same points as an excluded race,
   but sailed later." (RRS A2.1). A test checks that this is so in 120 random events.
+
+## N70. The Largest text on a small screen (28 Dec 2026)
+
+The visual tour at 788x540, what the Largest text leaves of a small laptop:
+
+- Entries: a boat takes one line once racing has started (name and club broke in
+  two; before racing, with the bin in the row, a club of two words still does),
+  and "Find a boat"
+  with its buttons one row.
+- Leaderboard: "Export…" fell into a row of its own.
+- Editing results: the notice's words stood under its icon with a hole above them.
+  Now the words first, then the last step with its Undo, then the changes.
+- At every size: a row picked in Compare was two shades of blue under the mouse.

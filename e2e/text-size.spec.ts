@@ -80,3 +80,76 @@ test('the text size is chosen in Help, fits the window, and is kept', async () =
   await expect.poll(() => scale(window)).toBeCloseTo(normal, 2);
   await closeApp(app);
 });
+
+test('in the smallest page the entries take one line a boat and the buttons one row', async () => {
+  // As wide as the Largest text leaves of a small laptop's screen.
+  const name = uniqueName('Small');
+  const { app, window } = await launchApp();
+  await app.evaluate(({ BrowserWindow }) => {
+    const [shown] = BrowserWindow.getAllWindows();
+    shown.unmaximize();
+    shown.setContentSize(788, 540);
+  });
+  await createEvent(window, name);
+  await window.evaluate(async () => {
+    const { eventDB, sailorDB, heatRaceDB } = (window as any).electron.sqlite;
+    const [event] = await eventDB.readAllEvents();
+    const id = event.event_id;
+    for (let i = 0; i < 14; i += 1) {
+      await sailorDB.enterSailorInEvent(
+        {
+          name: 'Tomislav',
+          surname: 'Kovačević',
+          birthday: '',
+          clubName: 'JK Galeb',
+          country: 'CRO',
+          sailNumber: String(100 + i),
+          model: 'IOM',
+          categoryId: 4,
+        },
+        id,
+      );
+    }
+    await heatRaceDB.createInitialHeatsAtomic(id, 1);
+    const [heat] = await heatRaceDB.readAllHeats(id);
+    const boats = await heatRaceDB.readBoatsByHeat(heat.heat_id);
+    await heatRaceDB.submitHeatRaceScoresAtomic({
+      event_id: id,
+      heat_id: heat.heat_id,
+      isFinalSeries: false,
+      placeNumbers: boats.map((boat: any, i: number) => ({
+        boatNumber: boat.sail_number,
+        boat_id: boat.boat_id,
+        place: i + 1,
+        status: 'FINISHED',
+      })),
+    });
+  });
+  await openEvent(window, name);
+  const row = window.locator('.entries-list tbody tr').first();
+  await expect(row).toBeVisible();
+  expect((await row.boundingBox())!.height).toBeLessThan(50);
+
+  const top = async (button: string) =>
+    (await window
+      .getByRole('button', { name: button, exact: true })
+      .boundingBox())!.y;
+  expect(await top('Export starting list…')).toBe(
+    await top('Add a late boat…'),
+  );
+  await window
+    .getByRole('button', { name: 'Leaderboard', exact: true })
+    .click();
+  await window.getByRole('button', { name: 'Compare', exact: true }).click();
+  expect(await top('Export…')).toBe(await top('Exit compare'));
+  await window
+    .getByRole('button', { name: 'Exit compare', exact: true })
+    .click();
+
+  // The notice while editing: its words beside its icon, not under it.
+  await window.getByRole('button', { name: 'Edit results' }).click();
+  const icon = await window.locator('.edit-mode-banner > .fa').boundingBox();
+  const words = await window.locator('.edit-mode-text').boundingBox();
+  expect(Math.abs(icon!.y - words!.y)).toBeLessThan(10);
+  await closeApp(app);
+});

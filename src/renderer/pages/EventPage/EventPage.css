@@ -55,6 +55,18 @@
   }
 }
 
+/* A small screen, or the Largest text: the room goes to the names, so that a
+   boat takes one line. */
+@media (max-width: 900px) {
+  .entries-list {
+    padding-inline: var(--space-4);
+  }
+  .entries-list .data-table th,
+  .entries-list .data-table td {
+    padding-inline: var(--space-2);
+  }
+}
+
 .add-boat-form {
   display: flex;
   gap: var(--space-3);

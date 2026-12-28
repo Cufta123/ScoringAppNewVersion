@@ -3143,6 +3143,12 @@ button.score-explain-btn:focus-visible {
   min-height: var(--control-h-sm);
   padding: 2px var(--space-3);
 }
+@media (max-width: 900px) {
+  /* Just the hint's width: the page's buttons then stay in one row with it. */
+  .event-header .find-field input {
+    width: 205px;
+  }
+}
 
 /* Where the event is now, and the two buttons most people came for. */
 .history-now {
