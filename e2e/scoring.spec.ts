@@ -173,6 +173,34 @@ test('a double click in the finish order is one press, on one boat', async () =>
   await expect(sails).toHaveText(['Sail #103', 'Sail #102']);
 });
 
+test('a double click on Score enters no boat', async () => {
+  await leaveScoring(window);
+  const button = window
+    .locator('.heat-column[aria-label="Heat A1"]')
+    .getByRole('button', { name: /^Score (race|this heat)/ });
+  // At the height where the scoring view has its boats, as at the foot of the
+  // card of a full heat.
+  await button.evaluate((element) => {
+    element.style.cssText = 'position: fixed; left: 60px; top: 330px';
+  });
+  const box = (await button.boundingBox())!;
+  await window.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await window.mouse.down();
+  await window.mouse.up();
+  const row = window.getByRole('row', { name: /102/ });
+  await expect(row).toBeVisible();
+  await row.evaluate((element, top) => {
+    element.style.cssText = `position: fixed; left: 0; top: ${top}px`;
+  }, box.y);
+  await window.mouse.down({ clickCount: 2 });
+  await window.mouse.up({ clickCount: 2 });
+  await expect(window.getByText('0 / 3', { exact: true })).toBeVisible();
+  // A click of its own counts.
+  await window.mouse.down();
+  await window.mouse.up();
+  await expect(window.getByText('1 / 3', { exact: true })).toBeVisible();
+});
+
 test('a boat can be removed from the finish order', async () => {
   await enterFreshScoring();
 

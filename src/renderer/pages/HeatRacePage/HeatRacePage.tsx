@@ -9,6 +9,7 @@ import './HeatRacePage.css';
 import { reportWarning } from '../../utils/userFeedback';
 import { nextRaceCode, type HeatWithBoats } from '../../utils/heatView';
 import eventPath from '../../utils/eventPath';
+import { ignoreSecondClick } from '../../utils/doubleClick';
 import useRouteEvent from '../../hooks/useRouteEvent';
 import useHeatList from '../../hooks/useHeatList';
 import useRoundActions from '../../hooks/useRoundActions';
@@ -60,9 +61,11 @@ function HeatRacePage() {
 
   // The heats and the scoring view each start at their top. "Score this heat"
   // is at the foot of a long card: the view opened halfway down, with the
-  // heat's name out of sight.
+  // heat's name out of sight. A double click on it must not go on to the boat
+  // now under the pointer: she was entered as first.
   useLayoutEffect(() => {
     document.documentElement.scrollTop = 0;
+    ignoreSecondClick();
   }, [isScoring]);
 
   if (!event) {

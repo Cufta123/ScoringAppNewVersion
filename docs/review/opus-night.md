@@ -639,3 +639,14 @@ ties after 5 races.
   click does nothing. A single click works at once.
 - **Test:** `e2e/event-management.spec.ts` ("a double click on Delete"). It fails
   without the fix.
+
+## N45. A double click on "Score this heat" entered a boat as first
+
+- **Found with real double clicks at three window sizes:** the button at the foot
+  of a card opens the scoring view, and by the second click a boat's row is at
+  that spot. She was entered as first, in every window size tried, and the order typed after her was one place too low.
+- **Now:** when the page or the view changes under the pointer, the second click
+  of a double click does nothing for 0.6 seconds. One place for it,
+  `utils/doubleClick.ts`, used by the dialogs of N44 too.
+- **Test:** `e2e/scoring.spec.ts` ("a double click on Score enters no boat"). It
+  fails without the fix.

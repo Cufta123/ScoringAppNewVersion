@@ -1369,7 +1369,9 @@ For most feature/fix requests, do this in order:
   dialog is a `components/shared/Dialog`, mounted only while it is open: the
   overlay, the title bar and, through `hooks/useDialogFocus`, initial focus,
   the Tab trap, Escape (newest dialog only) and focus restore. The second click
-  of a double click neither closes it nor presses anything in it. A yes/no
+  of a double click neither closes it nor presses anything in it. Where the
+  screen changes under the pointer (page, scoring view, dialog closed),
+  `utils/doubleClick.ts` ignores the second click. A yes/no
   question is an `AppModal` / `confirmAction`.
   A form that shows its problems under the fields is `useFormFields` with
   `shared/FormField` around each control; every form ends in a

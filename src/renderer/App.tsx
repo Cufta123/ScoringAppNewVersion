@@ -1,5 +1,10 @@
-import { useEffect, useState } from 'react';
-import { HashRouter as Router, Routes, Route } from 'react-router-dom';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import {
+  HashRouter as Router,
+  Routes,
+  Route,
+  useLocation,
+} from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import { ToastContainer, toast } from 'react-toastify';
@@ -15,6 +20,7 @@ import RecoveredNotice from './components/RecoveredNotice';
 import UsbCopyWatch from './components/UsbCopyWatch';
 import ErrorBoundary from './components/ErrorBoundary';
 import { createQueryClient } from './api/queryClient';
+import { ignoreSecondClick } from './utils/doubleClick';
 import {
   reportError,
   reportWarning,
@@ -22,6 +28,13 @@ import {
 } from './utils/userFeedback';
 
 const BACKUP_TOAST = 'automatic-backup-status';
+
+/** A double click that opened a page presses nothing on that page. */
+function PageChange() {
+  const { pathname } = useLocation();
+  useLayoutEffect(ignoreSecondClick, [pathname]);
+  return null;
+}
 
 function App() {
   // The one cache of what the main process answered (api/queryClient.ts);
@@ -96,6 +109,7 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <Router>
+        <PageChange />
         <a href="#main-content" className="skip-link">
           Skip to main content
         </a>
