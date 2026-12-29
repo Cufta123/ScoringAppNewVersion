@@ -4,7 +4,13 @@ import {
   type ElectronApplication,
   type Page,
 } from '@playwright/test';
-import { createEvent, launchApp, closeApp, gotoHome } from './helpers';
+import {
+  createEvent,
+  launchApp,
+  closeApp,
+  errorLogOf,
+  gotoHome,
+} from './helpers';
 
 /** TUTORIAL_SHOTS=<folder>: a picture of every step, to look at
  *  (TUTORIAL_LANGUAGE=Hrvatski, TUTORIAL_SIZE=771x540). */
@@ -104,6 +110,8 @@ test('the first start offers the tutorial once, and "Do it for me" gets to the e
     await window.reload();
     await expect(window.getByLabel('Event name')).toBeVisible();
     await expect(welcome).toHaveCount(0);
+    // No page of a practice that is over asks for it once more.
+    expect(await errorLogOf(app)).toBe('');
   } finally {
     await closeApp(app);
   }

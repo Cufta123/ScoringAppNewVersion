@@ -421,3 +421,12 @@ export async function createHeats(window: Page, count: number): Promise<void> {
   if (await confirmExtra.isVisible()) await confirmExtra.click();
   await expect(created).toBeVisible();
 }
+
+/** What the app has written in its error log (logs/errors.log); '' for nothing. */
+export async function errorLogOf(app: ElectronApplication): Promise<string> {
+  const dbFile = await app.evaluate(
+    () => process.env.SCORING_APP_DB_PATH as string,
+  );
+  const file = path.join(path.dirname(dbFile), 'logs', 'errors.log');
+  return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+}

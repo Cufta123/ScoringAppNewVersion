@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { practiceDB } from '../api/db';
@@ -57,8 +63,13 @@ export default function Tutorial({ children }: { children: React.ReactNode }) {
       queryClient.removeQueries({
         predicate: ({ queryKey }) => queryKey[0] !== stick,
       });
-      navigate(next.path);
-      setStage(next.stage);
+      // Drawn together. The router changes its page in a transition, which may
+      // come later: the page of the practice that is over was then drawn once
+      // more, and asked for an event that is not there.
+      startTransition(() => {
+        navigate(next.path);
+        setStage(next.stage);
+      });
       isChanging.current = false;
     },
     [navigate, queryClient],
