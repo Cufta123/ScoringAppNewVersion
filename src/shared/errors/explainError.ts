@@ -4,7 +4,8 @@
  * Four kinds of failure reach the user:
  *  - refusal: the app said no on purpose and its message already explains
  *    why and what to do ("Heat B3 has not raced yet. Score the current round
- *    first."). Shown as is.
+ *    first."). Shown as is. Only a message that has its Croatian counts:
+ *    a plain Error of Electron or a library is a fault like any other.
  *  - database: the database could not do it (disk full, file read-only, the
  *    file is busy in another copy of the app, a row vanished). Explained in
  *    plain words by the SQLite error code.
@@ -16,6 +17,8 @@
  * Pure: used by the main process (src/main/ipcHandlers/handle.ts) before an
  * error crosses to the window, and by the window for its own errors.
  */
+
+import { isOwnMessage } from '../i18n';
 
 type ErrorKind = 'refusal' | 'database' | 'file' | 'unexpected';
 
@@ -198,6 +201,16 @@ export function classifyDatabaseFailure(
 /** What a stick pulled out, or going bad, answers (Windows also: UNKNOWN). */
 const STICK_FAILURES = new Set(['EIO', 'ENODEV', 'ENXIO', 'UNKNOWN']);
 
+/** A folder on another computer that is no longer reached. */
+const NETWORK_FAILURES = new Set([
+  'ETIMEDOUT',
+  'ENETUNREACH',
+  'EHOSTUNREACH',
+  'EHOSTDOWN',
+  'ECONNRESET',
+  'ENOTCONN',
+]);
+
 /**
  * A file the user chose (an export, a backup file) that could not be read or
  * written. Node's own text ("EBUSY: resource busy or locked, open 'C:\\…'")
@@ -207,14 +220,26 @@ const STICK_FAILURES = new Set(['EIO', 'ENODEV', 'ENXIO', 'UNKNOWN']);
 function explainFile(error: unknown, text: string): string | null {
   const code = (error as { code?: unknown } | null)?.code;
   if (typeof code !== 'string' || !text.startsWith(`${code}:`)) return null;
-  if (code === 'EBUSY') {
+  if (code === 'EBUSY' || code === 'ETXTBSY') {
     return 'The file is open in another program (for example Excel). Close it there, or choose another file name, then try again.';
   }
   if (code === 'EPERM' || code === 'EACCES' || code === 'EROFS') {
     return 'The computer does not allow this file to be opened or saved there. If it is open in another program, close it; otherwise choose another folder, such as Documents.';
   }
-  if (code === 'ENOSPC') {
+  if (code === 'ENOSPC' || code === 'EDQUOT') {
     return 'The disk is full. Free some space or choose another drive, then try again.';
+  }
+  if (code === 'ENAMETOOLONG' || code === 'EINVAL') {
+    return 'The computer does not accept this file name. Choose a shorter one, without signs such as / : * ? ".';
+  }
+  if (code === 'EISDIR' || code === 'ENOTDIR') {
+    return 'That is a folder, not a file. Choose a file, or type another name.';
+  }
+  if (NETWORK_FAILURES.has(code)) {
+    return 'The network drive does not answer. Check the connection, or choose a folder on this computer, such as Documents.';
+  }
+  if (code === 'EMFILE' || code === 'ENFILE') {
+    return 'The computer has too many files open. Close other programs and try again.';
   }
   if (STICK_FAILURES.has(code)) {
     return 'The computer could not read or write this file. If it is on a USB stick, take the stick out, put it back in (or in another port) and try again.';
@@ -240,7 +265,7 @@ function explainDatabase(code: string, text: string): string | null {
     return `The computer could not read or write the data file. If the data is on a USB stick or network drive, check that it is still connected, then try again. ${NOT_SAVED}`;
   }
   if (failure === 'damaged') {
-    return 'The data file is damaged. Stop entering results, close the app and restore the latest backup (Help menu > Open Backups Folder).';
+    return 'The data file is damaged. Stop entering results. Close the app and start it again: it then opens its last safety copy by itself and tells you from when it is.';
   }
   if (code === 'SQLITE_CONSTRAINT_FOREIGNKEY') {
     return `Something this refers to no longer exists (it was removed in the meantime). Close the app and open it again, then try again. ${NOT_SAVED}`;
@@ -285,7 +310,13 @@ export function explainError(
     error instanceof Error
       ? Object.getPrototypeOf(error) === Error.prototype
       : typeof error === 'string';
-  if (deliberate && text && text.length <= 600 && !isTechnicalText(text)) {
+  if (
+    deliberate &&
+    text &&
+    text.length <= 600 &&
+    !isTechnicalText(text) &&
+    isOwnMessage(text)
+  ) {
     return { kind: 'refusal', message: text };
   }
   return {
@@ -296,5 +327,5 @@ export function explainError(
 }
 
 export function unexpectedMessage(ref: string): string {
-  return `The app ran into an unexpected problem, so this may not have been saved. Check the screen before going on. If it happens again, note the code ${ref} and send the error log (Help menu > Open Error Log).`;
+  return `The app ran into an unexpected problem, so this may not have been saved. Check the screen before going on. If it happens again, tell us with Help > Report a problem (code ${ref}).`;
 }

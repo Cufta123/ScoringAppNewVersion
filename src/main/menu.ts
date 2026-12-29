@@ -9,11 +9,28 @@ import {
 } from 'electron';
 import { say } from '../shared/i18n';
 import sendToWindow from './windowMessages';
+import reportProblem from './backgroundProblems';
 
 interface DarwinMenuItemConstructorOptions extends MenuItemConstructorOptions {
   selector?: string;
   submenu?: DarwinMenuItemConstructorOptions[] | Menu;
 }
+
+/** `shell.openPath` does not fail: it answers with what went wrong. */
+const openFolder = async (folder: string) => {
+  try {
+    fs.mkdirSync(folder, { recursive: true });
+    const problem = await shell.openPath(folder);
+    if (problem) throw new Error(problem);
+  } catch (error) {
+    reportProblem({
+      where: `opening ${folder}`,
+      error,
+      title: 'The folder could not be opened',
+      meaning: `You can open it yourself: ${folder}`,
+    });
+  }
+};
 
 export default class MenuBuilder {
   mainWindow: BrowserWindow;
@@ -61,24 +78,22 @@ export default class MenuBuilder {
       {
         label: say('Open Backups Folder'),
         click: () => {
-          fs.mkdirSync(this.backupsDir, { recursive: true });
-          shell.openPath(this.backupsDir);
+          openFolder(this.backupsDir);
         },
       },
       {
         label: say('Open Data Folder'),
         click: () => {
-          shell.openPath(path.dirname(this.backupsDir));
+          openFolder(path.dirname(this.backupsDir));
         },
       },
       {
         // errors.log: every error, with the code the screen showed.
         label: say('Open Error Log'),
         click: () => {
-          fs.mkdirSync(this.errorLogDir, { recursive: true });
           const file = path.join(this.errorLogDir, 'errors.log');
           if (fs.existsSync(file)) shell.showItemInFolder(file);
-          else shell.openPath(this.errorLogDir);
+          else openFolder(this.errorLogDir);
         },
       },
     ];

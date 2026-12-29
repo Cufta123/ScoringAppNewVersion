@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import type { ImportOwnerConflict } from '../../shared/importSailors';
 import { sailorDB, type ImportSailorsResult } from '../api/db';
 import { describeError, reportError } from '../utils/userFeedback';
 import { useWrite } from '../api/writes';
@@ -104,10 +105,14 @@ function SailorImport({ eventId }: SailorImportProps) {
     // depends on who is entered in it.
     const { sailors, incomplete } = read;
     const rows = sailors.map(({ row }) => ({ ...row, eventId }));
-    const conflicts = await sailorDB
-      .previewSailorImport(rows)
-      .then((preview) => preview?.conflicts ?? [])
-      .catch(() => []);
+    let conflicts: ImportOwnerConflict[];
+    try {
+      conflicts = (await sailorDB.previewSailorImport(rows))?.conflicts ?? [];
+    } catch (error) {
+      // Not imported unasked: boats of someone else would be left out.
+      fail([describeError(error, 'checking the sailors file')]);
+      return;
+    }
     setPending({
       rows,
       fileName: file.name,

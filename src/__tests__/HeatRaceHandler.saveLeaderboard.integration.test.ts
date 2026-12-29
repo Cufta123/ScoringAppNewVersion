@@ -312,7 +312,7 @@ describe('saveLeaderboardRaceResultsAtomic (real SQLite, FKs on)', () => {
       mockRecompute.failEvent = true;
 
       await expect(save(db, raceA, first, 2, 'FINISHED')).rejects.toThrow(
-        /recompute exploded/,
+        /unexpected problem/,
       );
 
       expect(raceRows(db, raceA)).toEqual(before);
@@ -398,7 +398,7 @@ describe('saveLeaderboardRaceResultsAtomic (real SQLite, FKs on)', () => {
       mockRecompute.failEvent = true;
 
       await expect(scoreHeat(db, 'Heat A1')).rejects.toThrow(
-        /recompute exploded/,
+        /unexpected problem/,
       );
 
       expect(db.prepare('SELECT COUNT(*) AS c FROM Races').get().c).toBe(0);

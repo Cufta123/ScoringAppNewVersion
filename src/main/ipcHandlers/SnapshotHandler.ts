@@ -4,7 +4,7 @@ import path from 'path';
 import handle from './handle';
 import { say } from '../../shared/i18n';
 import { refuseInPractice } from '../functions/practiceEvent';
-import { logError } from '../errorLog';
+import reportProblem from '../backgroundProblems';
 import {
   lastBackupFolder,
   listBackupFiles,
@@ -85,7 +85,12 @@ handle('exportEventSnapshotToFile', async (_event, event_id) => {
   } catch (error) {
     // The backup is saved; only the list in "Undo and history" misses it
     // (this computer's disk is full, and the backup went to a stick).
-    logError('the list of backup files', error);
+    reportProblem({
+      where: 'the list of backup files',
+      error,
+      title: 'The backup is saved, but it is not on the list of backup files',
+      meaning: 'The file itself is whole; remember where you saved it.',
+    });
   }
 
   return {

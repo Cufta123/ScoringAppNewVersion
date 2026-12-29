@@ -84,6 +84,26 @@ const chooseTarget = async (
   return result.canceled || !result.filePath ? null : result.filePath;
 };
 
+/** Far longer than the whole manual takes on a slow laptop. */
+const LONGEST_MS = 90_000;
+
+/**
+ * `work` on the hidden window, or a refusal: when its page dies or never
+ * answers, the export would otherwise say "Working…" for ever.
+ */
+const inTime = <T>(window: BrowserWindow, work: Promise<T>): Promise<T> =>
+  new Promise((resolve, reject) => {
+    const giveUp = () =>
+      reject(
+        new Error(
+          'The computer did not manage to make the document. Close other programs and try again.',
+        ),
+      );
+    const timer = setTimeout(giveUp, LONGEST_MS);
+    window.webContents.once('render-process-gone', giveUp);
+    work.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
+
 /**
  * Load `html` in a hidden, locked-down window and run `use` on it. The window
  * and the temp file are always cleaned up, whatever `use` does.
@@ -118,7 +138,7 @@ const withDocumentWindow = async <T>(
     window.webContents.on('will-navigate', (navigation) =>
       navigation.preventDefault(),
     );
-    await window.loadFile(file);
+    await inTime(window, window.loadFile(file));
     return await use(window);
   } finally {
     if (window && !window.isDestroyed()) window.destroy();
@@ -135,17 +155,20 @@ handle(
   async (event, request: ExportPdfRequest): Promise<ExportResult> => {
     const html = requireHtml(request?.html);
     const pdf = await withDocumentWindow(html, (window) =>
-      window.webContents.printToPDF({
-        pageSize: 'A4',
-        landscape: Boolean(request.landscape),
-        printBackground: true,
-        // Page size and margins are in the document's own CSS (@page), so the
-        // PDF, the printout and the HTML file agree.
-        preferCSSPageSize: true,
-        displayHeaderFooter: true,
-        headerTemplate: '<span></span>',
-        footerTemplate: pdfFooterTemplate(request.footer),
-      }),
+      inTime(
+        window,
+        window.webContents.printToPDF({
+          pageSize: 'A4',
+          landscape: Boolean(request.landscape),
+          printBackground: true,
+          // Page size and margins are in the document's own CSS (@page), so the
+          // PDF, the printout and the HTML file agree.
+          preferCSSPageSize: true,
+          displayHeaderFooter: true,
+          headerTemplate: '<span></span>',
+          footerTemplate: pdfFooterTemplate(request.footer),
+        }),
+      ),
     );
     const target = await chooseTarget(event, request.defaultFileName, 'pdf');
     if (!target) return { status: 'canceled' };

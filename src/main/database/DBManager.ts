@@ -15,7 +15,8 @@ import {
   writeBackup,
 } from './backup';
 import openDatabase from './openDatabase';
-import { say } from '../../shared/i18n';
+import startupState from '../startupState';
+import { isOwnMessage, say } from '../../shared/i18n';
 import { setAppLanguage } from '../../shared/i18n/language';
 import { readAppLanguage } from '../functions/appLanguage';
 import { isPractice, numberApart, setPractice } from './practice';
@@ -65,7 +66,6 @@ export const dbPath: string =
 
 const dataDir = path.dirname(dbPath);
 console.log(`Database path: ${dbPath}`);
-fs.mkdirSync(dataDir, { recursive: true });
 
 // What to tell the person when the app cannot start, by kind of failure. The
 // kinds come from the shared explainer (the same recognition as the messages
@@ -80,6 +80,21 @@ const STARTUP_ADVICE: Record<DatabaseFailure, string> = {
   readonly: CANNOT_WRITE,
   unreadable: CANNOT_WRITE,
 };
+/** The database engine itself could not be loaded. */
+const ENGINE_MISSING =
+  'A part of the app is missing or was blocked by another program, for example an antivirus. Install the app again.\n\n';
+const UNKNOWN_CAUSE =
+  'The app could not open its data. Restart the computer and start the app again.\n\n';
+
+const startupAdvice = (error: unknown, detail: string): string => {
+  const kind = classifyDatabaseFailure(error);
+  if (kind) return STARTUP_ADVICE[kind];
+  const code = (error as { code?: unknown } | null)?.code;
+  if (code === 'ERR_DLOPEN_FAILED' || code === 'MODULE_NOT_FOUND') {
+    return ENGINE_MISSING;
+  }
+  return isOwnMessage(detail) ? '' : UNKNOWN_CAUSE;
+};
 
 /**
  * Stop instead of running on a database whose schema could not be brought up
@@ -93,19 +108,24 @@ function failStartup(error: unknown): never {
     error && (error as Error).message
       ? (error as Error).message
       : String(error);
-  const kind = classifyDatabaseFailure(error);
-  setAppLanguage(readAppLanguage(dataDir, app.getLocale()));
-  const plain = kind ? STARTUP_ADVICE[kind] : '';
+  // Before the app is ready Electron does not know the computer's language.
+  const locale =
+    app.getLocale() || Intl.DateTimeFormat().resolvedOptions().locale;
+  setAppLanguage(readAppLanguage(dataDir, locale));
+  const plain = startupAdvice(error, detail);
+  // Only for whoever looks into it; a message of the app's own stands as it is.
+  const words = isOwnMessage(detail) ? detail : `Technical detail: ${detail}`;
   dialog.showErrorBox(
     say('IOM Regatta Manager cannot open its database'),
     say(
-      `${plain}${detail}\n\n` +
+      `${plain}${words}\n\n` +
         `Database: ${dbPath}\n` +
         `Backups: ${backupDirFor(dbPath)}\n\n` +
         'No changes have been made after the last successful step. ' +
         'Please report this, and keep the backups folder.',
     ),
   );
+  startupState.isTold = true;
   app.exit(1);
   throw error;
 }
@@ -127,6 +147,7 @@ const connect = (file: string): Db => {
 
 const openOrStop = () => {
   try {
+    fs.mkdirSync(dataDir, { recursive: true });
     return openDatabase(dbPath, connect);
   } catch (error) {
     return failStartup(error);

@@ -4,6 +4,8 @@ import type { ToastOptions, ToastPosition } from 'react-toastify';
 import ToastMessage from '../components/shared/ToastMessage';
 import { bringToastBack } from './toastsBehindDialog';
 import { requestConfirm, type ConfirmChoice } from './confirmController';
+import { isOwnMessage } from '../../shared/i18n';
+import type { BackgroundProblem } from '../../shared/ipc';
 import {
   isTechnicalText,
   messageOf,
@@ -27,6 +29,11 @@ interface ConfirmChoiceOptions extends ConfirmOptions {
 export const getErrorMessage = (error: unknown): string =>
   stripIpcWrapping(messageOf(error)) || 'Unexpected error. Please try again.';
 
+/** The errors a screen has already put into words for the user. */
+const told = new WeakSet<object>();
+export const wasTold = (error: unknown): boolean =>
+  typeof error === 'object' && error !== null && told.has(error);
+
 /**
  * The reason a refusal gives, worded for the person at the screen, or null
  * when the message is technical. The main process already turns its own
@@ -34,6 +41,7 @@ export const getErrorMessage = (error: unknown): string =>
  * technical message from the window itself off the screen.
  */
 export const plainReason = (error: unknown): string | null => {
+  if (typeof error === 'object' && error !== null) told.add(error);
   // A TypeError, RangeError, … is a fault in the app whatever it says; the
   // app's own refusals (and everything from the main process) are plain Errors.
   if (
@@ -44,7 +52,7 @@ export const plainReason = (error: unknown): string | null => {
   }
   const reason = stripIpcWrapping(messageOf(error));
   if (!reason || reason.length > 600) return null;
-  if (isTechnicalText(reason)) return null;
+  if (isTechnicalText(reason) || !isOwnMessage(reason)) return null;
   return reason;
 };
 
@@ -170,6 +178,23 @@ export const reportError = (
     { autoClose: false, closeOnClick: true },
   );
 };
+
+/**
+ * What went wrong with no screen waiting for it: in the background, or a read
+ * whose failure no screen shows. One of a kind at a time, and it stays.
+ */
+export const reportBackground = (
+  { kind, title, message }: BackgroundProblem,
+  toastId = `background|${title}`,
+): void =>
+  showToast(
+    kind === 'error' ? 'error' : 'warning',
+    title,
+    message,
+    { autoClose: false, closeOnClick: true },
+    toastId,
+    true,
+  );
 
 /** A neutral notice: something to know, nothing went wrong and nothing was done. */
 export const reportInfo = (message?: string, title = 'Notice'): void => {

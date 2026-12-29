@@ -35,6 +35,7 @@ class MockBrowserWindow {
       mockWindowBehaviour.print(options, callback),
     setWindowOpenHandler: jest.fn(),
     on: jest.fn(),
+    once: jest.fn(),
   };
 
   constructor(options: any) {
@@ -187,6 +188,20 @@ describe('ExportHandler', () => {
       expect(windows.every((w) => w.destroyed)).toBe(true);
       expect(exportTempDirs()).toEqual([]);
       expect(mockShowSaveDialog).not.toHaveBeenCalled();
+    });
+
+    it('says so instead of working for ever when the page dies', async () => {
+      mockWindowBehaviour.printToPDF.mockImplementationOnce(() => {
+        setTimeout(() => {
+          const [, died] = windows.at(-1)!.webContents.once.mock.calls.at(-1)!;
+          died();
+        }, 0);
+        return new Promise(() => {});
+      });
+      await expect(call('exportDocumentPdf', PDF_REQUEST)).rejects.toThrow(
+        /did not manage to make the document/,
+      );
+      expect(windows.every((w) => w.destroyed)).toBe(true);
     });
 
     it('cleans up when printing to PDF fails', async () => {

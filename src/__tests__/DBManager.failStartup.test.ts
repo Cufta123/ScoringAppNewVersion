@@ -117,9 +117,11 @@ describe('failStartup advice', () => {
     expect(body).toMatch(/^The data file cannot be opened for writing\./);
   });
 
-  it('adds no advice for a failure it cannot recognise, but still shows it', () => {
+  it('says what to try for a failure it cannot recognise, and still shows it', () => {
     const body = startWithFailure(new Error('Migration 4 failed: bad SQL'));
-    expect(body).toMatch(/^Migration 4 failed: bad SQL\n\nDatabase: /);
+    expect(body).toMatch(
+      /^The app could not open its data\. Restart the computer .*\n\nTechnical detail: Migration 4 failed: bad SQL\n\nDatabase: /,
+    );
   });
 });
 

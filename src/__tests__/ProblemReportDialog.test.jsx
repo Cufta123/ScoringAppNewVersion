@@ -129,7 +129,9 @@ describe('ProblemReportDialog', () => {
 
   it('shows a refusal and keeps what was written', async () => {
     sendProblemReport.mockRejectedValue(
-      new Error('The report service did not accept the report.'),
+      new Error(
+        'The report service did not accept the report (too big). It is saved on this computer in the "problem-reports/failed" folder next to the data file; please send that file by e-mail.',
+      ),
     );
     renderDialog();
     fillRequired();

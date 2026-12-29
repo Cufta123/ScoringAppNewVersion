@@ -14,6 +14,8 @@ interface ErrorBoundaryBaseProps {
   // wrapper below so the class stays a pure, router-agnostic unit.
 
   onNavigateHome?: () => void;
+  /** Instead of drawing the subtree again. */
+  onReload?: () => void;
 }
 
 /**
@@ -52,7 +54,9 @@ class ErrorBoundaryBase extends React.Component<
   private handleReload = (): void => {
     // Reset the boundary so the crashed subtree re-renders. If it throws again
     // the boundary catches it again and shows this same fallback.
-    this.setState({ hasError: false });
+    const { onReload } = this.props;
+    if (onReload) onReload();
+    else this.setState({ hasError: false });
   };
 
   private handleGoHome = (): void => {
@@ -98,14 +102,16 @@ class ErrorBoundaryBase extends React.Component<
                 </button>
               )}
               {/* The form lives outside this boundary, so it still opens. */}
-              <button
-                type="button"
-                className="btn-outline"
-                onClick={requestProblemReport}
-              >
-                <i className="fa fa-bug" aria-hidden="true" />
-                {t('Report this problem')}
-              </button>
+              {onNavigateHome && (
+                <button
+                  type="button"
+                  className="btn-outline"
+                  onClick={requestProblemReport}
+                >
+                  <i className="fa fa-bug" aria-hidden="true" />
+                  {t('Report this problem')}
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -125,6 +131,19 @@ function ErrorBoundary({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
   return (
     <ErrorBoundaryBase onNavigateHome={() => navigate('/')}>
+      {children}
+    </ErrorBoundaryBase>
+  );
+}
+
+/**
+ * Around the whole app: what stands outside the pages (the notices, the
+ * dialogs) can fail too, and the window was then left empty. Only loading the
+ * window again helps here.
+ */
+export function AppBoundary({ children }: { children: React.ReactNode }) {
+  return (
+    <ErrorBoundaryBase onReload={() => window.location.reload()}>
       {children}
     </ErrorBoundaryBase>
   );

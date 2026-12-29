@@ -10,7 +10,8 @@ import os from 'os';
 import path from 'path';
 import handle from './handle';
 import { db, dbPath } from '../database/DBManager';
-import { errorLogDir, logError } from '../errorLog';
+import reportProblem from '../backgroundProblems';
+import { errorLogDir } from '../errorLog';
 import { buildProblemReport } from '../functions/problemReport';
 import {
   flushOutbox,
@@ -37,9 +38,21 @@ const RETRY_EVERY_MS = 10 * 60 * 1000;
 
 /** Send whatever waits in the outbox; never fails the caller. */
 const flushInBackground = () => {
-  flushOutbox(problemReportOutboxDir(), reportEndpoint(), electronFetch).catch(
-    (error) => logError('sending saved problem reports', error),
-  );
+  const tell = (error: unknown) =>
+    reportProblem({
+      where: 'sending saved problem reports',
+      error,
+      title: 'A saved problem report could not be sent',
+      meaning:
+        'It is kept on this computer, in the "problem-reports" folder next to the data file. Your results have nothing to do with it.',
+      once: true,
+    });
+  flushOutbox(
+    problemReportOutboxDir(),
+    reportEndpoint(),
+    electronFetch,
+    tell,
+  ).catch(tell);
 };
 
 /** Retry saved reports shortly after start-up, then every 10 minutes. */

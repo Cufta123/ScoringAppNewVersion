@@ -899,6 +899,10 @@ const SAFETY: ManualChapter = {
           '**The app does not respond:** close it and open it again. What was submitted is saved, and so is a half-typed finish order.',
           '**Aplikacija ne reagira:** zatvori je i ponovno otvori. Upisane utrke su spremljene, a i dopola upisan redoslijed.',
         ),
+        say(
+          '**The app or its window closed by itself:** it says so when it opens again, with the reason if it knows it. What was submitted is saved.',
+          '**Aplikacija ili njezin prozor se sam zatvorio:** kad se ponovno otvori, to i kaže, zajedno s razlogom ako ga zna. Predane utrke su spremljene.',
+        ),
       ],
     },
     {

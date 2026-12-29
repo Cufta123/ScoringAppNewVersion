@@ -109,9 +109,15 @@ describe('preload / handler contract', () => {
   it('keeps the importSailors fallback instead of throwing', async () => {
     // Callers render the returned summary object even on failure.
     const { ipcRenderer } = require('electron');
-    ipcRenderer.invoke.mockRejectedValueOnce(new Error('boom'));
+    ipcRenderer.invoke.mockRejectedValueOnce(
+      new Error('That boat is not in the app any more.'),
+    );
     await expect(
       exposed.electron.sqlite.sailorDB.importSailors([]),
-    ).resolves.toEqual({ imported: 0, skipped: 0, errors: ['boom'] });
+    ).resolves.toEqual({
+      imported: 0,
+      skipped: 0,
+      errors: ['That boat is not in the app any more.'],
+    });
   });
 });

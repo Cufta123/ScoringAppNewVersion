@@ -85,6 +85,12 @@ const ENDS_WITH_MARK = /^([\s\S]*[^:;,.])([:;,.])$/;
 
 const isPattern = (english: string) => /\{\w/.test(english);
 
+interface Translator {
+  (message: string): string;
+  /** Whether every sentence of it is one of the app's messages. */
+  knows: (message: string) => boolean;
+}
+
 /**
  * `known` are the messages with their Croatian; `alsoWhole` are texts looked
  * up only when they are the whole message (the names of buttons), never
@@ -93,7 +99,7 @@ const isPattern = (english: string) => /\{\w/.test(english);
 export default function makeTranslator(
   known: Record<string, string>,
   alsoWhole: Record<string, string> = {},
-): (message: string) => string {
+): Translator {
   let patterns: Pattern[] | null = null;
   const said = new Map<string, string>();
   const has = (texts: Record<string, string>, text: string) =>
@@ -159,8 +165,36 @@ export default function makeTranslator(
     return words;
   };
 
-  return (message) =>
+  const knows = (message: string): boolean => {
+    if (find(message) !== null) return true;
+    const pieces = message.split(CUT);
+    if (pieces.length === 1) {
+      const marked = ENDS_WITH_MARK.exec(message);
+      return marked !== null && knows(marked[1]);
+    }
+    let at = 0;
+    while (at < pieces.length) {
+      let end = pieces.length - (at === 0 ? 1 : 0);
+      while (
+        end > at + 1 &&
+        !(
+          pieces[end - 1].trim() &&
+          find(pieces.slice(at, end).join('')) !== null
+        )
+      ) {
+        end -= 1;
+      }
+      if (end === at + 1 && pieces[at].trim() && !knows(pieces[at])) {
+        return false;
+      }
+      at = end === at + 1 ? at + 1 : end + 1;
+    }
+    return true;
+  };
+
+  const say = (message: string) =>
     has(alsoWhole, message) && !has(known, message)
       ? alsoWhole[message]
       : translate(message);
+  return Object.assign(say, { knows });
 }

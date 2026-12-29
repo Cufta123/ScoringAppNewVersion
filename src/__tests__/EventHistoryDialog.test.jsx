@@ -178,10 +178,14 @@ describe('event history dialog', () => {
     ).toBeInTheDocument();
     unmount();
 
-    mockReadHistory.mockRejectedValueOnce(new Error('database is locked'));
+    mockReadHistory.mockRejectedValueOnce(
+      new Error(
+        'This event no longer exists (it may have been deleted in the meantime). Go back to the event list.',
+      ),
+    );
     render(<EventHistoryDialog eventId={4} onClose={jest.fn()} />);
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Could not load the history: database is locked',
+      'Could not load the history: This event no longer exists',
     );
   });
 

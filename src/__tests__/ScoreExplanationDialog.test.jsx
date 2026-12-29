@@ -145,7 +145,11 @@ describe('explaining a score from the leaderboard', () => {
   });
 
   it('reports a failure instead of showing nothing', async () => {
-    mockExplain.mockRejectedValue(new Error('database is locked'));
+    mockExplain.mockRejectedValue(
+      new Error(
+        'This event no longer exists (it may have been deleted in the meantime). Go back to the event list.',
+      ),
+    );
     render(
       <ScoreExplanationDialog
         eventId={3}
@@ -154,7 +158,7 @@ describe('explaining a score from the leaderboard', () => {
       />,
     );
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Could not explain this score: database is locked',
+      'Could not explain this score: This event no longer exists',
     );
   });
 });

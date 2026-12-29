@@ -5,6 +5,7 @@ import handle from './handle';
 import { say } from '../../shared/i18n';
 import { db, dbPath, onSavedData } from '../database/DBManager';
 import { totalChanges } from '../database/backup';
+import reportProblem from '../backgroundProblems';
 import { logError } from '../errorLog';
 import { buildEventSnapshot } from '../functions/eventSnapshot';
 import createUsbCopy, { type UsbCopy } from '../functions/usbCopy';
@@ -30,6 +31,15 @@ export default function usbCopy(): UsbCopy {
     buildFile: (eventId) => onSavedData(() => buildEventSnapshot(eventId)),
     changeCount: () => onSavedData(() => totalChanges(db)),
     onError: (error) => logError('copy on the USB stick', error),
+    onForgotten: (error) =>
+      reportProblem({
+        where: 'remembering the USB stick',
+        error,
+        title: 'The app cannot remember your USB stick',
+        meaning:
+          'The copies are still made now. After the next start look at the top of the window: if it does not say “USB copy”, choose the stick again.',
+        once: true,
+      }),
   });
   return copy;
 }

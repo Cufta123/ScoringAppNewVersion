@@ -175,7 +175,10 @@ function projectSettings(eventId: number, settings: EventState['settings']) {
        FROM Events WHERE event_id = ?`,
     )
     .get(eventId) as Row | undefined;
-  if (!event) throw new Error(`There is no event ${eventId}.`);
+  if (!event)
+    throw new Error(
+      'This event no longer exists (it may have been deleted in the meantime). Go back to the event list.',
+    );
   const wanted = {
     mode: settings.qualifyingMode,
     q: storedDiscards(settings.discards.qualifying),

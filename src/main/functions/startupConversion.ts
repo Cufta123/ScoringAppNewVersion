@@ -14,7 +14,7 @@ import { db } from '../database/DBManager';
 import { ensureEventLog, eventsWithoutLog, loadLog } from './decisionStore';
 import projectEvent from './projectEvent';
 import { lastChangeId, tagChanges } from './changeJournal';
-import { logError } from '../errorLog';
+import reportProblem from '../backgroundProblems';
 
 const CONVERSION_CHANNEL = 'convertEventLog';
 
@@ -38,7 +38,16 @@ export default function convertEventsAtStartup(): {
       converted.push(eventId);
     } catch (error) {
       failed.push(eventId);
-      logError(`Moving event ${eventId} to the new scoring`, error);
+      const { event_name: name } = db
+        .prepare('SELECT event_name FROM Events WHERE event_id = ?')
+        .get(eventId) as { event_name: string };
+      reportProblem({
+        where: `Moving event ${eventId} to the new scoring`,
+        error,
+        title: `The event “${name}” could not be prepared for this version of the app`,
+        meaning:
+          'Its results are as they were. Open it: the app tries again and says why.',
+      });
     } finally {
       // Whatever the conversion wrote (the log, missing DNS / DNC rows, the
       // tables from the log) is one action; a failed conversion rolled

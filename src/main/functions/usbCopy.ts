@@ -60,6 +60,8 @@ interface UsbCopyOptions {
   /** Changes with every write to the database. */
   changeCount: () => number;
   onError?: (error: unknown) => void;
+  /** The choice of stick cannot be kept for the next start. */
+  onForgotten?: (error: unknown) => void;
   /** After a change, wait for the next one this long before copying. */
   settleMs?: number;
   /** How often a missing stick is looked for, and a present one checked. */
@@ -224,6 +226,7 @@ export default function createUsbCopy({
   buildFile,
   changeCount,
   onError = () => {},
+  onForgotten = onError,
   settleMs = 1500,
   checkMs = 15_000,
 }: UsbCopyOptions): UsbCopy {
@@ -258,7 +261,7 @@ export default function createUsbCopy({
       fs.writeFileSync(temp, JSON.stringify(memory, null, 2), 'utf8');
       moveFileSync(temp, settingsFile);
     } catch (error) {
-      onError(error);
+      onForgotten(error);
     }
   };
 

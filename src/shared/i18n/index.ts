@@ -40,6 +40,13 @@ const inCroatian = makeTranslator(MESSAGES, SCREENS);
 export const say = (message: string): string =>
   appLanguage() === 'hr' ? inCroatian(message) : message;
 
+/**
+ * Whether the app made this message itself. Anything else (from Electron, a
+ * library, the system) is in English and for developers: never shown as it is.
+ */
+export const isOwnMessage = (message: string): boolean =>
+  inCroatian.knows(message);
+
 const nameInCroatian = makeTranslator(SCREENS);
 
 /**

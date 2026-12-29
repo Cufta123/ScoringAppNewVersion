@@ -57,7 +57,10 @@ export default function readStoredEvent(eventId: number): StoredEvent {
     )
     .get(eventId) as
     { mode: string; q: string; f: string; overflow: string } | undefined;
-  if (!event) throw new Error(`There is no event ${eventId}.`);
+  if (!event)
+    throw new Error(
+      'This event no longer exists (it may have been deleted in the meantime). Go back to the event list.',
+    );
 
   const heats = db
     .prepare(

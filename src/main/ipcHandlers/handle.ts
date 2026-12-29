@@ -1,6 +1,7 @@
 import { ipcMain, IpcMainInvokeEvent } from 'electron';
 import { explainError } from '../../shared/errors/explainError';
 import type { ChannelArgs, ChannelResult, IpcChannel } from '../../shared/ipc';
+import reportProblem from '../backgroundProblems';
 import { logError } from '../errorLog';
 
 /**
@@ -91,7 +92,14 @@ export default function handle<C extends IpcChannel>(
         } catch (error) {
           // The call itself went through; a failure to group its history must
           // not turn it into an error for the user.
-          logError(`Journal grouping for "${channel}"`, error);
+          reportProblem({
+            where: `Journal grouping for "${channel}"`,
+            error,
+            title: 'The last change is not in the history yet',
+            meaning:
+              'The change itself is saved. The app tries again with the next one.',
+            once: true,
+          });
         }
       }
     },

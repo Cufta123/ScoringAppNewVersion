@@ -1,3 +1,6 @@
+// First: it tells the user when anything after it cannot be loaded.
+import './loadGuard';
+import os from 'os';
 import path from 'path';
 import { app, BrowserWindow, shell, dialog, session, ipcMain } from 'electron';
 import MenuBuilder from './menu';
@@ -21,13 +24,25 @@ import { onAppLanguage } from '../shared/i18n/language';
 import usbCopy from './ipcHandlers/UsbCopyHandler';
 import { setCallObserver } from './ipcHandlers/handle';
 import './ipcHandlers/PracticeHandler';
-import { autoBackup, closePractice, dbPath } from './database/DBManager';
+import {
+  autoBackup,
+  closePractice,
+  dbPath,
+  recovered,
+} from './database/DBManager';
 import {
   journalObserver,
   settleUnfinishedCalls,
 } from './functions/changeJournal';
 import convertEventsAtStartup from './functions/startupConversion';
-import { logError, setErrorLogDir } from './errorLog';
+import reportProblem, {
+  tellUser,
+  windowIsAway,
+  windowListens,
+} from './backgroundProblems';
+import startupState from './startupState';
+import { runEnds, runStarts } from './functions/lastRun';
+import { errorLogDir, logError, setErrorLogDir } from './errorLog';
 import { newErrorRef } from '../shared/errors/explainError';
 import type { BackupStatus } from '../shared/ipc';
 import guardUnsavedWork from './unsavedWorkGuard';
@@ -52,19 +67,18 @@ setCallObserver({
 
 // An unexpected error outside an IPC call (each call already reports its own
 // failure to the screen) must not take the app down mid-race: results are
-// written in transactions, so log it and keep running.
-process.on('uncaughtException', (error) => {
-  logError('main process (uncaught exception)', error, {
-    ref: newErrorRef(),
-    kind: 'unexpected',
+// written in transactions, so say it, log it and keep running.
+const reportUncaught = (where: string) => (error: unknown) =>
+  reportProblem({
+    where: `main process (${where})`,
+    error,
+    title: 'Something in the app did not work.',
+    meaning:
+      'Results you saved before are safe. Check that the last thing you did is on the screen before going on.',
   });
-});
-process.on('unhandledRejection', (reason) => {
-  logError('main process (unhandled rejection)', reason, {
-    ref: newErrorRef(),
-    kind: 'unexpected',
-  });
-});
+process.on('uncaughtException', reportUncaught('uncaught exception'));
+process.on('unhandledRejection', reportUncaught('unhandled rejection'));
+startupState.isLoaded = true;
 
 // Errors in the window itself (see renderer/utils/userFeedback.ts). The
 // contract's `WindowErrorEntry` (shared/ipc.ts) is what a correct window
@@ -93,6 +107,9 @@ const singleInstance =
   Boolean(process.env.SCORING_APP_DB_PATH) || app.requestSingleInstanceLock();
 
 let mainWindow: BrowserWindow | null = null;
+
+/** There while the app runs (functions/lastRun.ts). */
+const runningFile = path.join(path.dirname(dbPath), 'running');
 
 /**
  * Whether the automatic backups work. When they stop (disk full, folder not
@@ -123,6 +140,17 @@ autoBackup.onStatus(({ ok, error }: { ok: boolean; error?: unknown }) => {
   }
   backupStatus = ok ? { ok } : { ok, reason: backupFailureReason(error) };
   sendToWindow(mainWindow?.webContents, 'app:backupStatus', backupStatus);
+});
+
+// Not at 'did-finish-load': the page may not listen yet then, and what was told
+// was lost (seen after a window that had stopped).
+ipcMain.on('app:listening', (event) => {
+  if (!backupStatus.ok) {
+    sendToWindow(event.sender, 'app:backupStatus', backupStatus);
+  }
+  windowListens((problem) =>
+    sendToWindow(event.sender, 'app:problem', problem),
+  );
 });
 
 usbCopy().onStatus((status) =>
@@ -230,7 +258,29 @@ const createWindow = async () => {
     },
   });
 
-  mainWindow.loadURL(resolveHtmlPath('index.html'));
+  // A page that cannot be drawn at all cannot say so itself.
+  const sayNothingToShow = (where: string, error: unknown) => {
+    logError(where, error, { ref: newErrorRef(), kind: 'unexpected' });
+    dialog.showErrorBox(
+      say('IOM Regatta Manager cannot show its window'),
+      say(
+        'A part of the app is missing or was blocked by another program, for example an antivirus. Your saved results are safe. Close the app and start it again; if that does not help, install the app again.',
+      ),
+    );
+  };
+  mainWindow.webContents.on(
+    'did-fail-load',
+    (_event, code, description, _url, isMainFrame) => {
+      // -3: another page was asked for meanwhile.
+      if (!isMainFrame || code === -3) return;
+      sayNothingToShow('loading the window', `${description} (${code})`);
+    },
+  );
+  mainWindow.webContents.on('preload-error', (_event, _file, error) =>
+    sayNothingToShow('preparing the window', error),
+  );
+  // A failure is told by 'did-fail-load'.
+  mainWindow.loadURL(resolveHtmlPath('index.html')).catch(() => {});
 
   mainWindow.on('ready-to-show', () => {
     if (!mainWindow) {
@@ -265,7 +315,14 @@ const createWindow = async () => {
       if (!mainWindow) return;
       textSize()
         .step(mainWindow.webContents, by)
-        .catch((error) => logError('keeping the text size', error));
+        .catch((error) =>
+          reportProblem({
+            where: 'keeping the text size',
+            error,
+            title: 'Could not keep the text size.',
+            meaning: 'It will be the old one when the app is started again.',
+          }),
+        );
     },
   });
   menuBuilder.buildMenu();
@@ -287,13 +344,47 @@ const createWindow = async () => {
   // A window that starts anew knows nothing of a practice: it opens the
   // events of this computer.
   mainWindow.webContents.on('did-start-navigation', (details) => {
-    if (details.isMainFrame && !details.isSameDocument) closePractice();
+    if (!details.isMainFrame || details.isSameDocument) return;
+    closePractice();
+    windowIsAway();
   });
   mainWindow.webContents.on('did-finish-load', () => {
     drawInTextSize();
-    if (!backupStatus.ok) {
-      sendToWindow(mainWindow?.webContents, 'app:backupStatus', backupStatus);
-    }
+  });
+
+  // The page does not answer (a very slow computer, or a fault): without this
+  // it just stood still.
+  let asking: AbortController | null = null;
+  let isAskedToReopen = false;
+  mainWindow.on('unresponsive', async () => {
+    if (asking || !mainWindow) return;
+    logError('window', 'The window does not answer.', { ref: newErrorRef() });
+    asking = new AbortController();
+    const { response } = await dialog.showMessageBox(mainWindow, {
+      type: 'warning',
+      title: say('The app is not answering'),
+      message: say('The app is not answering'),
+      detail: say(
+        'The computer may only be busy, so first wait a little. All saved results are safe. If nothing happens, open the window again: changes to the leaderboard that were not saved are then lost, and a finish order you have started is here when you score that heat again.',
+      ),
+      buttons: [say('Wait'), say('Open the window again')],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+      // It answers again: the question goes away by itself.
+      signal: asking.signal,
+    });
+    asking = null;
+    if (response !== 1 || !mainWindow) return;
+    isAskedToReopen = true;
+    mainWindow.webContents.forcefullyCrashRenderer();
+  });
+  mainWindow.on('responsive', () => asking?.abort());
+
+  // Windows is shutting down or the user signs out: 'will-quit' does not come.
+  mainWindow.on('session-end', () => {
+    autoBackup.backupIfChanged();
+    runEnds(runningFile);
   });
 
   mainWindow.webContents.on('render-process-gone', (_event, details) => {
@@ -302,8 +393,23 @@ const createWindow = async () => {
       kind: 'unexpected',
     });
     if (details.reason === 'clean-exit' || !mainWindow) return;
+    windowIsAway();
+    if (isAskedToReopen) {
+      isAskedToReopen = false;
+      mainWindow.reload();
+      return;
+    }
     reloads += 1;
     if (reloads <= 3) {
+      const why =
+        details.reason === 'oom'
+          ? 'The computer ran out of memory. Close other programs.'
+          : 'The window stopped because of a fault in the app. If it happens again, tell us with Help > Report a problem.';
+      tellUser({
+        kind: 'notice',
+        title: 'The window closed by itself and was opened again',
+        message: `${why} All saved results are here. Changes to the leaderboard that were not saved are lost; a finish order you had started is here when you score that heat again.`,
+      });
       mainWindow.reload();
     } else {
       dialog.showErrorBox(
@@ -338,7 +444,18 @@ let lastCopyDone = false;
 app.on('will-quit', (event) => {
   if (!singleInstance || lastCopyDone) return;
   autoBackup.stop();
+  const wereBackupsMade = backupStatus.ok;
   autoBackup.backupIfChanged();
+  runEnds(runningFile);
+  // Before, the window said it.
+  if (wereBackupsMade && !backupStatus.ok) {
+    dialog.showErrorBox(
+      say('Automatic backup failed'),
+      say(
+        `${backupStatus.reason} Your results are saved, but the last safety copy could not be made.`,
+      ),
+    );
+  }
   // The last results go to the USB stick too; a stick that does not answer
   // does not keep the app from closing.
   if (!usbCopy().isBehind()) return;
@@ -346,9 +463,18 @@ app.on('will-quit', (event) => {
   const tooLong = new Promise((resolve) => {
     setTimeout(resolve, 5000);
   });
+  const knewOfProblem = usbCopy().status().problem !== null;
   Promise.race([usbCopy().copyNow(), tooLong])
     .catch((error) => logError('last copy on the USB stick', error))
     .then(() => {
+      if (usbCopy().isBehind() && !knewOfProblem) {
+        dialog.showErrorBox(
+          say('The last results are not on the USB stick'),
+          say(
+            'They are saved on this computer. To copy them, start the app again with the stick in the computer and wait until the top of the window says “USB copy” with the time.',
+          ),
+        );
+      }
       lastCopyDone = true;
       return app.quit();
     })
@@ -372,12 +498,39 @@ if (!singleInstance) {
   });
 }
 
+/** The app was not closed last time: say so, and that nothing is lost. */
+const tellHowItEnded = () => {
+  let last: ReturnType<typeof runStarts>;
+  try {
+    last = runStarts(runningFile, {
+      now: Date.now(),
+      computerStarted: Date.now() - os.uptime() * 1000,
+    });
+  } catch (error) {
+    logError('noting that the app runs', error);
+    return;
+  }
+  // A data file damaged by it is told in a dialog of its own.
+  if (last === 'closed' || recovered) return;
+  logError('last time', `The app was not closed (${last}).`);
+  const why =
+    last === 'computer'
+      ? 'The computer was switched off or restarted while the app was open.'
+      : 'The computer lost its power or was restarted, or the app stopped because of a fault.';
+  tellUser({
+    kind: 'notice',
+    title: 'The app was not closed properly last time',
+    message: `${why} Every result you saved is here. A finish order you had started is here when you score that heat again.`,
+  });
+};
+
 app
   .whenReady()
   .then(() => {
     if (!singleInstance) return null;
     applyContentSecurityPolicy();
     startAppLanguage();
+    tellHowItEnded();
     // Start-up copy, then rolling copies while results are being entered.
     autoBackup.backupNow();
     autoBackup.start();
@@ -388,21 +541,31 @@ app
       // gets its own entry in the history, before anything else writes.
       settleUnfinishedCalls();
     } catch (error) {
-      logError('Grouping a change left unfinished at the last stop', error);
+      reportProblem({
+        where: 'Grouping a change left unfinished at the last stop',
+        error,
+        title: 'The last change from before is missing in the history',
+        meaning:
+          'The results themselves are saved. Check the last race you entered.',
+      });
     }
     try {
       // Events from before regatta-core get their log now (each logs its
       // own failure; this only guards the start against the unexpected).
       convertEventsAtStartup();
     } catch (error) {
-      logError('Moving events to the new scoring', error);
+      reportProblem({
+        where: 'Moving events to the new scoring',
+        error,
+        title: 'Events from an older version could not be prepared',
+        meaning: 'Their results are as they were.',
+      });
     }
     usbCopy().start();
-    createWindow();
     app.on('activate', () => {
       if (mainWindow === null) createWindow();
     });
-    return null;
+    return createWindow();
   })
   .catch((error) => {
     logError('starting the app', error, {
@@ -412,7 +575,9 @@ app
     dialog.showErrorBox(
       say('IOM Regatta Manager could not start'),
       say(
-        'The window could not be opened. Your saved results are safe. Close the app and start it again; if it happens again, send the error log (Help menu > Open Error Log, or the logs folder next to the data file).',
+        `The window could not be opened. Your saved results are safe. Restart the computer and start the app again; if it happens again, send us the error log, the file errors.log in this folder: ${errorLogDir()}`,
       ),
     );
+    runEnds(runningFile);
+    app.exit(1);
   });

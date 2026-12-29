@@ -17,12 +17,10 @@ describe('plainReason: what a refusal tells the race officer', () => {
     expect(
       plainReason(
         new Error(
-          "Error invoking remote method 'createNewHeatsBasedOnLeaderboard': Error: Heat B3 has not raced yet. Score the current round before creating the next one.",
+          "Error invoking remote method 'createNewHeatsBasedOnLeaderboard': Error: That boat is not entered in this event.",
         ),
       ),
-    ).toBe(
-      'Heat B3 has not raced yet. Score the current round before creating the next one.',
-    );
+    ).toBe('That boat is not entered in this event.');
   });
 
   it.each([
@@ -66,12 +64,12 @@ describe('reportError: what the toast says', () => {
     reportError(
       'Could not create heats.',
       new Error(
-        "Error invoking remote method 'createInitialHeatsAtomic': Error: No boats are registered for this event yet.",
+        "Error invoking remote method 'createInitialHeatsAtomic': Error: Heats already exist for this event.",
       ),
     );
     expect(shownProps(toast.error)).toEqual({
       title: 'Could not create heats.',
-      body: 'No boats are registered for this event yet.',
+      body: 'Heats already exist for this event.',
     });
     expect(logError).not.toHaveBeenCalled();
   });
@@ -84,7 +82,7 @@ describe('reportError: what the toast says', () => {
     const { title, body } = shownProps(toast.error);
     expect(title).toBe('Could not save race scores.');
     expect(body).toMatch(/^The app ran into an unexpected problem/);
-    const ref = body.match(/note the code (\w+)/)?.[1];
+    const ref = body.match(/\(code (\w+)\)/)?.[1];
     expect(logError).toHaveBeenCalledWith(
       expect.objectContaining({
         ref,

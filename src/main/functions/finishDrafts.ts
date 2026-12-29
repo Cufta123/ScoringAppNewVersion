@@ -7,6 +7,7 @@
  * or put in the history from them.
  */
 import fs from 'fs';
+import reportProblem from '../backgroundProblems';
 import writeWhole from './writeWhole';
 import type { DraftRace, FinishDraft } from '../../shared/finishDraft';
 
@@ -43,8 +44,16 @@ function readFile(file: string): Map<string, FinishDraft> {
         ([, draft]) => Date.parse(draft?.savedAt) > oldest,
       ),
     );
-  } catch {
-    // None kept yet, or not readable: they are a help, never needed.
+  } catch (error) {
+    // None kept yet.
+    if ((error as { code?: unknown }).code === 'ENOENT') return new Map();
+    reportProblem({
+      where: 'reading the finish orders not submitted',
+      error,
+      title: 'A finish order you had started may be lost',
+      meaning:
+        'The file that keeps finish orders not yet submitted cannot be read. Submitted races are safe.',
+    });
     return new Map();
   }
 }

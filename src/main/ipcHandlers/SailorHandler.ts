@@ -3,6 +3,8 @@ import { boatsOfSailor, recordBoatInEvents } from '../functions/entryDetails';
 import { typedSail } from '../../shared/boatKeys';
 import { subgroupToCategoryName } from '../../shared/subgroups';
 import handle from './handle';
+import { explainError } from '../../shared/errors/explainError';
+import { logError } from '../errorLog';
 import retryWhenBusy from '../functions/retryWhenBusy';
 import type {
   ImportOwnerConflict,
@@ -261,8 +263,12 @@ handle('importSailors', (_event, rows, options = {}) => {
           associated += 1;
         }
       } catch (err) {
+        const explained = explainError(err);
+        if (explained.kind !== 'refusal') {
+          logError('importing a sailor', err, explained);
+        }
         errors.push(
-          `Row ${text(row.name)} ${text(row.surname)}: ${(err as Error).message}`,
+          `Row ${text(row.name)} ${text(row.surname)}: ${explained.message}`,
         );
         invalid += 1;
       }

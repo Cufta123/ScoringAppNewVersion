@@ -3,7 +3,9 @@
 import '@testing-library/jest-dom';
 import { MemoryRouter } from 'react-router-dom';
 import { render, screen } from './helpers/renderWithQuery';
-import ErrorBoundary from '../renderer/components/ErrorBoundary';
+import ErrorBoundary, {
+  AppBoundary,
+} from '../renderer/components/ErrorBoundary';
 
 // A component that throws while rendering, to trigger the boundary.
 function Bomb(): never {
@@ -50,5 +52,17 @@ describe('ErrorBoundary', () => {
     expect(
       screen.getByRole('button', { name: /go home/i }),
     ).toBeInTheDocument();
+  });
+
+  it('stands around the whole app too, without its router', () => {
+    render(
+      <AppBoundary>
+        <Bomb />
+      </AppBoundary>,
+    );
+    expect(screen.getByText('Something went wrong')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /reload/i })).toBeInTheDocument();
+    // What opens it is gone with the rest of the app.
+    expect(screen.queryByRole('button', { name: /report/i })).toBeNull();
   });
 });

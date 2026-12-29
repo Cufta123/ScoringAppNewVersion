@@ -8,7 +8,7 @@
  * screen starts empty until the officer asks for the old order.
  */
 import { db } from '../database/DBManager';
-import { logError } from '../errorLog';
+import reportProblem from '../backgroundProblems';
 import type { FinishDrafts } from './finishDrafts';
 import type { TakenBackRace } from '../../shared/finishDraft';
 
@@ -69,6 +69,15 @@ const lineOf = ({ boat_id, status, place }: ScoreOfHeat) => ({
   place,
 });
 
+const notOffered = (where: string, error: unknown) =>
+  reportProblem({
+    where,
+    error,
+    title: 'The finish order of the race taken back is not kept',
+    meaning:
+      'The undo worked. When you score that heat again, type the whole finish order.',
+  });
+
 /**
  * Run `takeBack`, and offer the races it removed. Nothing here can fail the
  * undo itself.
@@ -82,7 +91,7 @@ export default function offerTakenBack<T>(
   try {
     before = racesOf(eventId);
   } catch (error) {
-    logError('the races before an undo', error);
+    notOffered('the races before an undo', error);
   }
   const result = takeBack();
   try {
@@ -98,11 +107,11 @@ export default function offerTakenBack<T>(
         takenBack: race.map(lineOf),
       };
       kept.keep(eventId, offer, offer).catch((error) => {
-        logError('keeping a race taken back', error);
+        notOffered('keeping a race taken back', error);
       });
     });
   } catch (error) {
-    logError('the races an undo took back', error);
+    notOffered('the races an undo took back', error);
   }
   return result;
 }

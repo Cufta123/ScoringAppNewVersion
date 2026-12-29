@@ -168,6 +168,8 @@ export function flushOutbox(
   outboxDir: string,
   endpoint: ReportEndpoint | null,
   fetcher: Fetcher,
+  /** One that will never be sent: refused, or its file cannot be read. */
+  onLost: (why: unknown) => void = () => {},
 ): Promise<number> {
   if (!endpoint) return Promise.resolve(0);
   if (flushing) return flushing;
@@ -182,10 +184,14 @@ export function flushOutbox(
         reportId,
         endpoint,
         fetcher,
-      ).catch(() => null);
+      ).catch((error) => {
+        onLost(error);
+        return null;
+      });
       // A report that cannot be read (a damaged file) is passed over: it must
       // not keep the ones after it from being sent.
       if (outcome?.status === 'sent') sent += 1;
+      if (outcome?.status === 'rejected') onLost(outcome.reason);
       if (outcome?.status === 'retry') break;
     }
     return sent;

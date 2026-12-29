@@ -21,7 +21,7 @@ class SqliteError extends Error {
 describe('explainError: every failure in words the user can act on', () => {
   it('passes the app’s own refusals through unchanged', () => {
     const refusal = new Error(
-      'Heat B3 has not raced yet. Score the current round before creating the next one.',
+      'This event no longer exists (it may have been deleted in the meantime). Go back to the event list.',
     );
     expect(explainError(refusal)).toEqual({
       kind: 'refusal',
@@ -37,7 +37,7 @@ describe('explainError: every failure in words the user can act on', () => {
     [
       'SQLITE_CORRUPT',
       'database disk image is malformed',
-      /restore the latest backup/,
+      /opens its last safety copy by itself/,
     ],
     ['SQLITE_NOTADB', 'file is not a database', /damaged/],
     [
@@ -99,7 +99,7 @@ describe('explainError: every failure in words the user can act on', () => {
     expect(explained.kind).toBe('unexpected');
     expect(explained.ref).toBe('K3F9QZ');
     expect(explained.message).toContain('K3F9QZ');
-    expect(explained.message).toMatch(/Open Error Log/);
+    expect(explained.message).toMatch(/Help > Report a problem/);
     expect(isTechnicalText(explained.message)).toBe(false);
   });
 
@@ -159,4 +159,28 @@ it('no message tells the person to reload the page: the installed app has no Rel
       ),
     ),
   ).toEqual([]);
+});
+
+describe('failures from outside the app', () => {
+  it.each([
+    'Object has been destroyed',
+    "Can't find end of central directory : is this a zip file ?",
+    'Failed to load image',
+  ])('never shows the English of a library: %s', (text) => {
+    const explained = explainError(new Error(text), 'REF1');
+    expect(explained.kind).toBe('unexpected');
+    expect(explained.message).not.toContain(text);
+  });
+
+  it.each([
+    ['ENAMETOOLONG', /does not accept this file name/],
+    ['EISDIR', /is a folder, not a file/],
+    ['ETIMEDOUT', /network drive does not answer/],
+    ['EMFILE', /too many files open/],
+  ])('explains the file problem %s', (code, expected) => {
+    const error = Object.assign(new Error(`${code}: x, open 'C:\\a.pdf'`), {
+      code,
+    });
+    expect(explainError(error).message).toMatch(expected);
+  });
 });

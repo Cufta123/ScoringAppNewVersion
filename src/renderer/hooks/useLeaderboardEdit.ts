@@ -191,6 +191,12 @@ export default function useLeaderboardEdit(
     );
   }, [savedRows, editModeRef, editIsStaleRef, resetPreview]);
 
+  const sayNoPreview = (error: unknown) =>
+    reportError(
+      'The new totals could not be worked out. They are from before this change.',
+      error,
+    );
+
   /**
    * Show what Save would store. The rows just edited (the race re-ranked
    * here at once) are sent as Save sends them; the main process saves them,
@@ -205,7 +211,8 @@ export default function useLeaderboardEdit(
     let operations: ReturnType<typeof buildRaceOperations>;
     try {
       operations = buildRaceOperations(rows, savedRows, userEditsRef.current);
-    } catch {
+    } catch (error) {
+      sayNoPreview(error);
       return;
     }
     requestPreview(operations, {
@@ -227,7 +234,8 @@ export default function useLeaderboardEdit(
           current.map((row) => byBoat.get(row.boat_id) ?? row),
         );
       },
-      // No preview: the draft stays as re-ranked here.
+      // The draft stays as re-ranked here.
+      onError: sayNoPreview,
     });
   };
 

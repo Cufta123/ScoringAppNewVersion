@@ -412,11 +412,22 @@ export interface BackupStatus {
 /** One-way messages the window sends (ipcRenderer.send). The main process
  * reads them as untrusted input. */
 export interface WindowToMainMessages {
+  /** The page listens now: what the main process has to tell can come. */
+  'app:listening': () => void;
   'app:logError': (entry: WindowErrorEntry) => void;
+}
+
+/** Something that went wrong with nobody waiting for it (main/backgroundProblems). */
+export interface BackgroundProblem {
+  /** 'notice': nothing is wrong now, but the user should know. */
+  kind: 'error' | 'notice';
+  title: string;
+  message: string;
 }
 
 /** One-way messages the main process sends to the window (webContents.send). */
 export interface MainToWindowMessages {
+  'app:problem': (problem: BackgroundProblem) => void;
   /** The automatic backups stopped (or work again). */
   'app:backupStatus': (status: BackupStatus) => void;
   /** Help > Report a Problem… in the app menu. */

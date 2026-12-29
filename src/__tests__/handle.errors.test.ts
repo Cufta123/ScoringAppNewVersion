@@ -84,7 +84,7 @@ describe('handle(): failures reach the window in words the user can act on', () 
       new TypeError("Cannot read properties of undefined (reading 'x')"),
     );
     expect(thrown.message).toMatch(/unexpected problem/);
-    const ref = thrown.message.match(/note the code (\w+)/)?.[1];
+    const ref = thrown.message.match(/\(code (\w+)\)/)?.[1];
     expect(ref).toBeTruthy();
     expect(log()).toContain(`ref ${ref}`);
     expect(log()).toContain('v9.9.9');
@@ -102,7 +102,8 @@ describe('handle(): failures reach the window in words the user can act on', () 
   it('still reports the failure when the log cannot be written', async () => {
     setErrorLogDir(path.join(dir, 'errors.log', 'not-a-dir'));
     fs.writeFileSync(path.join(dir, 'errors.log'), '');
-    const thrown = await failWith(new Error('A refusal.'));
-    expect(thrown.message).toBe('A refusal.');
+    const refusal = 'That boat is not entered in this event.';
+    const thrown = await failWith(new Error(refusal));
+    expect(thrown.message).toBe(refusal);
   });
 });

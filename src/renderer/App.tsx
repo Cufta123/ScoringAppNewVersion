@@ -27,6 +27,7 @@ import { ignoreSecondClick, watchDoubleClicks } from './utils/doubleClick';
 import { rememberPage, watchBackButton } from './utils/backButton';
 import {
   BACKUP_TOAST,
+  reportBackground,
   reportError,
   reportWarning,
   toastPosition,
@@ -102,6 +103,10 @@ function App() {
       },
     );
 
+    const stopWatchingProblems =
+      window.electron?.appEvents?.onProblem?.(reportBackground);
+    window.electron?.appEvents?.listening?.();
+
     // A toast that closes by itself (a warning whose problem is also marked on
     // the page) waits while the keyboard is on it, as it does for the pointer.
     const onFocusIn = (event: FocusEvent) => {
@@ -123,6 +128,7 @@ function App() {
       window.removeEventListener('unhandledrejection', onUnhandledRejection);
       window.removeEventListener('error', onWindowError);
       stopWatchingBackups?.();
+      stopWatchingProblems?.();
     };
   }, []);
 

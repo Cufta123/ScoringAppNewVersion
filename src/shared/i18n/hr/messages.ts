@@ -148,7 +148,6 @@ const MESSAGES: Record<string, string> = {
     'Ovo natjecanje nije među obrisanima, pa nije zauvijek obrisano.',
   'Could not read where the event stands.':
     'Ne može se pročitati dokle je natjecanje stiglo.',
-  'There is no event {n}.': 'Nema natjecanja {n}.',
 
   // SHRS options
   'Invalid qualifying thresholds': 'Neispravni pragovi za kvalifikacije',
@@ -781,8 +780,8 @@ const MESSAGES: Record<string, string> = {
     'Aplikacija ne smije pisati u svoju datoteku (mapa ili disk su samo za čitanje). Provjeri disk ili ponovno pokreni aplikaciju.',
   'The computer could not read or write the data file. If the data is on a USB stick or network drive, check that it is still connected, then try again.':
     'Računalo ne može čitati ili pisati datoteku s podacima. Ako je na USB sticku ili mrežnom disku, provjeri je li spojen, pa pokušaj ponovno.',
-  'The data file is damaged. Stop entering results, close the app and restore the latest backup (Help menu > Open Backups Folder).':
-    'Datoteka s podacima je oštećena. Prestani upisivati, zatvori aplikaciju i vrati zadnju sigurnosnu kopiju (izbornik Pomoć > Otvori mapu sa sigurnosnim kopijama).',
+  'The data file is damaged. Stop entering results. Close the app and start it again: it then opens its last safety copy by itself and tells you from when it is.':
+    'Datoteka s podacima je oštećena. Prestani unositi rezultate. Zatvori aplikaciju i ponovno je pokreni: sama će otvoriti zadnju sigurnosnu kopiju i reći od kada je.',
   'Something this refers to no longer exists (it was removed in the meantime). Close the app and open it again, then try again.':
     'Nešto na što se ovo odnosi više ne postoji (u međuvremenu je uklonjeno). Zatvori aplikaciju, otvori je i pokušaj ponovno.',
   'The {field} is missing. Fill it in and try again.':
@@ -812,8 +811,8 @@ const MESSAGES: Record<string, string> = {
   position: 'mjesto',
   points: 'bodovi',
   'result code': 'oznaka',
-  'The app ran into an unexpected problem, so this may not have been saved. Check the screen before going on. If it happens again, note the code {code} and send the error log (Help menu > Open Error Log).':
-    'Dogodila se neočekivana greška, pa ovo možda nije spremljeno. Prije nastavka provjeri ekran. Ako se ponovi, zapiši oznaku {code} i pošalji zapis grešaka (izbornik Pomoć > Otvori zapis grešaka).',
+  'The app ran into an unexpected problem, so this may not have been saved. Check the screen before going on. If it happens again, tell us with Help > Report a problem (code {code}).':
+    'Dogodila se neočekivana greška, pa ovo možda nije spremljeno. Prije nastavka provjeri ekran. Ako se ponovi, javi nam: Pomoć > Prijavi problem (oznaka {code}).',
   'Operation failed: {what}': 'Radnja nije uspjela: {what}',
 
   // The system's windows and menus
@@ -839,8 +838,8 @@ const MESSAGES: Record<string, string> = {
     'Prozor se nekoliko puta srušio. Svi spremljeni rezultati su sigurni. Zatvori aplikaciju i ponovno je pokreni.',
   'IOM Regatta Manager could not start':
     'IOM Regatta Manager se ne može pokrenuti',
-  'The window could not be opened. Your saved results are safe. Close the app and start it again; if it happens again, send the error log (Help menu > Open Error Log, or the logs folder next to the data file).':
-    'Prozor se ne može otvoriti. Spremljeni rezultati su sigurni. Zatvori aplikaciju i ponovno je pokreni. Ako se ponovi, pošalji zapis grešaka (izbornik Pomoć > Otvori zapis grešaka ili mapa logs pored datoteke s podacima).',
+  'The window could not be opened. Your saved results are safe. Restart the computer and start the app again; if it happens again, send us the error log, the file errors.log in this folder: {path}':
+    'Prozor se ne može otvoriti. Spremljeni rezultati su sigurni. Ponovno pokreni računalo i aplikaciju. Ako se ponovi, pošalji nam zapis grešaka, datoteku errors.log iz ove mape: {path}',
   'Results not saved': 'Rezultati nisu spremljeni',
   'There are results on this page that are not saved.':
     'Na ovoj stranici ima rezultata koji nisu spremljeni.',
@@ -1055,6 +1054,121 @@ const MESSAGES: Record<string, string> = {
     'Ovog broda više nema (možda je u međuvremenu uklonjen). Zatvori aplikaciju i otvori je ponovno.',
   '"{what}" is not a category this app knows. Pick one from the list.':
     '„{what}” nije podskupina koju aplikacija poznaje. Odaberi jednu s popisa.',
+
+  // What went wrong in the background, or stopped the app
+  'If it happens again, tell us with Help > Report a problem (code {code}).':
+    'Ako se ponovi, javi nam: Pomoć > Prijavi problem (oznaka {code}).',
+  'The app cannot write in its data folder. Check that the drive is connected and not read-only.':
+    'Aplikacija ne može pisati u svoju mapu s podacima. Provjeri je li disk spojen i nije li samo za čitanje.',
+  'The data file is damaged. Close the app and start it again: it then opens its last safety copy by itself.':
+    'Datoteka s podacima je oštećena. Zatvori aplikaciju i ponovno je pokreni: sama će otvoriti zadnju sigurnosnu kopiju.',
+  'Something in the app did not work.': 'Nešto u aplikaciji nije uspjelo.',
+  'Results you saved before are safe. Check that the last thing you did is on the screen before going on.':
+    'Rezultati spremljeni prije toga su sigurni. Prije nastavka provjeri vidi li se na ekranu zadnje što je napravljeno.',
+  'It will be the old one when the app is started again.':
+    'Kad se aplikacija ponovno pokrene, bit će opet stara.',
+  'IOM Regatta Manager cannot show its window':
+    'IOM Regatta Manager ne može prikazati prozor',
+  'A part of the app is missing or was blocked by another program, for example an antivirus. Your saved results are safe. Close the app and start it again; if that does not help, install the app again.':
+    'Neki dio aplikacije nedostaje ili ga je blokirao drugi program, na primjer antivirusni. Spremljeni rezultati su sigurni. Zatvori aplikaciju i ponovno je pokreni; ako ne pomogne, ponovno je instaliraj.',
+  'A part of the app is missing or was blocked by another program, for example an antivirus. Install the app again.':
+    'Neki dio aplikacije nedostaje ili ga je blokirao drugi program, na primjer antivirusni. Ponovno instaliraj aplikaciju.',
+  'The app could not open its data. Restart the computer and start the app again.':
+    'Aplikacija ne može otvoriti svoje podatke. Ponovno pokreni računalo i aplikaciju.',
+  'Technical detail: {reason}': 'Tehnički podatak: {reason}',
+  'The app is not answering': 'Aplikacija ne odgovara',
+  'The computer may only be busy, so first wait a little. All saved results are safe. If nothing happens, open the window again: changes to the leaderboard that were not saved are then lost, and a finish order you have started is here when you score that heat again.':
+    'Možda je računalo samo zauzeto, pa prvo malo pričekaj. Svi spremljeni rezultati su sigurni. Ako se ništa ne dogodi, ponovno otvori prozor: nespremljene promjene na ljestvici tada se gube, a dopola upisan redoslijed čeka te kad opet otvoriš taj heat.',
+  Wait: 'Pričekaj',
+  'Open the window again': 'Ponovno otvori prozor',
+  'The window closed by itself and was opened again':
+    'Prozor se sam zatvorio i ponovno je otvoren',
+  'The computer ran out of memory. Close other programs.':
+    'Računalu je ponestalo memorije. Zatvori druge programe.',
+  'The window stopped because of a fault in the app. If it happens again, tell us with Help > Report a problem.':
+    'Prozor je stao zbog greške u aplikaciji. Ako se ponovi, javi nam: Pomoć > Prijavi problem.',
+  'All saved results are here. Changes to the leaderboard that were not saved are lost; a finish order you had started is here when you score that heat again.':
+    'Svi spremljeni rezultati su ovdje. Nespremljene promjene na ljestvici su izgubljene, a dopola upisan redoslijed čeka te kad opet otvoriš taj heat.',
+  'Your results are saved, but the last safety copy could not be made.':
+    'Rezultati su spremljeni, ali zadnja sigurnosna kopija nije napravljena.',
+  'The last results are not on the USB stick':
+    'Zadnji rezultati nisu na USB sticku',
+  'They are saved on this computer. To copy them, start the app again with the stick in the computer and wait until the top of the window says “USB copy” with the time.':
+    'Spremljeni su na ovom računalu. Za kopiju ponovno pokreni aplikaciju dok je stick u računalu i pričekaj da na vrhu prozora piše „USB kopija” i vrijeme.',
+  'The last change from before is missing in the history':
+    'Zadnja prijašnja promjena nedostaje u povijesti',
+  'The results themselves are saved. Check the last race you entered.':
+    'Sami rezultati su spremljeni. Provjeri zadnju upisanu utrku.',
+  'Events from an older version could not be prepared':
+    'Natjecanja iz starije verzije ne mogu se pripremiti',
+  'Their results are as they were.':
+    'Njihovi rezultati su ostali kakvi su bili.',
+  'The app was not closed properly last time':
+    'Aplikacija prošli put nije zatvorena kako treba',
+  'The computer was switched off or restarted while the app was open.':
+    'Računalo se ugasilo ili ponovno pokrenulo dok je aplikacija bila otvorena.',
+  'The computer lost its power or was restarted, or the app stopped because of a fault.':
+    'Računalo je ostalo bez struje ili se ponovno pokrenulo, ili je aplikacija stala zbog greške.',
+  'Every result you saved is here. A finish order you had started is here when you score that heat again.':
+    'Svi spremljeni rezultati su ovdje. Ako je redoslijed bio dopola upisan, čeka te kad opet otvoriš taj heat.',
+  'The last change is not in the history yet':
+    'Zadnja promjena još nije u povijesti',
+  'The change itself is saved. The app tries again with the next one.':
+    'Sama promjena je spremljena. Aplikacija će pokušati ponovno kod sljedeće.',
+  'The backup is saved, but it is not on the list of backup files':
+    'Kopija je spremljena, ali nije na popisu kopija',
+  'The file itself is whole; remember where you saved it.':
+    'Sama datoteka je cijela; zapamti gdje je spremljena.',
+  'A saved problem report could not be sent':
+    'Spremljena prijava problema nije poslana',
+  'It is kept on this computer, in the "problem-reports" folder next to the data file. Your results have nothing to do with it.':
+    'Sačuvana je na ovom računalu, u mapi „problem-reports” pored datoteke s podacima. S rezultatima to nema veze.',
+  'The backup has the results, but not the history':
+    'Kopija ima rezultate, ali nema povijest',
+  'After opening such a backup you cannot go back to earlier moments of that event. On this computer nothing is changed.':
+    'Kad se takva kopija otvori, u tom natjecanju ne možeš se vraćati na ranije trenutke. Na ovom računalu ništa nije promijenjeno.',
+  'The event “{name}” could not be prepared for this version of the app':
+    'Natjecanje „{name}” ne može se pripremiti za ovu verziju aplikacije',
+  'Its results are as they were. Open it: the app tries again and says why.':
+    'Rezultati su ostali kakvi su bili. Otvori ga: aplikacija će pokušati ponovno i reći zašto ne može.',
+  'The finish order of the race taken back is not kept':
+    'Redoslijed poništene utrke nije sačuvan',
+  'The undo worked. When you score that heat again, type the whole finish order.':
+    'Poništavanje je uspjelo. Kad opet upisuješ taj heat, upiši cijeli redoslijed.',
+  'A finish order you had started may be lost':
+    'Započeti redoslijed je možda izgubljen',
+  'The file that keeps finish orders not yet submitted cannot be read. Submitted races are safe.':
+    'Datoteka s redoslijedima koji još nisu predani ne može se pročitati. Predane utrke su sigurne.',
+  'The app cannot remember your USB stick':
+    'Aplikacija ne može zapamtiti tvoj USB stick',
+  'The copies are still made now. After the next start look at the top of the window: if it does not say “USB copy”, choose the stick again.':
+    'Kopije se zasad i dalje rade. Nakon sljedećeg pokretanja pogledaj vrh prozora: ako ne piše „USB kopija”, ponovno odaberi stick.',
+  'The folder could not be opened': 'Mapa se ne može otvoriti',
+  'You can open it yourself: {path}':
+    'Možeš je otvoriti i bez aplikacije: {path}',
+  'The computer did not manage to make the document. Close other programs and try again.':
+    'Računalo nije uspjelo napraviti dokument. Zatvori druge programe i pokušaj ponovno.',
+  'The computer does not accept this file name. Choose a shorter one, without signs such as / : * ? ".':
+    'Računalo ne prihvaća ovo ime datoteke. Odaberi kraće, bez znakova kao što su / : * ? ".',
+  'That is a folder, not a file. Choose a file, or type another name.':
+    'To je mapa, a ne datoteka. Odaberi datoteku ili upiši drugo ime.',
+  'The network drive does not answer. Check the connection, or choose a folder on this computer, such as Documents.':
+    'Mrežni disk ne odgovara. Provjeri vezu ili odaberi mapu na ovom računalu, na primjer Dokumente.',
+  'The computer has too many files open. Close other programs and try again.':
+    'Računalo ima previše otvorenih datoteka. Zatvori druge programe i pokušaj ponovno.',
+  'Something on this screen could not be read':
+    'Nešto na ovom ekranu ne može se pročitati',
+  'Saved results are safe. Close the app and open it again before going on.':
+    'Spremljeni rezultati su sigurni. Prije nastavka zatvori aplikaciju i ponovno je otvori.',
+  'A finish order you had started cannot be read':
+    'Započeti redoslijed ne može se pročitati',
+  'Submitted races are safe.': 'Predane utrke su sigurne.',
+  'The finish order you are typing is not kept':
+    'Redoslijed koji upisuješ se ne čuva',
+  'You can go on, but submit it before you close the app.':
+    'Možeš nastaviti, ali predaj ga prije nego što zatvoriš aplikaciju.',
+  'The new totals could not be worked out. They are from before this change.':
+    'Novi zbrojevi se ne mogu izračunati. Ovi su od prije ove promjene.',
 };
 
 export default MESSAGES;

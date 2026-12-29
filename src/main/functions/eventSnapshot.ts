@@ -18,6 +18,7 @@ import {
   isHistory,
   makeAgain,
 } from './historyInFile';
+import reportProblem from '../backgroundProblems';
 import { logError } from '../errorLog';
 import isAcceptableLogo from './exportLogo';
 import { reconvertAndProject, replaceEventLog } from './libraryWrite';
@@ -91,6 +92,17 @@ function buildEventPeople(
   };
 }
 
+/** The backup is still made; the user knows what it does not have. */
+const withoutHistory = (event_id: number, what: string, error: unknown) =>
+  reportProblem({
+    where: `Reading event ${event_id}'s ${what} for a backup`,
+    error,
+    title: 'The backup has the results, but not the history',
+    meaning:
+      'After opening such a backup you cannot go back to earlier moments of that event. On this computer nothing is changed.',
+    once: true,
+  });
+
 /**
  * The event's log for a backup file, or null when it cannot be read or
  * replayed (the file is then written without it, as version 2, and still
@@ -99,9 +111,12 @@ function buildEventPeople(
 function logForBackup(event_id: number): Decision[] | null {
   try {
     const log = loadLog(event_id);
-    return replay(log).ok ? log : null;
+    const result = replay(log);
+    if (result.ok) return log;
+    withoutHistory(event_id, 'decision log', result.reason);
+    return null;
   } catch (error) {
-    logError(`Reading event ${event_id}'s decision log for a backup`, error);
+    withoutHistory(event_id, 'decision log', error);
     return null;
   }
 }
@@ -111,7 +126,7 @@ function historyForBackup(event_id: number): SnapshotHistory | null {
   try {
     return historyForFile(event_id);
   } catch (error) {
-    logError(`Reading event ${event_id}'s history for a backup`, error);
+    withoutHistory(event_id, 'history', error);
     return null;
   }
 }

@@ -11,6 +11,9 @@ Since the build of 5 November 2026 (1.0.0). Not published yet. Croatian first, E
 - Ako se datoteka s podacima ošteti, aplikacija sama otvori zadnju ispravnu
   kopiju i to kaže.
 - Sva natjecanja mogu se sama kopirati na USB stick.
+- Aplikacija kaže svaku grešku, i onu u pozadini: što se dogodilo, zašto, jesu li
+  rezultati sigurni i što napraviti. Ako se sama zatvori ili nestane struje, kaže
+  to kod sljedećeg otvaranja.
 
 **Lakše vraćanje**
 
@@ -57,6 +60,9 @@ Since the build of 5 November 2026 (1.0.0). Not published yet. Croatian first, E
 - A half-typed finish order comes back after a crash.
 - If the data file is damaged, the app opens the newest good copy and says so.
 - All events can be copied to a USB stick by themselves.
+- The app tells you every error, also one in the background: what happened, why,
+  whether the results are safe and what to do. If it closes by itself or the power
+  goes, it says so at the next start.
 
 **Easier to go back**
 

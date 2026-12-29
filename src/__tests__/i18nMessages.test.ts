@@ -21,7 +21,7 @@ const filesIn = (folder: string): string[] =>
 
 /** Not seen by the user, or not a message: log lines, the command line, SQL. */
 const NOT_MESSAGES =
-  /functions\/problemReport\.ts|useDialogFocus|i18n\/|regatta-core\/(src\/cli|.*test)|database\/(journal|schema)|errorLog|practiceEvent|iocNations|exports\/|manual\/|tutorial\/|guide\//;
+  /functions\/problemReport\.ts|main\/loadGuard|useDialogFocus|i18n\/|regatta-core\/(src\/cli|.*test)|database\/(journal|schema)|errorLog|practiceEvent|iocNations|exports\/|manual\/|tutorial\/|guide\//;
 
 /** A choice of words inside is each of its words; anything else a place. */
 const choices = (node: ts.Expression): string[] =>
@@ -64,7 +64,7 @@ const isWords = (text: string) =>
   !/^lb-|^tbody |COALESCE|table_name|^\w+\.\w+$|^event_id/.test(text);
 
 const NOT_SHOWN =
-  /^(console\.\w+|t|\w+\.(includes|startsWith|setQueryData)|report\w*Load\w*|logError|logToErrorLog|useRef|\w+\.(prepare|exec|querySelector|closest))$/;
+  /^(console\.\w+|withoutHistory|notOffered|t|\w+\.(includes|startsWith|setQueryData)|report\w*Load\w*|logError|logToErrorLog|useRef|\w+\.(prepare|exec|querySelector|closest))$/;
 
 const messagesOf = (file: string) => {
   const source = ts.createSourceFile(
@@ -77,6 +77,9 @@ const messagesOf = (file: string) => {
   const visit = (node: ts.Node) => {
     if (ts.isImportDeclaration(node) || ts.isTypeNode(node)) return;
     if (ts.isJsxAttribute(node)) return;
+    // `where: '…'` names what the app was doing, for the error log.
+    if (ts.isPropertyAssignment(node) && node.name.getText() === 'where')
+      return;
     if (ts.isCallExpression(node) && NOT_SHOWN.test(node.expression.getText()))
       return;
     const texts = joined(node);
@@ -148,7 +151,7 @@ const EXAMPLES = [
 
 /** English on purpose: never on the screen, or only looked for in a message. */
 const ENGLISH_STAYS =
-  /^("mainWindow" is not|The decision log came from|(loading|reading) the|§ race §, § \(|IOM Regatta Manager: copies)/;
+  /^("mainWindow" is not|The decision log came from|(loading|reading|checking|preparing) the|§ race §, § \(|IOM Regatta Manager: copies)/;
 
 /** Ways to fill in so many places: all of them while they are few. */
 const ways = (places: number): string[][] => {

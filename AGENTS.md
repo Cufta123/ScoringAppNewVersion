@@ -172,7 +172,8 @@ Use this document first. Only search the repo when this file does not answer the
   columns the handler selects, with LEFT JOIN columns nullable) and the other
   `src/shared` modules; `renderer/types.ts` re-exports them under the old names.
   `WindowToMainMessages` / `MainToWindowMessages` type the one-way messages
-  (`app:logError`, `app:backupStatus`, `app:openProblemReport`).
+  (`app:logError`, `app:listening`, `app:backupStatus`, `app:problem`,
+  `app:openProblemReport`).
 - Main: `handle(channel, listener)` is generic over the contract: a channel
   name not in it, a listener whose parameters do not take the channel's
   arguments, or a result of the wrong shape does not compile. The arguments
@@ -1220,10 +1221,13 @@ For most feature/fix requests, do this in order:
 - **Every failure reaches the user in words they can act on.** The rule:
   - Main process: `handle()` (`src/main/ipcHandlers/handle.ts`) passes every
     error through `explainError` (`src/shared/errors/explainError.ts`):
-    the app's own refusals (plain `new Error('…')`) go through unchanged;
+    the app's own refusals (plain `new Error('…')`) go through unchanged,
+    but only when `isOwnMessage` knows them (every sentence has its Croatian
+    in `i18n/hr/messages.ts`): a plain Error of Electron or a library is
+    English for developers and counts as unexpected;
     SQLite failures (busy, disk full, read-only, I/O, damaged file, foreign
     key, unique, not null) become plain sentences; anything else (TypeError,
-    a technical message) becomes "unexpected problem … note the code XXXX".
+    a technical message) becomes "unexpected problem … Help > Report a problem (code XXXX)".
   - Write refusals for the race officer: say what did not happen, why, and
     what to do. Name heats, races and boats as the screen does (`raceLabel`,
     `boatLabel` in `src/main/functions/labels.ts`), never by database id.
@@ -1237,6 +1241,21 @@ For most feature/fix requests, do this in order:
     (`describeError`); use `getErrorMessage(error)` (strips Electron's
     "Error invoking remote method" wrapping) whenever a message is matched
     or shown, never `error.message` directly.
+  - **Nothing goes to the error log only.** With nobody waiting for an answer
+    (a timer, the start, something after a call) use `reportProblem`
+    (`src/main/backgroundProblems.ts`): title, what it means for the results,
+    and it adds the cause and what to do. It keeps them until the page says
+    `app:listening`. `logError` alone is for what the user is told in another
+    way or what changes nothing for them (say which in a comment).
+  - Reads: `api/queryClient.ts` tells every failed query no screen has put
+    into words within a second (`wasTold`).
+  - When the app stops: `loadGuard.ts` (a part cannot be loaded; both
+    languages), `failStartup` (the data file), `did-fail-load`,
+    `unresponsive` (Wait / Open the window again), `render-process-gone`
+    (opened again, with the reason), `functions/lastRun.ts` (a file `running`
+    beside the database: not closed last time, told at the next start), and
+    what fails while closing gets a system box. `AppBoundary` stands around
+    the whole page. An export gives up after 90 s (`inTime`).
   - Automatic-backup failures are told to the window (`app:backupStatus`)
     and stay on screen until backups work again. So do problems of the copy
     on the USB stick (`app:usbCopyStatus`, `UsbCopyWatch`), which the navbar
@@ -1248,8 +1267,8 @@ For most feature/fix requests, do this in order:
   - Tests: `staleScreen.errors.integration.test.ts` calls every channel with
     ids that no longer exist and fails on any technical or "unexpected"
     answer; the chaos test fails on a refusal worded technically.
-- The main process logs uncaught errors instead of dying, and reloads the
-  window if the page process dies.
+- The main process tells and logs uncaught errors instead of dying, and
+  reloads the window if the page process dies.
 
 - **The Navbar** (`components/Navbar.tsx`) has three levels, and new items
   go in the level they belong to, not as another equal button: the app name

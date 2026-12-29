@@ -21,6 +21,7 @@
  */
 import fs from 'fs';
 import path from 'path';
+import { logError } from '../errorLog';
 import { moveFileSync } from '../moveFile';
 import type { SqlConnection } from './connection';
 
@@ -79,7 +80,7 @@ function removeUnfinished(dir: string): void {
       .filter((name) => name.includes(`.db${UNFINISHED}`))
       .forEach((name) => fs.rmSync(path.join(dir, name), { force: true }));
   } catch (error) {
-    console.error('Removing an unfinished backup failed:', error);
+    logError('removing an unfinished backup', error);
   }
 }
 
@@ -210,7 +211,7 @@ export function createAutoBackup(
       try {
         pruneAutoBackups(dir);
       } catch (error) {
-        console.error('Pruning old automatic backups failed:', error);
+        logError('removing old automatic backups', error);
       }
       return file;
     } catch (error) {

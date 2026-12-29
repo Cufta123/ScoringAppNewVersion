@@ -1094,3 +1094,41 @@ Seen on GitHub's slow Windows machine: from step 11 straight to 13. The tutorial
 five times a second whether a step is done. When the next page took longer than that to
 draw, the same step was found done twice and two steps were taken. It now goes on from
 a step only once (`usePractice.test.tsx` fails without the fix).
+
+## N77. The end of the tutorial asked for an event that was gone (29 Dec 2026)
+
+Found in the log of `npm start`: "There is no event 1001000001". That number is of the
+practice regatta. At the end of the tutorial, or on the way to the second lesson, the
+practice was closed first and the page changed a moment later, so the old leaderboard
+was drawn once more and asked for its event. Both now change together. No real event was
+touched: the numbers of a practice are never those of a real event. `tutorial.spec.ts`
+fails without the fix, as it now wants an empty error log.
+
+The hang of the printed manual on GitHub was the test, not the app: it left the real
+"Save as" window open there, with nobody to answer it.
+
+## N78. No error is silent, none is unexplained (29 Dec 2026)
+
+Asked for: whatever goes wrong or stops the app is told to the user, clearly, in both
+languages. All places that catch an error were read.
+
+- **Errors in the background went to the log only.** An uncaught fault, history that could
+  not be written, a backup without its history, an old event that could not be prepared, a
+  finish order that was not kept, a forgotten USB stick, a folder that did not open: each
+  is now said, with what it means for the results, why, and what to do.
+- **Reads that only add something to a screen** failed without a word in 20 places. What no
+  screen says itself is now said for it.
+- **The app stops:** the window opened again after a crash without saying why; a window
+  that hung just stood there; a power cut was never mentioned; an app that a virus scanner
+  had damaged showed Electron's box of English code. All have words now.
+- **While closing**, a failed last backup or last copy to the stick was lost. It is said.
+- **English of others:** a plain error of Electron or a library was shown as it was
+  ("database is locked" had a test of its own). Only the app's own messages pass now.
+- **An export** that never ended said "Working…" for ever. It gives up after 90 seconds.
+- **Found on the way:** what the main process said right after the page loaded could come
+  before the page listened, and was lost: also "Automatic backup failed". The page now says
+  when it listens.
+- Importing sailors went on when its check for boats of other owners failed, and would have
+  left them out. It stops and says why.
+- Not covered: a computer that fails so badly that the app cannot draw anything. The next
+  start says that it was not closed.

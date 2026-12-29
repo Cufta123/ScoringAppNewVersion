@@ -5,6 +5,7 @@ import { explainError } from '../shared/errors/explainError';
 import type { AppLanguage } from '../shared/i18n/language';
 import type { UsbCopyStatus } from '../shared/usbCopy';
 import type {
+  BackgroundProblem,
   BackupStatus,
   IpcApi,
   IpcChannel,
@@ -234,6 +235,14 @@ const appEvents = {
   },
   onBackupStatus(listener: (status: BackupStatus) => void) {
     return onMainMessage('app:backupStatus', (status) => listener(status));
+  },
+  /** Said once every listener is set: what was waiting comes now. */
+  listening() {
+    sendToMain('app:listening');
+  },
+  /** What went wrong in the background (main/backgroundProblems.ts). */
+  onProblem(listener: (problem: BackgroundProblem) => void) {
+    return onMainMessage('app:problem', (problem) => listener(problem));
   },
   onUsbCopyStatus(listener: (status: UsbCopyStatus) => void) {
     return onMainMessage('app:usbCopyStatus', (status) => listener(status));
