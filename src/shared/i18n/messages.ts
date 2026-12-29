@@ -8,6 +8,8 @@ import fill, { PLACE, type TextValues } from './fill';
 
 interface Pattern {
   is: RegExp;
+  /** The same with anything in its places; null when too little is left. */
+  isRoughly: RegExp | null;
   names: string[];
   croatian: string;
 }
@@ -44,6 +46,8 @@ const HOLDS: Record<string, string> = {
   was: SHORT,
   now: SHORT,
   code: '[A-Z][A-Z0-9]*(?: \\d+%)?',
+  // The code of an error (newErrorRef): it may begin with a digit
+  ref: '[A-Z0-9]+',
   // "3rd": Croatian writes "3."
   nth: '\\d+(?=st|nd|rd|th)',
   // These may go over several lines; a list is never a sentence
@@ -54,25 +58,42 @@ const AFTER: Record<string, string> = { nth: '(?:st|nd|rd|th)' };
 
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 
+/** So many letters of its own make a message sure, whatever is in its places. */
+const SURE_LETTERS = 12;
+
 const patternOf = (english: string, croatian: string): Pattern => {
   const names: string[] = [];
   let source = '';
+  let rough = '';
   let end = 0;
   [...english.matchAll(PLACE)].forEach((place) => {
-    source += escaped(english.slice(end, place.index));
+    const words = escaped(english.slice(end, place.index));
+    source += words;
+    rough += words;
     end = place.index + place[0].length;
     const [, name, forms] = place;
     if (forms) {
-      source += `(?:${forms.slice(1).split('|').map(escaped).join('|')})`;
+      const either = `(?:${forms.slice(1).split('|').map(escaped).join('|')})`;
+      source += either;
+      rough += either;
     } else if (names.includes(name)) {
       source += `\\${names.indexOf(name) + 1}`;
+      rough += `\\${names.indexOf(name) + 1}`;
     } else {
       names.push(name);
       source += `(${HOLDS[name] ?? '[^\\n]+?'})${AFTER[name] ?? ''}`;
+      rough += `([\\s\\S]+?)${AFTER[name] ?? ''}`;
     }
   });
   source += escaped(english.slice(end));
-  return { is: new RegExp(`^${source}$`), names, croatian };
+  rough += escaped(english.slice(end));
+  const letters = english.replace(PLACE, '').replace(/\P{L}/gu, '').length;
+  return {
+    is: new RegExp(`^${source}$`),
+    isRoughly: letters < SURE_LETTERS ? null : new RegExp(`^${rough}$`),
+    names,
+    croatian,
+  };
 };
 
 /** Letters that are not places: the more, the surer the match. */
@@ -105,15 +126,15 @@ export default function makeTranslator(
   const has = (texts: Record<string, string>, text: string) =>
     Object.prototype.hasOwnProperty.call(texts, text);
 
-  const find = (message: string): string | null => {
+  const find = (message: string, roughly = false): string | null => {
     if (has(known, message)) return known[message];
     patterns ??= Object.entries(known)
       .filter(([english]) => isPattern(english))
       .sort(([a], [b]) => weight(b) - weight(a))
       .map(([english, croatian]) => patternOf(english, croatian));
     // eslint-disable-next-line no-restricted-syntax -- the first one is enough
-    for (const { is, names, croatian } of patterns) {
-      const match = is.exec(message);
+    for (const { is, isRoughly, names, croatian } of patterns) {
+      const match = (roughly ? isRoughly : is)?.exec(message);
       if (match) {
         const values: TextValues = {};
         names.forEach((name, index) => {
@@ -192,9 +213,25 @@ export default function makeTranslator(
     return true;
   };
 
-  const say = (message: string) =>
-    has(alsoWhole, message) && !has(known, message)
-      ? alsoWhole[message]
-      : translate(message);
-  return Object.assign(say, { knows });
+  // A name nobody thought of (a very long one, one with a colon) must not
+  // leave the whole message in English. Kept, as the history asks for the same
+  // hundreds of lines each time it is drawn.
+  const whole = new Map<string, string>();
+  const say = (message: string) => {
+    if (has(alsoWhole, message) && !has(known, message)) {
+      return alsoWhole[message];
+    }
+    let words = whole.get(message);
+    if (words === undefined) {
+      words = knows(message)
+        ? translate(message)
+        : (find(message, true) ?? translate(message));
+      if (whole.size > 5000) whole.clear();
+      whole.set(message, words);
+    }
+    return words;
+  };
+  return Object.assign(say, {
+    knows: (message: string) => knows(message) || find(message, true) !== null,
+  });
 }

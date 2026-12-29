@@ -2,7 +2,8 @@
 // What goes wrong with nobody waiting for an answer reaches the user: each
 // time, in both languages, also when the window is not there yet.
 import type { BackgroundProblem } from '../shared/ipc';
-import { say } from '../shared/i18n';
+import { unexpectedMessage } from '../shared/errors/explainError';
+import { isOwnMessage, say } from '../shared/i18n';
 import { setAppLanguage } from '../shared/i18n/language';
 
 type Module = typeof import('../main/backgroundProblems');
@@ -76,5 +77,19 @@ describe('problems in the background', () => {
     fail(Object.assign(new Error('x'), { code }));
     expect(say(shown[0].message)).toMatch(/^Sama promjena je spremljena/);
     expect(say(shown[0].message)).toMatch(expected);
+  });
+
+  // The code comes from the clock: one that begins with a digit left its
+  // sentence in English, about every fourth time.
+  it.each(['K3F9QZ', '7QCFZZ', '123456'])('with the code %s too', (ref) => {
+    setAppLanguage('hr');
+    [main.causeOf(new Error('x'), ref), unexpectedMessage(ref)].forEach(
+      (message) => {
+        expect(isOwnMessage(message)).toBe(true);
+        expect(say(message)).toContain(
+          `Ako se ponovi, javi nam: Pomoć > Prijavi problem (oznaka ${ref}).`,
+        );
+      },
+    );
   });
 });

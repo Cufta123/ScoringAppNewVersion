@@ -1133,5 +1133,9 @@ languages. All places that catch an error were read.
 - When a whole part of the app is gone (tried with the database engine), it could still not
   say so: what it needs from outside is loaded before its first line. It now starts from a
   small file of its own (`start.ts`) that can.
+- The code of an error comes from the clock. One that began with a digit was not recognised,
+  and its sentence stayed in English, about every fourth time. GitHub met one and stopped the
+  release. The same for 37 messages with an unusual name in them (very long, with a colon):
+  they are now recognised whatever a boat or a sailor is called.
 - Not covered: a computer that fails so badly that the app cannot draw anything. The next
   start says that it was not closed.

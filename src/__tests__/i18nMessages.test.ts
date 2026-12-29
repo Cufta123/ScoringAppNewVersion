@@ -1,7 +1,9 @@
 import fs from 'fs';
 import path from 'path';
 import ts from 'typescript';
-import { say } from '../shared/i18n';
+import { isOwnMessage, say } from '../shared/i18n';
+import { PLACE } from '../shared/i18n/fill';
+import MESSAGES from '../shared/i18n/hr/messages';
 import { setAppLanguage } from '../shared/i18n/language';
 
 /**
@@ -205,6 +207,25 @@ describe('the messages in Croatian', () => {
     const said = say(example);
     expect(said.replace(/“.*?”|„.*?”/g, '').match(ENGLISH) ?? []).toEqual([]);
     expect(said).toMatchSnapshot();
+  });
+
+  it('says a message in Croatian whatever a boat or a sailor is called', () => {
+    const odd =
+      'CRO 12: Ana-Marija “Vjetar” O’Neill; Jadranska Škola Jedrenja i Veslanja No. 1 (Rijeka)';
+    const numbers = /^(n|m|k|race|round|place|points|most|total|line|nth)$/;
+    const fills: Record<string, string> = { heat: 'Heat B2', fleet: 'Gold' };
+    const left = Object.keys(MESSAGES)
+      .filter((english) => /\{(boat|sail|who)\}/.test(english))
+      .map((english) =>
+        english.replace(PLACE, (_all, name: string, forms: string) => {
+          if (forms) return forms.split('|')[2];
+          return numbers.test(name) ? '3' : (fills[name] ?? odd);
+        }),
+      )
+      // Short pieces of messages: nothing in them to be sure by.
+      .filter((text) => text.replaceAll(odd, '').length > 25)
+      .filter((text) => !isOwnMessage(text) || say(text) === text);
+    expect(left).toEqual([]);
   });
 
   it('has every message of the app', () => {

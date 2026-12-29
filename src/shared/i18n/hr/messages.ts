@@ -811,8 +811,8 @@ const MESSAGES: Record<string, string> = {
   position: 'mjesto',
   points: 'bodovi',
   'result code': 'oznaka',
-  'The app ran into an unexpected problem, so this may not have been saved. Check the screen before going on. If it happens again, tell us with Help > Report a problem (code {code}).':
-    'Dogodila se neočekivana greška, pa ovo možda nije spremljeno. Prije nastavka provjeri ekran. Ako se ponovi, javi nam: Pomoć > Prijavi problem (oznaka {code}).',
+  'The app ran into an unexpected problem, so this may not have been saved. Check the screen before going on. If it happens again, tell us with Help > Report a problem (code {ref}).':
+    'Dogodila se neočekivana greška, pa ovo možda nije spremljeno. Prije nastavka provjeri ekran. Ako se ponovi, javi nam: Pomoć > Prijavi problem (oznaka {ref}).',
   'Operation failed: {what}': 'Radnja nije uspjela: {what}',
 
   // The system's windows and menus
@@ -1056,8 +1056,8 @@ const MESSAGES: Record<string, string> = {
     '„{what}” nije podskupina koju aplikacija poznaje. Odaberi jednu s popisa.',
 
   // What went wrong in the background, or stopped the app
-  'If it happens again, tell us with Help > Report a problem (code {code}).':
-    'Ako se ponovi, javi nam: Pomoć > Prijavi problem (oznaka {code}).',
+  'If it happens again, tell us with Help > Report a problem (code {ref}).':
+    'Ako se ponovi, javi nam: Pomoć > Prijavi problem (oznaka {ref}).',
   'The app cannot write in its data folder. Check that the drive is connected and not read-only.':
     'Aplikacija ne može pisati u svoju mapu s podacima. Provjeri je li disk spojen i nije li samo za čitanje.',
   'The data file is damaged. Close the app and start it again: it then opens its last safety copy by itself.':
