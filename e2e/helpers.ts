@@ -192,6 +192,23 @@ export async function closeApp(app: ElectronApplication): Promise<void> {
   endProcesses(app);
 }
 
+/**
+ * The system's save dialog, answered: this folder, and the name it offers. Not
+ * SCORING_APP_EXPORT_DIR: that works in a hidden window only, and on GitHub the
+ * window is a normal one, where the real dialog waited for somebody.
+ */
+export const answerSaveDialogs = (
+  app: ElectronApplication,
+  folder: string,
+): Promise<void> =>
+  app.evaluate(({ dialog }, dir) => {
+    dialog.showSaveDialog = async (...args: any[]) => {
+      const { defaultPath } = args[args.length - 1];
+      const name = defaultPath.split(/[\\/]/).pop();
+      return { canceled: false, filePath: `${dir}/${name}` };
+    };
+  }, folder);
+
 /** Unique-per-run name so repeated runs never collide on the name-keyed route. */
 export function uniqueName(prefix: string): string {
   return `${prefix} ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;

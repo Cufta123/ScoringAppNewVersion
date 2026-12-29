@@ -21,7 +21,7 @@ import {
   setAppLanguage,
   type AppLanguage,
 } from '../src/shared/i18n/language';
-import { launchApp, closeApp, openEvent } from './helpers';
+import { answerSaveDialogs, launchApp, closeApp, openEvent } from './helpers';
 
 const WRITE = process.env.MANUAL_PICTURES === '1';
 const FOLDER = path.join(
@@ -685,10 +685,10 @@ test('Help opens the manual at this screen, with its pictures', async () => {
 });
 
 test('the manual is printed whole or by chapter, with its pictures', async () => {
-  test.setTimeout(200_000);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'iom-manual-'));
-  const { app, window } = await launchApp({ SCORING_APP_EXPORT_DIR: dir });
+  const { app, window } = await launchApp();
   try {
+    await answerSaveDialogs(app, dir);
     await window.getByRole('button', { name: 'Help' }).click();
     await window.getByRole('menuitem', { name: /User manual/ }).click();
     await window.getByRole('button', { name: 'Print…' }).click();
@@ -705,6 +705,8 @@ test('the manual is printed whole or by chapter, with its pictures', async () =>
       await print.getByLabel('Language of the manual').selectOption(language);
       await expect(sheet.getByRole('heading', { level: 1 })).toHaveText(title);
       await expect(sheet.locator('.chapter')).toHaveCount(7);
+      // Drawn first without the pictures, then once more with all of them.
+      await expect(sheet.locator('img')).toHaveCount(PICTURE_COUNT);
       await expect
         .poll(() =>
           sheet
@@ -722,13 +724,8 @@ test('the manual is printed whole or by chapter, with its pictures', async () =>
           .locator('html')
           .evaluate((page) => page.scrollWidth <= page.clientWidth),
       ).toBe(true);
-      const pressed = Date.now();
       await print.getByRole('button', { name: 'Save as PDF' }).click();
-      await expect(print.getByText(`Saved ${file}`)).toBeVisible({
-        timeout: 70_000,
-      });
-      // eslint-disable-next-line no-console -- seen in the log of GitHub
-      console.log(`${file}: ${Date.now() - pressed} ms`);
+      await expect(print.getByText(`Saved ${file}`)).toBeVisible();
       const pdf = fs.readFileSync(path.join(dir, file), 'latin1');
       const pages = pdf.match(/\/Type\s*\/Page\b/g)!.length;
       expect(pages).toBeGreaterThan(10);

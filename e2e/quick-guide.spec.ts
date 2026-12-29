@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { test, expect } from '@playwright/test';
-import { launchApp, closeApp } from './helpers';
+import { answerSaveDialogs, launchApp, closeApp } from './helpers';
 
 /** A4 between the printed margins, at 96 dpi. */
 const PAGE_PX = ((297 - 12 - 17) / 25.4) * 96;
@@ -11,14 +11,7 @@ test('the quick guide opens from Help and is one page in both languages', async 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'iom-guide-'));
   const { app, window } = await launchApp();
   try {
-    // The system's save dialog, answered with the name it offers.
-    await app.evaluate(({ dialog }, folder) => {
-      dialog.showSaveDialog = async (...args: any[]) => {
-        const { defaultPath } = args[args.length - 1];
-        const name = defaultPath.split(/[\\/]/).pop();
-        return { canceled: false, filePath: `${folder}/${name}` };
-      };
-    }, dir);
+    await answerSaveDialogs(app, dir);
     await window.getByRole('button', { name: 'Help' }).click();
     await window
       .getByRole('menuitem', { name: /Quick guide to print/ })
