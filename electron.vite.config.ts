@@ -87,11 +87,20 @@ export default defineConfig(({ command }) => {
       // dependencies to node_modules, which the packaged app does not have).
       externalizeDeps: false,
       rolldownOptions: {
-        input: { [part]: path.join(root, 'src/main', `${part}.ts`) },
+        // The main process starts small (src/main/start.ts) and loads the rest.
+        input: {
+          [part]: path.join(
+            root,
+            'src/main',
+            part === 'main' ? 'start.ts' : `${part}.ts`,
+          ),
+        },
         external: nativeModules,
         output: {
           format: 'cjs',
           entryFileNames: '[name].js',
+          // Beside it: the paths of the page and the preload go from there.
+          chunkFileNames: 'app-[name].js',
           // In dev the bundle runs from out/main, outside release/app: load
           // the native modules from there (packaged and in release/app/dist
           // they resolve from release/app/node_modules by themselves).

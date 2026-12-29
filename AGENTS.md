@@ -28,7 +28,8 @@ Use this document first. Only search the repo when this file does not answer the
 
 ## 2. First Places To Look
 
-- Main process bootstrap: `src/main/main.ts`
+- Main process bootstrap: `src/main/start.ts` (tells the user when the rest
+  cannot be loaded), which loads `src/main/main.ts`
 - IPC registration: `main.ts` imports each handler module for its side effects
 - IPC handlers (registered via `handle()` in `src/main/ipcHandlers/handle.ts`):
   - `src/main/ipcHandlers/SailorHandler.ts`

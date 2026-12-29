@@ -1130,5 +1130,8 @@ languages. All places that catch an error were read.
   when it listens.
 - Importing sailors went on when its check for boats of other owners failed, and would have
   left them out. It stops and says why.
+- When a whole part of the app is gone (tried with the database engine), it could still not
+  say so: what it needs from outside is loaded before its first line. It now starts from a
+  small file of its own (`start.ts`) that can.
 - Not covered: a computer that fails so badly that the app cannot draw anything. The next
   start says that it was not closed.

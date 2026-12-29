@@ -7,7 +7,7 @@
 import { app, dialog } from 'electron';
 import startupState from './startupState';
 
-process.on('uncaughtException', (error) => {
+export default function cannotLoad(error: unknown): void {
   if (startupState.isLoaded || startupState.isTold) return;
   startupState.isTold = true;
   // eslint-disable-next-line no-console -- there may be no error log yet
@@ -19,4 +19,6 @@ process.on('uncaughtException', (error) => {
       `(${error instanceof Error ? error.message : String(error)})`,
   );
   app.exit(1);
-});
+}
+
+process.on('uncaughtException', cannotLoad);

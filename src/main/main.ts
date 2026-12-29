@@ -1,5 +1,3 @@
-// First: it tells the user when anything after it cannot be loaded.
-import './loadGuard';
 import os from 'os';
 import path from 'path';
 import { app, BrowserWindow, shell, dialog, session, ipcMain } from 'electron';
