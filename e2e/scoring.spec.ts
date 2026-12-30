@@ -147,17 +147,17 @@ test('a dragged boat lands where the line is', async () => {
   await rows
     .nth(0)
     .dragTo(rows.nth(2), { ...grip, targetPosition: { x: 80, y: 6 } });
-  expect(await order()).toEqual(['102', '101', '103']);
+  await expect.poll(order).toEqual(['102', '101', '103']);
 
   // Down, to its lower half: last.
   await rows.nth(0).dragTo(rows.nth(2), { ...grip, targetPosition: lower });
-  expect(await order()).toEqual(['101', '103', '102']);
+  await expect.poll(order).toEqual(['101', '103', '102']);
 
   // Up, to the upper half of the first row: first.
   await rows
     .nth(2)
     .dragTo(rows.nth(0), { ...grip, targetPosition: { x: 80, y: 6 } });
-  expect(await order()).toEqual(['102', '101', '103']);
+  await expect.poll(order).toEqual(['102', '101', '103']);
 });
 
 test('a double click in the finish order is one press, on one boat', async () => {
