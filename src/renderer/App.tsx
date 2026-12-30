@@ -59,6 +59,8 @@ function App() {
   // The one cache of what the main process answered (api/queryClient.ts);
   // writes invalidate what they touched (api/writes.ts).
   const [queryClient] = useState(createQueryClient);
+  // The tutorial is offered after what must be read first.
+  const [mayOffer, setMayOffer] = useState(false);
 
   useEffect(watchDoubleClicks, []);
 
@@ -140,7 +142,7 @@ function App() {
           {t('Skip to main content')}
         </a>
         <ErrorBoundary>
-          <Tutorial>
+          <Tutorial mayOffer={mayOffer}>
             <Routes>
               <Route path="/" element={<LandingPage />} />
               <Route path="/event/:name" element={<EventPage />} />
@@ -171,7 +173,7 @@ function App() {
           pauseOnHover
           closeButton={ToastClose}
         />
-        <RecoveredNotice />
+        <RecoveredNotice onDone={() => setMayOffer(true)} />
         <UsbCopyWatch />
         <ProblemReportHost />
         <ConfirmDialogHost />

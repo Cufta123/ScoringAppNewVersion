@@ -10,7 +10,11 @@ export const onTutorialRequest = (listener: () => void): (() => void) => {
   return () => window.removeEventListener(START_EVENT, listener);
 };
 
-/** Offered once on a computer; from then on it is in the Help menu. */
+/**
+ * Offered once on a computer; from then on it is in the Help menu. Versions
+ * before 5 had no tutorial and never wrote this, so whoever comes from one is
+ * offered it too.
+ */
 const OFFERED = 'tutorial-offered';
 
 export const wasOffered = (): boolean => {
@@ -25,6 +29,6 @@ export const rememberOffered = (): void => {
   try {
     window.localStorage.setItem(OFFERED, '1');
   } catch {
-    // Not remembered: it is offered again while there are no events.
+    // Not remembered: it is offered again at the next start.
   }
 };

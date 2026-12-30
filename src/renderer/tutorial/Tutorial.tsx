@@ -32,7 +32,14 @@ type Stage =
  * process works on a practice regatta in memory (main/database/practice.ts),
  * so every page shows it, and works on it, as on a real one.
  */
-export default function Tutorial({ children }: { children: React.ReactNode }) {
+export default function Tutorial({
+  mayOffer,
+  children,
+}: {
+  /** Nothing more important is being said at the start (RecoveredNotice). */
+  mayOffer: boolean;
+  children: React.ReactNode;
+}) {
   const [stage, setStage] = useState<Stage>({ is: 'off' });
   const [offered, setOffered] = useState(wasOffered);
   /** The question which lesson, from the Help menu. */
@@ -117,9 +124,13 @@ export default function Tutorial({ children }: { children: React.ReactNode }) {
           onStart={start}
         />
       )}
-      {stage.is === 'off' && !offered && !isAsking && pathname === '/' && (
-        <WelcomeDialog onStart={() => start('basics')} onLater={offer} />
-      )}
+      {mayOffer &&
+        stage.is === 'off' &&
+        !offered &&
+        !isAsking &&
+        pathname === '/' && (
+          <WelcomeDialog onStart={() => start('basics')} onLater={offer} />
+        )}
       {isAsking && (
         <LessonDialog onStart={start} onClose={() => setAsking(false)} />
       )}

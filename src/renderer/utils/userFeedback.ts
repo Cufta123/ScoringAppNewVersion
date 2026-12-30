@@ -124,13 +124,16 @@ export const readingMs = (title: string, body = '', least = 5000): number => {
   return Math.max(least, 2000 + words * 400);
 };
 
-/** The one message that is about the computer, not about what is on screen. */
+/** Messages that are about the computer, not about what is on screen. */
 export const BACKUP_TOAST = 'automatic-backup-status';
+const BACKGROUND = 'background|';
 
 /** The events on screen are others now: what was said about them goes. */
 export const dismissReports = (): void => {
   document.querySelectorAll('.Toastify__toast').forEach(({ id }) => {
-    if (id && id !== BACKUP_TOAST) toast.dismiss(id);
+    if (id && id !== BACKUP_TOAST && !id.startsWith(BACKGROUND)) {
+      toast.dismiss(id);
+    }
   });
 };
 
@@ -185,7 +188,7 @@ export const reportError = (
  */
 export const reportBackground = (
   { kind, title, message }: BackgroundProblem,
-  toastId = `background|${title}`,
+  toastId = `${BACKGROUND}${title}`,
 ): void =>
   showToast(
     kind === 'error' ? 'error' : 'warning',

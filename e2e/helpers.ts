@@ -46,7 +46,7 @@ function freshDatabasePath(): string {
 
 /**
  * The first start on a computer offers the tutorial, and every test is one.
- * The offer is drawn together with the empty list of events.
+ * It comes a moment after the list of events.
  */
 async function dismissWelcome(window: Page): Promise<void> {
   await window
@@ -55,7 +55,16 @@ async function dismissWelcome(window: Page): Promise<void> {
     .or(window.getByRole('dialog'))
     .first()
     .waitFor();
+  const wasOffered = await window.evaluate(
+    () => localStorage.getItem('tutorial-offered') !== null,
+  );
+  if (wasOffered) return;
   const later = window.getByRole('button', { name: /^(Not now|Ne sad)$/ });
+  await later
+    .or(window.getByRole('alert'))
+    .or(window.getByRole('dialog'))
+    .first()
+    .waitFor();
   if (await later.isVisible()) await later.click();
 }
 

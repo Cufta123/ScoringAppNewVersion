@@ -13,21 +13,33 @@ const when = formatDayAndTime;
  * Said once at the start, when the data file was damaged or gone and the app
  * opened the newest safety copy instead: from when it is, and what to check.
  */
-export default function RecoveredNotice() {
+export default function RecoveredNotice({
+  onDone,
+}: {
+  /** There was nothing to say, or it has been read. */
+  onDone: () => void;
+}) {
   const [data, setData] = useState<RecoveredData | null>(null);
   useEffect(() => {
     const ask = async () => {
       try {
-        setData(await recoveredDB.takeRecoveredData());
+        const recovered = await recoveredDB.takeRecoveredData();
+        if (recovered) setData(recovered);
+        else onDone();
       } catch (error) {
         reportError(undefined, error);
+        onDone();
       }
     };
     ask();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- asked once, at the start
   }, []);
   if (!data) return null;
 
-  const close = () => setData(null);
+  const close = () => {
+    setData(null);
+    onDone();
+  };
   return (
     <Dialog title={t('Your data is back from a safety copy')} onClose={close}>
       <div className="dialog-body dialog-body--message">

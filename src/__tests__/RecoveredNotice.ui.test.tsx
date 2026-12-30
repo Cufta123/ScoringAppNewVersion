@@ -6,12 +6,14 @@ import RecoveredNotice from '../renderer/components/RecoveredNotice';
 import type { RecoveredData } from '../shared/recoveredData';
 
 const takeRecoveredData = jest.fn();
+const onDone = jest.fn();
+beforeEach(() => onDone.mockClear());
 const show = (data: RecoveredData | null) => {
   takeRecoveredData.mockResolvedValue(data);
   (window as any).electron = { sqlite: { recoveredDB: { takeRecoveredData } } };
   render(
     <>
-      <RecoveredNotice />
+      <RecoveredNotice onDone={onDone} />
       <ToastContainer />
     </>,
   );
@@ -25,6 +27,7 @@ it('shows nothing after an ordinary start', async () => {
   show(null);
   await waitFor(() => expect(takeRecoveredData).toHaveBeenCalled());
   expect(screen.queryByRole('dialog')).toBeNull();
+  await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
 });
 
 it('says from when the copy is and what to check, until OK', async () => {
@@ -34,8 +37,11 @@ it('says from when the copy is and what to check, until OK', async () => {
   expect(dialog).toHaveTextContent('made today at 00:05');
   expect(dialog).toHaveTextContent('check the last races');
   expect(dialog).not.toHaveTextContent('USB');
+  // The tutorial is offered after it, never over it.
+  expect(onDone).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'OK, I will check' }));
   expect(screen.queryByRole('dialog')).toBeNull();
+  expect(onDone).toHaveBeenCalledTimes(1);
 });
 
 it('points to the newer copy on the USB stick', async () => {
@@ -51,9 +57,10 @@ it('does not take the window down when it cannot ask', async () => {
   (window as any).electron = undefined;
   render(
     <>
-      <RecoveredNotice />
+      <RecoveredNotice onDone={onDone} />
       <ToastContainer />
     </>,
   );
   expect(await screen.findByText(/Something went wrong/)).toBeInTheDocument();
+  expect(onDone).toHaveBeenCalledTimes(1);
 });

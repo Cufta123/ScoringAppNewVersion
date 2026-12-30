@@ -1139,3 +1139,17 @@ languages. All places that catch an error were read.
   they are now recognised whatever a boat or a sailor is called.
 - Not covered: a computer that fails so badly that the app cannot draw anything. The next
   start says that it was not closed.
+
+## N79. The tutorial is offered to who comes from an older version too (30 Dec 2026)
+
+Asked for by the owner. The welcome was left out as soon as the computer had an event, so
+nobody who updated from 4.6.0 or 1.0.0 ever saw it. Now every computer gets it once, on its
+first start of a version 5. With events there it says first that they are still here, and
+where the tutorial is later. Tried on data made by the real 4.6.0 and 1.0.0.
+
+- It waits for "Your data is back from a safety copy": the two could now meet, and that one
+  matters more.
+- Beginning the practice closed every message on the screen, also a problem told at the
+  start ("an old event could not be prepared"). Those now stay.
+
+Version 5.0.1.

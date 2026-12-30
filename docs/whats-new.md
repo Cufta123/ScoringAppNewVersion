@@ -1,6 +1,6 @@
-# What is new in version 5.0.0
+# What is new in version 5
 
-Since the build of 5 November 2026 (1.0.0). Not published yet. Croatian first, English below.
+Since the build of 5 November 2026 (1.0.0). Croatian first, English below.
 
 ## Hrvatski
 
@@ -25,7 +25,7 @@ Since the build of 5 November 2026 (1.0.0). Not published yet. Croatian first, E
 
 - Cijela aplikacija na hrvatskom ili engleskom: izbornik Pomoć, pa Jezik.
   Ispisi se i dalje mogu napraviti na bilo kojem od ta dva jezika.
-- Vježba za početnike: kod prvog otvaranja aplikacija ponudi malu izmišljenu
+- Vježba: kod prvog otvaranja nove verzije aplikacija svakome ponudi malu izmišljenu
   regatu i korak po korak pokaže što se pritišće, na hrvatskom ili engleskom.
   Prava natjecanja pritom ostaju netaknuta. Kasnije je u izborniku Pomoć.
   Druga vježba, za više od 20 brodova, prolazi dva heata, sljedeće kolo i finale.
@@ -74,7 +74,7 @@ Since the build of 5 November 2026 (1.0.0). Not published yet. Croatian first, E
 
 - The whole app in English or Croatian: Help, then Language. Documents can
   still be made in either.
-- A tutorial: on the first start the app offers a small practice regatta and
+- A tutorial: on the first start of the new version the app offers everyone a small practice regatta and
   shows step by step what to press, in English or Croatian. Real events are not
   touched. Later it is in the Help menu.
   A second lesson, for more than 20 boats, goes through two heats, the next round

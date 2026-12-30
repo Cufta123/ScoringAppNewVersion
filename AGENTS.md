@@ -930,7 +930,7 @@ Tooling notes:
   `npm ci` on GitHub then refuses it. `projectSetup.test.ts` finds that; repair
   with `npx npm@11.21.3 install --package-lock-only --ignore-scripts`.
 - The version is in `package.json` and `release/app/package.json` (and their lock
-  files). It went from 4.6.0 back to 1.0.0 once, and is 5.0.0 since 28 Dec 2026:
+  files). It went from 4.6.0 back to 1.0.0 once, and is 5.x since 28 Dec 2026:
   always upwards. A release keeps the files of older versions beside the new
   ones, so remove those by hand.
 - Font Awesome 7 pads every icon; `--fa-width: auto` in App.css undoes it.
@@ -1539,8 +1539,9 @@ test manual` writes them anew (`pictures/en/`, `pictures/hr/`, and `en.ts` /
   `exports/manualDocument.ts`) makes a PDF of a page, a chapter or all of it from
   the same words and pictures. The numbers are drawn over the picture, not in it. The
   language, `[button]` and `**bold**` are shared with the tutorial (`renderer/guide/`).
-- **The tutorial** (`renderer/tutorial/`, Help > Tutorial, offered once on a
-  computer with no event, `WelcomeDialog`): the user runs a practice regatta on the
+- **The tutorial** (`renderer/tutorial/`, Help > Tutorial, offered once on
+  every computer, `WelcomeDialog`: also on one with events from a version before 5,
+  in words of its own, and only after `RecoveredNotice`): the user runs a practice regatta on the
   real screens. `Tutorial` wraps the routes; `TutorialBar` is a strip along the
   bottom (the page, dialogs and toasts end above it: `--tutorial-height`, so new
   things fixed to the window's bottom must use it); `Spotlight` frames what to

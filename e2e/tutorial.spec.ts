@@ -1,3 +1,6 @@
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 import {
   test,
   expect,
@@ -112,6 +115,46 @@ test('the first start offers the tutorial once, and "Do it for me" gets to the e
     await expect(welcome).toHaveCount(0);
     // No page of a practice that is over asks for it once more.
     expect(await errorLogOf(app)).toBe('');
+  } finally {
+    await closeApp(app);
+  }
+});
+
+test('who comes from an older version, with events, is offered it once too', async () => {
+  test.setTimeout(90_000);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'iom-older-'));
+  const env = { SCORING_APP_DB_PATH: path.join(dir, 'scoring_app.db') };
+  let { app, window } = await launchApp(env);
+  await createEvent(window, 'Spring Cup');
+  await closeApp(app);
+  // Versions before 5 leave the events, and nothing about a tutorial.
+  fs.rmSync(path.join(dir, 'browser'), { recursive: true });
+
+  ({ app, window } = await launchApp(env, { keepWelcome: true }));
+  const welcome = window.getByRole('dialog', { name: /Welcome to the new/ });
+  await expect(welcome).toContainText('Your events are still here.');
+  if (SHOTS) await window.screenshot({ path: `${SHOTS}/older-en.png` });
+  await welcome.getByRole('button', { name: 'Hrvatski' }).click();
+  const dobrodosli = window.getByRole('dialog', { name: /Dobro došli u novi/ });
+  await expect(dobrodosli).toContainText('Tvoja natjecanja su i dalje ovdje.');
+  if (SHOTS) await window.screenshot({ path: `${SHOTS}/older-hr.png` });
+  await dobrodosli.getByRole('button', { name: 'English' }).click();
+  await press(window, 'Start the tutorial');
+  await expect(bar(window)).toBeVisible();
+  await expect(window.getByText('Spring Cup')).toHaveCount(0);
+  await press(window, 'End tutorial');
+  await window
+    .getByRole('dialog')
+    .getByRole('button', { name: 'End tutorial' })
+    .click();
+  await expect(window.getByText('Spring Cup')).toBeVisible();
+  await closeApp(app);
+
+  ({ app, window } = await launchApp(env, { keepWelcome: true }));
+  try {
+    await expect(window.getByText('Spring Cup')).toBeVisible();
+    await window.waitForTimeout(1000);
+    await expect(window.getByRole('dialog')).toHaveCount(0);
   } finally {
     await closeApp(app);
   }

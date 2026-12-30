@@ -7,6 +7,8 @@ import {
 
 /** Time for the screen that asked to say it in its own words. */
 const SCREEN_FIRST_MS = 1000;
+/** The toast about it, which goes with its screen (`dismissReports`). */
+const SCREEN_NOT_READ = 'screen-not-read';
 
 /**
  * The renderer's one cache of what the main process answered (TanStack
@@ -36,11 +38,14 @@ export function createQueryClient(
         const isAsked =
           queryCache.get(query.queryHash) === (query as unknown as Query);
         if (!isAsked || wasTold(error)) return;
-        reportBackground({
-          kind: 'error',
-          title: 'Something on this screen could not be read',
-          message: `${describeError(error, `reading ${String(query.queryKey)}`)} Saved results are safe. Close the app and open it again before going on.`,
-        });
+        reportBackground(
+          {
+            kind: 'error',
+            title: 'Something on this screen could not be read',
+            message: `${describeError(error, `reading ${String(query.queryKey)}`)} Saved results are safe. Close the app and open it again before going on.`,
+          },
+          SCREEN_NOT_READ,
+        );
       }, SCREEN_FIRST_MS);
     },
   });

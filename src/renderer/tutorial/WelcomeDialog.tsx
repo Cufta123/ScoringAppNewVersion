@@ -2,12 +2,19 @@ import { useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Dialog, { DialogHead } from '../components/shared/Dialog';
 import LanguageChoice from '../components/shared/LanguageChoice';
+import GuideText from '../guide/GuideText';
 import type { InBoth } from '../guide/inBoth';
 import useLanguage from '../hooks/useLanguage';
 import { queries } from '../api/queries';
 import { t } from '../../shared/i18n';
 
-const WORDS: InBoth<{ title: string; text: string[] }> = {
+interface Words {
+  title: string;
+  text: string[];
+}
+
+/** On a computer with no event yet. */
+const NEW_HERE: InBoth<Words> = {
   en: {
     title: 'Welcome to IOM Regatta Manager',
     text: [
@@ -24,21 +31,45 @@ const WORDS: InBoth<{ title: string; text: string[] }> = {
   },
 };
 
+/** On one that comes from an older version: first of all, nothing is lost. */
+const FROM_BEFORE: InBoth<Words> = {
+  en: {
+    title: 'Welcome to the new IOM Regatta Manager',
+    text: [
+      '**Your events are still here.** The app looks different now and can do more.',
+      'Get to know it on a small practice regatta: score a race, correct a result, take a change back and print the results. It takes about five minutes, and your own events are not touched.',
+      'No time now? You will find it later under **Help > Tutorial**.',
+    ],
+  },
+  hr: {
+    title: 'Dobro došli u novi IOM Regatta Manager',
+    text: [
+      '**Tvoja natjecanja su i dalje ovdje.** Aplikacija sada izgleda drukčije i može više.',
+      'Upoznaj je na maloj regati za vježbu: upiši utrku, ispravi rezultat, vrati promjenu i ispiši poredak. Traje oko pet minuta, a tvoja natjecanja ostaju netaknuta.',
+      'Nemaš sada vremena? Kasnije je pod **Pomoć > Vježba**.',
+    ],
+  },
+};
+
 interface WelcomeDialogProps {
   onStart: () => void;
   onLater: () => void;
 }
 
-/** The very first start: before there is any event, the tutorial is offered. */
+/**
+ * The first start of this version (`wasOffered`), on a new computer or on one
+ * with events from an older version: the tutorial is offered.
+ */
 export default function WelcomeDialog({
   onStart,
   onLater,
 }: WelcomeDialogProps) {
-  const words = WORDS[useLanguage()];
+  const language = useLanguage();
   const startRef = useRef<HTMLButtonElement>(null);
   const events = useQuery(queries.events()).data;
-  // Results from before (a new version of the app) are not a first start.
-  if (events?.length !== 0) return null;
+  // Not before the list behind it is there: which words are right hangs on it.
+  if (!events) return null;
+  const words = (events.length > 0 ? FROM_BEFORE : NEW_HERE)[language];
   return (
     <Dialog
       title={words.title}
@@ -54,7 +85,9 @@ export default function WelcomeDialog({
     >
       <div className="dialog-body dialog-body--message">
         {words.text.map((text) => (
-          <p key={text}>{text}</p>
+          <p key={text}>
+            <GuideText text={text} />
+          </p>
         ))}
         <LanguageChoice />
       </div>
